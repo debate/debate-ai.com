@@ -150,6 +150,8 @@ export class DocumentSaveQueue {
   /** Per document, the texts the account may hold that this tab knows about:
    *  the last confirmed one, then any sent without an answer yet. */
   private readonly baseVersions = new Map<number, string[]>()
+  /** Documents being deleted: their edits wait (see {@link hold}). */
+  private readonly held = new Set<number>()
   private readonly delayMs: number
   private readonly maxAttempts: number
   private readonly retryDelayMs: number
@@ -222,11 +224,26 @@ export class DocumentSaveQueue {
   /** Drop `id`'s queued work — for a document being deleted, whose PUT would
    *  either 404 or resurrect a row the user just removed. */
   cancel(id: number): void {
+    this.held.delete(id)
     const entry = this.entries.get(id)
     if (!entry) return
     if (entry.timer) clearTimeout(entry.timer)
     this.entries.delete(id)
     this.publish()
+  }
+
+  /** Keep `id`'s edits queued without sending them while its delete is being
+   *  answered. End it with {@link cancel} (it was deleted) or
+   *  {@link release} (it wasn't, so the edits still need saving). */
+  hold(id: number): void {
+    this.held.add(id)
+  }
+
+  /** Let a held document's edits go out again. */
+  release(id: number): void {
+    if (!this.held.delete(id)) return
+    const entry = this.entries.get(id)
+    if (entry && !entry.timer) void this.write(id)
   }
 
   /** Stop every timer (component unmount). Anything queued stays queued — a
@@ -298,7 +315,7 @@ export class DocumentSaveQueue {
 
   private async write(id: number, init: RequestInit = {}): Promise<void> {
     const entry = this.entries.get(id)
-    if (!entry || entry.inFlight) return
+    if (!entry || entry.inFlight || this.held.has(id)) return
     // A copy: acknowledging or refusing it deletes fields from `entry.patch`,
     // and the fields that were sent are still needed after that.
     const patch = { ...entry.patch }
@@ -348,6 +365,13 @@ export class DocumentSaveQueue {
       this.publish()
       if (result.otherVersion) this.onSaved?.(id, patch, result.otherVersion)
       else this.onSaved?.(id, patch)
+      return
+    }
+
+    if (this.held.has(id)) {
+      // Being deleted: a 404 here is most likely that delete, not news. The
+      // edit waits for `cancel` or `release`.
+      this.publish()
       return
     }
 

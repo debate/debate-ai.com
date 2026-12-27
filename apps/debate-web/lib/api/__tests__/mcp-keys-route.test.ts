@@ -14,10 +14,16 @@ import { API_KEY_USER_AGENT, MAX_API_KEYS } from "@/lib/mcp/api-keys";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let current: { user: { id: string }; session: { userAgent?: string | null } } | null = null;
+let lookupFails = false;
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getSession: async () => current }));
+vi.mock("@/lib/auth/session", () => ({
+  getSessionOrUnavailable: async () => {
+    if (lookupFails) throw Object.assign(new Error("Could not look up the session"), { name: "SessionUnavailableError" });
+    return current;
+  },
+}));
 
 const route = await import("@/app/api/mcp/keys/route");
 
@@ -28,6 +34,7 @@ const asBrowser = (id: string) => (current = { user: { id }, session: { userAgen
 
 describe("/api/mcp/keys", () => {
   beforeEach(async () => {
+    lookupFails = false;
     db = drizzle(await freshSchemaClient(), { schema });
     const now = new Date();
     await db.insert(schema.user).values(["alex", "sam"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
@@ -37,6 +44,31 @@ describe("/api/mcp/keys", () => {
   it("requires a session", async () => {
     current = null;
     for (const method of ["GET", "POST", "PATCH", "DELETE"] as const) expect((await call(method, "?id=x")).status).toBe(401);
+  });
+
+  it("answers 503 busy, not 401, and changes nothing when the session lookup fails", async () => {
+    const { key, summary } = await (await call("POST", "", { name: "ci" })).json();
+    lookupFails = true;
+    for (const method of ["GET", "POST", "PATCH", "DELETE"] as const) {
+      const res = await call(method, `?id=${summary.id}`, method === "POST" ? { name: "extra" } : undefined);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("retry-after")).toBeTruthy();
+      expect(await res.json()).toMatchObject({ busy: true });
+    }
+    lookupFails = false;
+    const { keys } = await (await call("GET")).json();
+    expect(keys).toHaveLength(1);
+    expect(keys[0]).toMatchObject({ id: summary.id, name: "ci", hint: summary.hint });
+    expect(await (await call("GET", `?id=${summary.id}`)).json()).toEqual({ key });
+  });
+
+  it("answers a described error when the database fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    db = { select: () => { throw new Error("boom: secret detail"); } } as unknown as typeof db;
+    const res = await call("GET");
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Something went wrong handling this request." });
+    log.mockRestore();
   });
 
   it("refuses to be managed with an API key", async () => {

@@ -5,7 +5,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
 import { getDBFromContext } from "@/lib/database/context"
 import { getSchoolPage, setSchoolLocation, setSchoolLogo, storedSchoolSlug } from "@/lib/school-claims/queries"
 import { MAX_SCHOOL_CITY_LENGTH, normalizeStateCode } from "@debate-ai/rankings/src/schools/school-location"
-import { schoolManager } from "@/lib/school-claims/access"
+import { schoolManager, schoolViewerOrVisitor } from "@/lib/school-claims/access"
 
 /**
  * One school page's owner-managed data (`/schools/[school]`).
@@ -15,6 +15,9 @@ import { schoolManager } from "@/lib/school-claims/access"
  * PATCH `{ logo }` — an owner (or staff) sets the logo to an image data URL,
  * or deletes it with `null`. PATCH `{ city, state }` sets where the school is
  * (shown under its name); `null` or `""` clears either.
+ *
+ * When the session lookup fails, GET still answers, as for a visitor; PATCH
+ * answers `503 busy` and changes nothing.
  */
 
 type Context = { params: Promise<{ slug: string }> }
@@ -23,7 +26,7 @@ export const GET = withRouteErrors("GET /api/schools/[slug]", async (_req: NextR
   const { slug: requested } = await params
   if (!isProfileSlug(requested)) return NextResponse.json({ error: "Not a school URL segment." }, { status: 400 })
   const slug = await storedSchoolSlug(await getDBFromContext(), requested)
-  const viewer = await schoolManager(slug)
+  const viewer = await schoolViewerOrVisitor(slug)
   return NextResponse.json(await getSchoolPage(await getDBFromContext(), slug, viewer))
 })
 

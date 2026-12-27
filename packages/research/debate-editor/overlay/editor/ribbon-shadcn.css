@@ -1,12 +1,16 @@
 /*
- * Toolbar skin: Microsoft Word-style ribbon — tablist + labeled Lucide
- * icon groups. Lets the shadcn `Button` classes that `applyShadcnToRibbon`
- * puts on every ribbon <button> actually apply.
+ * Toolbar skin: tablist + labeled Lucide icon groups drawn with the site's
+ * general shadcn theme — ghost `Button`s (accent on hover / pressed), a
+ * `Tabs` list for Debate / Standard / More, and the plain `--background`
+ * surface — instead of a custom Word-style ribbon (tinted band, underlined
+ * tabs, primary File tab, bordered hover boxes). Lets the shadcn classes
+ * that `applyShadcnToRibbon` puts on every ribbon <button> actually apply.
  *
- * Chrome colors come from the host shadcn theme (`--background`, `--muted`,
- * `--border`, `--primary`, …) so a preset or custom appearance theme paints
- * the ribbon the same way it paints the rest of the app. Document-data
- * swatches (highlight yellow, font-color red) stay literal.
+ * Every color is a shadcn theme token (`--background`, `--muted`,
+ * `--muted-foreground`, `--accent`, `--border`, `--ring`, `--popover`, …)
+ * so a preset or custom appearance theme paints the toolbar the same way it
+ * paints the rest of the app. Document-data swatches (highlight yellow,
+ * font-color red) and style previews stay literal.
  *
  * The engine's ribbon CSS (`style.css`) is unlayered, so it outranks the
  * Tailwind utilities (which live in `@layer utilities`). `all: revert-layer`
@@ -25,28 +29,18 @@
      match the painted ribbon. Home no longer wraps File onto a second row. */
   --ribbon-height: 9.5rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
-  --dec-chrome-bg: var(--muted);
+  --dec-chrome-bg: var(--background);
   --dec-chrome-border: var(--border);
-  --dec-chrome-icon: color-mix(in oklab, var(--foreground) 78%, transparent);
+  --dec-chrome-icon: currentColor;
   --dec-chrome-icon-size: 1.75rem;
   --dec-ribbon-label-size: 0.6875rem;
 }
 
-/* Menu bar sits above the ribbon — match surface, border, and type scale. */
+/* Menu bar sits above the ribbon — same surface and border; triggers keep
+   the shadcn Menubar look (no Word-style coloured File tab). */
 .dec-menubar {
   background: var(--dec-chrome-bg) !important;
   border-bottom-color: var(--dec-chrome-border) !important;
-  letter-spacing: 0.01em;
-}
-
-.dec-menubar [data-slot="menubar-trigger"] {
-  font-weight: 500;
-  color: color-mix(in oklab, var(--foreground) 88%, transparent);
-}
-
-.dec-menubar .dec-menubar-file[data-slot="menubar-trigger"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 
 #ribbon.dec-ribbon {
@@ -70,7 +64,7 @@
 
 #ribbon.dec-ribbon button:hover .pmd-icon,
 #ribbon.dec-ribbon button[aria-pressed="true"] .pmd-icon {
-  color: var(--foreground);
+  color: inherit;
 }
 
 #ribbon.dec-ribbon button[data-slot="button"][data-slot="button"],
@@ -90,8 +84,8 @@
   align-items: center;
   gap: 0.15rem 0.25rem;
   padding-inline: 0.5rem;
-  border-bottom: 1px solid var(--dec-chrome-border);
-  background: color-mix(in oklab, var(--dec-chrome-bg) 88%, var(--foreground));
+  padding-block: 0.25rem;
+  background: transparent;
   min-height: 1.75rem;
   overflow-x: auto;
 }
@@ -137,43 +131,24 @@
   background: transparent;
 }
 
-#ribbon.dec-ribbon .ribbon-command-menus .dec-menubar-file {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
+/* shadcn TabsList: muted rounded track; the selected TabsTrigger is a
+   raised background chip (classes from applyShadcnToRibbon). */
 #ribbon.dec-ribbon .ribbon-tabs {
-  display: flex;
-  align-items: flex-end;
+  display: inline-flex;
+  align-items: center;
   gap: 0;
   min-width: 0;
+  height: 1.75rem;
+  padding: 3px;
+  border-radius: var(--radius, 0.5rem);
+  background: var(--muted);
+  color: var(--muted-foreground);
   overflow-x: auto;
   overflow-y: hidden;
 }
 
-#ribbon.dec-ribbon .ribbon-tab[data-slot="button"][data-slot="button"] {
-  height: 1.5rem;
-  border-radius: 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  box-shadow: none;
-  padding-inline: 0.5rem;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: color-mix(in oklab, var(--foreground) 72%, transparent);
-}
-
 #ribbon.dec-ribbon .ribbon-tab[data-slot="button"][data-slot="button"]:hover {
   color: var(--foreground);
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
-}
-
-#ribbon.dec-ribbon .ribbon-tab[aria-selected="true"][data-slot="button"][data-slot="button"] {
-  color: var(--foreground);
-  border-bottom-color: var(--primary);
-  background: var(--dec-chrome-bg);
-  font-weight: 600;
 }
 
 /* ── Strip + tab panels ──────────────────────────────────────────────── */
@@ -209,7 +184,7 @@
   display: none !important;
 }
 
-/* ── Groups (Word-style: controls on top, section label under) ───────── */
+/* ── Groups (controls on top, section label under) ───────────────────── */
 
 #ribbon.dec-ribbon .ribbon-group {
   display: flex;
@@ -242,7 +217,7 @@
   font-size: var(--dec-ribbon-label-size);
   font-weight: 500;
   letter-spacing: 0.02em;
-  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  color: var(--muted-foreground);
   line-height: 1;
   padding-bottom: 0.125rem;
   user-select: none;
@@ -267,7 +242,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   padding: 0.25rem 0.5rem;
   font-size: 0.6875rem;
   line-height: 1.35;
-  color: color-mix(in oklab, var(--foreground) 70%, transparent);
+  color: var(--muted-foreground);
 }
 
 /* ── Labeled command buttons ─────────────────────────────────────────── */
@@ -291,14 +266,11 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   line-height: 1.1;
 }
 
-#ribbon.dec-ribbon .ribbon-cmd-btn[data-slot="button"][data-slot="button"]:hover {
-  background: color-mix(in oklab, var(--foreground) 8%, var(--background));
-  border-color: color-mix(in oklab, var(--foreground) 18%, transparent);
-}
-
+/* shadcn ghost Button / Toggle: accent fill on hover and when pressed. */
+#ribbon.dec-ribbon .ribbon-cmd-btn[data-slot="button"][data-slot="button"]:hover,
 #ribbon.dec-ribbon .ribbon-cmd-btn[aria-pressed="true"][data-slot="button"][data-slot="button"] {
-  border-color: color-mix(in oklab, var(--foreground) 40%, transparent);
-  background: color-mix(in oklab, var(--foreground) 12%, var(--background));
+  background: var(--accent);
+  color: var(--accent-foreground);
 }
 
 #ribbon.dec-ribbon .ribbon-btn-label {
@@ -419,9 +391,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   max-width: 24rem;
   padding: 0.25rem;
   border: 1px solid var(--dec-chrome-border);
-  border-radius: 0.35rem;
-  background: var(--background);
-  box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 16%, transparent);
+  border-radius: var(--radius, 0.5rem);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 
 #ribbon.dec-ribbon .ribbon-flyout[hidden] {
@@ -447,7 +420,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-flyout-item:hover[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+  background: var(--accent);
+  color: var(--accent-foreground);
 }
 
 #ribbon.dec-ribbon .ribbon-flyout-icon {
@@ -479,14 +453,14 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   font-size: 0.6875rem;
   font-weight: 400;
   line-height: 1.25;
-  color: color-mix(in oklab, var(--foreground) 62%, transparent);
+  color: var(--muted-foreground);
   white-space: normal;
 }
 
 #ribbon.dec-ribbon .ribbon-flyout-shortcut {
   flex-shrink: 0;
   font-size: 0.625rem;
-  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  color: var(--muted-foreground);
   padding-top: 0.1rem;
 }
 
@@ -591,7 +565,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-color-control:focus-within {
-  outline: 2px solid color-mix(in oklab, var(--primary) 45%, transparent);
+  outline: 2px solid color-mix(in oklab, var(--ring) 50%, transparent);
   outline-offset: 1px;
 }
 
@@ -619,11 +593,11 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-color-main.pmd-paintbrush-active[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--primary) 18%, transparent);
+  background: var(--accent);
 }
 
 #ribbon.dec-ribbon .ribbon-color-main.pmd-paintbrush-active + .ribbon-color-arrow[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  background: var(--accent);
 }
 
 #ribbon.dec-ribbon .ribbon-font-size-input[data-slot="input"][data-slot="input"] {
@@ -631,7 +605,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-font-size-control.pmd-font-size-direct .ribbon-font-size-input[data-slot="input"][data-slot="input"] {
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  background: var(--accent);
 }
 
 #ribbon.dec-ribbon .ribbon-font-size-input[data-slot="input"][data-slot="input"]::-webkit-outer-spin-button,
@@ -645,7 +619,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon button.pmd-save-flash[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--primary) 22%, transparent);
+  background: var(--accent);
 }
 
 #ribbon.dec-ribbon .ribbon-doc-ops-btn.pmd-ribbon-due-dot[data-slot="button"][data-slot="button"] {
@@ -874,7 +848,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   background: var(--background);
   color: var(--foreground);
   border: 1px solid var(--border);
-  box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 16%, transparent);
+  border-radius: var(--radius, 0.5rem);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 }
 
 .ribbon-format-dialog-actions {

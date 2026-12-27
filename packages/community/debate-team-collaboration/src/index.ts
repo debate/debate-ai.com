@@ -42,6 +42,7 @@ export * from "./state/contacts";
 export * from "./state/cardShares";
 export * from "./state/directMessages";
 export * from "./hooks/useContacts";
+export * from "./panels/LoadFailedNotice";
 export * from "./state/contactGroups";
 export * from "./hooks/useContactGroups";
 export * from "./hooks/useCardShares";

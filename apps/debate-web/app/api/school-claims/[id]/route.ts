@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { isClaimCode } from "@debate-ai/rankings/src/schools/school-claims"
-import { getSession } from "@/lib/auth/session"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { getDBFromContext } from "@/lib/database/context"
 import { notifyModeratorsOfClaim, sendClaimCodeEmail } from "@/lib/school-claims/notify"
@@ -13,6 +13,8 @@ import { SchoolClaimError, resendClaimCode, verifyClaimCode, withdrawClaim } fro
  * verifies the school address and sends the claim to the moderators.
  * PATCH `{ action: "resend" }` — emails a fresh code.
  * DELETE — withdraws a claim that is not yet approved.
+ *
+ * A failed session lookup answers `503 busy` and changes nothing.
  */
 
 type Context = { params: Promise<{ id: string }> }
@@ -23,7 +25,7 @@ function refused(error: unknown) {
 }
 
 export const PATCH = withRouteErrors("PATCH /api/school-claims/[id]", async (req: NextRequest, { params }: Context) => {
-  const session = await getSession()
+  const session = await getSessionOrUnavailable()
   const userId = session?.user?.id
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 })
   const { id } = await params
@@ -49,7 +51,7 @@ export const PATCH = withRouteErrors("PATCH /api/school-claims/[id]", async (req
 })
 
 export const DELETE = withRouteErrors("DELETE /api/school-claims/[id]", async (_req: NextRequest, { params }: Context) => {
-  const userId = (await getSession())?.user?.id
+  const userId = (await getSessionOrUnavailable())?.user?.id
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 })
   const { id } = await params
   try {

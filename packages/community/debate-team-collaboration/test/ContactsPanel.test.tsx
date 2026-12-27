@@ -55,6 +55,20 @@ describe("ContactsPanel", () => {
     expect(text()).toContain("No contacts yet.");
   });
 
+  it("says the list couldn't load, with Try again, instead of the empty state", async () => {
+    const contacts = fakeContacts({ failed: true });
+    view = await mount(createElement(ContactsPanel, { contacts }));
+    expect(view.container.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load your contacts.");
+    expect(text()).not.toContain("No contacts yet.");
+    expect(text()).not.toContain("0 contacts");
+    await click(button("Try again"));
+    expect(contacts.refresh).toHaveBeenCalledTimes(1);
+    await view.unmount();
+
+    view = await mount(createElement(ContactsPanel, { contacts: fakeContacts({ failed: true, loading: true }) }));
+    expect(button("Trying…")?.disabled).toBe(true);
+  });
+
   it("lists contacts with presence and wires message, share, remove and block", async () => {
     const contacts = fakeContacts({ contacts: [contact(1, alice, true), contact(2, bob)] });
     const onShareWith = vi.fn();

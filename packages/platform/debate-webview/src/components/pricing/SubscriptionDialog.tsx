@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react"
 import { Gift, KeyRound } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../ui/primitives/dialog"
-import { PricingPlans, type SubscriptionInfo } from "./PricingPlans"
+import { PricingPlans } from "./PricingPlans"
+import { SubscriptionLoadFailed } from "./SubscriptionLoadFailed"
 import { OwnAiKeyForm } from "../settings/sections/OwnAiKeySection"
 import { subscribeToSubscriptionDialog } from "../../lib/stripe/subscription-dialog"
+import { useSubscriptionInfo } from "../../lib/stripe/subscription-info"
 import {
   readPendingReferralCode,
   readReferralInviteAwareness,
@@ -26,7 +28,7 @@ const METRIC_NAMES: Record<string, string> = {
  */
 export function SubscriptionDialog() {
   const [open, setOpen] = useState(false)
-  const [info, setInfo] = useState<SubscriptionInfo | null>(null)
+  const { info, failed, retry } = useSubscriptionInfo(open)
   const [inviteCode, setInviteCode] = useState<string | null>(null)
 
   useEffect(() => {
@@ -37,18 +39,6 @@ export function SubscriptionDialog() {
   useEffect(() => {
     if (!open) return
     setInviteCode(readPendingReferralCode() ?? readReferralInviteAwareness())
-    let cancelled = false
-    fetch("/api/stripe/subscription")
-      .then((res) => (res.ok ? (res.json() as Promise<SubscriptionInfo>) : null))
-      .then((data) => {
-        if (!cancelled) setInfo(data)
-      })
-      .catch(() => {
-        if (!cancelled) setInfo(null)
-      })
-    return () => {
-      cancelled = true
-    }
   }, [open])
 
   const canUpgrade = !!info && info.plans.length > 0
@@ -81,6 +71,7 @@ export function SubscriptionDialog() {
             </span>
           </p>
         ) : null}
+        {failed && <SubscriptionLoadFailed what="your plan and the upgrade options" onRetry={retry} />}
         {canUpgrade && <PricingPlans info={info} />}
         <section className="rounded-lg border border-border p-4">
           <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">

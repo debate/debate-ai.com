@@ -48,7 +48,7 @@ export const TOURNAMENT_GRID_COLUMN_LABELS: Record<TournamentGridColumnKey, stri
 export const TOURNAMENT_GRID_DEFAULT_WIDTHS: Record<TournamentGridColumnKey, number> = {
   name: 200,
   location: 120,
-  circuits: 80,
+  circuits: 64,
   schools: 100,
   teams: 100,
   speakers: 90,

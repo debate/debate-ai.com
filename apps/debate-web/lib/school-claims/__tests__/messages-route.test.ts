@@ -22,7 +22,7 @@ vi.mock("@/lib/database/context", () => ({
   getCorpusDBFromContext: async () => db,
 }))
 vi.mock("@/lib/auth/session", () => ({
-  getSession: async () =>
+  getSessionOrUnavailable: async () =>
     me
       ? {
           user: { id: me, name: me === "coach" ? "Coach Kim" : "Visitor", email: `${me}@example.com` },
@@ -31,7 +31,8 @@ vi.mock("@/lib/auth/session", () => ({
       : null,
 }))
 vi.mock("@/lib/auth/admin", () => ({
-  getStaffAccess: async () => ({ canEditContent: staff }),
+  isAdminEmail: () => staff,
+  getModeratorRole: async () => null,
 }))
 
 const { GET, POST } = await import("@/app/api/schools/[slug]/messages/route")

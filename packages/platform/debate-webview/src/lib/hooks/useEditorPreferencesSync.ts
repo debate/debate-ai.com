@@ -31,6 +31,11 @@
  * next visit, so a change still waiting out the debounce is also sent when the
  * page is left or hidden; dropping it would undo the setting.
  *
+ * A read that failed for a passing reason (no answer, 408, 429, 5xx) shows the
+ * rows with local values and is tried again with a growing delay and on
+ * `online`. Settings changed meanwhile keep their local value, and are sent on
+ * the way out even if no read succeeded.
+ *
  * @module lib/hooks/useEditorPreferencesSync
  */
 
@@ -38,6 +43,24 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { EDITOR_PREFERENCE_KEYS } from "../editor-preferences"
 
 const SAVE_DEBOUNCE_MS = 600
+/** Wait before the first retry of a failed read; doubles after each failed retry. */
+export const LOAD_RETRY_MS = 15_000
+export const LOAD_MAX_RETRY_MS = 5 * 60_000
+
+/**
+ * The account's editor preferences; `"refused"` when asking again won't help
+ * (signed out), `"failed"` when it may.
+ */
+async function loadEditorPreferences(): Promise<Record<string, unknown> | "refused" | "failed"> {
+  try {
+    const res = await fetch("/api/settings")
+    if (!res.ok) return res.status === 408 || res.status === 429 || res.status >= 500 ? "failed" : "refused"
+    const payload = (await res.json()) as { editorPreferences?: Record<string, unknown> } | null
+    return payload?.editorPreferences ?? {}
+  } catch {
+    return "failed"
+  }
+}
 
 /**
  * The entries of `current` whose value differs from `baseline` (compared as
@@ -57,39 +80,121 @@ export function changedEditorPreferences(
 export function useEditorPreferencesSync(): {
   /** The local store is hydrated; render the settings rows now. */
   ready: boolean
+  /**
+   * Goes up when a late account read changed settings after `ready`. The rows
+   * are plain DOM that never re-reads the store, so key them on this.
+   */
+  revision: number
   /** Record setting keys whose rows rendered, so they are mirrored. */
   noteRenderedKeys: (keys: string[]) => void
 } {
   const [ready, setReady] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
+  const [revision, setRevision] = useState(0)
   const settingsRef = useRef<typeof import("@debate-ai/editor/settings") | null>(null)
   const mirroredKeysRef = useRef<Set<string>>(new Set())
   /** Key → JSON of the value the account holds once every PUT in flight lands, per this tab. */
   const syncedRef = useRef<Map<string, string>>(new Map())
+  /** Settings changed before the account could be read are waiting to be sent. */
+  const editedBeforeLoadRef = useRef(false)
 
   useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const settingsModule = await import("@debate-ai/editor/settings")
-      if (cancelled) return
-      settingsRef.current = settingsModule
-      try {
-        const res = await fetch("/api/settings")
-        if (res.ok) {
-          setSignedIn(true)
-          const payload = (await res.json()) as { editorPreferences?: Record<string, unknown> }
-          for (const [key, value] of Object.entries(payload.editorPreferences ?? {})) {
-            settingsModule.settings.set(key as never, value as never)
-            syncedRef.current.set(key, JSON.stringify(value))
+    let stopped = false
+    let loading = false
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let retryMs = LOAD_RETRY_MS
+    let settingsModule: typeof import("@debate-ai/editor/settings") | null = null
+    /** Key → JSON of the local value when the page opened, less the keys sent since. */
+    const initial = new Map<string, string>()
+    let sentOnLeave = ""
+
+    const editedSinceOpen = () => {
+      const current: Record<string, unknown> = {}
+      for (const key of EDITOR_PREFERENCE_KEYS) current[key] = settingsModule?.settings.get(key as never)
+      return changedEditorPreferences(initial, current)
+    }
+    const stop = () => {
+      stopped = true
+      if (retryTimer) clearTimeout(retryTimer)
+      window.removeEventListener("online", onOnline)
+      window.removeEventListener("pagehide", onLeave)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+    }
+    const load = async () => {
+      if (loading || !settingsModule) return
+      loading = true
+      if (retryTimer) clearTimeout(retryTimer)
+      const preferences = await loadEditorPreferences()
+      loading = false
+      if (stopped) return
+      if (preferences === "failed") {
+        retryTimer = setTimeout(() => void load(), retryMs)
+        retryMs = Math.min(retryMs * 2, LOAD_MAX_RETRY_MS)
+      } else {
+        // From here the effect below sends changes, or nothing does (signed out).
+        stop()
+        if (preferences !== "refused") {
+          const edited = editedSinceOpen()
+          editedBeforeLoadRef.current = Object.keys(edited).length > 0
+          let changed = false
+          for (const [key, value] of Object.entries(preferences)) {
+            if (key in edited) continue
+            const json = JSON.stringify(value)
+            if (JSON.stringify(settingsModule.settings.get(key as never)) !== json) {
+              settingsModule.settings.set(key as never, value as never)
+              changed = true
+            }
+            syncedRef.current.set(key, json)
           }
+          if (changed) setRevision((n) => n + 1)
+          setSignedIn(true)
         }
-      } catch {
-        // Best-effort hydration — local defaults/localStorage stay authoritative on failure.
       }
-      if (!cancelled) setReady(true)
-    })()
+      setReady(true)
+    }
+    const onOnline = () => void load()
+    const onLeave = () => {
+      const edited = Object.entries(editedSinceOpen()).filter(([key]) => mirroredKeysRef.current.has(key))
+      if (edited.length === 0) return
+      const body = JSON.stringify({ editorPreferences: Object.fromEntries(edited) })
+      // Hiding, leaving and unmounting can all fire for one exit.
+      if (body === sentOnLeave) return
+      sentOnLeave = body
+      // The account may hold these now, so putting one back is a change too.
+      for (const [key] of edited) initial.delete(key)
+      const failed = () => {
+        if (sentOnLeave === body) sentOnLeave = ""
+      }
+      void fetch("/api/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body,
+        keepalive: true,
+      }).then((res) => {
+        if (!res.ok) failed()
+      }, failed)
+    }
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") onLeave()
+    }
+
+    window.addEventListener("online", onOnline)
+    window.addEventListener("pagehide", onLeave)
+    document.addEventListener("visibilitychange", onVisibilityChange)
+    void import("@debate-ai/editor/settings").then((loaded) => {
+      if (stopped) return
+      settingsModule = loaded
+      settingsRef.current = loaded
+      for (const key of EDITOR_PREFERENCE_KEYS) {
+        const json = JSON.stringify(loaded.settings.get(key as never))
+        if (json !== undefined) initial.set(key, json)
+      }
+      void load()
+    })
     return () => {
-      cancelled = true
+      if (stopped) return
+      onLeave()
+      stop()
     }
   }, [])
 
@@ -101,7 +206,8 @@ export function useEditorPreferencesSync(): {
     let timer: ReturnType<typeof setTimeout> | null = null
     // Whether a change (or a failed PUT) is waiting to be sent. Without it,
     // just visiting the page would push every key the account doesn't hold.
-    let dirty = false
+    let dirty = editedBeforeLoadRef.current
+    editedBeforeLoadRef.current = false
     const push = (leaving = false) => {
       if (timer) clearTimeout(timer)
       timer = null
@@ -145,6 +251,7 @@ export function useEditorPreferencesSync(): {
     window.addEventListener("online", onOnline)
     window.addEventListener("pagehide", onLeave)
     document.addEventListener("visibilitychange", onVisibilityChange)
+    push()
     return () => {
       unsubscribe()
       window.removeEventListener("online", onOnline)
@@ -158,5 +265,5 @@ export function useEditorPreferencesSync(): {
     for (const key of keys) if (EDITOR_PREFERENCE_KEYS.has(key)) mirroredKeysRef.current.add(key)
   }, [])
 
-  return { ready, noteRenderedKeys }
+  return { ready, revision, noteRenderedKeys }
 }

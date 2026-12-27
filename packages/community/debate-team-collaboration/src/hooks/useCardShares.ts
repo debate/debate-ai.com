@@ -48,6 +48,8 @@ function writeLastSeen(value: number): void {
 export interface UseCardSharesResult extends CardSharesPage {
   loading: boolean;
   loaded: boolean;
+  /** No load has succeeded yet and the last one failed: an empty list means "unknown", not "none". */
+  failed: boolean;
   /** Received shares the recipient hasn't opened yet. */
   unopenedCount: number;
   refresh: () => Promise<void>;
@@ -68,6 +70,7 @@ export function useCardShares(enabled: boolean, options: UseCardSharesOptions = 
   const [page, setPage] = useState<CardSharesPage>(EMPTY);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [hasPage, setHasPage] = useState(false);
   const lastSeenRef = useRef(0);
   const initializedRef = useRef(false);
   const onOpenRef = useRef(options.onOpen);
@@ -81,6 +84,7 @@ export function useCardShares(enabled: boolean, options: UseCardSharesOptions = 
     setLoaded(true);
     if (!next) return;
     setPage(next);
+    setHasPage(true);
 
     if (!initializedRef.current) lastSeenRef.current = readLastSeen();
     const stamps = next.received.map((s) => Date.parse(s.updatedAt) || 0);
@@ -104,6 +108,7 @@ export function useCardShares(enabled: boolean, options: UseCardSharesOptions = 
     if (!enabled) {
       setPage(EMPTY);
       setLoaded(false);
+      setHasPage(false);
       initializedRef.current = false;
       return;
     }
@@ -155,6 +160,7 @@ export function useCardShares(enabled: boolean, options: UseCardSharesOptions = 
     ...page,
     loading,
     loaded,
+    failed: loaded && !hasPage,
     unopenedCount: page.received.filter((s) => !s.openedAt).length,
     refresh,
     share,

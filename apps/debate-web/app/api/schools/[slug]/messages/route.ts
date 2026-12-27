@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { isProfileSlug } from "@debate-ai/rankings/src/leaderboard/follows/profile-follows"
 import { withRouteErrors } from "@/lib/api/route-errors"
-import { getSession } from "@/lib/auth/session"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
 import { getDBFromContext } from "@/lib/database/context"
 import { schoolManager } from "@/lib/school-claims/access"
 import { storedSchoolSlug } from "@/lib/school-claims/queries"
@@ -18,6 +18,9 @@ import {
  * GET — owners (and staff) list newest-first messages; marks them read when
  *   `?markRead=1` is set.
  * POST `{ body }` — any signed-in user leaves a message for the school.
+ *
+ * A failed session lookup answers `503 busy`, so a coach is not told they may
+ * not read their own inbox.
  */
 
 type Context = { params: Promise<{ slug: string }> }
@@ -42,7 +45,7 @@ export const GET = withRouteErrors("GET /api/schools/[slug]/messages", async (re
 })
 
 export const POST = withRouteErrors("POST /api/schools/[slug]/messages", async (req: NextRequest, { params }: Context) => {
-  const session = await getSession()
+  const session = await getSessionOrUnavailable()
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in to leave a message." }, { status: 401 })
   const { slug: requested } = await params
   if (!isProfileSlug(requested)) return NextResponse.json({ error: "Not a school URL segment." }, { status: 400 })

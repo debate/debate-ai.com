@@ -39,6 +39,12 @@ export const TOURNAMENT_GRID_DATA_CELLS = TOURNAMENT_GRID_COLUMNS - 1;
  */
 export const TOURNAMENT_NAME_CELL_CLASS = "w-[200px] max-w-[200px] min-w-0 overflow-hidden py-2 align-middle";
 
+/** Circuits cell: a narrow column with tight padding. */
+export const TOURNAMENT_CIRCUITS_CELL_CLASS = "min-w-0 overflow-hidden px-1.5 py-2 text-xs text-muted-foreground";
+
+/** Circuit tags wrap onto at most three lines; the full list stays in the hover title. */
+export const TOURNAMENT_CIRCUITS_TEXT_CLASS = "line-clamp-3 whitespace-normal break-words leading-tight";
+
 /** Heading wrapper beside the expand chevron; `flex-1` gives the name the cell's leftover width to wrap in. */
 export const TOURNAMENT_NAME_WRAP_CLASS = "min-w-0 flex-1";
 
@@ -161,9 +167,9 @@ export function TournamentGridDataCells({
       <td className="min-w-0 px-2 py-2 text-xs text-muted-foreground">
         {label ? <TournamentLocationCell mode={mode} where={where} label={label} /> : "—"}
       </td>
-      <td className="px-3 py-2 text-xs text-muted-foreground">
+      <td className={TOURNAMENT_CIRCUITS_CELL_CLASS}>
         {tourn.circuits?.length ? (
-          <span className="line-clamp-3 whitespace-normal" title={csvParts(tourn.circuits).join(", ")}>
+          <span className={TOURNAMENT_CIRCUITS_TEXT_CLASS} title={csvParts(tourn.circuits).join(", ")}>
             {csvParts(tourn.circuits).join(", ")}
           </span>
         ) : (

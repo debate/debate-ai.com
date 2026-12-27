@@ -125,6 +125,11 @@ records saved or deleted here that the account hasn't confirmed in `localStorage
 - `hydrateToolRecords` keeps this browser's side of a listed record and sends it again, instead of
   taking the account's older copy or adopting a deleted record back. A collection with `merge` or
   `prefer` still decides between two copies itself; `propagateRemoteDeletes` still wins over an edit.
+- An edit made before the merge has run is listed as well. `rememberOpenedToolRecords` copies every
+  store as the page opens, while the session is still loading. `hydrateToolRecords` gets that copy
+  as `before` (`toolRecordsBeforeMerge`) and compares it with the store once the account answers, or
+  fails to. A record that already equals the account's copy isn't listed, because another frame's
+  merge may have just adopted it. Edits made while the merge is sending are listed the same way.
 - An id leaves the list only when its write is confirmed and the record hasn't changed since.
 - The list belongs to one account. Another account on the same browser never sends or deletes
   anything because of it.
@@ -137,8 +142,12 @@ Known gaps:
 
 - A listed change has no time, so it wins over a newer edit of the same record on another device.
 - Changes made after a session expired mid-visit aren't listed, because the watcher stops then.
-- A page loaded within ten minutes of the tab's last merge skips the merge and uploads every
-  local record on its first tick, which can overwrite an edit another device made meanwhile.
+- An edit made while the account is loading is listed only once the account answers, so it is lost
+  if the tab closes before then.
+- The ten-minute window that should let a page load skip the merge never applies to one: every load
+  starts with no session, which `useToolRecordSync` treats as signed out and clears the marker. So
+  every page and dock frame loads the whole catalog. Before fixing that, keep the watcher's baseline
+  across loads, or a page that skips the merge uploads every local record over newer copies.
 
 ## Package layout
 

@@ -354,7 +354,9 @@ browser extension. **Sign out of QwkSearch** unlinks it.
 ==Settings follow your account across devices when you're signed in==. A
 change to the editor's or the flow grid's settings is saved even if you leave
 right after making it; one that couldn't be saved is sent again with your next
-settings change, when you're back online, or when you leave the page. The sidebar has:
+settings change, when you're back online, or when you leave the page. If your
+account can't be reached when the page opens, it is tried again by itself, and
+what you changed meanwhile is kept. The sidebar has:
 
 - **Interfaces**: plan, font, theme, sound effects, and where tools save.
 - **Debate Account**: debate style, passkeys, two-factor authentication, Tabroom
@@ -379,6 +381,10 @@ permissions, lesson plans, and more practice drills. Press **Upgrade
 subscription** for checkout links and the full feature comparison. Prefer
 unlimited AI on your own bill? Use **Your own AI key** further down the same
 tab.
+
+If your plan or usage can't be loaded, the page says so and offers ==Try
+again==. It doesn't show you as being on the Free plan, and it offers no upgrade
+links until your plan is known.
 
 ### Your own AI key [#user-settings-your-own-ai-key]
 
@@ -453,6 +459,9 @@ your account== because you're offline, the server is busy, or you close the tab
 too soon. This device keeps your version, and keeps deleted items deleted, then
 sends the change when your account can be reached or the next time you open the
 app. This covers tools like Prep Notes, Judge Profiles and Playlists.
+
+==You can start editing as soon as a tool opens==: a change made while your
+account is still loading is kept too, instead of being replaced by the older copy.
 
 ### Privacy [#user-settings-privacy]
 
@@ -552,7 +561,9 @@ work==.
 Public tools (search, videos, transcripts) work without a key. For your own
 data, create a key in **Settings → Debate Account → API & MCP server** and
 copy it (it starts with `dai_`). ==A key acts as you, so treat it like a
-password==; **Reset** or **Revoke** it if needed. Clients send it as a header:
+password==; **Reset** or **Revoke** it if needed. If the page can't confirm that
+a key was revoked, it says so: treat the key as still working and revoke it
+again. Clients send it as a header:
 
 ```
 Authorization: Bearer dai_your_key_here

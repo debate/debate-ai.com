@@ -42,6 +42,8 @@ export interface UseContactsResult extends ContactsPage {
   loading: boolean;
   /** True once the first load has resolved (even to an empty page). */
   loaded: boolean;
+  /** No load has succeeded yet and the last one failed: an empty list means "unknown", not "none". */
+  failed: boolean;
   refresh: () => Promise<void>;
   request: (target: { userId: string } | { email: string }) => Promise<SendContactRequestResult>;
   accept: (id: number) => Promise<void>;
@@ -56,13 +58,16 @@ export function useContacts(enabled: boolean): UseContactsResult {
   const [page, setPage] = useState<ContactsPage>(EMPTY);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [hasPage, setHasPage] = useState(false);
 
   const load = useCallback(async (force: boolean) => {
     setLoading(true);
     const next = await fetchContactsShared(force);
     setLoading(false);
     setLoaded(true);
-    if (next) setPage(next);
+    if (!next) return;
+    setPage(next);
+    setHasPage(true);
   }, []);
   const refresh = useCallback(() => load(true), [load]);
 
@@ -72,6 +77,7 @@ export function useContacts(enabled: boolean): UseContactsResult {
       fetchContactsShared.reset();
       setPage(EMPTY);
       setLoaded(false);
+      setHasPage(false);
       return;
     }
     void load(false);
@@ -100,6 +106,7 @@ export function useContacts(enabled: boolean): UseContactsResult {
     ...page,
     loading,
     loaded,
+    failed: loaded && !hasPage,
     refresh,
     request: useCallback((target) => after(sendContactRequest(target)), [after]),
     accept: useCallback((id) => after(acceptContactRequest(id)), [after]),

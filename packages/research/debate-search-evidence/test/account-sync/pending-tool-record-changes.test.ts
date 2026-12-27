@@ -18,9 +18,11 @@ import {
   getToolRecordCollectionSyncStatus,
   markToolRecordsSynced,
   notePendingToolRecordChanges,
+  rememberOpenedToolRecords,
   resetToolRecordAutoSync,
   startToolRecordAutoSync,
   stopToolRecordAutoSync,
+  toolRecordsBeforeMerge,
 } from "../../src/account-sync/tool-record-auto-sync";
 import { hydrateToolRecords, setToolRecordSyncEnabled } from "../../src/account-sync/tool-record-mirror";
 import { resetToolRecordWriteBackoff } from "../../src/account-sync/tool-records-client";
@@ -42,6 +44,10 @@ let writes: "ok" | "down" | "answer-lost";
 let requests: string[];
 /** Runs while a write is in flight. */
 let duringWrite: (() => void) | null;
+/** Runs after the account has read its records but before the page gets them. */
+let duringRead: (() => void) | null;
+/** Whether the account refuses to be read. */
+let readsDown: boolean;
 
 const readLocal = (): Note[] => JSON.parse(localStorage.getItem(storageKey) ?? "[]");
 const writeLocal = (notes: Note[]) => localStorage.setItem(storageKey, JSON.stringify(notes));
@@ -59,7 +65,13 @@ async function loadPage(accountId = "user-1") {
   resetToolRecordWriteBackoff();
   setPendingToolRecordAccount(accountId);
   setToolRecordSyncEnabled(true);
-  const result = await hydrateToolRecords(KEY, { accountId });
+  rememberOpenedToolRecords();
+  return mergeAccount(accountId);
+}
+
+/** The account merge on a page that is already open, as `useToolRecordSync` runs it. */
+async function mergeAccount(accountId = "user-1") {
+  const result = await hydrateToolRecords(KEY, { accountId, before: toolRecordsBeforeMerge(KEY) });
   markToolRecordsSynced(KEY, result.unsent);
   return result;
 }
@@ -80,10 +92,20 @@ beforeEach(async () => {
   writes = "ok";
   requests = [];
   duringWrite = null;
+  duringRead = null;
+  readsDown = false;
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const [collection, id] = url.replace("/api/tool-records/", "").split("/").map(decodeURIComponent);
-    if (method === "GET") return Response.json(collection === KEY ? [...account.values()] : []);
+    if (method === "GET") {
+      if (readsDown) {
+        duringRead?.();
+        return Response.json({ error: "down" }, { status: 503 });
+      }
+      const answer = Response.json(collection === KEY ? [...account.values()] : []);
+      duringRead?.();
+      return answer;
+    }
     requests.push(id ? `${method} ${id}` : method);
     duringWrite?.();
     if (writes === "down") return Response.json({ error: "down" }, { status: 503 });
@@ -242,6 +264,61 @@ describe("changes the account never confirmed", () => {
     expect(result.error).toMatch(/too large/);
     expect(texts(readLocal()).a).toBe(big);
     expect(accountTexts().a).toBe("a1");
+  });
+});
+
+describe("edits made while the account is still loading", () => {
+  it("keeps an edit, a new record and a delete, and sends all three", async () => {
+    duringRead = () => writeLocal([note("a", "a2"), note("c", "c1")]);
+    await loadPage();
+    expect(texts(readLocal())).toEqual({ a: "a2", c: "c1" });
+    expect(accountTexts()).toEqual({ a: "a2", c: "c1" });
+    expect(pendingIds()).toEqual({ saves: [], deletes: [] });
+  });
+
+  it("still takes another device's edits of the records left alone", async () => {
+    account.set("b", note("b", "from phone"));
+    duringRead = () => writeLocal([note("a", "a2"), note("b", "b1")]);
+    await loadPage();
+    expect(texts(readLocal())).toEqual({ a: "a2", b: "from phone" });
+    expect(accountTexts()).toEqual({ a: "a2", b: "from phone" });
+  });
+
+  it("keeps an edit made during a later merge of the same page", async () => {
+    duringRead = () => writeLocal([note("a", "a2"), note("b", "b1")]);
+    await mergeAccount();
+    expect(texts(readLocal()).a).toBe("a2");
+    expect(accountTexts().a).toBe("a2");
+  });
+
+  it("keeps the edit when the account doesn't answer, and sends it at the next flush", async () => {
+    readsDown = true;
+    duringRead = () => writeLocal([note("a", "a2"), note("b", "b1")]);
+    expect((await loadPage()).synced).toBe(false);
+    expect(pendingIds()).toEqual({ saves: ["a"], deletes: [] });
+
+    await flushToolRecords();
+    expect(accountTexts()).toEqual({ a: "a2", b: "b1" });
+    expect(pendingIds()).toEqual({ saves: [], deletes: [] });
+  });
+
+  it("keeps an edit made while the merge was sending something else", async () => {
+    writeLocal([note("a", "a1"), note("b", "b1"), note("c", "c1")]);
+    duringWrite = () => writeLocal([note("a", "a2"), note("c", "c1")]);
+    await loadPage();
+    expect(pendingIds()).toEqual({ saves: ["a"], deletes: ["b"] });
+
+    duringWrite = null;
+    await flushToolRecords();
+    expect(accountTexts()).toEqual({ a: "a2", c: "c1" });
+  });
+
+  it("doesn't send back what another frame's merge adopted meanwhile", async () => {
+    account = new Map([["a", note("a", "from phone")], ["c", note("c", "new on phone")]]);
+    duringRead = () => writeLocal([...account.values()]);
+    await loadPage();
+    expect(requests).toEqual([]);
+    expect(texts(readLocal())).toEqual({ a: "from phone", c: "new on phone" });
   });
 });
 

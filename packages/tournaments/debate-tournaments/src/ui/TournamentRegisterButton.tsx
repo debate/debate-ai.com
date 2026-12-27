@@ -6,6 +6,10 @@
  * register teams for the tournament, sign up judges on Debate AI, and complete
  * official entry on the tournament's Tabroom registration page.
  * Signed-out visitors are pointed at `/login`.
+ *
+ * Saving either form replaces the whole stored row, so a form is only shown
+ * once what is already stored has loaded. If that load fails, **Try again**
+ * takes the form's place: a blank form would overwrite a saved school and note.
  */
 
 import { useCallback, useEffect, useId, useState, type FormEvent, type MouseEvent } from "react";
@@ -56,8 +60,11 @@ interface JudgeBoard {
 async function readStatus(tournId: number, signal?: AbortSignal): Promise<{ status: Status; school: string; note: string; error?: string }> {
   const res = await fetch(`${API}?tournId=${tournId}`, { credentials: "include", signal });
   if (res.status === 401) return { status: "signed-out", school: "", note: "" };
-  const data = (await res.json().catch(() => ({}))) as RegistrationPayload;
-  if (!res.ok) return { status: "error", school: "", note: "", error: data.error || "Could not load registration." };
+  const data = (await res.json().catch(() => null)) as RegistrationPayload | null;
+  // A 200 whose body can't be read says nothing about whether they are registered.
+  if (!res.ok || typeof data?.registered !== "boolean") {
+    return { status: "error", school: "", note: "", error: data?.error || "Could not load registration." };
+  }
   if (data.registered) {
     return { status: "registered", school: data.registration?.school ?? "", note: data.registration?.note ?? "" };
   }
@@ -67,8 +74,30 @@ async function readStatus(tournId: number, signal?: AbortSignal): Promise<{ stat
 async function readJudgeBoard(tournId: number, signal?: AbortSignal): Promise<JudgeBoard | null> {
   const res = await fetch(`${JUDGE_API}?tournId=${tournId}`, { credentials: "include", signal });
   if (!res.ok) return null;
-  const data = (await res.json().catch(() => ({}))) as JudgeBoard;
-  return { signedIn: Boolean(data.signedIn), mine: data.mine ?? null };
+  const data = (await res.json().catch(() => null)) as JudgeBoard | null;
+  if (typeof data?.signedIn !== "boolean") return null;
+  return { signedIn: data.signedIn, mine: data.mine ?? null };
+}
+
+/** Stands in for a form until what is already stored has loaded. */
+function FormPlaceholder({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  if (!error) {
+    return (
+      <p role="status" className="mt-2 text-xs text-muted-foreground">
+        Loading…
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2 space-y-3">
+      <p role="alert" className="text-xs text-destructive">
+        {error}
+      </p>
+      <button type="button" className={buttonVariants({ variant: "outline", size: "sm" })} onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  );
 }
 
 /**
@@ -97,6 +126,10 @@ export function TournamentRegisterButton({
   const [error, setError] = useState<string | null>(null);
 
   const [judgeBoard, setJudgeBoard] = useState<JudgeBoard | null>(null);
+  const [judgeLoadError, setJudgeLoadError] = useState<string | null>(null);
+  // Bumped by "Try again" to repeat a load that failed.
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [judgeLoadAttempt, setJudgeLoadAttempt] = useState(0);
   const [judgeVolunteer, setJudgeVolunteer] = useState(true);
   const [judgePaid, setJudgePaid] = useState(false);
   const [judgeFormats, setJudgeFormats] = useState<string[]>([]);
@@ -127,14 +160,15 @@ export function TournamentRegisterButton({
     const ac = new AbortController();
     void refresh(ac.signal);
     return () => ac.abort();
-  }, [refresh]);
+  }, [refresh, loadAttempt]);
 
   useEffect(() => {
     if (!open) return;
     const ac = new AbortController();
     void readJudgeBoard(target.tournId, ac.signal)
       .then((board) => {
-        if (ac.signal.aborted || !board) return;
+        if (ac.signal.aborted) return;
+        if (!board) throw new Error("Could not load your judge signup.");
         setJudgeBoard(board);
         if (board.mine) {
           setJudgeVolunteer(Boolean(board.mine.volunteer));
@@ -144,9 +178,14 @@ export function TournamentRegisterButton({
           setJudgeNote(board.mine.note ?? "");
         }
       })
-      .catch(() => undefined);
-    return () => ac.abort();
-  }, [open, target.tournId]);
+      .catch(() => {
+        if (!ac.signal.aborted) setJudgeLoadError("Could not load your judge signup.");
+      });
+    return () => {
+      ac.abort();
+      setJudgeLoadError(null);
+    };
+  }, [open, target.tournId, judgeLoadAttempt]);
 
   useEffect(() => {
     if (!open) return;
@@ -156,6 +195,12 @@ export function TournamentRegisterButton({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
+
+  const retryLoad = () => {
+    setStatus("loading");
+    setError(null);
+    setLoadAttempt((n) => n + 1);
+  };
 
   const onOpen = (event: MouseEvent) => {
     if (stopRowNavigate) {
@@ -343,91 +388,99 @@ export function TournamentRegisterButton({
               <div className="space-y-4">
                 <section className="rounded-lg border p-3">
                   <h3 className="font-semibold">Register teams</h3>
-                  <form onSubmit={submit} className="mt-2 space-y-3">
-                    <p className="text-xs text-muted-foreground">
-                      Register your interest on Debate AI for <span className="font-medium text-foreground">{target.tournName}</span>.
-                    </p>
-                    <label className="block space-y-1">
-                      <span className="text-xs text-muted-foreground">School / team (optional)</span>
-                      <Input value={school} onChange={(e) => setSchool(e.target.value)} maxLength={200} placeholder="School or team" />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs text-muted-foreground">Note (optional)</span>
-                      <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Events, division…" />
-                    </label>
-                    {error && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {error}
+                  {status === "loading" || status === "error" ? (
+                    <FormPlaceholder error={error} onRetry={retryLoad} />
+                  ) : (
+                    <form onSubmit={submit} className="mt-2 space-y-3">
+                      <p className="text-xs text-muted-foreground">
+                        Register your interest on Debate AI for <span className="font-medium text-foreground">{target.tournName}</span>.
                       </p>
-                    )}
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {status === "registered" && (
-                        <button type="button" className={buttonVariants({ variant: "ghost", size: "sm" })} disabled={busy} onClick={withdraw}>
-                          Withdraw
-                        </button>
+                      <label className="block space-y-1">
+                        <span className="text-xs text-muted-foreground">School / team (optional)</span>
+                        <Input value={school} onChange={(e) => setSchool(e.target.value)} maxLength={200} placeholder="School or team" />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-xs text-muted-foreground">Note (optional)</span>
+                        <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Events, division…" />
+                      </label>
+                      {error && (
+                        <p role="alert" className="text-xs text-destructive">
+                          {error}
+                        </p>
                       )}
-                      <button type="submit" className={buttonVariants({ size: "sm" })} disabled={busy}>
-                        {busy ? "Saving…" : status === "registered" ? "Update" : "Register"}
-                      </button>
-                    </div>
-                  </form>
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {status === "registered" && (
+                          <button type="button" className={buttonVariants({ variant: "ghost", size: "sm" })} disabled={busy} onClick={withdraw}>
+                            Withdraw
+                          </button>
+                        )}
+                        <button type="submit" className={buttonVariants({ size: "sm" })} disabled={busy}>
+                          {busy ? "Saving…" : status === "registered" ? "Update" : "Register"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </section>
 
                 <section className="rounded-lg border p-3">
                   <h3 className="font-semibold">Sign up to judge</h3>
-                  <form onSubmit={submitJudge} className="mt-2 space-y-3">
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" checked={judgeVolunteer} onChange={(e) => setJudgeVolunteer(e.target.checked)} />
-                      Volunteer
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" checked={judgePaid} onChange={(e) => setJudgePaid(e.target.checked)} />
-                      Available for paid jobs
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {FORMAT_OPTIONS.map((format) => (
-                        <label key={format.id} className="flex items-center gap-1 text-xs">
-                          <input
-                            type="checkbox"
-                            checked={judgeFormats.includes(format.id)}
-                            onChange={(e) =>
-                              setJudgeFormats((current) => (e.target.checked ? [...current, format.id] : current.filter((id) => id !== format.id)))
-                            }
-                          />
-                          {format.label}
-                        </label>
-                      ))}
-                    </div>
-                    <Label htmlFor={`${titleId}-judge-school`}>School (optional)</Label>
-                    <Input
-                      id={`${titleId}-judge-school`}
-                      value={judgeSchool}
-                      onChange={(e) => setJudgeSchool(e.target.value)}
-                      maxLength={200}
-                    />
-                    <Label htmlFor={`${titleId}-judge-note`}>Note (optional)</Label>
-                    <Textarea id={`${titleId}-judge-note`} value={judgeNote} onChange={(e) => setJudgeNote(e.target.value)} maxLength={1000} />
-                    {judgeError && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {judgeError}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {judgeBoard?.mine && (
-                        <button
-                          type="button"
-                          className={buttonVariants({ variant: "ghost", size: "sm" })}
-                          disabled={judgeBusy}
-                          onClick={withdrawJudge}
-                        >
-                          Withdraw
-                        </button>
+                  {!judgeBoard ? (
+                    <FormPlaceholder error={judgeLoadError} onRetry={() => setJudgeLoadAttempt((n) => n + 1)} />
+                  ) : (
+                    <form onSubmit={submitJudge} className="mt-2 space-y-3">
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={judgeVolunteer} onChange={(e) => setJudgeVolunteer(e.target.checked)} />
+                        Volunteer
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={judgePaid} onChange={(e) => setJudgePaid(e.target.checked)} />
+                        Available for paid jobs
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {FORMAT_OPTIONS.map((format) => (
+                          <label key={format.id} className="flex items-center gap-1 text-xs">
+                            <input
+                              type="checkbox"
+                              checked={judgeFormats.includes(format.id)}
+                              onChange={(e) =>
+                                setJudgeFormats((current) => (e.target.checked ? [...current, format.id] : current.filter((id) => id !== format.id)))
+                              }
+                            />
+                            {format.label}
+                          </label>
+                        ))}
+                      </div>
+                      <Label htmlFor={`${titleId}-judge-school`}>School (optional)</Label>
+                      <Input
+                        id={`${titleId}-judge-school`}
+                        value={judgeSchool}
+                        onChange={(e) => setJudgeSchool(e.target.value)}
+                        maxLength={200}
+                      />
+                      <Label htmlFor={`${titleId}-judge-note`}>Note (optional)</Label>
+                      <Textarea id={`${titleId}-judge-note`} value={judgeNote} onChange={(e) => setJudgeNote(e.target.value)} maxLength={1000} />
+                      {judgeError && (
+                        <p role="alert" className="text-xs text-destructive">
+                          {judgeError}
+                        </p>
                       )}
-                      <button type="submit" className={buttonVariants({ size: "sm" })} disabled={judgeBusy || (!judgeVolunteer && !judgePaid)}>
-                        {judgeBusy ? "Saving…" : judgeBoard?.mine ? "Update judge signup" : "Sign up to judge"}
-                      </button>
-                    </div>
-                  </form>
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {judgeBoard?.mine && (
+                          <button
+                            type="button"
+                            className={buttonVariants({ variant: "ghost", size: "sm" })}
+                            disabled={judgeBusy}
+                            onClick={withdrawJudge}
+                          >
+                            Withdraw
+                          </button>
+                        )}
+                        <button type="submit" className={buttonVariants({ size: "sm" })} disabled={judgeBusy || (!judgeVolunteer && !judgePaid)}>
+                          {judgeBusy ? "Saving…" : judgeBoard?.mine ? "Update judge signup" : "Sign up to judge"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </section>
               </div>
             </div>

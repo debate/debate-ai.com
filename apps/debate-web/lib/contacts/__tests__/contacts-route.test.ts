@@ -30,7 +30,7 @@ vi.mock("@/lib/database/context", () => ({
   },
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getSession: async () =>
+  getSessionOrUnavailable: async () =>
     me ? { user: { id: me, name: NAMES[me], email: `${me}@example.com` }, session: { activeOrganizationId } } : null,
 }));
 

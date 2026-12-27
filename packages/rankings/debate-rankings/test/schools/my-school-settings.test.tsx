@@ -87,7 +87,34 @@ describe("MySchoolSettings states", () => {
 
   it("shows the load error", async () => {
     const root = await show(new Error("Couldn't load your school claims."));
-    expect(root.textContent).toBe("Couldn't load your school claims.");
+    expect(root.textContent).toContain("Couldn't load your school claims.");
+    expect(root.textContent).not.toContain("Sign in");
+    expect(root.querySelector("form")).toBeNull();
+  });
+
+  it("loads the claims on Try again", async () => {
+    const root = await show(new Error("The server is busy."));
+    api.fetchMySchoolClaims.mockResolvedValue(signedIn({ claims: [claim()] }));
+    await click(button(root, "Try again"));
+    expect(root.textContent).toContain("Waiting on a moderator");
+    expect(root.textContent).not.toContain("The server is busy.");
+  });
+
+  it("keeps the claims and a half-typed form when a refresh fails, until one works", async () => {
+    api.withdrawSchoolClaim.mockResolvedValue(undefined);
+    const root = await show(signedIn({ claims: [claim()] }));
+    await type(input(root, 'input[maxlength="120"]'), "Nueva School");
+    api.fetchMySchoolClaims.mockRejectedValue(new Error("The server is busy."));
+    await click(button(root, "Withdraw"));
+    expect(root.textContent).toContain("Couldn't refresh your claims. The server is busy.");
+    expect(root.textContent).toContain("Your claims");
+    expect(input(root, 'input[maxlength="120"]').value).toBe("Nueva School");
+
+    api.fetchMySchoolClaims.mockResolvedValue(signedIn());
+    await click(button(root, "Try again"));
+    expect(root.textContent).not.toContain("Couldn't refresh");
+    expect(button(root, "Withdraw")).toBeUndefined();
+    expect(input(root, 'input[maxlength="120"]').value).toBe("Nueva School");
   });
 
   it("links the schools the user already manages", async () => {
