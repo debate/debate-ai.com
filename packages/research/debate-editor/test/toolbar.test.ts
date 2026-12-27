@@ -33,21 +33,13 @@ describe("Word-style ribbon tabs", () => {
     expect(RIBBON_TAB_IDS.map((id) => RIBBON_TAB_LABELS[id])).toEqual(["Debate", "Standard", "More"]);
   });
 
-  it("merges every non-Debate, non-Standard group into More", () => {
+  it("keeps only the one-click versions of Debate / Standard menu commands on More", () => {
     const more = ribbon().querySelector("[data-ribbon-panel='more']")!;
     const labels = [...more.querySelectorAll(":scope > .ribbon-group > .ribbon-group-label")].map((el) => el.textContent);
-    expect(labels).toEqual([
-      "File",
-      "Clipboard",
-      "Speech",
-      "Comments",
-      "Styles",
-      "Size and shading",
-      "Document",
-      "Numbering",
-      "Reading",
-      "Chrome",
-      "Custom",
+    expect(labels).toEqual(["Speech", "Comments", "Styles"]);
+    expect([...more.querySelectorAll("#comments-view-panel button")].map((b) => b.id)).toEqual([
+      "comments-toggle-btn",
+      "ask-ai-btn",
     ]);
     expect(more.querySelector(".ribbon-tools-hint")).toBeNull();
     expect(more.querySelector("#quickcards-stack")).toBeNull();
@@ -89,7 +81,7 @@ describe("Word-style ribbon tabs", () => {
     expect(more.hasAttribute("hidden")).toBe(false);
     expect(home.hasAttribute("hidden")).toBe(true);
     expect(more.querySelector("#style-pocket-btn")).not.toBeNull();
-    expect(more.querySelector("#undo-btn")).not.toBeNull();
+    expect(home.querySelector("#undo-btn")).not.toBeNull();
     expect(more.querySelector("#qc-add-btn")).toBeNull();
     selectRibbonTab("standard", host);
     const standard = host.querySelector<HTMLElement>("[data-ribbon-panel='standard']")!;
@@ -209,10 +201,10 @@ describe("toolbar strip", () => {
     );
     expect(host.querySelector("#fontcolor-btn")?.closest(".ribbon-group-standard")).not.toBeNull();
     expect(host.querySelector("#shading-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
-      "more",
+      "home",
     );
     expect(host.querySelector("#font-size-up-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
-      "more",
+      "home",
     );
   });
 
@@ -281,11 +273,26 @@ describe("icon-only command buttons", () => {
   it("places each major panel on the expected tab", () => {
     const host = ribbon();
     const panelOf = (id: string) => host.querySelector(`#${id}`)?.closest<HTMLElement>("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel");
-    expect(panelOf("file-stack")).toBe("more");
+    expect(panelOf("file-stack")).toBe("home");
     const homeLabels = [...host.querySelectorAll<HTMLElement>("[data-ribbon-panel='home'] > .ribbon-group > .ribbon-group-label")].map(
       (el) => el.textContent,
     );
-    expect(homeLabels).toEqual(["Paperless", "Main"]);
+    // Groups that exist only on the ribbon (nothing in a Debate menu) follow Main.
+    expect(homeLabels).toEqual([
+      "Paperless",
+      "Main",
+      "File",
+      "Clipboard",
+      "Comments",
+      "Size and shading",
+      "Document",
+      "Numbering",
+      "Reading",
+      "Chrome",
+      "Custom",
+    ]);
+    expect([...host.querySelectorAll("#comments-ops-panel button")].map((b) => b.id)).toEqual(["comments-add-btn", "add-note-btn"]);
+    expect(panelOf("comments-ops-panel")).toBe("home");
     expect(host.querySelector("[data-ribbon-panel='home'] .ribbon-group-standard")).toBeNull();
     expect(host.querySelector("[data-ribbon-panel='standard'] .ribbon-group-standard")).not.toBeNull();
     expect(host.querySelector('[data-ribbon-tab="home"]')?.textContent).toBe("Debate");
@@ -322,11 +329,14 @@ describe("icon-only command buttons", () => {
     expect(host.querySelector("#underline-btn")?.closest(".ribbon-home-cluster")?.getAttribute("aria-label")).toBe("Formatting");
     expect(host.querySelector("#warrants-btn")?.closest(".ribbon-home-cluster")?.getAttribute("aria-label")).toBe("Advanced");
     expect(panelOf("color-panel")).toBe("standard");
-    expect(panelOf("numbering-panel")).toBe("more");
+    expect(panelOf("numbering-panel")).toBe("home");
     expect(panelOf("formatting-panel")).toBe("more");
     expect(panelOf("cite-panel")).toBe("home");
     expect(panelOf("speech-stack")).toBe("more");
-    expect(panelOf("view-ops-panel")).toBe("more");
+    expect(panelOf("view-ops-panel")).toBe("home");
+    expect(panelOf("doc-menu-panel")).toBe("home");
+    expect(panelOf("custom-ribbon-panel")).toBe("home");
+    expect(panelOf("comments-view-panel")).toBe("more");
     expect(panelOf("highlight-btn")).toBe("standard");
     expect(panelOf("find-btn")).toBe("home");
     expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group-standard")).not.toBeNull();

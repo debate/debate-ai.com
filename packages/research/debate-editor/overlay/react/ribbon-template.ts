@@ -131,6 +131,319 @@ function tabButtons(): string {
   }).join("");
 }
 
+const STANDARD_PANEL = tabPanel(
+  "standard",
+  group(
+    "Standard",
+    [
+      `<div class="ribbon-standard-menu" role="group" aria-label="Font and style">`,
+      `<div class="ribbon-standard-row" role="group" aria-label="Font">`,
+      `<select id="font-family-select" class="ribbon-font-family-select" aria-label="Font" title="Font">${["Georgia", "Times New Roman", "Calibri", "Cambria", "Arial", "Arial Narrow"].map((font) => `<option value="${font}"${font === "Georgia" ? " selected" : ""}>${font}</option>`).join("")}</select>`,
+      `<div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">`,
+      `<div class="ribbon-color-control ribbon-font-size-control" data-control="fontsize">`,
+      `<input id="font-size-input" class="ribbon-font-size-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="11" aria-label="Font size at cursor" title="Font size — Enter to apply" />`,
+      `<button id="font-size-picker-btn" class="ribbon-color-arrow" type="button" title="Font size" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `</div>`,
+      `</div>`,
+      `<button id="outdent-btn" class="ribbon-compact-btn" type="button" title="Decrease indent" aria-label="Decrease indent" data-paragraph-action="outdent"><span class="pmd-icon pmd-icon-indent-decrease" aria-hidden="true"></span></button>`,
+      `<button id="indent-btn" class="ribbon-compact-btn" type="button" title="Increase indent" aria-label="Increase indent" data-paragraph-action="indent"><span class="pmd-icon pmd-icon-indent-increase" aria-hidden="true"></span></button>`,
+      paraSplit("ordered-list-btn", "list-ordered", "Numbering", "ordered-list-flyout", "ordered-list-menu-btn", [
+        ["ordered-decimal-cmd", "list:ordered:decimal", "1, 2, 3"],
+        ["ordered-alpha-cmd", "list:ordered:lower-alpha", "a, b, c"],
+        ["ordered-roman-cmd", "list:ordered:lower-roman", "i, ii, iii"],
+        ["multilevel-decimal-cmd", "list:multilevel:decimal", "Multilevel 1, 2, 3"],
+        ["multilevel-alpha-cmd", "list:multilevel:lower-alpha", "Multilevel a, b, c"],
+        ["multilevel-roman-cmd", "list:multilevel:lower-roman", "Multilevel i, ii, iii"],
+      ]),
+      `</div>`,
+      `<div class="ribbon-standard-row" role="group" aria-label="Paragraph">`,
+      `<button id="bold-btn" class="ribbon-compact-btn" type="button" title="Bold" aria-label="Bold" aria-pressed="false"><span class="pmd-icon pmd-icon-bold" aria-hidden="true"></span></button>`,
+      `<button id="italic-btn" class="ribbon-compact-btn" type="button" title="Italic" aria-label="Italic" aria-pressed="false"><span class="pmd-icon pmd-icon-italic" aria-hidden="true"></span></button>`,
+      `<button id="standard-underline-btn" class="ribbon-compact-btn" type="button" title="Underline" aria-label="Underline" aria-pressed="false" data-ribbon-command="applyUnderline"><span class="pmd-icon pmd-icon-underline" aria-hidden="true"></span></button>`,
+      `<div class="ribbon-color-control" data-control="highlight">`,
+      `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)"><span class="ribbon-highlight-ab" aria-hidden="true">ab</span><span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
+      `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `</div>`,
+      `<div class="ribbon-color-control" data-control="fontcolor">`,
+      `<button id="fontcolor-btn" class="ribbon-color-main" type="button" title="Font color"><span class="ribbon-color-glyph" id="fontcolor-glyph">A</span><span class="ribbon-color-bar" id="fontcolor-bar"></span></button>`,
+      `<button id="fontcolor-picker-btn" class="ribbon-color-arrow" type="button" title="Font color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `</div>`,
+      `<div class="ribbon-split-stack"><button id="line-spacing-btn" class="ribbon-compact-btn" type="button" title="Line spacing" aria-label="Line spacing" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout"><span class="pmd-icon pmd-icon-line-spacing" aria-hidden="true"></span></button><div class="ribbon-split"><button id="line-spacing-menu-btn" type="button" class="ribbon-flyout-trigger" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout" title="More"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button><div id="line-spacing-flyout" class="ribbon-flyout" role="menu" hidden><button id="line-spacing-single-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1" role="menuitem"><span class="ribbon-flyout-title">Single</span></button><button id="line-spacing-onehalf-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1.5" role="menuitem"><span class="ribbon-flyout-title">1.5</span></button><button id="line-spacing-double-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:2" role="menuitem"><span class="ribbon-flyout-title">Double</span></button></div></div></div>`,
+      `<button id="align-left-btn" class="ribbon-compact-btn" type="button" title="Align left" aria-label="Align left" aria-pressed="true" data-paragraph-action="align:left"><span class="pmd-icon pmd-icon-align-left" aria-hidden="true"></span></button>`,
+      `<button id="align-center-btn" class="ribbon-compact-btn" type="button" title="Center" aria-label="Center" aria-pressed="false" data-paragraph-action="align:center"><span class="pmd-icon pmd-icon-align-center" aria-hidden="true"></span></button>`,
+      paraSplit("bullet-list-btn", "list", "Bullets", "bullet-list-flyout", "bullet-list-menu-btn", [
+        ["bullet-disc-cmd", "list:bullet:disc", "Filled bullets"],
+        ["bullet-circle-cmd", "list:bullet:circle", "Hollow bullets"],
+        ["bullet-square-cmd", "list:bullet:square", "Square bullets"],
+      ]),
+      `</div>`,
+      `<div class="ribbon-standard-row ribbon-standard-dialogs" role="group" aria-label="Dialogs">`,
+      `<button id="font-dialog-btn" class="ribbon-standard-dialog" type="button" title="Font size" aria-label="Font" data-ribbon-command="openFontSizePicker"><span class="ribbon-standard-dialog-glyph ribbon-standard-dialog-font">A</span><span>Font</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `<button id="paragraph-dialog-btn" class="ribbon-standard-dialog" type="button" title="Paragraph" aria-label="Paragraph" data-paragraph-action="paragraph"><span class="pmd-icon pmd-icon-pilcrow" aria-hidden="true"></span><span>Paragraph</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `<button id="page-dialog-btn" class="ribbon-standard-dialog" type="button" title="Page" aria-label="Page" data-paragraph-action="page"><span class="pmd-icon pmd-icon-book" aria-hidden="true"></span><span>Page</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      splitCmd(
+        `<button id="style-dialog-btn" class="ribbon-standard-dialog" type="button" title="Style" aria-label="Style" data-ribbon-flyout="style-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="style-flyout"><span class="ribbon-standard-dialog-glyph">A</span><span>Style</span></button>`,
+        "style-flyout",
+        "style-menu-btn",
+      ),
+      `</div>`,
+      `</div>`,
+    ].join(""),
+    "ribbon-group-font ribbon-group-standard",
+  ),
+  true,
+);
+
+const INSERT_GROUPS = [
+  group(
+    "Comments",
+    [
+      `<div id="comments-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comments">`,
+      cmd(
+        "comments-add-btn",
+        "plus",
+        "Comment",
+        'title="Add a comment on the selection" aria-label="Add comment"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "add-note-btn",
+        "note",
+        "Note",
+        'title="Add a private note on the selection" aria-label="Add note"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "Numbering",
+    [
+      `<div id="numbering-panel" class="ribbon-numbering-panel ribbon-numbering-panel-labeled" role="group" aria-label="Card numbering">`,
+      `<button id="num-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Number this card"><span class="ribbon-numbering-glyph">1.</span></button>`,
+      `<button id="num-sub-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Mark as substructure"><span class="ribbon-numbering-glyph">a)</span></button>`,
+      cmd(
+        "num-restart-btn",
+        "restart",
+        "Restart",
+        'aria-pressed="false" title="Restart numbering here"',
+        "ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "num-visibility-btn",
+        "list",
+        "Show #",
+        'aria-pressed="true" title="Show or hide card numbering"',
+        "ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "Custom",
+    `<div id="custom-ribbon-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Custom buttons" hidden></div>`,
+    "ribbon-group-custom",
+  ),
+] as const;
+
+const FORMAT_GROUPS = [
+  group(
+    "Styles",
+    [
+      // Column-major order so the 3×2 grid lays out as:
+      //   Pocket   Hat      Analytic
+      //   Tag      Block    Undertag
+      // The engine has six structural styles; Marks stay in the next group.
+      `<div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">`,
+      styleNameCmd("style-pocket-btn", "pocket", "Pocket"),
+      styleNameCmd("style-tag-btn", "tag", "Tag"),
+      styleNameCmd("style-hat-btn", "hat", "Hat"),
+      styleNameCmd("style-block-btn", "block", "Block"),
+      styleNameCmd("style-analytic-btn", "analytic", "Analytic"),
+      styleNameCmd("style-undertag-btn", "undertag", "Undertag"),
+      `</div>`,
+    ].join(""),
+    "ribbon-group-styles",
+  ),
+  group(
+    "Size and shading",
+    [
+      `<div class="ribbon-color-control" data-control="shading">`,
+      `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
+      `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `</div>`,
+      `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span></button>`,
+      `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+    ].join(""),
+  ),
+  group(
+    "Document",
+    [
+      `<div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">`,
+      `<button id="doc-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Document utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-doc-menu" aria-hidden="true"></span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `<button id="card-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Card utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-card-menu" aria-hidden="true"></span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `</div>`,
+      `<div id="doc-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Document operations">`,
+      cmd(
+        "paragraph-integrity-btn",
+        "paragraph-integrity",
+        "Integrity",
+        'aria-pressed="true" title="Paragraph Integrity"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+];
+
+/** Comment controls Debate already reaches from its Windows / Warrants menus. */
+const COMMENTS_MORE_GROUP = group(
+  "Comments",
+  [
+    `<div id="comments-view-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comment view">`,
+    cmd(
+      "comments-toggle-btn",
+      "comments",
+      "Comments",
+      'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
+      "ribbon-doc-ops-btn ribbon-cmd-btn",
+    ),
+    cmd(
+      "ask-ai-btn",
+      "ai",
+      "Ask AI",
+      'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
+      "ribbon-doc-ops-btn ribbon-cmd-btn",
+    ),
+    `</div>`,
+  ].join(""),
+);
+
+const SPEECH_GROUPS = [
+  group(
+    "Speech",
+    [
+      `<div id="speech-stack" class="ribbon-button-stack ribbon-button-stack-labeled ribbon-speech-stack">`,
+      cmd(
+        "speech-new-btn",
+        "mic",
+        "New speech",
+        'title="New speech document" aria-label="New speech document"',
+      ),
+      cmd(
+        "speech-mark-btn",
+        "speech-mark",
+        "Mark speech",
+        'aria-pressed="false" title="Mark / unmark the active doc as the speech doc" aria-label="Mark active doc as speech doc"',
+      ),
+      cmd(
+        "speech-send-cursor-btn",
+        "send-cursor",
+        "Send here",
+        'title="Send to speech doc at cursor (\`)" aria-label="Send to speech at cursor"',
+      ),
+      cmd(
+        "speech-send-end-btn",
+        "send-end",
+        "Send end",
+        'title="Send to speech doc at end (Alt-\`)" aria-label="Send to speech at end"',
+      ),
+      cmd(
+        "send-dropzone-btn",
+        "dropzone",
+        "Dropzone",
+        'title="Send to dropzone" aria-label="Send to dropzone"',
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+];
+
+const VIEW_GROUPS = [
+  group(
+    "Reading",
+    [
+      `<div id="view-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="View tools">`,
+      cmd(
+        "read-mode-btn",
+        "read-mode",
+        "Read mode",
+        'title="Read mode" aria-label="Read mode"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "reader-view-btn",
+        "book",
+        "Reading",
+        'title="Reading view" aria-label="Reading view"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "Chrome",
+    [
+      `<div class="ribbon-right"><div class="ribbon-right-grid ribbon-button-stack-labeled">`,
+      cmd("reference-btn", "shortcuts", "Shortcuts", 'title="Keyboard shortcuts" aria-label="Keyboard shortcuts"'),
+      cmd("settings-btn", "settings", "Settings", 'title="Settings" aria-label="Settings" hidden'),
+      `</div></div>`,
+    ].join(""),
+  ),
+];
+
+const TOOLS_GROUPS = [
+  group(
+    "Clipboard",
+    [
+      `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+      cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
+      cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "File",
+    [
+      `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+      cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
+      cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
+      cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
+      cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
+      cmd(
+        "autosave-btn",
+        "autosave",
+        "Autosave",
+        'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+] as const;
+
+/**
+ * Groups whose buttons exist nowhere else (File, Clipboard, adding comments
+ * and notes, size and shading, document tools, numbering, reading, chrome,
+ * Custom) sit on the Debate tab after Main. More keeps only the one-click
+ * versions of commands Debate / Standard already reach from a menu: the
+ * Speech and Dropzone sends, the comments toggle and Ask AI, and the six
+ * structural styles. Custom stays last so user buttons trail the built-ins.
+ * Quick Cards left the strip; those commands stay on the Card menu and
+ * keyboard shortcuts.
+ */
+const [COMMENTS_GROUP, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
+const [CLIPBOARD_GROUP, FILE_GROUP] = TOOLS_GROUPS;
+const [STYLES_GROUP, SIZE_SHADING_GROUP, DOCUMENT_GROUP] = FORMAT_GROUPS;
+const HOME_EXTRA_GROUPS = [
+  FILE_GROUP,
+  CLIPBOARD_GROUP,
+  COMMENTS_GROUP,
+  SIZE_SHADING_GROUP,
+  DOCUMENT_GROUP,
+  NUMBERING_GROUP,
+  ...VIEW_GROUPS,
+  CUSTOM_GROUP,
+].join("");
 const HOME_PANEL = tabPanel(
   "home",
   [
@@ -238,312 +551,14 @@ const HOME_PANEL = tabPanel(
       ].join(""),
       "ribbon-group-home-main ribbon-group-marks",
     ),
+    HOME_EXTRA_GROUPS,
   ].join(""),
   false,
 );
 
-const STANDARD_PANEL = tabPanel(
-  "standard",
-  group(
-    "Standard",
-    [
-      `<div class="ribbon-standard-menu" role="group" aria-label="Font and style">`,
-      `<div class="ribbon-standard-row" role="group" aria-label="Font">`,
-      `<select id="font-family-select" class="ribbon-font-family-select" aria-label="Font" title="Font">${["Georgia", "Times New Roman", "Calibri", "Cambria", "Arial", "Arial Narrow"].map((font) => `<option value="${font}"${font === "Georgia" ? " selected" : ""}>${font}</option>`).join("")}</select>`,
-      `<div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">`,
-      `<div class="ribbon-color-control ribbon-font-size-control" data-control="fontsize">`,
-      `<input id="font-size-input" class="ribbon-font-size-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="11" aria-label="Font size at cursor" title="Font size — Enter to apply" />`,
-      `<button id="font-size-picker-btn" class="ribbon-color-arrow" type="button" title="Font size" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `</div>`,
-      `</div>`,
-      `<button id="outdent-btn" class="ribbon-compact-btn" type="button" title="Decrease indent" aria-label="Decrease indent" data-paragraph-action="outdent"><span class="pmd-icon pmd-icon-indent-decrease" aria-hidden="true"></span></button>`,
-      `<button id="indent-btn" class="ribbon-compact-btn" type="button" title="Increase indent" aria-label="Increase indent" data-paragraph-action="indent"><span class="pmd-icon pmd-icon-indent-increase" aria-hidden="true"></span></button>`,
-      paraSplit("ordered-list-btn", "list-ordered", "Numbering", "ordered-list-flyout", "ordered-list-menu-btn", [
-        ["ordered-decimal-cmd", "list:ordered:decimal", "1, 2, 3"],
-        ["ordered-alpha-cmd", "list:ordered:lower-alpha", "a, b, c"],
-        ["ordered-roman-cmd", "list:ordered:lower-roman", "i, ii, iii"],
-        ["multilevel-decimal-cmd", "list:multilevel:decimal", "Multilevel 1, 2, 3"],
-        ["multilevel-alpha-cmd", "list:multilevel:lower-alpha", "Multilevel a, b, c"],
-        ["multilevel-roman-cmd", "list:multilevel:lower-roman", "Multilevel i, ii, iii"],
-      ]),
-      `</div>`,
-      `<div class="ribbon-standard-row" role="group" aria-label="Paragraph">`,
-      `<button id="bold-btn" class="ribbon-compact-btn" type="button" title="Bold" aria-label="Bold" aria-pressed="false"><span class="pmd-icon pmd-icon-bold" aria-hidden="true"></span></button>`,
-      `<button id="italic-btn" class="ribbon-compact-btn" type="button" title="Italic" aria-label="Italic" aria-pressed="false"><span class="pmd-icon pmd-icon-italic" aria-hidden="true"></span></button>`,
-      `<button id="standard-underline-btn" class="ribbon-compact-btn" type="button" title="Underline" aria-label="Underline" aria-pressed="false" data-ribbon-command="applyUnderline"><span class="pmd-icon pmd-icon-underline" aria-hidden="true"></span></button>`,
-      `<div class="ribbon-color-control" data-control="highlight">`,
-      `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)"><span class="ribbon-highlight-ab" aria-hidden="true">ab</span><span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
-      `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `</div>`,
-      `<div class="ribbon-color-control" data-control="fontcolor">`,
-      `<button id="fontcolor-btn" class="ribbon-color-main" type="button" title="Font color"><span class="ribbon-color-glyph" id="fontcolor-glyph">A</span><span class="ribbon-color-bar" id="fontcolor-bar"></span></button>`,
-      `<button id="fontcolor-picker-btn" class="ribbon-color-arrow" type="button" title="Font color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `</div>`,
-      `<div class="ribbon-split-stack"><button id="line-spacing-btn" class="ribbon-compact-btn" type="button" title="Line spacing" aria-label="Line spacing" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout"><span class="pmd-icon pmd-icon-line-spacing" aria-hidden="true"></span></button><div class="ribbon-split"><button id="line-spacing-menu-btn" type="button" class="ribbon-flyout-trigger" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout" title="More"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button><div id="line-spacing-flyout" class="ribbon-flyout" role="menu" hidden><button id="line-spacing-single-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1" role="menuitem"><span class="ribbon-flyout-title">Single</span></button><button id="line-spacing-onehalf-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1.5" role="menuitem"><span class="ribbon-flyout-title">1.5</span></button><button id="line-spacing-double-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:2" role="menuitem"><span class="ribbon-flyout-title">Double</span></button></div></div></div>`,
-      `<button id="align-left-btn" class="ribbon-compact-btn" type="button" title="Align left" aria-label="Align left" aria-pressed="true" data-paragraph-action="align:left"><span class="pmd-icon pmd-icon-align-left" aria-hidden="true"></span></button>`,
-      `<button id="align-center-btn" class="ribbon-compact-btn" type="button" title="Center" aria-label="Center" aria-pressed="false" data-paragraph-action="align:center"><span class="pmd-icon pmd-icon-align-center" aria-hidden="true"></span></button>`,
-      paraSplit("bullet-list-btn", "list", "Bullets", "bullet-list-flyout", "bullet-list-menu-btn", [
-        ["bullet-disc-cmd", "list:bullet:disc", "Filled bullets"],
-        ["bullet-circle-cmd", "list:bullet:circle", "Hollow bullets"],
-        ["bullet-square-cmd", "list:bullet:square", "Square bullets"],
-      ]),
-      `</div>`,
-      `<div class="ribbon-standard-row ribbon-standard-dialogs" role="group" aria-label="Dialogs">`,
-      `<button id="font-dialog-btn" class="ribbon-standard-dialog" type="button" title="Font size" aria-label="Font" data-ribbon-command="openFontSizePicker"><span class="ribbon-standard-dialog-glyph ribbon-standard-dialog-font">A</span><span>Font</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `<button id="paragraph-dialog-btn" class="ribbon-standard-dialog" type="button" title="Paragraph" aria-label="Paragraph" data-paragraph-action="paragraph"><span class="pmd-icon pmd-icon-pilcrow" aria-hidden="true"></span><span>Paragraph</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `<button id="page-dialog-btn" class="ribbon-standard-dialog" type="button" title="Page" aria-label="Page" data-paragraph-action="page"><span class="pmd-icon pmd-icon-book" aria-hidden="true"></span><span>Page</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      splitCmd(
-        `<button id="style-dialog-btn" class="ribbon-standard-dialog" type="button" title="Style" aria-label="Style" data-ribbon-flyout="style-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="style-flyout"><span class="ribbon-standard-dialog-glyph">A</span><span>Style</span></button>`,
-        "style-flyout",
-        "style-menu-btn",
-      ),
-      `</div>`,
-      `</div>`,
-    ].join(""),
-    "ribbon-group-font ribbon-group-standard",
-  ),
-  true,
-);
-
-const INSERT_GROUPS = [
-  group(
-    "Comments",
-    [
-      `<div id="comments-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comments">`,
-      cmd(
-        "comments-toggle-btn",
-        "comments",
-        "Comments",
-        'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      cmd(
-        "comments-add-btn",
-        "plus",
-        "Comment",
-        'title="Add a comment on the selection" aria-label="Add comment"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      cmd(
-        "add-note-btn",
-        "note",
-        "Note",
-        'title="Add a private note on the selection" aria-label="Add note"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      cmd(
-        "ask-ai-btn",
-        "ai",
-        "Ask AI",
-        'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      `</div>`,
-    ].join(""),
-  ),
-  group(
-    "Numbering",
-    [
-      `<div id="numbering-panel" class="ribbon-numbering-panel ribbon-numbering-panel-labeled" role="group" aria-label="Card numbering">`,
-      `<button id="num-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Number this card"><span class="ribbon-numbering-glyph">1.</span></button>`,
-      `<button id="num-sub-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Mark as substructure"><span class="ribbon-numbering-glyph">a)</span></button>`,
-      cmd(
-        "num-restart-btn",
-        "restart",
-        "Restart",
-        'aria-pressed="false" title="Restart numbering here"',
-        "ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn",
-      ),
-      cmd(
-        "num-visibility-btn",
-        "list",
-        "Show #",
-        'aria-pressed="true" title="Show or hide card numbering"',
-        "ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn",
-      ),
-      `</div>`,
-    ].join(""),
-  ),
-  group(
-    "Custom",
-    `<div id="custom-ribbon-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Custom buttons" hidden></div>`,
-    "ribbon-group-custom",
-  ),
-] as const;
-
-const FORMAT_GROUPS = [
-  group(
-    "Styles",
-    [
-      // Column-major order so the 3×2 grid lays out as:
-      //   Pocket   Hat      Analytic
-      //   Tag      Block    Undertag
-      // The engine has six structural styles; Marks stay in the next group.
-      `<div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">`,
-      styleNameCmd("style-pocket-btn", "pocket", "Pocket"),
-      styleNameCmd("style-tag-btn", "tag", "Tag"),
-      styleNameCmd("style-hat-btn", "hat", "Hat"),
-      styleNameCmd("style-block-btn", "block", "Block"),
-      styleNameCmd("style-analytic-btn", "analytic", "Analytic"),
-      styleNameCmd("style-undertag-btn", "undertag", "Undertag"),
-      `</div>`,
-    ].join(""),
-    "ribbon-group-styles",
-  ),
-  group(
-    "Size and shading",
-    [
-      `<div class="ribbon-color-control" data-control="shading">`,
-      `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
-      `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `</div>`,
-      `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span></button>`,
-      `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-    ].join(""),
-  ),
-  group(
-    "Document",
-    [
-      `<div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">`,
-      `<button id="doc-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Document utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-doc-menu" aria-hidden="true"></span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `<button id="card-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Card utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-card-menu" aria-hidden="true"></span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `</div>`,
-      `<div id="doc-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Document operations">`,
-      cmd(
-        "paragraph-integrity-btn",
-        "paragraph-integrity",
-        "Integrity",
-        'aria-pressed="true" title="Paragraph Integrity"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      `</div>`,
-    ].join(""),
-  ),
-];
-
-const SPEECH_GROUPS = [
-  group(
-    "Speech",
-    [
-      `<div id="speech-stack" class="ribbon-button-stack ribbon-button-stack-labeled ribbon-speech-stack">`,
-      cmd(
-        "speech-new-btn",
-        "mic",
-        "New speech",
-        'title="New speech document" aria-label="New speech document"',
-      ),
-      cmd(
-        "speech-mark-btn",
-        "speech-mark",
-        "Mark speech",
-        'aria-pressed="false" title="Mark / unmark the active doc as the speech doc" aria-label="Mark active doc as speech doc"',
-      ),
-      cmd(
-        "speech-send-cursor-btn",
-        "send-cursor",
-        "Send here",
-        'title="Send to speech doc at cursor (\`)" aria-label="Send to speech at cursor"',
-      ),
-      cmd(
-        "speech-send-end-btn",
-        "send-end",
-        "Send end",
-        'title="Send to speech doc at end (Alt-\`)" aria-label="Send to speech at end"',
-      ),
-      cmd(
-        "send-dropzone-btn",
-        "dropzone",
-        "Dropzone",
-        'title="Send to dropzone" aria-label="Send to dropzone"',
-      ),
-      `</div>`,
-    ].join(""),
-  ),
-];
-
-const VIEW_GROUPS = [
-  group(
-    "Reading",
-    [
-      `<div id="view-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="View tools">`,
-      cmd(
-        "read-mode-btn",
-        "read-mode",
-        "Read mode",
-        'title="Read mode" aria-label="Read mode"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      cmd(
-        "reader-view-btn",
-        "book",
-        "Reading",
-        'title="Reading view" aria-label="Reading view"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      `</div>`,
-    ].join(""),
-  ),
-  group(
-    "Chrome",
-    [
-      `<div class="ribbon-right"><div class="ribbon-right-grid ribbon-button-stack-labeled">`,
-      cmd("reference-btn", "shortcuts", "Shortcuts", 'title="Keyboard shortcuts" aria-label="Keyboard shortcuts"'),
-      cmd("settings-btn", "settings", "Settings", 'title="Settings" aria-label="Settings" hidden'),
-      `</div></div>`,
-    ].join(""),
-  ),
-];
-
-const TOOLS_GROUPS = [
-  group(
-    "Clipboard",
-    [
-      `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-      cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
-      cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
-      `</div>`,
-    ].join(""),
-  ),
-  group(
-    "File",
-    [
-      `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-      cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
-      cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
-      cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
-      cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
-      cmd(
-        "autosave-btn",
-        "autosave",
-        "Autosave",
-        'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
-      ),
-      `</div>`,
-    ].join(""),
-  ),
-] as const;
-
-/**
- * Every non-Debate, non-Standard group on one compact tab. Order: file
- * work first, then the debate workflow (speech, comments), formatting,
- * and view/chrome; Custom stays last so user buttons trail the built-ins.
- * Quick Cards left the strip; those commands stay on the Card menu and
- * keyboard shortcuts.
- */
-const [COMMENTS_GROUP, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
-const [CLIPBOARD_GROUP, FILE_GROUP] = TOOLS_GROUPS;
 const MORE_PANEL = tabPanel(
   "more",
-  [
-    FILE_GROUP,
-    CLIPBOARD_GROUP,
-    ...SPEECH_GROUPS,
-    COMMENTS_GROUP,
-    ...FORMAT_GROUPS,
-    NUMBERING_GROUP,
-    ...VIEW_GROUPS,
-    CUSTOM_GROUP,
-  ].join(""),
+  [...SPEECH_GROUPS, COMMENTS_MORE_GROUP, STYLES_GROUP].join(""),
   true,
 );
 
