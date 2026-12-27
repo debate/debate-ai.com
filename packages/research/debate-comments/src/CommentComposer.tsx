@@ -9,10 +9,14 @@
  * does not open with a wall of empty input boxes above the conversation. The
  * reply composer is always open, because it is only ever opened on purpose.
  *
+ * While a comment is being sent the box is read-only and can't send again, so a
+ * double click posts once. If it isn't posted, the text stays and the reason
+ * shows under it.
+ *
  * @module CommentComposer
  */
 
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { cn } from "./cn";
 import { MAX_COMMENT_BODY_LENGTH } from "./types";
@@ -24,6 +28,7 @@ export interface CommentComposerProps {
   compact?: boolean;
   submitting?: boolean;
   disabled?: boolean;
+  /** Rejects with an `Error` whose message can be shown when nothing was posted. */
   onSubmit: (body: string) => Promise<void>;
   onCancel?: () => void;
   className?: string;
@@ -43,20 +48,36 @@ export function CommentComposer({
 }: CommentComposerProps) {
   const [body, setBody] = useState("");
   const [focused, setFocused] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Two clicks can land before `sending` re-renders the button.
+  const sendingRef = useRef(false);
   const inputId = useId();
+  const errorId = useId();
 
+  const busy = submitting || sending;
   const trimmed = body.trim();
-  const canSubmit = trimmed.length > 0 && !submitting && !disabled;
+  const canSubmit = trimmed.length > 0 && !busy && !disabled;
   // The root composer hides its buttons until it is in use; a reply composer
   // shows them from the first keystroke so the way out is always visible.
   const revealed = compact || focused || body.length > 0;
   const remaining = MAX_COMMENT_BODY_LENGTH - body.length;
 
   async function submit() {
-    if (!canSubmit) return;
-    await onSubmit(trimmed);
-    setBody("");
-    setFocused(false);
+    if (!canSubmit || sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setError(null);
+    try {
+      await onSubmit(trimmed);
+      setBody("");
+      setFocused(false);
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message ? cause.message : "Could not post your comment.");
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -73,6 +94,7 @@ export function CommentComposer({
   function cancel() {
     setBody("");
     setFocused(false);
+    setError(null);
     onCancel?.();
   }
 
@@ -89,6 +111,9 @@ export function CommentComposer({
         rows={compact ? 1 : revealed ? 3 : 1}
         maxLength={MAX_COMMENT_BODY_LENGTH}
         disabled={disabled}
+        readOnly={sending}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         autoFocus={autoFocus}
         aria-label={placeholder}
         className={cn(
@@ -99,6 +124,12 @@ export function CommentComposer({
           compact ? "min-h-9 pb-1" : "min-h-9",
         )}
       />
+
+      {error && (
+        <p id={errorId} role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {revealed && (
         <div className="flex items-center justify-end gap-2">
@@ -116,7 +147,7 @@ export function CommentComposer({
           <button
             type="button"
             onClick={cancel}
-            disabled={submitting}
+            disabled={busy}
             className={cn(
               "h-9 rounded-full px-4 text-sm font-medium text-muted-foreground",
               "transition-colors hover:text-foreground disabled:opacity-50",
@@ -134,7 +165,7 @@ export function CommentComposer({
               "transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40",
             )}
           >
-            {submitting ? "Posting…" : submitLabel}
+            {busy ? "Posting…" : submitLabel}
           </button>
         </div>
       )}
