@@ -74,6 +74,7 @@ async function bridgeWhenReady(timeoutMs: number): Promise<Bridge | null> {
 }
 
 const NOT_READY = "The editor isn't ready yet — try again in a moment."
+const NO_NEW_FILE = "The shared card wasn't opened because a new file couldn't be created for it. Try again in a moment."
 const NEEDS_DESKTOP = "Live co-editing needs the desktop layout — open this on a computer."
 
 type Docs = Pick<ReturnType<typeof useReasonDocs>, "createDocument" | "updateTitle">
@@ -94,12 +95,15 @@ async function joinSharedCard(
     // to whichever doc is focused and the page autosaves it, so joining
     // into the doc that was open would overwrite it with the room's content.
     const before = activeIdRef.current
-    await docs.createDocument()
+    const created = await docs.createDocument()
     const deadline = Date.now() + 10_000
-    while (activeIdRef.current === before && Date.now() < deadline) await sleep(100)
-    if (activeIdRef.current != null && activeIdRef.current !== before) {
-      docs.updateTitle(activeIdRef.current, share.title)
+    while (created && activeIdRef.current === before && Date.now() < deadline) await sleep(100)
+    // Not `activeId` alone: another file can open meanwhile, and it isn't ours.
+    if (!created || activeIdRef.current == null || activeIdRef.current === before) {
+      toast.error(NO_NEW_FILE)
+      return false
     }
+    docs.updateTitle(activeIdRef.current, share.title)
     const bridge = await bridgeWhenReady(20_000)
     if (!bridge) {
       toast.error(NOT_READY)
