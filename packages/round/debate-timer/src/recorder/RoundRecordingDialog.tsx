@@ -6,7 +6,8 @@
  * ({@link SpeechStartsDialog}) and an explicit save to the site's R2 storage.
  *
  * The joined MP3, captions and clips live in this browser (IndexedDB,
- * `media-store.ts`) until "Save to cloud" uploads them.
+ * `media-store.ts`) until "Save to cloud" uploads them. Opening the dialog
+ * looks for a saved copy, which "Open cloud copy" brings to this device.
  *
  * @module recorder/RoundRecordingDialog
  */
@@ -15,22 +16,29 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { BookOpenText, Captions, CloudUpload, Download, ListOrdered, Loader2, Merge, X } from "lucide-react"
+import { BookOpenText, Captions, CloudDownload, CloudUpload, Download, ListOrdered, Loader2, Merge, X } from "lucide-react"
 import { Button } from "../ui/primitives/button"
 import {
     adjustSpeechStart,
     effectiveStarts,
     formatClock,
     loadRoundRecordingManifest,
+    recordingClips,
     saveRoundRecordingManifest,
     speechAtTime,
+    type RecordingClip,
     type RoundRecordingManifest,
     type SpeechStartItem,
 } from "./round-recording"
 import { joinRoundRecording, recordedSpeeches, type JoinOptions, type JoinStage } from "./round-recording-audio"
-import { uploadRoundRecording } from "./round-recording-cloud"
 import {
-    clipKey,
+    findCloudRecording,
+    loadClipBlob,
+    openCloudRecording,
+    uploadRoundRecording,
+    type CloudRecording,
+} from "./round-recording-cloud"
+import {
     getMedia,
     listClips,
     putMedia,
@@ -65,13 +73,13 @@ const STAGE_LABEL: Record<JoinStage, string> = {
 }
 
 /** One webcam clip kept in step with the joined audio. */
-function SplicedClip({ clip, offset, playing }: { clip: StoredClip; offset: number; playing: boolean }) {
+function SplicedClip({ clip, offset, playing }: { clip: RecordingClip; offset: number; playing: boolean }) {
     const ref = useRef<HTMLVideoElement>(null)
     const [url, setUrl] = useState<string | null>(null)
     useEffect(() => {
         let revoked = false
         let objectUrl: string | null = null
-        void getMedia<Blob>(clipKey(clip.id)).then((blob) => {
+        void loadClipBlob(clip).then((blob) => {
             if (!blob || revoked) return
             objectUrl = URL.createObjectURL(blob)
             setUrl(objectUrl)
@@ -80,7 +88,8 @@ function SplicedClip({ clip, offset, playing }: { clip: StoredClip; offset: numb
             revoked = true
             if (objectUrl) URL.revokeObjectURL(objectUrl)
         }
-    }, [clip.id])
+        // Only these two decide which video it is.
+    }, [clip.id, clip.remoteKey])
     useEffect(() => {
         const video = ref.current
         if (!video || !url) return
@@ -113,6 +122,10 @@ export function RoundRecordingDialog({ open, onOpenChange, roundId, items, loadS
     const [startsOpen, setStartsOpen] = useState(false)
     const [docPlaybackOpen, setDocPlaybackOpen] = useState(false)
     const [clips, setClips] = useState<StoredClip[]>([])
+    const [cloud, setCloud] = useState<CloudRecording | null>(null)
+    const [cloudCheckFailed, setCloudCheckFailed] = useState(false)
+    /** Bumped to make an answer for an earlier round, or an earlier save, be ignored. */
+    const cloudCheck = useRef(0)
 
     const recordedCount = useMemo(() => (open ? recordedSpeeches(items).length : 0), [open, items])
 
@@ -136,6 +149,26 @@ export function RoundRecordingDialog({ open, onOpenChange, roundId, items, loadS
         }
     }, [open, roundId])
 
+    const checkCloud = useCallback(async () => {
+        const check = ++cloudCheck.current
+        setCloudCheckFailed(false)
+        try {
+            const found = await findCloudRecording(roundId)
+            if (check === cloudCheck.current) setCloud(found)
+        } catch {
+            if (check === cloudCheck.current) setCloudCheckFailed(true)
+        }
+    }, [roundId])
+
+    useEffect(() => {
+        if (!open) return
+        setCloud(null)
+        void checkCloud()
+        return () => {
+            cloudCheck.current++
+        }
+    }, [open, checkCloud])
+
     useEffect(() => {
         if (!mp3) return setAudioUrl(null)
         const url = URL.createObjectURL(mp3)
@@ -151,7 +184,7 @@ export function RoundRecordingDialog({ open, onOpenChange, roundId, items, loadS
 
     const starts = useMemo(() => (manifest ? effectiveStarts(manifest) : {}), [manifest])
     const currentSpeech = speechAtTime(starts, time)
-    const speechClips = clips.filter((clip) => clip.speechKey === currentSpeech)
+    const speechClips = (manifest ? recordingClips(manifest, clips) : []).filter((clip) => clip.speechKey === currentSpeech)
     const joinedItems = useMemo(
         () => manifest?.speeches.map(({ key, label }) => ({ key, label })) ?? [],
         [manifest],
@@ -193,8 +226,33 @@ export function RoundRecordingDialog({ open, onOpenChange, roundId, items, loadS
             saveRoundRecordingManifest(saved)
             setManifest(saved)
             setNotice("Saved to the cloud.")
+            void checkCloud()
         } catch (e) {
             setError(e instanceof Error ? e.message : "Could not save to the cloud.")
+        } finally {
+            setProgress(null)
+        }
+    }
+
+    const handleOpenCloud = async () => {
+        if (!cloud) return
+        if (mp3 && !window.confirm("Replace the joined recording on this device with the cloud copy?")) return
+        setError(null)
+        setNotice(null)
+        try {
+            const opened = await openCloudRecording(roundId, cloud, (fraction) =>
+                setProgress({ label: "Opening cloud copy", fraction }),
+            )
+            await putMedia(roundAudioKey(roundId), opened.mp3)
+            await putMedia(roundCaptionsKey(roundId), opened.vtt ?? "")
+            saveRoundRecordingManifest(opened.manifest)
+            setManifest(opened.manifest)
+            setMp3(opened.mp3)
+            setVtt(opened.vtt)
+            setTime(0)
+            setNotice(`Opened the cloud copy · ${formatClock(opened.manifest.durationSeconds)}`)
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Could not open the cloud copy.")
         } finally {
             setProgress(null)
         }
@@ -284,6 +342,12 @@ export function RoundRecordingDialog({ open, onOpenChange, roundId, items, loadS
                             <CloudUpload className="h-3.5 w-3.5" />
                             {manifest?.remote?.manifest ? "Save to cloud again" : "Save to cloud"}
                         </Button>
+                        {cloud && (
+                            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void handleOpenCloud()} disabled={busy}>
+                                <CloudDownload className="h-3.5 w-3.5" />
+                                {mp3 ? "Replace with cloud copy" : "Open cloud copy"}
+                            </Button>
+                        )}
                         {audioUrl && (
                             <Button size="sm" variant="ghost" className="gap-1.5" asChild>
                                 <a href={audioUrl} download={`round-${roundId}.mp3`}>
@@ -293,6 +357,21 @@ export function RoundRecordingDialog({ open, onOpenChange, roundId, items, loadS
                             </Button>
                         )}
                     </div>
+
+                    {cloud && (
+                        <p className="text-xs text-muted-foreground">
+                            In the cloud, saved {new Date(cloud.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.
+                            {mp3 && !manifest?.remote?.manifest && " Saving this recording replaces it."}
+                        </p>
+                    )}
+                    {cloudCheckFailed && (
+                        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                            Couldn't check for a cloud copy.
+                            <button type="button" className="underline" onClick={() => void checkCloud()}>
+                                Check again
+                            </button>
+                        </p>
+                    )}
 
                     {progress && (
                         <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">

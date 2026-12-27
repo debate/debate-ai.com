@@ -6,6 +6,7 @@ import {
   formatClock,
   layoutJoinedSpeeches,
   parseClock,
+  recordingClips,
   shiftSpeechCaptions,
   speechAtTime,
   toWebVtt,
@@ -126,5 +127,20 @@ describe("audio helpers", () => {
 
   it("makes upload names safe", () => {
     expect(safeFileName("video-1AC-Jane Doe.webm")).toBe("video-1AC-Jane-Doe.webm")
+  })
+})
+
+describe("recordingClips", () => {
+  const speeches = [{ key: "1AC", label: "1AC", start: 0, duration: 1 }]
+  const local = { id: "a", speechKey: "1AC", participant: "You" }
+  const cloud = { id: "b", speechKey: "1AC", participant: "Ben", remoteKey: "k/b" }
+
+  it("adds cloud clips only for debaters this browser has none for", () => {
+    const videos = [{ ...local, id: "old", remoteKey: "k/old" }, cloud, { ...cloud, id: "c", participant: "Cy", remoteKey: undefined }]
+    expect(recordingClips({ speeches, videos }, [local, { ...local, id: "x", speechKey: "2AC" }])).toEqual([local, cloud])
+  })
+
+  it("uses only its own clips for a recording opened from the cloud", () => {
+    expect(recordingClips({ speeches, videos: [cloud], cloudCopy: true }, [local])).toEqual([cloud])
   })
 })
