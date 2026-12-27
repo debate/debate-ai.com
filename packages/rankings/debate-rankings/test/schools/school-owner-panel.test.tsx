@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SchoolPageData } from "../../src/schools/school-claims";
-import { flush, mount, renderHook, type Mounted } from "../helpers/mount";
+import { click, flush, mount, renderHook, type Mounted } from "../helpers/mount";
 
 const api = vi.hoisted(() => ({ fetchSchoolPage: vi.fn(), fetchSchoolMessages: vi.fn() }));
 vi.mock("../../src/schools/school-claims", async (importOriginal) => ({
@@ -76,6 +76,20 @@ describe("SchoolOwnerPanel", () => {
     expect(inbox?.textContent).toContain("Messages for coaches");
     expect(inbox?.textContent).toContain("Looking for a novice coach.");
     expect(inbox?.textContent).toContain("Alex");
+  });
+
+  it("says the inbox failed to load, not that it is empty, and loads it on Try again", async () => {
+    api.fetchSchoolMessages.mockRejectedValueOnce(new Error("The server is busy."));
+    view = await mount(<SchoolOwnerPanel data={page({ canManage: true })} />);
+    await flush();
+    expect(view.container.textContent).toContain("The server is busy.");
+    expect(view.container.textContent).not.toContain("No messages yet.");
+    const retry = [...view.container.querySelectorAll("button")].find((b) => b.textContent === "Try again")!;
+    await click(retry);
+    await flush();
+    expect(api.fetchSchoolMessages).toHaveBeenCalledTimes(2);
+    expect(view.container.textContent).toContain("No messages yet.");
+    expect(view.container.textContent).not.toContain("The server is busy.");
   });
 });
 
