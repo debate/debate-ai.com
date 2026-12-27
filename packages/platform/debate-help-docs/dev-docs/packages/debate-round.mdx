@@ -306,6 +306,30 @@ index on the ids inside `data`). The flow is still removed on OK; the rounds
 keep pointing at it and skip it when loaded elsewhere, and pick it up again
 if the flow is saved again.
 
+## Round invites
+
+Creating a round, or adding people to one, posts their emails to
+`/api/rounds/invite` through `sendRoundInvites` (`round/round-invite-client.ts`).
+It never throws: it answers `{ ok: true, notified, emailed, skipped, failed }` or
+`{ ok: false, reason }` (`signed-out`, `busy`, `no-answer`, `failed`), and
+`dispatchRoundInvites` in `useRoundEditorForm.ts` toasts either.
+
+The route handles recipients one by one, so one failure doesn't lose the rest.
+`failed` (a notification not stored, an email not sent) gets **Try again** for
+those addresses only; `skipped` (opted out, or no email provider) doesn't, since
+asking again changes nothing. A failed session or account lookup answers
+`503 busy` before anyone is invited.
+
+Known gaps:
+
+- If the answer is lost after the server did the work, **Try again** invites
+  the same people twice; requests carry no id the server could match.
+- Unsent invites are kept only in the message: once it closes, that person has to
+  be removed from the round, saved, and added back to be invited.
+
+Tests: `test/round-invite-client.test.ts`, `test/useRoundEditorForm.test.tsx` and
+the app's `lib/api/__tests__/rounds-invite-route.test.ts`.
+
 ## Pairing schedule deep links
 
 `PreRoundBriefingsPanel`'s pairing schedule (`hooks/useRoundPairings.ts`,
