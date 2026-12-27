@@ -111,6 +111,37 @@ Known gaps:
 - A tab still running a build from before `chosenAt` reads the new
   `{ on, chosenAt }` value as off until it reloads.
 
+## Cloud copy of a round recording
+
+**Save to cloud** in `RoundRecordingDialog` uploads the joined MP3, captions, webcam clips and,
+last, `manifest.json` to R2 through `/api/round-recordings`. Opening the dialog lists the round's
+folder (`findCloudRecording`) and offers **Open cloud copy** when both the MP3 and the manifest
+are there; a folder without a manifest is a save that never finished. A signed-out reader is
+offered nothing. Any other failure shows "Couldn't check for a cloud copy" with **Check again**.
+
+`openCloudRecording` downloads everything before the dialog stores any of it, so a failed download
+leaves this device's recording as it was. Captions come from the key the manifest names, because an
+earlier save's `captions.vtt` stays in the folder.
+
+Webcam clips are indexed in this browser by speech name only, so a clip listed as "1AC" may belong
+to another round. A manifest opened from the cloud is therefore marked `cloudCopy` (never uploaded),
+and `recordingClips` then uses only the clips it names. `loadClipBlob` downloads each one when its
+speech plays and keeps it in IndexedDB without adding it to the clip index. Saving a cloud copy
+again keeps those clips in the manifest.
+
+Known gaps:
+
+- The dialog doesn't compare dates, so it can't say whether the cloud copy is newer than this
+  device's recording.
+- There is no list of every saved recording, and no way to delete one from the cloud.
+- A clip that can't be downloaded shows an empty tile.
+- On the device that recorded them, clips are still matched by speech name, so a clip from an
+  earlier round can be saved with this one.
+
+Tests: `test/round-recording-cloud.test.ts`, `test/RoundRecordingDialog.test.tsx`, and the round
+trip through the real routes in
+`apps/debate-web/lib/round-recordings/__tests__/cloud-copy-round-trip.test.ts`.
+
 ## Live round radio
 
 `src/recorder/live-radio.ts` is the protocol a live-streamed round uses:
