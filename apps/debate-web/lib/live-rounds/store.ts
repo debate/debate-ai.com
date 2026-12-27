@@ -11,7 +11,8 @@
  *   and running totals.
  * - `live_round_segments` — one row per segment, numbered on arrival; the
  *   audio itself is in R2 (the `ROUND_RECORDINGS` bucket) under
- *   `live-rounds/<id>/<seq>.<ext>`.
+ *   `live-rounds/<id>/<segment id>.<ext>` (`<seq>.<ext>` for older streams;
+ *   read it from `r2_key`, never rebuild it).
  *
  * The tables are created here on first use: the app has no tracked
  * migrations (see `lib/database/ensure-columns.ts`).
@@ -312,52 +313,97 @@ export function segmentExtension(contentType: string): string {
   return "webm"
 }
 
-/** The R2 key of one segment. */
-export function segmentKey(id: string, seq: number, contentType: string): string {
-  return `${LIVE_ROUNDS_PREFIX}${id}/${String(seq).padStart(6, "0")}.${segmentExtension(contentType)}`
+/** The R2 key of one segment, from the id its broadcaster gave it. */
+export function segmentKey(id: string, segmentId: string, contentType: string): string {
+  return `${LIVE_ROUNDS_PREFIX}${id}/${segmentId}.${segmentExtension(contentType)}`
 }
 
 export interface SegmentBucket {
   put(key: string, value: ArrayBuffer, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>
 }
 
-export type AppendResult = { ok: true; seq: number } | { ok: false; status: 409 | 413; error: string }
+export type AppendResult = { ok: true; seq: number } | { ok: false; status: 413 | 503; error: string }
 
 /**
- * Stores one segment and numbers it after the last. Two broadcasters racing
- * for the same number (they shouldn't — one speaker at a time) retry on the
- * next one.
+ * How many of a stream's newest segments are checked for one being sent
+ * again. A broadcaster resends before it sends anything newer, so the
+ * original is at or near the end.
+ */
+const RESEND_WINDOW = 20
+
+/**
+ * Stores one segment and numbers it after the last.
+ *
+ * The audio goes to R2 before its row is written, so a row never points at
+ * audio that isn't there: a listener would skip it, leaving a hole in the
+ * replay. A segment sent again under the same `id` keeps the number it has.
+ *
+ * Two requests racing for the same number retry on the next one. That also
+ * covers one segment sent twice at once: the loser re-reads the newest rows
+ * and finds the winner's.
  */
 export async function appendSegment(
   db: Database,
   bucket: SegmentBucket,
   row: LiveRoundRow,
-  segment: { body: ArrayBuffer; contentType: string; speech: string; durationMs: number; userId: string },
+  segment: { body: ArrayBuffer; contentType: string; speech: string; durationMs: number; userId: string; id?: string },
   now = Date.now(),
 ): Promise<AppendResult> {
   await ensureLiveRoundTables(db)
   if (Number(row.segment_count) >= MAX_SEGMENTS_PER_STREAM) {
     return { ok: false, status: 413, error: "This stream is as long as a stream can be." }
   }
+  const key = segmentKey(row.id, segment.id ?? crypto.randomUUID(), segment.contentType)
+  let stored = false
   for (let attempt = 0; attempt < 3; attempt++) {
-    const [next] = (await db.all(
-      sql`SELECT COALESCE(MAX(seq), -1) + 1 AS seq FROM live_round_segments WHERE stream_id = ${row.id}`,
-    )) as Array<{ seq: number }>
-    const seq = Number(next?.seq ?? 0)
-    const key = segmentKey(row.id, seq, segment.contentType)
+    const newest = (await db.all(
+      sql`SELECT seq, r2_key FROM live_round_segments WHERE stream_id = ${row.id} ORDER BY seq DESC LIMIT ${RESEND_WINDOW}`,
+    )) as Array<{ seq: number; r2_key: string }>
+    const existing = newest.find((entry) => entry.r2_key === key)
+    if (existing) {
+      await recountStream(db, row.id)
+      return { ok: true, seq: Number(existing.seq) }
+    }
+    if (!stored) {
+      await bucket.put(key, segment.body, { httpMetadata: { contentType: segment.contentType } })
+      stored = true
+    }
+    const seq = newest.length > 0 ? Number(newest[0].seq) + 1 : 0
     try {
       await db.run(sql`INSERT INTO live_round_segments (stream_id, seq, speech, r2_key, content_type, duration_ms, created_by, created_at)
         VALUES (${row.id}, ${seq}, ${segment.speech}, ${key}, ${segment.contentType}, ${segment.durationMs}, ${segment.userId}, ${now})`)
     } catch (error) {
-      if (/UNIQUE|PRIMARY KEY|constraint/i.test(String((error as Error)?.message ?? error))) continue
+      if (isConstraintError(error)) continue
       throw error
     }
-    await bucket.put(key, segment.body, { httpMetadata: { contentType: segment.contentType } })
     await db.run(sql`UPDATE live_rounds SET
         segment_count = segment_count + 1, duration_ms = duration_ms + ${segment.durationMs},
         current_speech = ${segment.speech}, last_segment_at = ${now}, updated_at = ${now}
       WHERE id = ${row.id}`)
     return { ok: true, seq }
   }
-  return { ok: false, status: 409, error: "Another segment took this slot; send it again." }
+  // 503, not 409: the broadcaster sends a busy segment again and drops a refused one.
+  return { ok: false, status: 503, error: "Another segment took this slot; send it again." }
+}
+
+/** Whether a write failed on a taken key. Drizzle wraps the driver's error, so its causes are read too. */
+function isConstraintError(error: unknown): boolean {
+  let current: unknown = error
+  for (let depth = 0; current instanceof Error && depth < 8; depth++) {
+    if (/UNIQUE constraint|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(current.message)) return true
+    current = current.cause
+  }
+  return false
+}
+
+/**
+ * Sets a stream's totals from its segments. Only for a segment sent again:
+ * its first try may have failed after the row was written and before it was
+ * counted. Reads every segment of the stream, so not for ordinary uploads.
+ */
+async function recountStream(db: Database, id: string): Promise<void> {
+  await db.run(sql`UPDATE live_rounds SET
+      segment_count = (SELECT COUNT(*) FROM live_round_segments WHERE stream_id = ${id}),
+      duration_ms = (SELECT COALESCE(SUM(duration_ms), 0) FROM live_round_segments WHERE stream_id = ${id})
+    WHERE id = ${id}`)
 }
