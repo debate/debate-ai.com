@@ -213,6 +213,12 @@ shared rules:
   column holds, and always later than the version replaced. A stamp with
   milliseconds never matches the row again, so every later save is refused as a
   conflict.
+- **Saves at the same moment.** Both `PUT` routes write through `writeSavedRow`
+  (`apps/debate-web/lib/api/saved-row-write.ts`), which only writes while the row is
+  still the version that was compared; otherwise it reads and compares again. Two
+  devices saving from the same version get one 200 and one 409. Before, both got a 200
+  with the same `updatedAt` and one save was lost. A forced save retries until it
+  lands, up to 5 attempts, then answers `503 busy`.
 - **Unmount.** The hook flushes, then disposes. A disposed saver never retries:
   its items are old and could overwrite a newer save.
 
@@ -231,7 +237,7 @@ Tests: `test/flowAutoSave.test.ts`, `test/roundAutoSave.test.ts`,
 `test/useFlowAutoSave.test.tsx`, `test/flowAccountStatus.test.ts`,
 `test/FlowHistoryDialog.test.tsx` (alongside auto-save),
 `test/DebateRoundPanel.test.tsx` (round auto-save), and in `apps/debate-web/lib/api/__tests__`
-`saved-flows-rounds-routes.test.ts` and `save-stamp.test.ts`.
+`saved-flows-rounds-routes.test.ts`, `saved-row-write.test.ts` and `save-stamp.test.ts`.
 
 Known gaps: in mode `"all"` a flow removed from the account is uploaded again,
 like any flow that isn't on it. Loading a saved flow records no baseline (opening it rewrites
