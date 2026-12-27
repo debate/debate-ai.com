@@ -96,6 +96,30 @@ against an in-memory `/api/sprint-sessions`:
 - Scheduled session ids are `session-${Date.now()}`; two sessions scheduled in
   the same millisecond on different devices would share a row.
 
+## Routing a topic again
+
+`buildAndPersistRoutingResult` (`state/routedTaskQueues.ts`) adds to a topic's
+queue. It used to overwrite it without lowering anyone's `activeTaskCount`, so
+a second click on a topic dropped every assignment and left the assignees
+counted as full.
+
+- An existing assignment is kept, with its priority, while its `argBlock` is on
+  the topic's checklist, even once that argument is covered.
+- An `argBlock` in `pendingTaskVerifications` for the topic is skipped.
+- An unassigned task's priority flag carries over.
+- Load is counted from every queue, and `activeTaskCount` is set to match
+  (`setPersistedActiveTaskCounts`), which also repairs counts the old behaviour
+  left too high.
+
+Covered by `test/TaskInboxPanel.reroute.simulation.test.tsx`.
+
+### Known gaps
+
+- Queues are keyed by the topic text as typed, so "Energy" and "energy" are
+  routed separately.
+- Assignments lost to the old behaviour can't be restored; routing the topic
+  again hands those tasks out afresh.
+
 ## Sprint notes and whiteboard
 
 `TopicSprintPanel`'s other sections are driven by

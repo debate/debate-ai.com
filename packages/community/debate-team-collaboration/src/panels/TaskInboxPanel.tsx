@@ -128,6 +128,7 @@ import {
   buildTaskInboxView,
   buildTeamCapacityView,
   filterTaskInboxViewByContributor,
+  getRoutedTaskQueue,
   reassignPersistedRoutedTask,
   routePersistedTopicTasks,
   setPersistedRoutedTaskPriority,
@@ -150,7 +151,12 @@ import { listTrackedTopics } from "@debate-ai/research-evidence/src/state/tracke
 import { deriveLockedVerifierId, isOwnContributorRow } from "@debate-ai/research-evidence/src/lib/session-identity"
 import { isTaskInboxLiveUpdateStorageEvent } from "@debate-ai/research-evidence/src/state/live-update"
 import type { CoverageLevel } from "@debate-ai/research-evidence/src/lib/topic-coverage"
-import type { ContributorAvailability, SkillLevel } from "@debate-ai/research-evidence/src/lib/research-task-routing"
+import type {
+  ContributorAvailability,
+  RoutedAssignment,
+  RoutingResult,
+  SkillLevel,
+} from "@debate-ai/research-evidence/src/lib/research-task-routing"
 
 const LEVEL_VARIANT: Record<CoverageLevel, "default" | "secondary" | "outline"> = {
   missing: "default",
@@ -161,6 +167,26 @@ const LEVEL_VARIANT: Record<CoverageLevel, "default" | "secondary" | "outline"> 
 const SKILL_LEVELS: SkillLevel[] = ["novice", "intermediate", "advanced"]
 
 const EMPTY_AVAILABILITY_FORM = { contributorId: "", skillLevel: "novice" as SkillLevel, maxConcurrentTasks: "2" }
+
+const countTasks = (count: number) => `${count} task${count === 1 ? "" : "s"}`
+
+/** Says what routing `topicId` changed, given its assignments from before. */
+function describeRouting(topicId: string, before: RoutedAssignment[], result: RoutingResult): string {
+  const had = new Set(before.map(({ task }) => task.argBlock))
+  const has = new Set(result.assignments.map(({ task }) => task.argBlock))
+  const added = result.assignments.filter(({ task }) => !had.has(task.argBlock)).length
+  const removed = before.filter(({ task }) => !has.has(task.argBlock)).length
+  const waiting = result.unassignedTasks.length
+  return [
+    added > 0
+      ? `Routed ${added} new task${added === 1 ? "" : "s"} for "${topicId}".`
+      : `No new tasks to route for "${topicId}".`,
+    removed > 0 && `Removed ${countTasks(removed)} no longer on its checklist.`,
+    waiting > 0 && `${countTasks(waiting)} ${waiting === 1 ? "has" : "have"} no available contributor.`,
+  ]
+    .filter(Boolean)
+    .join(" ")
+}
 
 export interface TaskInboxPanelProps {
   /**
@@ -194,6 +220,7 @@ export function TaskInboxPanel({ signedInContributorId }: TaskInboxPanelProps = 
   const [trackedTopics, setTrackedTopics] = useState<string[]>([])
   const [routeTopic, setRouteTopic] = useState("")
   const [routeError, setRouteError] = useState<string | null>(null)
+  const [routeStatus, setRouteStatus] = useState<string | null>(null)
   const [myContributorId, setMyContributorId] = useState("")
   const [hasEditedMyId, setHasEditedMyId] = useState(false)
   const [verifierIds, setVerifierIds] = useState<Record<string, string>>({})
@@ -242,6 +269,7 @@ export function TaskInboxPanel({ signedInContributorId }: TaskInboxPanelProps = 
     markRoutedTaskAwaitingVerification(topicId, argBlock, new Date().toISOString())
     setTopics(buildTaskInboxView())
     setCapacity(buildTeamCapacityView())
+    setProfiles(listContributorAvailability())
     setPending(listPendingTaskVerifications())
   }
 
@@ -283,20 +311,24 @@ export function TaskInboxPanel({ signedInContributorId }: TaskInboxPanelProps = 
     setReassignInputs((prev) => ({ ...prev, [key]: "" }))
     setTopics(buildTaskInboxView())
     setCapacity(buildTeamCapacityView())
+    setProfiles(listContributorAvailability())
   }
 
   const handleRoute = (topicId: string) => {
     const trimmed = topicId.trim()
     if (!trimmed) {
       setRouteError("Enter a topic to route.")
+      setRouteStatus(null)
       return
     }
-    routePersistedTopicTasks(trimmed)
+    const before = getRoutedTaskQueue(trimmed)?.result.assignments ?? []
+    setRouteStatus(describeRouting(trimmed, before, routePersistedTopicTasks(trimmed)))
     setRouteError(null)
     setRouteTopic("")
     setTopics(buildTaskInboxView())
     setCapacity(buildTeamCapacityView())
     setTrackedTopics(listTrackedTopics())
+    setProfiles(listContributorAvailability())
   }
 
   const handleEditProfile = (profile: ContributorAvailability) => {
@@ -363,7 +395,8 @@ export function TaskInboxPanel({ signedInContributorId }: TaskInboxPanelProps = 
         </div>
         <p className="text-xs text-muted-foreground">
           Routes that topic's under-covered arguments (from the Topic Coverage Dashboard checklist) to
-          the least-loaded eligible contributor and adds them to the inbox below.
+          the least-loaded eligible contributor and adds them to the inbox below. Routing a topic again
+          only adds new gaps; tasks people already have stay with them.
         </p>
       </div>
       {trackedTopics.length > 0 && (
@@ -376,6 +409,9 @@ export function TaskInboxPanel({ signedInContributorId }: TaskInboxPanelProps = 
         </div>
       )}
       {routeError && <p className="text-sm text-destructive">{routeError}</p>}
+      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+        {routeStatus}
+      </p>
     </div>
   )
 
