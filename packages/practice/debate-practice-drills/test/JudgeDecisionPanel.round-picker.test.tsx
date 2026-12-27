@@ -19,7 +19,7 @@ const ai = vi.hoisted(() => ({ requestJudgeDecision: vi.fn() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("../src/round/judge-decision-client", () => ({ requestJudgeDecision: ai.requestJudgeDecision }));
 vi.mock("../src/round/judge-decisions-client", () => ({
-  listSavedJudgeDecisions: async () => null,
+  loadSavedJudgeDecisions: async () => null,
   saveJudgeDecisionToAccount: async () => {},
   deleteSavedJudgeDecisionFromAccount: async () => {},
 }));

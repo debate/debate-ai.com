@@ -23,7 +23,7 @@ vi.mock("../src/flow/response-outcome-client", async (importOriginal) => ({
   requestCounselPanelAssessment: vi.fn(),
 }));
 vi.mock("../src/flow/counsel-panel-assessments-client", () => ({
-  listSavedCounselPanelAssessments: async () => null,
+  loadSavedCounselPanelAssessments: async () => null,
   saveCounselPanelAssessmentToAccount: async () => {},
   deleteSavedCounselPanelAssessmentFromAccount: async () => {},
 }));

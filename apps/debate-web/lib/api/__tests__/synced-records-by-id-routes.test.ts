@@ -279,3 +279,26 @@ describe("strategy recommendations", () => {
     expect(row.matchupId).toBe("m1");
   });
 });
+
+describe.each([
+  ["/api/judge-decisions", schema.savedJudgeDecisions],
+  ["/api/counsel-panel-assessments", schema.savedCounselPanelAssessments],
+] as const)("GET %s names its account", (path, table) => {
+  const list = () =>
+    (listRoutes[path].GET as (req: NextRequest) => Promise<Response>)(new NextRequest(`https://debate-ai.com${path}`));
+  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, roundId: "round-1", data });
+
+  it("sends the caller's id with a complete list", async () => {
+    await db.insert(table).values(row("r1", '{"id":"r1"}'));
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBe("alex");
+    expect(await res.json()).toEqual([{ id: "r1" }]);
+  });
+
+  it("leaves it out when a stored row can't be read, so the gap isn't taken for a delete", async () => {
+    await db.insert(table).values([row("r1", '{"id":"r1"}'), row("r2", "{nope")]);
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBeNull();
+    expect(await res.json()).toHaveLength(1);
+  });
+});

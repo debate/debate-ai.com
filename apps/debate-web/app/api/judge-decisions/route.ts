@@ -21,6 +21,11 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  *   label-only summaries — a judge decision's payload is small enough that
  *   `useJudgeDecisions`'s merge and `JudgeDecisionPanel`'s history log can
  *   both use this one call directly without a per-decision follow-up fetch.
+ *
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   merge can keep its record of what the account held per account. It is left
+ *   out when a stored row couldn't be read: the merge would take the missing
+ *   decision for one deleted on another device and drop its good local copy.
  */
 
 export const GET = withRouteErrors(
@@ -38,6 +43,9 @@ export const GET = withRouteErrors(
       .where(eq(savedJudgeDecisions.userId, userId))
       .orderBy(asc(savedJudgeDecisions.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    const decisions = parseSavedRows(rows)
+    return NextResponse.json(decisions, {
+      headers: decisions.length === rows.length ? { "X-Account-Id": userId } : undefined,
+    })
   },
 )
