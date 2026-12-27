@@ -177,6 +177,7 @@ const nextConfig = {
     "debate-core",
     "@debate-ai/editor",
     "@debate-ai/flow-ebb",
+    "@debate-ai/flow2",
     "debate-rankings-sync-data",
     "@debate-ai/rankings",
     "@debate-ai/round",

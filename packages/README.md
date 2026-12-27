@@ -7,7 +7,7 @@ them. Bun workspaces use `packages/*/*`.
 | Domain | Holds |
 | --- | --- |
 | `research` | Evidence search, card parser, Debate Editor, reading mode, reason docs, QwkSearch, speech writer, comments |
-| `round` | FIAT round workspace, ebb flow editor, timers |
+| `round` | FIAT round workspace, ebb flow editor, flow2 PF flow sheet, timers |
 | `practice` | Practice drills / AI coach, versus-AI rounds |
 | `videos` | LEARN video library and video admin |
 | `rankings` | Rankings UI/data, school/scholar rank |
@@ -124,6 +124,16 @@ Package name `debate-flow-ebb`. The `ebb` local-first, keyboard-first flow edito
 in as a workspace package. `EbbFlowEmbed` mounts the flow grid as one column of a host
 page, such as `debate-round`'s live round editor, while keeping the editor's state,
 bridge, palette, and scoped styles here.
+
+## debate-flow2
+
+Package name `@debate-ai/flow2`. Guided Public Forum flow sheet for judges and debaters,
+mounted at `/flow2` (`Flow2App`). Includes 11-step speech guidance for Pro-first and
+Con-first speaking orders, built-in speech and prep timers, Pro/Con/Both sheet views,
+Focus mode, sub-point tags and marks, cross-column reply links, extended-argument
+connectors, automatic unanswered/dropped detection, landscape print ballot, local auto-save
+with multi-tab revision protection, and optional OpenRouter PKCE AI round feedback.
+Depends on no other `debate-*` package.
 
 ## debate-help-docs
 

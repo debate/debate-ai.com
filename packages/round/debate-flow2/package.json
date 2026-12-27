@@ -1,0 +1,48 @@
+{
+  "name": "@debate-ai/flow2",
+  "version": "0.1.0",
+  "description": "flow2 — a friendly, guided Public Forum flow sheet for judges and debaters, faithfully modeled on flower.devfire.io with speech guides, speech & prep timers, reply-linked sub-points, focus mode, ballot summary, print sheets, and optional OpenRouter AI feedback.",
+  "type": "module",
+  "license": "MPL-2.0",
+  "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/round/debate-flow2#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/debate/debate-ai.com.git",
+    "directory": "packages/round/debate-flow2"
+  },
+  "bugs": {
+    "url": "https://github.com/debate/debate-ai.com/issues"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/flow2.css": "./src/styles/flow2.css"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "31.0.1",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

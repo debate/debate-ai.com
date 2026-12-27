@@ -1,0 +1,63 @@
+---
+title: "debate-flow2"
+---
+
+# @debate-ai/flow2
+
+Guided Public Forum flow sheet for judges and debaters, mounted at `/flow2` via
+`debate-webview` and `apps/debate-web`. Keeps its model, speech guide, timers,
+localStorage persistence, OpenRouter PKCE client, and `.flow2-root`-scoped stylesheet
+inside this standalone workspace package with zero sibling `@debate-ai/*` dependencies.
+
+## Package layout
+
+```
+debate-flow2/
+├── src/
+│   ├── types.ts        # RoundData, FlowRow, FlowCell, FlowItem, Side, SpeakingOrder
+│   ├── speeches.ts     # 8 PF speeches, 11-step ProFirst/ConFirst guide, column visibility
+│   ├── model.ts        # Pure state transitions, example round, drop/unanswered/thread logic
+│   ├── storage.ts      # localStorage auto-save, unreadable backup, revision conflict checks
+│   ├── openrouter.ts   # Browser PKCE OAuth and 3-prompt AI summary client
+│   ├── sound.ts        # Web Audio API timer chime
+│   ├── styles/         # Scoped .flow2-root CSS and landscape print layout
+│   └── components/     # Flow2App, SetupSection, FlowSheet, BallotSection, ConfirmDialog
+└── test/               # Unit and jsdom UI tests
+```
+
+## Persistence and AI integration
+
+- `src/storage.ts` saves round state under `flow2-round-v1` and judge progress
+  (step, active tab, focus mode) under `flow2-progress-v1`. Corrupted JSON is copied to
+  `flow2-round-v1-unreadable-backup` instead of silently discarded, and an incrementing
+  revision counter (`flow2-round-v1-revision`) detects multi-tab edits so an older tab
+  does not overwrite a newer save without prompting.
+- `src/openrouter.ts` implements browser-only PKCE OAuth against OpenRouter and stores
+  the resulting API key in `sessionStorage` only (cleared when the tab closes).
+
+Known gaps:
+
+- Round state is stored locally in `localStorage` only; it does not sync to a signed-in
+  Debate AI account yet.
+- The current NSDA topic button uses the built-in resolution constant rather than
+  fetching an external feed at runtime.
+
+## Tests
+
+```bash
+bun run typecheck
+bun run test -- packages/round/debate-flow2
+```
+
+## Dependency graph
+
+Every file in the package, grouped by folder, with an arrow for each local import. Built from the
+source when the site is built.
+
+<DependencyGraph package="debate-flow2" />
+
+## File tree
+
+Each file's imports, types and exports, with links to the source on GitHub.
+
+<FileTreeView package="debate-flow2" />
