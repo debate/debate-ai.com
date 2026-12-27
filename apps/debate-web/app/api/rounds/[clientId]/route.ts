@@ -3,8 +3,8 @@ import { and, eq, inArray, sql } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedFlows, savedRounds } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
-import { withRouteErrors } from "@/lib/api/route-errors"
-import { nextSaveStamp } from "@/lib/api/save-stamp"
+import { busyResponse, withRouteErrors } from "@/lib/api/route-errors"
+import { writeSavedRow } from "@/lib/api/saved-row-write"
 import { parseSavedRowData } from "@/lib/api/saved-rows"
 import {
   deriveRoundLabel,
@@ -32,6 +32,8 @@ import {
  *   exists and `baseUpdatedAt` doesn't match it, unless `force` is set.
  *   With `requireExisting` (auto-save) it only updates: when the round is no
  *   longer in the account it answers 410 instead of putting it back.
+ *   The version is checked again by the write itself (`writeSavedRow`), so two
+ *   saves at the same moment can't both succeed.
  * DELETE — removes the saved round for this `clientId`. With
  *   `?withFlows=1` it also removes the round's saved flows (`flowIds`),
  *   except those another of the user's saved rounds points at
@@ -155,48 +157,32 @@ async function handlePut(req: NextRequest, { params }: { params: Promise<{ clien
   }
 
   const db = await getDBFromContext()
-  const [existing] = await db
-    .select({ label: savedRounds.label, updatedAt: savedRounds.updatedAt })
-    .from(savedRounds)
-    .where(and(eq(savedRounds.userId, userId), eq(savedRounds.clientId, clientId)))
-    .limit(1)
-
-  if (!force && hasRoundSaveConflict(existing ? existing.updatedAt.toISOString() : null, baseUpdatedAt)) {
-    return NextResponse.json(
-      {
-        error: "This round was saved from elsewhere since you last loaded it.",
-        current: { clientId, label: existing!.label, updatedAt: existing!.updatedAt.toISOString() },
-      },
-      { status: 409 },
-    )
-  }
-
   const label = deriveRoundLabel(round)
-  const now = nextSaveStamp(existing?.updatedAt)
+  const result = await writeSavedRow(db, savedRounds, {
+    userId,
+    clientId,
+    label,
+    data,
+    hasConflict: (currentUpdatedAt) => !force && hasRoundSaveConflict(currentUpdatedAt, baseUpdatedAt),
+    requireExisting: requireExisting === true,
+  })
 
-  if (requireExisting === true) {
-    // An update, not an upsert, so a delete that lands after the read above
-    // isn't undone either.
-    const updated = await db
-      .update(savedRounds)
-      .set({ label, data, updatedAt: now })
-      .where(and(eq(savedRounds.userId, userId), eq(savedRounds.clientId, clientId)))
-      .returning({ clientId: savedRounds.clientId })
-    if (updated.length === 0) {
+  switch (result.status) {
+    case "conflict":
+      return NextResponse.json(
+        {
+          error: "This round was saved from elsewhere since you last loaded it.",
+          current: { clientId, label: result.current.label, updatedAt: result.current.updatedAt.toISOString() },
+        },
+        { status: 409 },
+      )
+    case "removed":
       return NextResponse.json({ error: "This round was removed from your account." }, { status: 410 })
-    }
-    return NextResponse.json({ clientId, label, updatedAt: now.toISOString() })
+    case "busy":
+      return busyResponse()
+    case "saved":
+      return NextResponse.json({ clientId, label, updatedAt: result.updatedAt.toISOString() })
   }
-
-  await db
-    .insert(savedRounds)
-    .values({ userId, clientId, label, data, createdAt: now, updatedAt: now })
-    .onConflictDoUpdate({
-      target: [savedRounds.userId, savedRounds.clientId],
-      set: { label, data, updatedAt: now },
-    })
-
-  return NextResponse.json({ clientId, label, updatedAt: now.toISOString() })
 }
 
 async function handleDelete(req: NextRequest, { params }: { params: Promise<{ clientId: string }> }) {

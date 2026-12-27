@@ -228,6 +228,93 @@ describe.each([
     expect(await rowOf("alex", 1)).toBeDefined();
   });
 
+  /** Runs `intrude` once, after the next save has read the row and before it writes. */
+  const beforeNextWrite = (intrude: () => Promise<unknown>) => {
+    for (const verb of ["insert", "update"] as const) {
+      const original = db[verb].bind(db) as (target: unknown) => unknown;
+      vi.spyOn(db, verb).mockImplementationOnce(((target: unknown) => {
+        vi.restoreAllMocks();
+        // Queries run when awaited, so hold the write's first await until the intruder is done.
+        const holdBack = (query: object): object =>
+          new Proxy(query, {
+            get(q, key) {
+              const value = Reflect.get(q, key) as unknown;
+              if (typeof value !== "function") return value;
+              if (key === "then") {
+                return (ok: (v: unknown) => unknown, fail: (e: unknown) => unknown) =>
+                  intrude().then(() => q as PromiseLike<unknown>).then(ok, fail);
+              }
+              return (...args: unknown[]) => holdBack(value.apply(q, args) as object);
+            },
+          });
+        return holdBack(original(target) as object);
+      }) as never);
+    }
+  };
+  /** Another device's save, written straight to the table. */
+  const otherDeviceSaves = (title: string, updatedAt: Date) => () =>
+    db
+      .insert(table)
+      .values({ userId: "alex", clientId: 1, label: title, data: JSON.stringify(make(1, title)), updatedAt })
+      .onConflictDoUpdate({
+        target: [table.userId, table.clientId],
+        set: { label: title, data: JSON.stringify(make(1, title)), updatedAt },
+      });
+
+  it.each([{ requireExisting: false }, { requireExisting: true }])(
+    "refuses a save when another device's lands between its check and its write ($requireExisting)",
+    async ({ requireExisting }) => {
+      const { updatedAt: baseUpdatedAt } = await (await put(1, { [field]: make(1, "v1") })).json();
+      const theirs = new Date(Date.parse(baseUpdatedAt) + 1000);
+      beforeNextWrite(otherDeviceSaves("Theirs", theirs));
+
+      const res = await put(1, { [field]: make(1, "Mine"), baseUpdatedAt, requireExisting });
+      expect(res.status).toBe(409);
+      expect((await res.json()).current).toEqual({ clientId: 1, label: "Theirs", updatedAt: theirs.toISOString() });
+      expect((await rowOf("alex", 1)).data).toContain("Theirs");
+    },
+  );
+
+  it("refuses a first save when another device's first save lands just before it", async () => {
+    beforeNextWrite(otherDeviceSaves("Theirs", new Date("2026-01-01T00:00:00.000Z")));
+    expect((await put(1, { [field]: make(1, "Mine") })).status).toBe(409);
+    expect((await rowOf("alex", 1)).data).toContain("Theirs");
+  });
+
+  it("lets only one of several saves made at the same moment through", async () => {
+    const { updatedAt: baseUpdatedAt } = await (await put(1, { [field]: make(1, "v1") })).json();
+    const titles = ["A-copy", "B-copy", "C-copy"];
+    const answers = await Promise.all(titles.map((title) => put(1, { [field]: make(1, title), baseUpdatedAt })));
+    expect(answers.map((res) => res.status).sort()).toEqual([200, 409, 409]);
+    const winner = titles[answers.findIndex((res) => res.status === 200)]!;
+    expect((await rowOf("alex", 1)).data).toContain(winner);
+  });
+
+  it("a forced save still goes through, as a later version than the one it replaces", async () => {
+    await put(1, { [field]: make(1, "v1") });
+    const theirs = new Date(Date.now() + 60_000);
+    beforeNextWrite(otherDeviceSaves("Theirs", theirs));
+
+    const res = await put(1, { [field]: make(1, "Mine"), force: true });
+    expect(res.status).toBe(200);
+    expect(Date.parse((await res.json()).updatedAt)).toBeGreaterThan(Math.floor(theirs.getTime() / 1000) * 1000);
+    expect((await rowOf("alex", 1)).data).toContain("Mine");
+  });
+
+  it("answers 410 to an auto-save, and saves by hand, when the row is removed just before the write", async () => {
+    const remove = () => db.delete(table).where(eq(table.clientId, 1));
+    const first = await (await put(1, { [field]: make(1, "v1") })).json();
+    beforeNextWrite(remove);
+    const auto = await put(1, { [field]: make(1, "v2"), baseUpdatedAt: first.updatedAt, requireExisting: true });
+    expect(auto.status).toBe(410);
+    expect(await rowOf("alex", 1)).toBeUndefined();
+
+    const again = await (await put(1, { [field]: make(1, "v1") })).json();
+    beforeNextWrite(remove);
+    expect((await put(1, { [field]: make(1, "v2"), baseUpdatedAt: again.updatedAt })).status).toBe(200);
+    expect((await rowOf("alex", 1)).data).toContain("v2");
+  });
+
   it("reports a damaged row instead of serving it", async () => {
     await db.insert(table).values({ userId: "alex", clientId: 9, label: damaged, data: "{not json" });
     const res = await get(9);

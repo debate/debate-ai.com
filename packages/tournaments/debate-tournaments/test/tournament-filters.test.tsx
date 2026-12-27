@@ -215,13 +215,13 @@ describe("Tournaments top bar", () => {
     expect(html).toContain("All");
     expect(html).toContain('aria-label="Filter by circuit"');
     expect(html).toContain("Results");
-    expect(html).toContain('href="/practice/predictions"');
-    expect(html).toContain("Prediction Markets");
+    // Prediction Markets lives inside the closed "More Tools" dropdown.
+    expect(html).not.toContain('href="/practice/predictions"');
     expect(html).toContain("More Tools");
     expect(html).toContain(">Host<");
     expect(html).not.toContain(">Majors<");
     expect(html).not.toContain(">Markets<");
-    expect(html).toContain('aria-label="More tools"');
+    expect(html).toContain('aria-label="More Tools"');
     expect(html).toContain('aria-label="Judges"');
     expect(html).toContain(">Judges<");
     expect(html).not.toContain(">Tournaments</h1>");

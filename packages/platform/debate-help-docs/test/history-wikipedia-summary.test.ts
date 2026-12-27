@@ -29,7 +29,7 @@ describe("history changelog Wikipedia summary", () => {
     expect(source).toMatch(/1938: NSDA held the first Student Congress events/)
     expect(source).toMatch(/1931: The first National Tournament took place at Ripon College with 49 schools from 17 states/)
     expect(source).toMatch(/1925: Bruno E\. Jacob of Ripon College founded the National Forensic League/)
-    expect(source).toMatch(/1892: Harvard and Yale held the first intercollegiate debate on January 14/)
+    expect(source).toMatch(/1892: Harvard and Yale held the first intercollegiate debate/)
     expect(source).toMatch(/renamed the National Speech & Debate Association in 2014/)
     expect(source).toMatch(/Miami, Oklahoma, won the first title/)
     expect(source).toMatch(

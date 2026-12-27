@@ -80,9 +80,11 @@ async function fillDebateSchoolCount(
   signal?: AbortSignal,
 ): Promise<UpcomingTournament> {
   if (row.debateSchoolCount != null) return row;
+  // Skip events known to have no entries; an event whose entry count isn't
+  // published yet may still have a field, so it is read.
   const abbrs = debateDivisionAbbrs(row).filter(abbr => {
     const ev = row.listedEvents?.find((e) => e.abbr === abbr);
-    return !ev || (ev.entryCount != null && Number.isFinite(ev.entryCount) && ev.entryCount > 0);
+    return ev?.entryCount == null || !Number.isFinite(ev.entryCount) || ev.entryCount > 0;
   });
   const knowsEvents = Boolean(row.listedEvents?.length || row.events || row.eventTypes);
   if (abbrs.length === 0) {
