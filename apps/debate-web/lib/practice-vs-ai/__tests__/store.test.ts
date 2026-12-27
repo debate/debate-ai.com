@@ -242,6 +242,76 @@ describe("createPracticeVsAiStore gamification", () => {
     expect(profile?.currentStreak).toBe(0)
     vi.useRealTimers()
   })
+
+  /**
+   * Run `other` after an award has read the profile and before it writes, for
+   * the first `times` reads. Returns how many reads the award made.
+   */
+  function interleaveAward(other: () => Promise<unknown>, times = 1) {
+    let reads = 0
+    const racing = new Proxy(db, {
+      get(target, key) {
+        if (key !== "select") return Reflect.get(target, key, target)
+        return (fields: { score: typeof userSettings.practiceVsAiScore }) => ({
+          from: (table: typeof userSettings) => ({
+            where: (where: ReturnType<typeof eq>) => ({
+              limit: async (count: number) => {
+                const rows = await target.select(fields).from(table).where(where).limit(count)
+                if (reads++ < times) await other()
+                return rows
+              },
+            }),
+          }),
+        })
+      },
+    })
+    getDBFromContext.mockResolvedValueOnce(racing)
+    return () => reads
+  }
+
+  const finished = (result: "win" | "loss") => ({ debateType: "user_vs_bot", topic: "Topic", result })
+
+  it("keeps both awards when the account's first two rounds finish together", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    interleaveAward(() => store.applyGamificationAward!("user-1", finished("win")))
+    const award = await store.applyGamificationAward!("user-1", finished("loss"))
+    // Scored on top of the win, so Novice isn't announced twice.
+    expect(award).toMatchObject({ points: 10, badgesAwarded: [], newScore: 60 })
+    expect(await store.getGamificationProfile!("user-1")).toEqual({
+      score: 60,
+      badges: ["FirstWin", "Novice"],
+      currentStreak: 1,
+    })
+  })
+
+  it("keeps a badge and points earned while a later round's award is being saved", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    await store.applyGamificationAward!("user-1", finished("loss"))
+    interleaveAward(() => store.applyGamificationAward!("user-1", finished("win")))
+    await store.applyGamificationAward!("user-1", finished("loss"))
+    expect(await store.getGamificationProfile!("user-1")).toMatchObject({ score: 70, badges: ["Novice", "FirstWin"] })
+  })
+
+  it("awards onto a settings row with no points yet, leaving the other settings alone", async () => {
+    await db.insert(userSettings).values({ userId: "user-1", fontSize: 18 })
+    const store = createPracticeVsAiStore("user-1")
+    // A setting saved mid-award isn't a clash, and isn't overwritten.
+    const reads = interleaveAward(() =>
+      db.update(userSettings).set({ fontFamily: "Georgia" }).where(eq(userSettings.userId, "user-1")),
+    )
+    await store.applyGamificationAward!("user-1", finished("win"))
+    expect(reads()).toBe(1)
+    const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, "user-1"))
+    expect(row).toMatchObject({ practiceVsAiScore: 50, fontSize: 18, fontFamily: "Georgia" })
+  })
+
+  it("fails instead of overwriting when the points never stop changing", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const reads = interleaveAward(() => store.applyGamificationAward!("user-1", finished("loss")), Infinity)
+    await expect(store.applyGamificationAward!("user-1", finished("win"))).rejects.toThrow(/kept changing/)
+    expect(reads()).toBe(8)
+    expect(await store.getGamificationProfile!("user-1")).toMatchObject({ score: 80, badges: ["Novice"] })
+  })
 })
 
 describe("createPracticeVsAiStore listDebates", () => {
