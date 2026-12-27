@@ -35,6 +35,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { DocumentSaveQueue, type SaveQueueState } from "../lib/reason-docs/save-queue"
 import {
+  createFailedMessage,
+  deleteDocumentTree,
+  deleteFailedMessage,
+  fileActionResult,
+  type FileActionResult,
+} from "../lib/reason-docs/file-action-failure"
+import {
   goneDocumentIds,
   goneOnOpenMessage,
   isGoneDocument,
@@ -246,7 +253,11 @@ export interface ReasonDocsContextValue {
   reopenClosedTab: () => void
   /** Whether {@link reopenClosedTab} has anything to bring back. */
   canReopenTab: boolean
-  createDocument: (parentId?: number | null, isFolder?: boolean) => Promise<void>
+  /** Creates a file (and opens it) or a folder. Resolves to false when it
+   *  wasn't created; `saveRefusal` then says why. */
+  createDocument: (parentId?: number | null, isFolder?: boolean) => Promise<boolean>
+  /** Deletes a file, or a folder with everything in it. What the server didn't
+   *  delete stays in the tree with its unsaved edits, and `saveRefusal` says so. */
   deleteDocument: (id: number) => Promise<void>
   moveDocument: (id: number, parentId: number | null) => Promise<void>
   updateTitle: (id: number, title: string) => void
@@ -374,6 +385,18 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     setSaveRefusalLine(line)
     setUnsavedCopies(copies)
   }, [])
+  // The line a failed create or delete left, so the next attempt can clear it
+  // without touching a refused save's line (or the copies kept with it).
+  const actionFailureRef = useRef<string | null>(null)
+  const setActionFailure = useCallback(
+    (line: string | null) => {
+      const previous = actionFailureRef.current
+      actionFailureRef.current = line
+      if (line) setSaveRefusal(line)
+      else if (previous) setSaveRefusalLine((current) => (current === previous ? null : current))
+    },
+    [setSaveRefusal],
+  )
   // Each moved file's folder as the server last confirmed it, so a move the
   // server refuses (400) can be put back where it really is instead of
   // staying in the wrong folder until the next reload.
@@ -804,27 +827,39 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
   )
 
   const createDocument = useCallback(
-    async (parentId: number | null = null, isFolder = false) => {
-      const res = await fetch("/api/doc/documents", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          title: isFolder ? "New Folder" : "Untitled",
-          content: "",
-          parentId,
-          isFolder,
-        }),
-      })
-      // A refused write (signed-out quota, server error) answers with an
-      // error body, not a row — adding that to the tree would show a
-      // nameless file that 404s on every edit.
-      if (!res.ok) return
-      const created: ReasonDocument = await res.json()
-      if (typeof created?.id !== "number") return
-      setDocuments((prev) => [created, ...prev])
-      if (!isFolder) openDocument(created.id)
+    async (parentId: number | null = null, isFolder = false): Promise<boolean> => {
+      setActionFailure(null)
+      let created: ReasonDocument | null = null
+      let result: FileActionResult = { ok: false }
+      try {
+        const res = await fetch("/api/doc/documents", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: isFolder ? "New Folder" : "Untitled",
+            content: "",
+            parentId,
+            isFolder,
+          }),
+        })
+        // A refused write (signed-out quota, server error) answers with an
+        // error body, not a row — adding that to the tree would show a
+        // nameless file that 404s on every edit.
+        if (res.ok) created = (await res.json()) as ReasonDocument
+        else result = await fileActionResult(res)
+      } catch {
+        // No answer: reported below.
+      }
+      if (typeof created?.id !== "number") {
+        setActionFailure(createFailedMessage(isFolder, result))
+        return false
+      }
+      const row = created
+      setDocuments((prev) => [row, ...prev])
+      if (!isFolder) openDocument(row.id)
+      return true
     },
-    [openDocument],
+    [openDocument, setActionFailure],
   )
 
   /**
@@ -1057,7 +1092,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // A file the server no longer has (404 on a save): forget its queued
+  // A file the server no longer has (404 on a save, or just deleted): forget its queued
   // writes and live copies, take it out of the tree, close its tabs. No
   // DELETE — the row is already gone.
   dropGoneDocumentsRef.current = (ids: readonly number[]) => {
@@ -1079,35 +1114,21 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
 
   const deleteDocument = useCallback(
     async (id: number) => {
-      // Folders cascade: this app has no FK-enforced cascade delete, so
-      // gather every descendant client-side before deleting.
-      const idsToDelete: number[] = []
-      const collect = (targetId: number) => {
-        idsToDelete.push(targetId)
-        for (const doc of documents) {
-          if (doc.parentId === targetId) collect(doc.id)
-        }
+      setActionFailure(null)
+      // Folders cascade: this app has no FK-enforced cascade delete, so every
+      // descendant is deleted from here.
+      const ids = goneDocumentIds(documents, id)
+      // Hold queued writes rather than drop them: a debounced PUT landing after
+      // the DELETE would 404, but if the delete fails the edit is still wanted.
+      for (const docId of ids) saveQueue.hold(docId)
+      const outcome = await deleteDocumentTree(documents, id)
+      dropGoneDocumentsRef.current(outcome.deleted)
+      for (const docId of outcome.kept) saveQueue.release(docId)
+      if (outcome.failure) {
+        setActionFailure(deleteFailedMessage(documents.find((d) => d.id === id)?.title, outcome))
       }
-      collect(id)
-
-      // Drop queued writes first: a debounced PUT landing after the DELETE
-      // would 404, and one landing before it would just be wasted work.
-      for (const docId of idsToDelete) {
-        saveQueue.cancel(docId)
-        const timer = encodeTimersRef.current.get(docId)
-        if (timer) clearTimeout(timer)
-        encodeTimersRef.current.delete(docId)
-        pendingCmirRef.current.delete(docId)
-        openHtmlRef.current.delete(docId)
-      }
-
-      await Promise.all(idsToDelete.map((docId) => fetch(`/api/doc/documents/${docId}`, { method: "DELETE" })))
-
-      setDocuments((prev) => prev.filter((d) => !idsToDelete.includes(d.id)))
-      setOpenTabs((prev) => prev.filter((tabId) => !idsToDelete.includes(tabId)))
-      if (activeTab != null && idsToDelete.includes(activeTab)) setActiveTab(null)
     },
-    [documents, activeTab, saveQueue],
+    [documents, saveQueue, setActionFailure],
   )
 
   const moveDocument = useCallback(

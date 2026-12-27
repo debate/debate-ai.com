@@ -298,6 +298,44 @@ describe("ReasonDocsProvider", () => {
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
+  it("keeps a file the server didn't delete, with its unsaved edit, and says so", async () => {
+    let status = 503;
+    const { calls } = await mountLoaded([
+      { method: "DELETE", match: "/api/doc/documents/1", respond: () => jsonResponse({ error: "busy" }, status) },
+    ]);
+    act(() => ctx.openDocument(1));
+    act(() => ctx.updateContent(1, "<p>unsaved</p>"));
+    await act(async () => ctx.deleteDocument(1));
+    await flush();
+    expect(ctx.documents.some((d) => d.id === 1)).toBe(true);
+    expect(ctx.openTabs).toEqual([1]);
+    expect(ctx.saveRefusal).toBe("\u201cCase\u201d wasn't deleted. The server couldn't do it just now. Try again in a moment.");
+
+    pagehide();
+    await flush();
+    expect(calls.filter((c) => c.method === "PUT").map((c) => c.body)).toEqual([{ content: "<p>unsaved</p>" }]);
+
+    // Trying again clears the line once it works.
+    status = 200;
+    await act(async () => ctx.deleteDocument(1));
+    expect(ctx.documents.some((d) => d.id === 1)).toBe(false);
+    expect(ctx.openTabs).toEqual([]);
+    expect(ctx.saveRefusal).toBeNull();
+  });
+
+  it("keeps a folder whose file wasn't deleted, so that file stays reachable", async () => {
+    const { calls } = await mountLoaded([
+      { method: "DELETE", match: "/api/doc/documents/3", respond: () => Promise.reject(new TypeError("offline")) },
+    ]);
+    await act(async () => ctx.deleteDocument(2));
+    expect(calls.filter((c) => c.method === "DELETE").map((c) => c.url)).toEqual([
+      "/api/doc/documents/4",
+      "/api/doc/documents/3",
+    ]);
+    expect(ctx.documents.map((d) => d.id)).toEqual([1, 2, 3, 5]);
+    expect(ctx.saveRefusal).toBe("Only part of \u201cFolder\u201d was deleted. Check your connection and try again.");
+  });
+
   it("queues title, move and HTML content edits and flushes them on pagehide", async () => {
     const { calls } = await mountLoaded();
     act(() => ctx.updateTitle(1, "Renamed"));
@@ -1237,8 +1275,23 @@ describe("moving files between Files and Topic Starters", () => {
   it("adds nothing to the tree when the server refuses a new document", async () => {
     await mountLoaded([{ method: "POST", match: "/api/doc/documents", respond: { error: "quota" }, status: 429 }]);
     const before = ctx.documents.length;
-    await act(async () => ctx.createDocument());
+    let created: boolean | undefined;
+    await act(async () => {
+      created = await ctx.createDocument();
+    });
+    expect(created).toBe(false);
     expect(ctx.documents.length).toBe(before);
     expect(ctx.activeId).toBeNull();
+    expect(ctx.saveRefusal).toBe("The new file wasn't created. quota.");
+  });
+
+  it("says when a new folder got no answer from the server", async () => {
+    await mountLoaded([
+      { method: "POST", match: "/api/doc/documents", respond: () => Promise.reject(new TypeError("offline")) },
+    ]);
+    await act(async () => {
+      expect(await ctx.createDocument(null, true)).toBe(false);
+    });
+    expect(ctx.saveRefusal).toBe("The new folder wasn't created. Check your connection and try again.");
   });
 });
