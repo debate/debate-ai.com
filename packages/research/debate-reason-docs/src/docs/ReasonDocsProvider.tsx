@@ -34,6 +34,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { DocumentSaveQueue, type SaveQueueState } from "../lib/reason-docs/save-queue"
+import { otherVersionMessage } from "../lib/reason-docs/content-version"
 import {
   goneDocumentIds,
   goneOnOpenMessage,
@@ -385,8 +386,16 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
   if (!saveQueueRef.current) {
     saveQueueRef.current = new DocumentSaveQueue({
       onStateChange: setSaveState,
-      onSaved: (id, patch) => {
+      onSaved: (id, patch, otherVersion) => {
         if ("parentId" in patch) confirmedParentRef.current.set(id, patch.parentId ?? null)
+        // Changed on another device too: that text is now a file of its own.
+        // Skipped once the saved file has left the tree (another account
+        // signed in since): the new file belongs to the old list.
+        const saved = otherVersion && documentsRef.current.find((d) => d.id === id)
+        if (otherVersion && saved) {
+          setDocuments((prev) => (prev.some((d) => d.id === otherVersion.id) ? prev : [otherVersion, ...prev]))
+          setSaveRefusal(otherVersionMessage(saved.title, otherVersion.title))
+        }
       },
       onRejected: (rejection) => {
         if (isGoneDocument(rejection)) {
@@ -730,6 +739,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     clearStoredMyFilesIndex()
     writtenDocsRef.current = new Map()
     openHtmlRef.current.clear()
+    saveQueue.forgetAllBases()
     setDocuments([])
     setOpenTabs((prev) => prev.filter(isTopicTab))
     setActiveTab((prev) => (prev != null && isTopicTab(prev) ? prev : null))
@@ -1070,6 +1080,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       pendingCmirRef.current.delete(docId)
       openHtmlRef.current.delete(docId)
       confirmedParentRef.current.delete(docId)
+      saveQueue.forgetBase(docId)
     }
     setDocuments((prev) => prev.filter((d) => !gone.has(d.id)))
     setOpenTabs((prev) => prev.filter((tabId) => !gone.has(tabId)))
@@ -1270,6 +1281,8 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       // Never save over a file whose content this client has not loaded.
       if (doc && isIndexOnlyDocument(doc)) return
       openHtmlRef.current.set(id, html)
+      // The first edit starts from the text this tab loaded.
+      if (doc) saveQueue.startFrom(id, doc.content ?? "")
 
       if (!doc || !isCmirContent(doc)) {
         // HTML row: the editor's own output *is* the stored form.
@@ -1305,7 +1318,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
         }, CMIR_ENCODE_DELAY_MS),
       )
     },
-    [documents, saveDocument],
+    [documents, saveDocument, saveQueue],
   )
 
   const showTopicDocument = useCallback((item: TopicStarterItem) => {

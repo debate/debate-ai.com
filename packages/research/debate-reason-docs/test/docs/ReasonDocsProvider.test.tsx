@@ -9,6 +9,7 @@ import {
   type ReasonDocsContextValue,
 } from "../../src/docs/ReasonDocsProvider";
 import { DebateEditorImportError } from "../../src/lib/debate-editor/import-files";
+import { contentVersion } from "../../src/lib/reason-docs/content-version";
 import { registerStoredCmir, type StoredCmir } from "../../src/lib/debate-editor/lazy-stored-cmir";
 import type { ReasonDocument } from "../../src/docs/types";
 import type { TopicStarterItem } from "../../src/docs/topic-starters/TopicStarterTree";
@@ -310,7 +311,11 @@ describe("ReasonDocsProvider", () => {
     pagehide();
     await flush();
     const puts = calls.filter((c) => c.method === "PUT");
-    expect(puts.find((c) => c.url === "/api/doc/documents/1")!.body).toEqual({ title: "Renamed", content: "<p>new aff</p>" });
+    expect(puts.find((c) => c.url === "/api/doc/documents/1")!.body).toEqual({
+      title: "Renamed",
+      content: "<p>new aff</p>",
+      baseVersions: ["<p>aff</p>", "<p>new aff</p>"].map(contentVersion),
+    });
     expect(puts.find((c) => c.url === "/api/doc/documents/3")!.body).toEqual({ parentId: null });
     expect(puts[0].init!.keepalive).toBe(true);
     expect(ctx.unsaved).toBe(false);
@@ -417,6 +422,24 @@ describe("ReasonDocsProvider", () => {
     expect(anchorClicks.at(-1)!.download).toBe("Brief v2.docx");
   });
 
+  it("adds the file another device's text was kept as, and says so", async () => {
+    const otherVersion = doc({ id: 77, title: "Case (other version)", content: "<p>from the laptop</p>" });
+    const saved = () =>
+      new Response(JSON.stringify({ id: 1, otherVersion }), {
+        headers: { "content-type": "application/json", "x-other-version": "77" },
+      });
+    await mountLoaded([{ method: "PUT", match: "/api/doc/documents/1", respond: saved }]);
+    act(() => ctx.updateContent(1, "<p>from the phone</p>"));
+    pagehide();
+    await flush();
+    expect(ctx.documents.find((d) => d.id === 77)?.content).toBe("<p>from the laptop</p>");
+    expect(ctx.documents.find((d) => d.id === 1)?.content).toBe("<p>from the phone</p>");
+    expect(ctx.saveRefusal).toBe(
+      "“Case” was also changed on another device or tab. This tab's version was saved, and the other one was kept as “Case (other version)”.",
+    );
+    expect(ctx.unsaved).toBe(false);
+  });
+
   it("drops the kept copies when a later refusal replaces the 404's line", async () => {
     await mountLoaded([
       { method: "PUT", match: "/api/doc/documents/1", status: 404, respond: { error: "Document not found" } },
@@ -462,7 +485,10 @@ describe("ReasonDocsProvider", () => {
     await flush();
     expect(engine.htmlToStoredCmirSync).toHaveBeenCalledTimes(1);
     expect(engine.htmlToStoredCmirSync).toHaveBeenCalledWith("<p>edited</p>");
-    expect(calls.find((c) => c.method === "PUT")!.body).toEqual({ content: "cmirSync(<p>edited</p>)" });
+    expect(calls.find((c) => c.method === "PUT")!.body).toEqual({
+      content: "cmirSync(<p>edited</p>)",
+      baseVersions: ["H4sIAAAAAAAA", "cmirSync(<p>edited</p>)"].map(contentVersion),
+    });
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
   });
 

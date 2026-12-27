@@ -111,6 +111,36 @@ saves it or on the next reload; reading it sends no request. The unsaved copy
 of a gone file lives only in that tab's memory: a reload, or a later refusal
 line, loses it; and a gone file this tab only renamed (no body edit) has no copy.
 
+## Two devices editing one file
+
+A body edit goes out with `baseVersions`: fingerprints
+(`lib/reason-docs/content-version.ts`) of the texts the account may hold that
+this tab knows about. `DocumentSaveQueue` keeps them per document: the text the
+first edit started from (`startFrom`, called by `updateContent`), replaced by
+each confirmed save, plus any text sent without an answer yet, so a retry after
+a lost answer isn't a conflict. Text is compared, not `updatedAt`, so a rename
+or move elsewhere isn't one either.
+
+`PUT /api/doc/documents/:id` passes them to `writeDocumentContent`
+(`apps/debate-web/lib/api/document-content-write.ts`). If the row holds a text
+not in the list, it is first inserted as `<title> (other version)` in the same
+folder, then the save goes through. The update only applies while `updatedAt` is
+the one that was read (stamped by `nextSaveStamp`, so never twice the same); if
+another write landed first, the copy is removed and the row read again, up to
+five times, then `503 busy`. The answer carries the new row as `otherVersion`
+and an `x-other-version` header, so the client only parses a body when there is
+one. `ReasonDocsProvider` adds the row to the tree and shows
+`otherVersionMessage` in the refusal line. A PUT without `baseVersions`, or on
+a row with no owner, saves as before. Tests: `content-version.test.ts`, the
+"another device's text" case of `ReasonDocsProvider.test.tsx`, and
+`apps/debate-web/lib/api/__tests__/document-two-devices-route.test.ts`.
+
+Known gaps: an open file doesn't pick up another device's edits until it is
+reloaded, so typing in turn on two open devices makes a new "(other version)"
+file at each switch. An edit that never reached the account before the tab
+closed is reopened from IndexedDB as if it were the account's text, so the next
+save files the account's older text as an other version.
+
 ## My Files list
 
 `GET /api/doc/documents` lists the signed-in user's rows, or every row with
