@@ -1,7 +1,7 @@
 /**
  * @fileoverview Browser calls for group watch sessions. The Practice panel
  * and the session page talk to `/api/group-watch-sessions`; a 401 means the
- * visitor needs to sign in.
+ * visitor needs to sign in, and a 503 that the server is busy.
  *
  * @module lib/group-watch-client
  */
@@ -31,6 +31,14 @@ export class GroupWatchRequestError extends Error {
   ) {
     super(message);
   }
+}
+
+/**
+ * Whether trying the same request again could work: the server was busy or
+ * unreachable, rather than refusing (signed out, wrong join code, no session).
+ */
+export function canRetryGroupWatch(error: unknown): boolean {
+  return !(error instanceof GroupWatchRequestError) || error.status >= 500;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
