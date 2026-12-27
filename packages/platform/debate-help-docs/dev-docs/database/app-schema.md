@@ -491,9 +491,11 @@ and no builder lists them as `<tool label> · <client_id>`. **Restore from
   collections, research goal, qualification points table and cutoff, My Team
   profile, my ranked teams), in the shape `GET /api/settings` returns, columns
   with no value left out. Restore fills in only what the account lacks: a value
-  setting goes through its `PUT /api/settings` validator and is written as
-  `coalesce(column, restored)`; the `editorPreferences` / `flowEditorSettings`
-  maps gain only missing keys. The report names them in `restoredSettings`;
+  setting goes through its `PUT /api/settings` validator and is written only
+  while the column is still empty; the `editorPreferences` / `flowEditorSettings`
+  maps gain only missing keys. It writes through `writeUserSettings` (see
+  [`user_settings`](#user_settings)), so a setting another device saves during
+  the restore is kept. The report names them in `restoredSettings`;
   skips come back as `kind: "settings"`. Never exported or restored:
   `recent_tools`, `news_read`, `news_liked` (history), `quest_streak_sync` and
   `practice_vs_ai_*` (earned progress), `brainstorm_session_timer`, and
@@ -504,8 +506,7 @@ and no builder lists them as `<tool label> · <client_id>`. **Restore from
   (`debate-ai-settings-<date>.json`); the link shows for every signed-in user,
   since **Export all** is hidden until an item is saved. With nothing saved,
   `settings` is `{}` and Restore answers "nothing to restore". Known gaps: a
-  single item's or table's export doesn't carry settings; a map merge isn't
-  atomic with a concurrent `PUT /api/settings` from another device.
+  single item's or table's export doesn't carry settings.
 
 See [Deploy — Create the schema](../setup/deploy.md#create-the-schema) for how these tables
 get created.
@@ -961,6 +962,16 @@ One row per user for the Tabroom email/password saved under **Settings → Debat
 ### user_settings
 
 One row per user of account-linked preferences (`/api/settings`, `/settings`). Every column is nullable: null means "use the client default". New columns reach a live D1 through `ensureTableColumns`.
+
+Many columns hold a JSON list or map that `PUT /api/settings` changes one entry
+at a time. Those saves go through `writeUserSettings`
+(`apps/debate-web/lib/api/user-settings-write.ts`): the upsert only applies while
+each column the new value was worked out from still holds what was read
+(`setWhere`, `column IS value`), and otherwise the row is read and the change
+worked out again, up to 5 times. Two devices saving at the same moment both keep
+their change. If other saves land first every time, the route answers
+`503 busy` and writes nothing. Known gap: a plain replacement (`themeMode`, or a
+whole `favoriteTools` list) isn't checked, so the last one wins.
 
 _Drizzle export `userSettings`, `schema.ts:311`._
 
