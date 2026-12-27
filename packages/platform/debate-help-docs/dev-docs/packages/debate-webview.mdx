@@ -562,6 +562,31 @@ Known gaps:
 - An entry removed after the login expired and the page was reloaded counts as
   a signed-out removal, so signing back in adopts the account's copy again.
 
+## API keys in settings
+
+`components/settings/sections/McpServerSection.tsx` (**Settings → API & MCP
+server**) manages the account's keys through `/api/mcp/keys`. When the session
+lookup fails the route answers `503 busy` and changes nothing; 401 means signed
+out.
+
+- A list that couldn't be read shows the reason and **Try again**, never "No API
+  keys yet".
+- A change that got no answer, or a 5xx, may have happened anyway. The page says
+  it couldn't confirm the change and rereads the list. After such a reset it also
+  hides the old secret, which may already be dead.
+- A 404 on **Revoke** counts as revoked: the key is gone, usually from an earlier
+  try whose answer was lost.
+- Revoking a key removes its secret and ready-made config from the page.
+
+Tests: `test/components/settings/mcp-server-section.test.tsx`, and the app's
+`lib/api/__tests__/mcp-keys-route.test.ts`.
+
+Known gaps:
+
+- A create whose answer was lost isn't matched to its key, so creating again
+  makes a second one. The message says to check the list first.
+- **Revoke** asks for no confirmation, unlike **Reset**.
+
 ## Organization pages
 
 `/org/<slug>`, `/org/<slug>/posts/<postSlug>` and `/org/<slug>/manage` render the
