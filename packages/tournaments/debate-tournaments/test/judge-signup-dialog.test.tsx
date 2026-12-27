@@ -172,6 +172,31 @@ describe("TournamentJudgeSignupDialog", () => {
       expect(field("judge-signup-note").value).toBe("Saturday only");
     });
 
+    it("keeps unsaved text in the signup when the school post is saved", async () => {
+      const { field, writes } = await open({ board: saved, write: () => Response.json({ need: myNeed }) });
+      await typeInto(field("judge-signup-note"), "Sunday too");
+      await typeInto(field("judge-need-count"), "4");
+      await submit(field("judge-need-note").closest("form"));
+      await settle(10);
+      expect(writes).toEqual([expect.objectContaining({ kind: "need", tournId: 7, school: "Madison", judgesNeeded: 4, needKind: "paid" })]);
+      expect(field("judge-signup-note").value).toBe("Sunday too");
+    });
+
+    it.each([
+      ["Withdraw signup", "Sign up to judge", "Update school post"],
+      ["Remove school post", "Post that we need judges", "Update signup"],
+    ])("%s removes only that row, even when the refresh after it fails", async (button, offered, untouched) => {
+      const answers: Answers = { board: saved };
+      const { el, writes } = await open(answers);
+      answers.board = busy;
+      await click(byText(el, "button", button));
+      await settle(10);
+      expect(writes).toHaveLength(1);
+      expect(byText(el, "button", button)).toBeNull();
+      expect(byText(el, "button", offered)).not.toBeNull();
+      expect(byText(el, "button", untouched)).not.toBeNull();
+    });
+
     it("keeps what was typed when saving is refused", async () => {
       const { el, field, signupForm } = await open({ board: saved, write: busy });
       await typeInto(field("judge-signup-note"), "Sunday too");
