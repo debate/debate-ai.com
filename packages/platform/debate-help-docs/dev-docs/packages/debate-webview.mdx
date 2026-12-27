@@ -127,6 +127,32 @@ Known gaps:
 - Hours watched only accrue while the browser emits watch-progress events
   (player must be on this origin).
 
+## Custom colour themes and the account
+
+Themes made in the Appearance menu live in `custom-themes`
+(`@debate-ai/round`'s `state/customThemes.ts`) and sync as the `customThemes`
+tool-record collection, with `propagateRemoteDeletes`.
+
+- **Ids.** `createCustomThemeId` ends every id in random hex, because ids used
+  to come from the name alone and two devices could each hold a different
+  `custom-my-theme`. The collection is keyed by `syncId` (equal to `id`), which
+  older themes lack, so the sync skips them until `upgradeCustomThemesForSync`
+  gives them a unique id and moves `color-theme` to it. `useThemeState` and
+  `UserSettingsPanel` call it on mount.
+- **Live changes.** The merge's `storage` event refreshes the open menus and
+  repaints an edited theme. If the selected theme was deleted on another
+  device, `useThemeState` falls back to the account's preset, else the default,
+  without saving that to the account.
+
+Known gaps:
+
+- Which custom theme is selected isn't synced: `user_settings.color_theme` only
+  takes `THEME_NAMES`, so each device picks its own.
+- Two devices that already held copies of the same theme before this keep both,
+  as two entries with one name.
+- A tab still on an older build drops `syncId` when it saves a theme, so the
+  themes get new ids on the next page load.
+
 ## Tool storage map
 
 `lib/tools/tool-storage.ts` answers, for every `/tools` entry, where it keeps
