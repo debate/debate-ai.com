@@ -128,7 +128,7 @@ export function DebateFlowPage({
   // ============================================================================
   // Global State (Zustand)
   // ============================================================================
-  const { flows, selected, rounds, setFlows, setSelected, setRounds, getFlowHistory, loadFromHistory, createRound } =
+  const { flows, selected, rounds, setFlows, updateFlowById, setSelected, setRounds, getFlowHistory, loadFromHistory, createRound } =
     useFlowStore()
 
   // ============================================================================
@@ -374,7 +374,7 @@ export function DebateFlowPage({
   // Play/pause/reset on any device reaches everyone in the round's room.
   const { remoteTimers, sendClarityRequest } = useRoomTimerSync(roomId, timerState)
 
-  const speechHandlers = useSpeechHandlers(flows, selected, state.selectedSpeech, updateFlow, rounds)
+  const speechHandlers = useSpeechHandlers(flows, selected, state.selectedSpeech, updateFlowById, rounds)
 
   // Wrap handleShareSpeech to also broadcast speech doc headings to the room
   const handleShareSpeechWithHeadings = async () => {
@@ -396,7 +396,7 @@ export function DebateFlowPage({
     }
   }
 
-  const splitHandlers = useSplitModeHandlers(flows, selected, updateFlow)
+  const splitHandlers = useSplitModeHandlers(flows, selected, updateFlowById)
 
   // ============================================================================
   // Flow Management Handlers

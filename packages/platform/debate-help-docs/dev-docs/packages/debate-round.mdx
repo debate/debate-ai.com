@@ -40,6 +40,29 @@ index to save it to the history log. After a reload `selected` starts at 0; it
 isn't stored. Tests: `test/flow-page-hooks.test.ts`, `test/DebateRoundPanel.test.tsx`,
 `test/useRoundEditorForm.test.tsx`.
 
+## Which speech doc is on screen
+
+Every flow of a format has the same speech names, and Debate Editor is one
+shared engine that knows a document by its `contentKey`. So the speech panes
+key it with `speechEditorKey(pane, flowId, speechName)`
+(`layout/speech-editor-key.ts`), also used as the React key. With the speech
+name alone, opening a second flow whose 1AC was empty left the first flow's
+1AC on screen, and the next edit saved that text into the second flow.
+
+The editor reports edits 400 ms late and sends the last one while its pane
+closes, through a handler from an older render. Speech and share writes
+therefore go through the store's `updateFlowById(flowId, update)`, which works
+from the flow as it is now: a flow added meanwhile is kept, and a late edit to
+a deleted flow is ignored. Don't write speech docs back from a rendered
+`flows` array.
+
+Known gaps: undo history is per pane, so moving a speech between the left,
+right and single panes starts a new one. A speech doc already saved with
+another flow's text isn't repaired.
+
+Tests: `test/speech-editor-flow-switch.test.tsx` (the real engine),
+`test/flow-page-hooks.test.ts`, `test/DebateRoundPanel.test.tsx`.
+
 ## Host slots
 
 `DebateFlowPage` takes two host-supplied control slots. `startScreenActions` goes

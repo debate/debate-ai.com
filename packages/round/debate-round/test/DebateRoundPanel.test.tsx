@@ -451,6 +451,25 @@ describe("DebateFlowPage — flow view", () => {
     expect(useFlowStore.getState().flows[0].speechDocs).toEqual({ "1AC": "left", "1NC": "right" })
   })
 
+  it("saves a late edit to the flow it was typed in, keeping flows added or deleted since", async () => {
+    seed([makeFlow(1001), makeFlow(1002)])
+    await renderPage()
+    // The handler an editor still holds when it reports its last edit.
+    const lateEdit = P().FlowMainContent.onUpdateLeftSpeech
+
+    await run(() => P().FlowPageSidebar.onAddFlow())
+    await run(() => lateEdit("typed in 1001"))
+    let { flows } = useFlowStore.getState()
+    expect(flows).toHaveLength(3)
+    expect(flows.map((f) => f.speechDocs?.["1AC"])).toEqual(["typed in 1001", undefined, undefined])
+
+    await run(() => P().FlowPageSidebar.onDeleteFlow(0))
+    await run(() => lateEdit("too late"))
+    flows = useFlowStore.getState().flows
+    expect(flows).toHaveLength(2)
+    expect(flows.some((f) => f.id === 1001 || f.speechDocs?.["1AC"])).toBe(false)
+  })
+
   it("shows a personal file in the main column and returns to the flow when a tab is picked", async () => {
     seed([makeFlow(1, { roundId: 9 })], [makeRound(9, { flowIds: [1] })])
     const onPersonalFileClose = vi.fn()

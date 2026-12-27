@@ -12,13 +12,13 @@ import type { Flow } from "../types/flow"
  *
  * @param flows - Current flows array
  * @param selected - Index of the currently selected flow within the flows array
- * @param updateFlow - Callback to apply partial updates to a flow at a given index
+ * @param updateFlowById - Applies an update to the flow with the given id, worked out from its latest state
  * @returns Split mode indices, navigation handlers, content updaters, name getters, and boundary flags
  */
 export function useSplitModeHandlers(
   flows: Flow[],
   selected: number,
-  updateFlow: (index: number, updates: Partial<Flow>) => void,
+  updateFlowById: (flowId: number, update: (flow: Flow) => Partial<Flow>) => void,
 ) {
   /** Zero-based column index displayed in the left panel. */
   const [leftSpeechIndex, setLeftSpeechIndex] = useState(0)
@@ -108,11 +108,12 @@ export function useSplitModeHandlers(
     (content: string) => {
       if (flows[selected]) {
         const speechName = flows[selected].columns[leftSpeechIndex]
-        const speechDocs = { ...flows[selected].speechDocs, [speechName]: content }
-        updateFlow(selected, { speechDocs })
+        updateFlowById(flows[selected].id, (flow) => ({
+          speechDocs: { ...flow.speechDocs, [speechName]: content },
+        }))
       }
     },
-    [flows, selected, leftSpeechIndex, updateFlow],
+    [flows, selected, leftSpeechIndex, updateFlowById],
   )
 
   /**
@@ -124,11 +125,12 @@ export function useSplitModeHandlers(
     (content: string) => {
       if (flows[selected]) {
         const speechName = flows[selected].columns[rightSpeechIndex]
-        const speechDocs = { ...flows[selected].speechDocs, [speechName]: content }
-        updateFlow(selected, { speechDocs })
+        updateFlowById(flows[selected].id, (flow) => ({
+          speechDocs: { ...flow.speechDocs, [speechName]: content },
+        }))
       }
     },
-    [flows, selected, rightSpeechIndex, updateFlow],
+    [flows, selected, rightSpeechIndex, updateFlowById],
   )
 
   /**
