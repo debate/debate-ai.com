@@ -52,6 +52,32 @@ Known gaps:
 - Site search scores candidates heuristically; a weak title-only hit is
   refused (score &lt; 5).
 
+## Plan and usage lookups
+
+`UsageMeter`, `SubscriptionDialog`, `PlanLimitDialog` and `OwnAiKeyDialog` read
+`GET /api/stripe/subscription` through `useSubscriptionInfo`
+(`lib/stripe/subscription-info.ts`). It retries one `503` after its
+`Retry-After` (five seconds at most). `failed` is separate from "free plan":
+the meter and the subscription dialog then show `SubscriptionLoadFailed` with
+**Try again**, the plan-limit dialog stays closed, and the own-key dialog offers
+only the key.
+
+The route answers `503 busy` when the session or database lookup fails for a
+moment, and `500` for other read errors. It used to answer the signed-out
+free-tier body, which offered subscribers their own plan again on a Payment Link
+without `client_reference_id`. Only a real sign-out, or a database without the
+`stripe_subscriptions` table, gets that body now. Tests:
+`test/lib/stripe/subscription-info.test.ts`, `test/components/pricing/`, and the
+app's `lib/stripe/__tests__/subscription-route.test.ts`.
+
+Known gaps:
+
+- `TeamCoachingSection` makes its own request, so a coach's Team block is
+  missing until the next visit when that request fails.
+- `getUserTier` (the limit check itself) still treats a failed subscription read
+  as the free tier, so a subscriber past the free limit can be refused while
+  the database is busy.
+
 ## Homepage download counters
 
 The six Features / homepage store cells (`NativeDownloadsRow` in `FeaturesPanel`:
