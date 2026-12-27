@@ -65,6 +65,14 @@ Locally the same schema runs on SQLite through libSQL.
   withdraw) reads the caller with `getSessionOrUnavailable` inside
   `withRouteErrors`, so a failed lookup answers `503 busy` and saves nothing.
   `GET` stays public; writes need a real account.
+- **School page session failures:** `/api/school-claims` (`GET` / `POST`), `/[id]`
+  (`PATCH` / `DELETE`), `/api/schools/[slug]` (`PATCH`), `/members` (`POST` / `DELETE`)
+  and `/messages` (`GET` / `POST`) read the caller with `getSessionOrUnavailable`
+  (through `schoolManager` in `lib/school-claims/access.ts` for the owner checks) inside
+  `withRouteErrors`, so a failed lookup answers `503 busy` and files or withdraws no
+  claim, emails no code, changes no page and marks no message read. The public page
+  `GET` uses `schoolViewerOrVisitor`: a failed lookup reads as a visitor, so an owner
+  sees no inbox until the next load. A real sign-out stays 401 (403 for the owner checks).
 - **Online Challenges session failures:** `/api/debate-challenges` (`GET`, the board;
   `POST`, send) and `/[challengeId]` (`GET`, `PATCH`) read the caller with
   `getUserIdOrUnavailable` inside `withRouteErrors`, so a failed lookup answers `503 busy`

@@ -238,6 +238,12 @@ Also holds the school-claim rules and owner UI (`src/schools/`) that used to sit
 codes, member and logo validation, "My school" settings and the owner panel. The school profile page that
 embeds videos stays in `debate-webview`.
 
+"My school" and the coach inbox show the load error with **Try again**. When only the refresh after a
+claim action fails, `MySchoolSettings` keeps the last claims and the form on screen under the error.
+
+Known gaps: `SchoolMessageButton` stays disabled for the visit when `fetchFollowState` fails, and
+`useSchoolPageData` swallows a failed page load.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

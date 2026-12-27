@@ -49,13 +49,17 @@ type Method = "email" | "explanation"
 export function MySchoolSettings() {
   const [data, setData] = useState<MySchoolClaimsResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
 
   const load = useCallback(async () => {
+    setLoading(true)
     try {
       setData(await fetchMySchoolClaims())
       setError(null)
     } catch (err) {
       setError((err as Error).message)
+    } finally {
+      setLoading(false)
     }
   }, [])
 
@@ -63,7 +67,18 @@ export function MySchoolSettings() {
     load()
   }, [load])
 
-  if (error) return <p className="text-sm text-destructive">{error}</p>
+  // A failed refresh keeps the claims and the form on screen: replacing them
+  // would drop what was typed and the "check your email" note.
+  const loadError = error && (
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+      <p className="text-destructive">{data ? `Couldn't refresh your claims. ${error}` : error}</p>
+      <Button type="button" size="sm" variant="outline" disabled={loading} onClick={load}>
+        {loading ? "Trying…" : "Try again"}
+      </Button>
+    </div>
+  )
+
+  if (!data && loadError) return loadError
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>
   if (!data.signedIn) {
     return <p className="text-sm text-muted-foreground">Sign in to claim your school&apos;s page.</p>
@@ -71,6 +86,7 @@ export function MySchoolSettings() {
 
   return (
     <div className="space-y-6 text-sm">
+      {loadError}
       {data.ownedSchools.length > 0 && (
         <section className="space-y-2">
           <h4 className="font-medium">Schools you manage</h4>
