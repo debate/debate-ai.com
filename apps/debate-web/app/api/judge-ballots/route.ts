@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { withRouteErrors } from "@/lib/api/route-errors"
-import { getSession } from "@/lib/auth/session"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
 import { getDBFromContext } from "@/lib/database/context"
 import {
   TABROOM_TOKEN_HEADER,
@@ -24,10 +24,13 @@ import { resolveUserTabroomToken, userTabroomLoginStatus } from "@/lib/user-tabr
  *        the judge's Tabroom token goes in the `x-tabroom-token` header, or
  *        the server mints one from the saved Tabroom login when the header is
  *        absent.
+ *
+ * A session lookup that fails (usually D1 overloaded) answers `503 busy`, not
+ * 401: nothing is stored or forwarded yet, so the judge can submit again.
  */
 
 export const GET = withRouteErrors("GET /api/judge-ballots", async (req: NextRequest) => {
-  const session = await getSession()
+  const session = await getSessionOrUnavailable()
   if (!session) return NextResponse.json({ error: "Sign in to see your ballots." }, { status: 401 })
   const tournId = Number(req.nextUrl.searchParams.get("tournId"))
   const store = createD1BallotStore(await getDBFromContext())
@@ -36,7 +39,7 @@ export const GET = withRouteErrors("GET /api/judge-ballots", async (req: NextReq
 })
 
 export const POST = withRouteErrors("POST /api/judge-ballots", async (req: NextRequest) => {
-  const session = await getSession()
+  const session = await getSessionOrUnavailable()
   const raw = await req.json().catch(() => null)
   const db = await getDBFromContext()
   const login = session ? await userTabroomLoginStatus(db, session.user.id) : null

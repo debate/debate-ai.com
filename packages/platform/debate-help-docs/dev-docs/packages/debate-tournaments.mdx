@@ -96,6 +96,22 @@ cookie on this site.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
 overlays, so upstream changes keep flowing in.
 
+## Judge ballots
+
+`BallotPage` talks to the host's `ballotApiBase` (`/api/judge-ballots` in `apps/debate-web`, rows in
+`judge_ballot`). `GET`, `POST`, `GET /account` and `PATCH /[id]` read the caller with
+`getSessionOrUnavailable` inside `withRouteErrors`, so a failed session lookup (usually D1
+overloaded) answers `503 busy` with `Retry-After` before anything is stored or sent to Tabroom. It
+used to read as signed out: a signed-in judge was told to sign in. A real sign-out is still a 401
+(`signedIn: false` from `/account`). When the account check or the ballot list fails, `Loaded`'s
+`onRetry` shows **Try again**; a failed submit keeps the form filled in. Tests:
+`apps/debate-web/lib/api/__tests__/judge-ballots-routes-session-unavailable.test.ts` and
+`test/ballot-page.test.tsx`.
+
+Known gap: `submitJudgeBallot` sends a Tabroom ballot before it stores its own copy. If storing
+then fails, the judge sees an error although Tabroom has the ballot, and submitting again sends it
+twice.
+
 ## Tournament schedule
 
 The tournament landing, Pairings and Results routes all render

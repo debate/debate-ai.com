@@ -59,7 +59,8 @@ export function BallotPage({
   const { hrefs, ballotApiBase } = useTournaments();
   const base = (ballotApiBase ?? "").replace(/\/+$/, "");
   const [refresh, setRefresh] = useState(0);
-  const account = useApi(`ballot-account:${base}`, (signal) =>
+  const [accountTry, setAccountTry] = useState(0);
+  const account = useApi(`ballot-account:${base}:${accountTry}`, (signal) =>
     base ? getJson<BallotAccountCheck>(`${base}/account`, signal) : Promise.reject(new Error("No ballot API.")),
   );
   const mine = useApi(`ballots:${base}:${tournId}:${refresh}`, (signal) =>
@@ -70,7 +71,13 @@ export function BallotPage({
   return (
     <div className="space-y-4">
       {embedded ? null : <BackLink href={hrefs.tournament(tournId)}>{name || "Tournament"} overview</BackLink>}
-      <Loaded state={account}>
+      <Loaded
+        state={account}
+        onRetry={() => {
+          setAccountTry((n) => n + 1);
+          setRefresh((n) => n + 1);
+        }}
+      >
         {(check) =>
           check.signedIn && check.email ? (
             <BallotForm
@@ -87,7 +94,9 @@ export function BallotPage({
         }
       </Loaded>
       {account.status === "ready" && account.data.signedIn ? (
-        <Loaded state={mine}>{(ballots) => <SubmittedBallots ballots={ballots} />}</Loaded>
+        <Loaded state={mine} onRetry={() => setRefresh((n) => n + 1)}>
+          {(ballots) => <SubmittedBallots ballots={ballots} />}
+        </Loaded>
       ) : null}
     </div>
   );
