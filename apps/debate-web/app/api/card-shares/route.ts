@@ -5,7 +5,8 @@ import { renderEmail } from "@/lib/emails/render"
 import { APP_EMAIL, APP_NAME } from "@debate-ai/webview/lib/config/site"
 import { getDBFromContext } from "@/lib/database/context"
 import { cardShares, user } from "@/lib/database/schema"
-import { getSession } from "@/lib/auth/session"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
+import { isTransientRouteError, withRouteErrors } from "@/lib/api/route-errors"
 import { getEnv } from "@/lib/env"
 import {
   filterShareableContacts,
@@ -53,8 +54,8 @@ function unauthorized(message: string) {
 
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null)
 
-export async function GET() {
-  const session = await getSession()
+export const GET = withRouteErrors("GET /api/card-shares", async () => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to see shared cards.")
   const me = session.user.id
 
@@ -107,13 +108,14 @@ export async function GET() {
       console.warn("card_shares table missing (migration pending)", error)
       return NextResponse.json({ received: [], sent: [] })
     }
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to load shared cards", error)
     return NextResponse.json({ error: "Failed to load shared cards." }, { status: 500 })
   }
-}
+})
 
-export async function POST(req: NextRequest) {
-  const session = await getSession()
+export const POST = withRouteErrors("POST /api/card-shares", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to share cards.")
   const me = session.user.id
 
@@ -199,10 +201,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ shared, skipped })
   } catch (error) {
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to share card", error)
     return NextResponse.json({ error: "Failed to share that card." }, { status: 500 })
   }
-}
+})
 
 /** Sends the `file-invite` email to each new share's recipient. */
 async function emailShareRecipients(
@@ -248,8 +251,8 @@ async function emailShareRecipients(
   }
 }
 
-export async function PATCH(req: NextRequest) {
-  const session = await getSession()
+export const PATCH = withRouteErrors("PATCH /api/card-shares", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to open shared cards.")
   const me = session.user.id
 
@@ -273,13 +276,14 @@ export async function PATCH(req: NextRequest) {
       .where(and(eq(cardShares.id, rowId), eq(cardShares.recipientId, me), isNull(cardShares.openedAt)))
     return NextResponse.json({ ok: true })
   } catch (error) {
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to mark share opened", error)
     return NextResponse.json({ error: "Failed to update that share." }, { status: 500 })
   }
-}
+})
 
-export async function DELETE(req: NextRequest) {
-  const session = await getSession()
+export const DELETE = withRouteErrors("DELETE /api/card-shares", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to manage shared cards.")
   const me = session.user.id
 
@@ -303,7 +307,8 @@ export async function DELETE(req: NextRequest) {
     }
     return NextResponse.json({ ok: true })
   } catch (error) {
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to remove share", error)
     return NextResponse.json({ error: "Failed to remove that share." }, { status: 500 })
   }
-}
+})

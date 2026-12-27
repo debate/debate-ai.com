@@ -156,7 +156,7 @@ function makeDocs(overrides: Record<string, unknown> = {}) {
     openDocument: vi.fn(),
     selectTab: vi.fn(),
     closeTab: vi.fn(),
-    createDocument: vi.fn(async () => {}),
+    createDocument: vi.fn(async () => true),
     deleteDocument: vi.fn(async () => {}),
     moveDocument: vi.fn(async () => {}),
     saveRefusal: null,
@@ -1361,6 +1361,7 @@ describe("ShareWithContacts", () => {
     docs.createDocument = vi.fn(async () => {
       docs.activeId = 77;
       docsState.value = { ...docs };
+      return true;
     });
     docsState.value = docs;
     const { rerender } = mount(<ShareWithContacts title="Case" />);
@@ -1375,6 +1376,26 @@ describe("ShareWithContacts", () => {
     expect(team.markCardShareOpened).toHaveBeenCalledWith(5);
     expect(toast.dismiss).toHaveBeenCalledWith("toast-id");
   });
+
+  it("doesn't join a shared card into the open file when no new file could be created", async () => {
+    const docs = makeDocs();
+    docs.createDocument = vi.fn(async () => {
+      // Another file opens meanwhile: it must not be taken for the new one.
+      docsState.value = { ...docs, activeId: 78 };
+      return false;
+    });
+    docsState.value = docs;
+    const { rerender } = mount(<ShareWithContacts title="Case" />);
+    const share = { id: 5, title: "Shared Case", shareCode: "c", guestPass: "g", user: { name: "Bea", email: "bea@x.dev" } };
+    act(() => team.onOpen!(share));
+    rerender(<ShareWithContacts title="Case" />);
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("a new file couldn't be created")));
+    await flush();
+    expect(bridge.joinCollabShare).not.toHaveBeenCalled();
+    expect(docs.updateTitle).not.toHaveBeenCalled();
+    expect(team.markCardShareOpened).not.toHaveBeenCalled();
+    expect(toast.dismiss).toHaveBeenCalledWith("toast-id");
+  });
 });
 
 describe("SharedCardOpener", () => {
@@ -1382,6 +1403,7 @@ describe("SharedCardOpener", () => {
     const docs = makeDocs({ activeId: null });
     docs.createDocument = vi.fn(async () => {
       docsState.value = { ...docs, activeId: 9 };
+      return true;
     });
     docsState.value = docs;
     window.history.replaceState(null, "", "/reason-editor?share=5");
@@ -1406,6 +1428,17 @@ describe("SharedCardOpener", () => {
     mount(<SharedCardOpener />);
     await flush();
     expect(toast.error).toHaveBeenCalledWith("That shared card is no longer available.");
+  });
+
+  it("doesn't call a share gone when the list couldn't be loaded", async () => {
+    docsState.value = makeDocs();
+    nav.search = new URLSearchParams("share=5");
+    team.fetchCardShares.mockResolvedValue(null);
+    mount(<SharedCardOpener />);
+    await flush();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Couldn't load that shared card. Open it again from Contacts in a moment.",
+    );
   });
 
   it("does nothing while signed out", async () => {

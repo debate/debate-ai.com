@@ -382,6 +382,10 @@ subscription** for checkout links and the full feature comparison. Prefer
 unlimited AI on your own bill? Use **Your own AI key** further down the same
 tab.
 
+If your plan or usage can't be loaded, the page says so and offers ==Try
+again==. It doesn't show you as being on the Free plan, and it offers no upgrade
+links until your plan is known.
+
 ### Your own AI key [#user-settings-your-own-ai-key]
 
 Paste an [OpenRouter key](https://openrouter.ai/settings/keys) (`sk-or-…`) or an
@@ -455,6 +459,9 @@ your account== because you're offline, the server is busy, or you close the tab
 too soon. This device keeps your version, and keeps deleted items deleted, then
 sends the change when your account can be reached or the next time you open the
 app. This covers tools like Prep Notes, Judge Profiles and Playlists.
+
+==You can start editing as soon as a tool opens==: a change made while your
+account is still loading is kept too, instead of being replaced by the older copy.
 
 ### Privacy [#user-settings-privacy]
 
@@ -554,7 +561,9 @@ work==.
 Public tools (search, videos, transcripts) work without a key. For your own
 data, create a key in **Settings → Debate Account → API & MCP server** and
 copy it (it starts with `dai_`). ==A key acts as you, so treat it like a
-password==; **Reset** or **Revoke** it if needed. Clients send it as a header:
+password==; **Reset** or **Revoke** it if needed. If the page can't confirm that
+a key was revoked, it says so: treat the key as still working and revoke it
+again. Clients send it as a header:
 
 ```
 Authorization: Bearer dai_your_key_here

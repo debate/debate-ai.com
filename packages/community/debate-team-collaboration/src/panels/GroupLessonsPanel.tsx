@@ -73,6 +73,9 @@ export function GroupLessonsPanel() {
   const [sessions, setSessions] = useState<GroupWatchSessionView[] | null>(null)
   const [signedOut, setSignedOut] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** The last load failed, so the calendar may be missing sessions. */
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [kind, setKind] = useState<GroupWatchVideoKind>("lecture")
   const [query, setQuery] = useState("")
   const [hits, setHits] = useState<LibraryHit[]>([])
@@ -90,19 +93,22 @@ export function GroupLessonsPanel() {
   const [selected, setSelected] = useState(today)
 
   const refresh = async () => {
+    setLoading(true)
     try {
       const payload = await listGroupWatchSessions()
       setSessions(payload.sessions)
       setSignedOut(false)
-      setError(null)
+      setLoadFailed(false)
     } catch (err) {
       if (err instanceof GroupWatchRequestError && err.status === 401) {
         setSignedOut(true)
         setSessions([])
         return
       }
-      setError(err instanceof Error ? err.message : "Could not load group lessons.")
-      setSessions([])
+      // Keep whatever is already on the calendar; a busy server is not an empty one.
+      setLoadFailed(true)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -156,6 +162,8 @@ export function GroupLessonsPanel() {
         goTo(buildGroupWatchOpenHref(session.id, session.joinCode))
         return
       }
+      // Show it even when the refresh below fails, so it isn't planned twice.
+      setSessions((prev) => [session, ...(prev ?? []).filter((row) => row.id !== session.id)])
       await refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start the session.")
@@ -346,10 +354,20 @@ export function GroupLessonsPanel() {
               <h3 className="text-sm font-medium">
                 {selected === today ? "Today" : selected}
               </h3>
+              {loadFailed ? (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <p>Couldn&apos;t load your team&apos;s sessions. The server may be busy.</p>
+                  <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => void refresh()}>
+                    {loading ? "Trying…" : "Try again"}
+                  </Button>
+                </div>
+              ) : null}
               {sessions === null ? (
-                <p className="text-sm text-muted-foreground">Loading sessions…</p>
+                loadFailed ? null : <p className="text-sm text-muted-foreground">Loading sessions…</p>
               ) : daySessions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No watching sessions on this day.</p>
+                loadFailed ? null : (
+                  <p className="text-sm text-muted-foreground">No watching sessions on this day.</p>
+                )
               ) : (
                 daySessions.map((session) => (
                   <button

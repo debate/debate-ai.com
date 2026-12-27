@@ -23,7 +23,7 @@ vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db, getCloudflareContext: () => undefined }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 vi.mock("@/lib/auth/session", () => ({
-  getSession: async () => (signedInAs ? { user: signedInAs, session: {} } : null),
+  getSessionOrUnavailable: async () => (signedInAs ? { user: signedInAs, session: {} } : null),
 }));
 vi.mock("resend", () => ({
   Resend: class {

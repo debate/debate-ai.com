@@ -125,7 +125,7 @@ function makeDocs(overrides: Record<string, unknown> = {}) {
     openDocument: vi.fn(),
     selectTab: vi.fn(),
     closeTab: vi.fn(),
-    createDocument: vi.fn(async () => {}),
+    createDocument: vi.fn(async () => true),
     deleteDocument: vi.fn(async () => {}),
     moveDocument: vi.fn(async () => {}),
     saveRefusal: null,

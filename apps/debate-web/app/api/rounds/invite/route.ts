@@ -3,7 +3,9 @@ import { Resend } from "resend"
 import { inArray } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { notifications, user } from "@/lib/database/schema"
-import { getSession } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
+import { describeError } from "@/lib/database/errors"
 import { getEnv } from "@/lib/env"
 import { APP_EMAIL, APP_NAME } from "@debate-ai/webview/lib/config/site"
 import { renderEmail } from "@/lib/emails/render"
@@ -32,9 +34,15 @@ import { renderEmail } from "@/lib/emails/render"
  *   since `generateRoundSlug` can return `""` for an under-specified round;
  *   the link is omitted rather than pointing at a broken URL when absent.
  *
- * Returns `{ notified: string[], emailed: string[], skipped: string[] }` —
- * the caller (`useRoundEditorForm.ts`) toasts a one-line summary from this
- * rather than surfacing per-recipient errors.
+ * Returns `{ notified, emailed, skipped, failed }`, each a list of emails.
+ * `failed` is a notification that couldn't be stored or an email that
+ * couldn't be sent, so asking again for just those may work; `skipped` won't
+ * change on a retry (they opted out of these emails, or no email provider is
+ * configured). One recipient failing never fails the rest: a caller that
+ * retried the whole list would invite the others twice.
+ *
+ * A session or account lookup that fails (D1 overloaded) answers `503 busy`
+ * before anyone has been invited, never 401.
  */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -43,8 +51,8 @@ function isValidEmail(email: unknown): email is string {
   return typeof email === "string" && EMAIL_PATTERN.test(email)
 }
 
-export async function POST(req: NextRequest) {
-  const session = await getSession()
+export const POST = withRouteErrors("POST /api/rounds/invite", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) {
     return NextResponse.json({ error: "Sign in to send round invites." }, { status: 401 })
   }
@@ -78,7 +86,7 @@ export async function POST(req: NextRequest) {
   ].filter((email) => email !== inviterEmail)
 
   if (recipients.length === 0) {
-    return NextResponse.json({ notified: [], emailed: [], skipped: [] })
+    return NextResponse.json({ notified: [], emailed: [], skipped: [], failed: [] })
   }
 
   const roundLabel = typeof roundLevel === "string" && roundLevel.trim()
@@ -98,18 +106,24 @@ export async function POST(req: NextRequest) {
   const notified: string[] = []
   const emailed: string[] = []
   const skipped: string[] = []
+  const failed: string[] = []
 
   const now = new Date()
   for (const match of matchedUsers) {
-    await db.insert(notifications).values({
-      userId: match.id,
-      type: "round_invite",
-      title: `${session.user.name} invited you to a debate round`,
-      body: roundLabel,
-      link,
-      createdAt: now,
-    })
-    notified.push(match.email)
+    try {
+      await db.insert(notifications).values({
+        userId: match.id,
+        type: "round_invite",
+        title: `${session.user.name} invited you to a debate round`,
+        body: roundLabel,
+        link,
+        createdAt: now,
+      })
+      notified.push(match.email)
+    } catch (error) {
+      console.error("Failed to store a round invite notification:", describeError(error))
+      failed.push(match.email)
+    }
   }
 
   const emailRecipients = recipients.filter((email) => !matchedByEmail.has(email))
@@ -136,29 +150,31 @@ export async function POST(req: NextRequest) {
       const { canEmailKind } = await import("@/lib/emails/notification-settings")
       const db = await getDBFromContext().catch(() => null)
       const results = !invite
-        ? emailRecipients.map(() => ({ status: "rejected" as const }))
-        : await Promise.allSettled(
+        ? emailRecipients.map(() => failed)
+        : await Promise.all(
             emailRecipients.map(async (email) => {
-              if (db && !(await canEmailKind(db, email, "round-invite"))) {
-                throw new Error("unsubscribed")
+              try {
+                if (db && !(await canEmailKind(db, email, "round-invite"))) return skipped
+                const unsub = unsubscribeUrlFor(email, req.nextUrl.origin)
+                const { error } = await resend.emails.send({
+                  from: `${APP_NAME} <${APP_EMAIL}>`,
+                  to: email,
+                  subject: invite.subject,
+                  html: applyUnsubscribeUrl(invite.html, unsub),
+                  text: applyUnsubscribeUrl(invite.text, unsub),
+                  headers: { "List-Unsubscribe": `<${unsub}>` },
+                })
+                if (error) throw error
+                return emailed
+              } catch (error) {
+                console.error("Failed to send a round invite email:", describeError(error))
+                return failed
               }
-              const unsub = unsubscribeUrlFor(email, req.nextUrl.origin)
-              const { error } = await resend.emails.send({
-                from: `${APP_NAME} <${APP_EMAIL}>`,
-                to: email,
-                subject: invite.subject,
-                html: applyUnsubscribeUrl(invite.html, unsub),
-                text: applyUnsubscribeUrl(invite.text, unsub),
-                headers: { "List-Unsubscribe": `<${unsub}>` },
-              })
-              if (error) throw error
             }),
           )
-      results.forEach((result, index) => {
-        (result.status === "fulfilled" ? emailed : skipped).push(emailRecipients[index])
-      })
+      results.forEach((outcome, index) => outcome.push(emailRecipients[index]))
     }
   }
 
-  return NextResponse.json({ notified, emailed, skipped })
-}
+  return NextResponse.json({ notified, emailed, skipped, failed })
+})

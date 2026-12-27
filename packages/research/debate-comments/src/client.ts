@@ -53,13 +53,20 @@ function requester(options: CommentClientOptions | undefined) {
   const basePath = options?.basePath ?? DEFAULT_BASE_PATH;
   const doFetch = options?.fetchImpl ?? globalThis.fetch.bind(globalThis);
   return async <T>(path: string, init?: RequestInit, fallback?: string): Promise<T> => {
-    const response = await doFetch(`${basePath}${path}`, {
-      ...init,
-      headers: {
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
-        ...init?.headers,
-      },
-    });
+    let response: Response;
+    try {
+      response = await doFetch(`${basePath}${path}`, {
+        ...init,
+        headers: {
+          ...(init?.body ? { "Content-Type": "application/json" } : {}),
+          ...init?.headers,
+        },
+      });
+    } catch (cause) {
+      // No answer at all: the browser's own wording ("Failed to fetch") says
+      // nothing to a reader.
+      throw new Error(`${fallback ?? "Request failed."} Check your connection.`, { cause });
+    }
     if (!response.ok) {
       throw await errorFrom(response, fallback ?? `Request failed (${response.status}).`);
     }

@@ -139,6 +139,34 @@ describe("groups tab", () => {
     expect(bodyText()).toContain("No groups yet.");
   });
 
+  it("offers Try again when the groups or contacts couldn't load", () => {
+    const refresh = vi.fn(async () => {});
+    open(makeContacts(), makeGroups({ failed: true, refresh }));
+    groupsTab();
+    expect(bodyText()).toContain("Couldn't load your groups.");
+    expect(bodyText()).not.toContain("No groups yet.");
+    click(button("Try again"));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    open(makeContacts({ contacts: [], failed: true }));
+    expect(bodyText()).toContain("Couldn't load your contacts.");
+    expect(bodyText()).not.toContain("No contacts yet");
+  });
+
+  it("doesn't let a group be edited while its contacts are unknown, which would save it empty", () => {
+    const groups = makeGroups({ groups: [{ id: 1, name: "Varsity", memberIds: ["u1"] }] });
+    const edit = () => document.querySelector<HTMLButtonElement>("button[aria-label='Edit Varsity']")!;
+    open(makeContacts({ contacts: [], failed: true }), groups);
+    groupsTab();
+    expect(edit().disabled).toBe(true);
+    expect(bodyText()).not.toContain("0 contacts");
+    cleanup();
+    open(makeContacts(), groups);
+    groupsTab();
+    expect(edit().disabled).toBe(false);
+  });
+
   it("creates a group from the checked contacts and closes the editor", async () => {
     const { groups } = open();
     groupsTab();

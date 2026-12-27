@@ -80,6 +80,19 @@ describe("useContactGroups", () => {
     await hook.unmount();
   });
 
+  it("reports a first load that failed until one succeeds, and forgets it on sign-out", async () => {
+    m.fetchContactGroups.mockResolvedValueOnce(null);
+    const hook = await renderGroups(true);
+    await settle();
+    expect(hook.result.current).toMatchObject({ groups: [], loaded: true, failed: true });
+    await hook.setEnabled(false);
+    expect(hook.result.current.failed).toBe(false);
+    await hook.setEnabled(true);
+    await settle();
+    expect(hook.result.current).toMatchObject({ groups: [VARSITY], failed: false });
+    await hook.unmount();
+  });
+
   it("refetches every mounted copy after a write", async () => {
     const first = await renderGroups(true);
     const second = await renderGroups(true);

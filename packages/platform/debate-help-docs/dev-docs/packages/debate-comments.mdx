@@ -7,6 +7,26 @@ description: "Threaded comments \u2014 the YouTube/Instagram-style discussion UI
 
 Threaded comments — the YouTube/Instagram-style discussion UI (replies, nested reply trees, likes) for any commentable resource in debate-ai
 
+## Failed sends and session checks
+
+- `CommentComposer` owns the sending state: while `onSubmit` is pending the box is read-only and a
+  second click or Enter does nothing. If `onSubmit` rejects, the text stays and the error's message
+  shows under it (`role="alert"`), for a root comment and a reply alike.
+- `POST /api/comments`, `DELETE /api/comments/[commentId]` and the like route use
+  `getUserIdOrUnavailable`: a failed session lookup answers `503 busy` and writes nothing.
+- `GET /api/comments` still returns the thread when that lookup fails, with `viewer: null` and
+  `viewerUnknown: true`. `CommentSection` then shows **Try again** instead of the sign-in prompt.
+
+Tests: `test/comment-composer.test.tsx`, `test/comment-section.test.tsx`, `test/client.test.ts`, and
+the app's `lib/api/__tests__/comments-routes.test.ts`.
+
+Known gaps:
+
+- A comment that was stored but whose answer was lost shows as not posted, so sending it again posts
+  it twice. The request carries no id the server could match.
+- The forums read access through `getForumAccess` (and the thread like route through `getUserId`),
+  which still treat a failed session lookup as signed out.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

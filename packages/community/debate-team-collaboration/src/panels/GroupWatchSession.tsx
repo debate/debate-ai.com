@@ -20,6 +20,7 @@ import {
   type GroupWatchSessionView,
 } from "../lib/group-watch"
 import {
+  canRetryGroupWatch,
   endGroupWatchSession,
   getGroupWatchSession,
   joinGroupWatchSession,
@@ -49,6 +50,10 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
   const [messages, setMessages] = useState<GroupWatchMessage[]>([])
   const [draft, setDraft] = useState("")
   const [error, setError] = useState<string | null>(null)
+  /** Why opening the session failed; the next successful load clears it. */
+  const [loadError, setLoadError] = useState<{ message: string; canRetry: boolean } | null>(null)
+  const [opening, setOpening] = useState(true)
+  const [attempt, setAttempt] = useState(0)
   const [origin, setOrigin] = useState<string | null>(null)
 
   useEffect(() => {
@@ -58,6 +63,7 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
   useEffect(() => {
     let cancelled = false
     const boot = async () => {
+      setOpening(true)
       try {
         await joinGroupWatchSession(sessionId, joinCode)
         const payload = await getGroupWatchSession(sessionId, joinCode)
@@ -65,17 +71,24 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
         setSession(payload.session)
         setMembers(payload.members)
         const chat = await listGroupWatchMessages(sessionId, joinCode)
-        if (!cancelled) setMessages(chat.messages)
-        setError(null)
+        if (cancelled) return
+        setMessages(chat.messages)
+        setLoadError(null)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not open this session.")
+        if (cancelled) return
+        setLoadError({
+          message: err instanceof Error ? err.message : "Could not open this session.",
+          canRetry: canRetryGroupWatch(err),
+        })
+      } finally {
+        if (!cancelled) setOpening(false)
       }
     }
     void boot()
     return () => {
       cancelled = true
     }
-  }, [sessionId, joinCode])
+  }, [sessionId, joinCode, attempt])
 
   useEffect(() => {
     if (!session || session.status === "ended") return
@@ -86,6 +99,7 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
         setMembers(payload.members)
         const chat = await listGroupWatchMessages(sessionId, joinCode)
         setMessages(chat.messages)
+        setLoadError(null)
       } catch {
         // Keep the last snapshot; the next poll retries.
       }
@@ -163,10 +177,21 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
     }
   }
 
-  if (error && !session) {
+  const loadNotice = loadError ? (
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+      <p className="text-destructive">{loadError.message}</p>
+      {loadError.canRetry ? (
+        <Button type="button" size="sm" variant="outline" disabled={opening} onClick={() => setAttempt((n) => n + 1)}>
+          {opening ? "Trying…" : "Try again"}
+        </Button>
+      ) : null}
+    </div>
+  ) : null
+
+  if (loadNotice && !session) {
     return (
       <div className="mx-auto max-w-3xl space-y-3 p-6">
-        <p className="text-sm text-destructive">{error}</p>
+        {loadNotice}
         <a className="text-sm underline" href={GROUP_LESSONS_PAGE_HREF}>
           Back to Group Lessons
         </a>
@@ -285,6 +310,7 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
             Session id {session.id} · join code {session.joinCode}
           </p>
         ) : null}
+        {loadNotice}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
       <aside className="flex min-h-80 flex-col rounded-lg border border-border">
@@ -300,7 +326,7 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
               {message.body}
             </div>
           ))}
-          {messages.length === 0 ? <p className="text-sm text-muted-foreground">No messages yet. Talk through the video here.</p> : null}
+          {messages.length === 0 && !loadError ? <p className="text-sm text-muted-foreground">No messages yet. Talk through the video here.</p> : null}
         </div>
         <form
           className="flex gap-2 border-t border-border p-2"

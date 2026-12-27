@@ -60,6 +60,33 @@ export interface RoundRecordingManifest {
   videos: RoundVideoClip[]
   /** R2 object keys, once uploaded. */
   remote?: { audio?: string; captions?: string; manifest?: string }
+  /**
+   * Set on a recording opened from the cloud ("Open cloud copy"), never
+   * uploaded. Its clips are the ones named in `videos`: this browser lists
+   * clips by speech name only, so its own "1AC" clip may be another round's.
+   */
+  cloudCopy?: true
+}
+
+/** A clip to show or save for a speech; `remoteKey` when the cloud holds it. */
+export type RecordingClip = Pick<RoundVideoClip, "id" | "speechKey" | "participant" | "remoteKey">
+
+/**
+ * The webcam clips that belong to a joined recording: this browser's clips of
+ * its speeches, plus any cloud clip of a debater this browser has none for.
+ * For a recording opened from the cloud, only the clips saved with it.
+ */
+export function recordingClips(
+  manifest: Pick<RoundRecordingManifest, "speeches" | "videos" | "cloudCopy">,
+  localClips: RecordingClip[],
+): RecordingClip[] {
+  const cloud = manifest.videos.filter((clip) => clip.remoteKey)
+  if (manifest.cloudCopy) return cloud
+  const keys = new Set(manifest.speeches.map((speech) => speech.key))
+  const local = localClips.filter((clip) => keys.has(clip.speechKey))
+  const held = (clip: RecordingClip) =>
+    local.some((own) => own.speechKey === clip.speechKey && own.participant === clip.participant)
+  return [...local, ...cloud.filter((clip) => !held(clip))]
 }
 
 /** Silence between two speeches in the joined MP3, so they don't run together. */
@@ -189,7 +216,8 @@ export function roundRecordingKey(roundId: string): string {
   return `${MANIFEST_PREFIX}${roundId}`
 }
 
-function isManifest(value: unknown): value is RoundRecordingManifest {
+/** Whether a parsed value is a manifest this version can read. */
+export function isRoundRecordingManifest(value: unknown): value is RoundRecordingManifest {
   const v = value as RoundRecordingManifest | null
   return !!v && v.version === 1 && typeof v.roundId === "string" && Array.isArray(v.speeches) && Array.isArray(v.videos)
 }
@@ -198,7 +226,7 @@ export function loadRoundRecordingManifest(roundId: string): RoundRecordingManif
   try {
     const raw = localStorage.getItem(roundRecordingKey(roundId))
     const parsed = raw ? (JSON.parse(raw) as unknown) : null
-    return isManifest(parsed) ? parsed : null
+    return isRoundRecordingManifest(parsed) ? parsed : null
   } catch {
     return null
   }
