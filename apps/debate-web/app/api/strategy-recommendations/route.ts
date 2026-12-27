@@ -23,6 +23,12 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  *   `useStrategyRecommendations`'s merge and `StrategyPanel`'s history log
  *   can both use this one call directly without a per-recommendation
  *   follow-up fetch.
+ *
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   merge can keep its record of what the account held per account. It is left
+ *   out when a stored row couldn't be read: the merge would take the missing
+ *   recommendation for one deleted on another device and drop its good local
+ *   copy.
  */
 
 export const GET = withRouteErrors(
@@ -40,6 +46,9 @@ export const GET = withRouteErrors(
       .where(eq(savedStrategyRecommendations.userId, userId))
       .orderBy(asc(savedStrategyRecommendations.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    const recommendations = parseSavedRows(rows)
+    return NextResponse.json(recommendations, {
+      headers: recommendations.length === rows.length ? { "X-Account-Id": userId } : undefined,
+    })
   },
 )

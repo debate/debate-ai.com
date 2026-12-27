@@ -26,6 +26,14 @@
  * adopt it back and sends the delete again, so a delete made during the merge,
  * or one that failed, isn't undone by this or a later page load.
  *
+ * A recommendation deleted (or trimmed) on another device is dropped here
+ * instead of being pushed back up. The ids the account held at this browser's
+ * last merge are remembered per account (`account-sync/synced-id-baseline.ts`);
+ * a local recommendation that was in the account then and is gone now was
+ * deleted elsewhere. An id is remembered only while this browser's copy is
+ * known to have reached the account, so an AI case choice that never got there
+ * is pushed, not dropped.
+ *
  * `setAiCaseChoice` updates an already-persisted recommendation in place
  * (unlike an append, this record's `id` is unchanged), then re-pushes the
  * whole updated record to the account when signed in — the account route is
@@ -44,11 +52,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
+  forgetSyncedId,
+  readSyncedIdBaseline,
+  SYNCED_ID_BASELINE_KEY,
+  writeSyncedIdBaseline,
+} from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
+import {
   adoptStrategyRecommendation,
   appendStrategyRecommendation,
   buildStrategyRecommendationsPanelView,
   deleteStrategyRecommendation,
   deleteStrategyRecommendationsForMatchup,
+  getStrategyRecommendation,
   listStrategyRecommendations,
   updateStrategyRecommendationAiCaseChoice,
   type StrategyRecommendationMatchupGroup,
@@ -57,7 +72,7 @@ import {
 import type { CaseChoiceAiResult } from "../round/case-choice-ai";
 import {
   deleteSavedStrategyRecommendationFromAccount,
-  listSavedStrategyRecommendations,
+  loadSavedStrategyRecommendations,
   saveStrategyRecommendationToAccount,
 } from "../round/strategy-recommendations-client";
 import { isStrategyLiveUpdateStorageEvent } from "../flow/live-update";
@@ -74,38 +89,105 @@ const accountDeletes = createAccountDeleteQueue(PENDING_STRATEGY_RECOMMENDATION_
   deleteSavedStrategyRecommendationFromAccount(id),
 );
 
+/** The account this page load merged with, or null when the answer didn't name one. */
+let mergedAccountId: string | null = null;
+/** This tool's entry in the shared per-account baseline of ids the account holds. */
+const BASELINE_COLLECTION = "strategyRecommendations";
+
+/** The stored baseline as it is right now, or null when there is none or storage is out of reach. */
+function snapshotBaseline(): string | null {
+  try {
+    return localStorage.getItem(SYNCED_ID_BASELINE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether two copies of a recommendation are the same save. */
+function sameRecommendation(a: StrategyRecommendationRecord, b: StrategyRecommendationRecord): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Saves a recommendation to the account and, once it's there, remembers that
+ * the account holds it. Best-effort: on failure the recommendation stays
+ * local-only until a later successful sync (e.g. the next page load).
+ */
+function sendRecommendationSave(record: StrategyRecommendationRecord): void {
+  const accountId = mergedAccountId;
+  saveStrategyRecommendationToAccount(record).then(
+    () => {
+      if (!accountId) return;
+      // Changed or deleted here since: that change's own request settles it.
+      const local = getStrategyRecommendation(record.id);
+      if (!local || !sameRecommendation(local, record)) return;
+      // Null when another tab has since merged a different account: leave that one alone.
+      const held = readSyncedIdBaseline(accountId, BASELINE_COLLECTION);
+      if (held) writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.add(record.id));
+    },
+    () => {},
+  );
+}
+
 /** Merges the account's synced recommendations into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
-    remoteMergePromise = listSavedStrategyRecommendations()
-      .then((accountRecords) => {
-        if (accountRecords === null) {
+    // Read before asking: a recommendation another tab saves while the account
+    // is answering is in the later baseline but not in the answer, and would
+    // look deleted elsewhere.
+    const baselineBefore = snapshotBaseline();
+    remoteMergePromise = loadSavedStrategyRecommendations()
+      .then((answer) => {
+        if (answer === null) {
           accountDeletes.markSignedOut();
           return false;
         }
+        const { recommendations: accountRecords, accountId } = answer;
         remoteAvailable = true;
+        mergedAccountId = accountId;
         // One deleted here is never adopted back; it is deleted from the account instead.
         const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id);
 
         const localRecords = listStrategyRecommendations();
-        const localIds = new Set(localRecords.map((record) => record.id));
+        const localById = new Map(localRecords.map((record) => [record.id, record]));
         const remoteIds = new Set(remoteRecords.map((record) => record.id));
+
+        // In the baseline before the request and still in it: an AI case choice
+        // set while the account was answering takes its id out.
+        const heldBefore = accountId
+          ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION, { getItem: () => baselineBefore })
+          : null;
+        const heldNow = accountId ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION) : null;
+        const wasHeld = (id: string) => Boolean(heldBefore?.has(id) && heldNow?.has(id));
 
         let changed = false;
         for (const remote of remoteRecords) {
-          if (!localIds.has(remote.id)) {
+          if (!localById.has(remote.id)) {
             adoptStrategyRecommendation(remote);
             changed = true;
           }
         }
+        const unsaved: StrategyRecommendationRecord[] = [];
         for (const local of localRecords) {
-          if (!remoteIds.has(local.id)) {
-            saveStrategyRecommendationToAccount(local).catch(() => {
-              // Best-effort — this recommendation stays local-only until a
-              // later successful sync (e.g. the next append/mount).
-            });
+          if (remoteIds.has(local.id)) continue;
+          if (wasHeld(local.id)) {
+            deleteStrategyRecommendation(local.id);
+            changed = true;
+          } else {
+            unsaved.push(local);
           }
         }
+        if (accountId) {
+          // Leaves out a recommendation whose copy here differs and wasn't known
+          // to be in the account: its AI case choice may never have got there.
+          const held = remoteRecords.filter((remote) => {
+            const local = localById.get(remote.id);
+            return !local || wasHeld(remote.id) || sameRecommendation(local, remote);
+          });
+          writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.map((record) => record.id));
+        }
+        // After the baseline is written, which they add to as they land.
+        for (const local of unsaved) sendRecommendationSave(local);
         return changed;
       })
       .catch(() => false);
@@ -168,13 +250,7 @@ export function useStrategyRecommendations(): UseStrategyRecommendationsResult {
   const appendRecommendation = useCallback((input: Omit<StrategyRecommendationRecord, "id">) => {
     const { record, trimmedIds } = appendStrategyRecommendation(input);
     setGroups(buildStrategyRecommendationsPanelView());
-    if (remoteAvailable) {
-      saveStrategyRecommendationToAccount(record).catch(() => {
-        // Best-effort — the recommendation is already saved locally above,
-        // matching useJudgeDecisions's "local apply is never blocked by a
-        // sync failure" convention.
-      });
-    }
+    if (remoteAvailable) sendRecommendationSave(record);
     accountDeletes.request(trimmedIds);
   }, []);
 
@@ -194,12 +270,9 @@ export function useStrategyRecommendations(): UseStrategyRecommendationsResult {
   const setAiCaseChoice = useCallback((id: string, aiCaseChoice: CaseChoiceAiResult) => {
     const updated = updateStrategyRecommendationAiCaseChoice(id, aiCaseChoice);
     if (!updated) return;
+    forgetSyncedId(BASELINE_COLLECTION, id);
     setGroups(buildStrategyRecommendationsPanelView());
-    if (remoteAvailable) {
-      saveStrategyRecommendationToAccount(updated).catch(() => {
-        // Best-effort, same as appendRecommendation above.
-      });
-    }
+    if (remoteAvailable) sendRecommendationSave(updated);
   }, []);
 
   return { groups, settled, synced, appendRecommendation, deleteRecommendation, deleteMatchupHistory, setAiCaseChoice };

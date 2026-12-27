@@ -278,4 +278,28 @@ describe("strategy recommendations", () => {
     const [row] = await db.select().from(schema.savedStrategyRecommendations);
     expect(row.matchupId).toBe("m1");
   });
+
+  const list = () =>
+    (listRoutes["/api/strategy-recommendations"].GET as (req: NextRequest) => Promise<Response>)(
+      new NextRequest("https://debate-ai.com/api/strategy-recommendations"),
+    );
+
+  it("names the account the list belongs to", async () => {
+    await call(recommendations.PUT, "recommendationId", "r1", "PUT", { record: strategy("r1") });
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBe("alex");
+    expect(await res.json()).toMatchObject([{ id: "r1" }]);
+  });
+
+  it("doesn't name it when a stored row can't be read, so the gap isn't taken for a delete", async () => {
+    await call(recommendations.PUT, "recommendationId", "r1", "PUT", { record: strategy("r1") });
+    await call(recommendations.PUT, "recommendationId", "r2", "PUT", { record: strategy("r2") });
+    await db
+      .update(schema.savedStrategyRecommendations)
+      .set({ data: "{nope" })
+      .where(eq(schema.savedStrategyRecommendations.clientId, "r2"));
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBeNull();
+    expect(await res.json()).toHaveLength(1);
+  });
 });
