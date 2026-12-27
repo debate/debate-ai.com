@@ -18,6 +18,7 @@ import {
 import {
   MAX_BASELINE_IDS,
   SYNCED_ID_BASELINE_KEY,
+  forgetSyncedId,
   readSyncedIdBaseline,
   toolRecordsDeletedRemotely,
   writeSyncedIdBaseline,
@@ -114,6 +115,25 @@ describe("the stored baseline", () => {
   it("survives a storage that refuses writes", () => {
     const refusing = { getItem: () => null, setItem: () => { throw new Error("quota"); } };
     expect(() => writeSyncedIdBaseline("user-1", "pinnedDebates", ["1"], refusing)).not.toThrow();
+  });
+});
+
+describe("forgetSyncedId", () => {
+  it("drops one id, whichever account the baseline is for, and leaves the rest", () => {
+    writeSyncedIdBaseline("user-1", "pinnedDebates", ["1", "2"]);
+    writeSyncedIdBaseline("user-1", "other", ["1"]);
+    forgetSyncedId("pinnedDebates", "1");
+    forgetSyncedId("pinnedDebates", "unknown");
+    expect(readSyncedIdBaseline("user-1", "pinnedDebates")).toEqual(new Set(["2"]));
+    expect(readSyncedIdBaseline("user-1", "other")).toEqual(new Set(["1"]));
+  });
+
+  it("creates nothing when there is no baseline", () => {
+    forgetSyncedId("pinnedDebates", "1");
+    expect(store.has(SYNCED_ID_BASELINE_KEY)).toBe(false);
+    writeSyncedIdBaseline("user-1", "other", ["1"]);
+    forgetSyncedId("pinnedDebates", "1");
+    expect(readSyncedIdBaseline("user-1", "pinnedDebates")).toBeNull();
   });
 });
 

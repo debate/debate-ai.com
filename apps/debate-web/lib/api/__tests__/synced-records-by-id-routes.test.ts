@@ -272,6 +272,28 @@ describe.each(Object.entries(listRoutes))("GET %s", (path, handlers) => {
   });
 });
 
+describe("GET /api/round-pairings names its account", () => {
+  const list = () =>
+    (listRoutes["/api/round-pairings"].GET as (req: NextRequest) => Promise<Response>)(
+      new NextRequest("https://debate-ai.com/api/round-pairings"),
+    );
+  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, data });
+
+  it("sends the caller's id with a complete list", async () => {
+    await db.insert(schema.savedRoundPairings).values(row("r1", '{"roundId":"r1"}'));
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBe("alex");
+    expect(await res.json()).toEqual([{ roundId: "r1" }]);
+  });
+
+  it("leaves it out when a stored row can't be read, so the gap isn't taken for a delete", async () => {
+    await db.insert(schema.savedRoundPairings).values([row("r1", '{"roundId":"r1"}'), row("r2", "{nope")]);
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBeNull();
+    expect(await res.json()).toHaveLength(1);
+  });
+});
+
 describe("strategy recommendations", () => {
   it("stores the matchup id alongside the record", async () => {
     await call(recommendations.PUT, "recommendationId", "r1", "PUT", { record: strategy("r1") });

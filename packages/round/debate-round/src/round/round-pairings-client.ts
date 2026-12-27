@@ -6,7 +6,7 @@
  * `fetch`, mirroring `round/word-count-rounds-client.ts`'s split.
  *
  * Talks to `apps/debate-ai.com`'s `/api/round-pairings` routes, which
- * require an authenticated session — `listSavedRoundPairings` resolves to
+ * require an authenticated session — `loadSavedRoundPairings` resolves to
  * `null` (rather than throwing) on a `401`, letting the caller
  * (`hooks/useRoundPairings.ts`) fall back to local-storage-only pairings
  * instead of showing an error. The write calls (`saveRoundPairingToAccount`,
@@ -28,16 +28,33 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every round pairing synced to the current user's account. Returns `null` when signed out (a `401` response). */
-export async function listSavedRoundPairings(
+/** The account's round pairings, and whose account it is. */
+export interface SavedRoundPairingsAnswer {
+  pairings: RoundPairingRecord[];
+  /** The account that answered, or `null` when the response didn't say (it leaves the id out of an incomplete list). */
+  accountId: string | null;
+}
+
+/** Loads every round pairing synced to the current user's account, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadSavedRoundPairings(
   endpoint = "/api/round-pairings",
-): Promise<RoundPairingRecord[] | null> {
+): Promise<SavedRoundPairingsAnswer | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced round pairings."));
   }
-  return (await res.json()) as RoundPairingRecord[];
+  return {
+    pairings: (await res.json()) as RoundPairingRecord[],
+    accountId: res.headers.get("X-Account-Id"),
+  };
+}
+
+/** Lists every round pairing synced to the current user's account. Returns `null` when signed out (a `401` response). */
+export async function listSavedRoundPairings(
+  endpoint = "/api/round-pairings",
+): Promise<RoundPairingRecord[] | null> {
+  return (await loadSavedRoundPairings(endpoint))?.pairings ?? null;
 }
 
 /** Saves (upserts, keyed by `record.roundId`) a round pairing to the current user's account. Throws on failure, `401` included. */
