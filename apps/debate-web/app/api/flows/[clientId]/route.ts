@@ -3,8 +3,8 @@ import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedFlows } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
-import { withRouteErrors } from "@/lib/api/route-errors"
-import { nextSaveStamp } from "@/lib/api/save-stamp"
+import { busyResponse, withRouteErrors } from "@/lib/api/route-errors"
+import { writeSavedRow } from "@/lib/api/saved-row-write"
 import { parseSavedRowData } from "@/lib/api/saved-rows"
 import { deriveFlowLabel, hasFlowSaveConflict, isValidFlow, MAX_SAVED_FLOW_BYTES } from "@debate-ai/round"
 
@@ -26,6 +26,8 @@ import { deriveFlowLabel, hasFlowSaveConflict, isValidFlow, MAX_SAVED_FLOW_BYTES
  *   and `baseUpdatedAt` doesn't match it, unless `force` is set.
  *   With `requireExisting` (auto-save) it only updates: when the flow is no
  *   longer in the account it answers 410 instead of putting it back.
+ *   The version is checked again by the write itself (`writeSavedRow`), so two
+ *   saves at the same moment can't both succeed.
  * DELETE — removes the saved flow for this `clientId`.
  */
 
@@ -103,48 +105,32 @@ async function handlePut(req: NextRequest, { params }: { params: Promise<{ clien
   }
 
   const db = await getDBFromContext()
-  const [existing] = await db
-    .select({ label: savedFlows.label, updatedAt: savedFlows.updatedAt })
-    .from(savedFlows)
-    .where(and(eq(savedFlows.userId, userId), eq(savedFlows.clientId, clientId)))
-    .limit(1)
-
-  if (!force && hasFlowSaveConflict(existing ? existing.updatedAt.toISOString() : null, baseUpdatedAt)) {
-    return NextResponse.json(
-      {
-        error: "This flow was saved from elsewhere since you last loaded it.",
-        current: { clientId, label: existing!.label, updatedAt: existing!.updatedAt.toISOString() },
-      },
-      { status: 409 },
-    )
-  }
-
   const label = deriveFlowLabel(flow)
-  const now = nextSaveStamp(existing?.updatedAt)
+  const result = await writeSavedRow(db, savedFlows, {
+    userId,
+    clientId,
+    label,
+    data,
+    hasConflict: (currentUpdatedAt) => !force && hasFlowSaveConflict(currentUpdatedAt, baseUpdatedAt),
+    requireExisting: requireExisting === true,
+  })
 
-  if (requireExisting === true) {
-    // An update, not an upsert, so a delete that lands after the read above
-    // isn't undone either.
-    const updated = await db
-      .update(savedFlows)
-      .set({ label, data, updatedAt: now })
-      .where(and(eq(savedFlows.userId, userId), eq(savedFlows.clientId, clientId)))
-      .returning({ clientId: savedFlows.clientId })
-    if (updated.length === 0) {
+  switch (result.status) {
+    case "conflict":
+      return NextResponse.json(
+        {
+          error: "This flow was saved from elsewhere since you last loaded it.",
+          current: { clientId, label: result.current.label, updatedAt: result.current.updatedAt.toISOString() },
+        },
+        { status: 409 },
+      )
+    case "removed":
       return NextResponse.json({ error: "This flow was removed from your account." }, { status: 410 })
-    }
-    return NextResponse.json({ clientId, label, updatedAt: now.toISOString() })
+    case "busy":
+      return busyResponse()
+    case "saved":
+      return NextResponse.json({ clientId, label, updatedAt: result.updatedAt.toISOString() })
   }
-
-  await db
-    .insert(savedFlows)
-    .values({ userId, clientId, label, data, createdAt: now, updatedAt: now })
-    .onConflictDoUpdate({
-      target: [savedFlows.userId, savedFlows.clientId],
-      set: { label, data, updatedAt: now },
-    })
-
-  return NextResponse.json({ clientId, label, updatedAt: now.toISOString() })
 }
 
 async function handleDelete(req: NextRequest, { params }: { params: Promise<{ clientId: string }> }) {

@@ -82,7 +82,8 @@
  */
 
 import {
-  buildRoutingResult,
+  buildTaskQueue,
+  routeTasks,
   setAssignmentPriority,
   setTaskPriority,
   sortAssignmentsByPriority,
@@ -94,7 +95,14 @@ import {
   type TaskPriority,
 } from "@debate-ai/research-evidence/src/lib/research-task-routing";
 import type { CoverageThresholds, TopicCoverageReport } from "@debate-ai/research-evidence/src/lib/topic-coverage";
-import { listContributorAvailability, recordPersistedTaskAssigned, recordPersistedTaskCompleted } from "./contributorAvailability";
+import {
+  listContributorAvailability,
+  recordPersistedTaskAssigned,
+  recordPersistedTaskCompleted,
+  setPersistedActiveTaskCounts,
+} from "./contributorAvailability";
+// Imports this module back; safe because both only call each other at run time.
+import { listPendingTaskVerifications } from "./pendingTaskVerifications";
 import { buildPersistedTopicCoverageReport } from "@debate-ai/research-evidence/src/state/trackedArguments";
 
 export type RoutedTaskQueueRecord = {
@@ -148,25 +156,73 @@ export function deleteRoutedTaskQueue(topicId: string): void {
   writeAll(readAll().filter((record) => record.topicId !== topicId));
 }
 
+/** How many routed tasks each contributor holds, across the given queues. */
+function countAssignments(queues: RoutedTaskQueueRecord[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { result } of queues) {
+    for (const { contributorId } of result.assignments) {
+      counts.set(contributorId, (counts.get(contributorId) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
 /**
- * Routes a topic's coverage-gap tasks against the currently persisted
- * `ContributorAvailability` profiles (`contributorAvailability.ts`), records
- * every resulting assignment against its contributor's stored
- * `activeTaskCount` via `recordPersistedTaskAssigned`, and saves the routed
- * queue here under `topicId` — composing `buildRoutingResult` directly
- * against both persisted stores instead of requiring the caller to read the
- * contributor list, route, update each contributor's count, and save the
- * queue themselves. Returns the routing result.
+ * Routes a topic's coverage-gap tasks against the persisted
+ * `ContributorAvailability` profiles and saves the queue under `topicId`.
+ *
+ * Routing a topic again adds to its queue instead of replacing it:
+ *
+ * - A task someone already holds stays with them, with its priority flag,
+ *   for as long as its argument is on the checklist. That includes one that
+ *   has since become covered, so its assignee can still mark it done.
+ * - A task awaiting verification isn't handed out a second time.
+ * - A still-unassigned task keeps its priority flag, and passes it on to
+ *   whoever gets it.
+ *
+ * Load is counted from the queues, not read from `activeTaskCount`, and every
+ * profile's `activeTaskCount` is then set to match, so a count that drifted
+ * can't block a contributor.
  */
 export function buildAndPersistRoutingResult(report: TopicCoverageReport, topicId: string): RoutingResult {
-  const contributors = listContributorAvailability();
-  const result = buildRoutingResult(report, contributors);
+  const previous = getRoutedTaskQueue(topicId)?.result;
+  const onChecklist = new Set(report.tracked.map((argument) => argument.argBlock));
+  const kept = (previous?.assignments ?? []).filter(({ task }) => onChecklist.has(task.argBlock));
+  const flagged = new Set(
+    (previous?.unassignedTasks ?? []).filter((task) => task.priority === "high").map((task) => task.argBlock),
+  );
+  const taken = new Set([
+    ...kept.map(({ task }) => task.argBlock),
+    ...listPendingTaskVerifications()
+      .filter((record) => record.topicId === topicId)
+      .map((record) => record.assignment.task.argBlock),
+  ]);
 
-  for (const assignment of result.assignments) {
-    recordPersistedTaskAssigned(assignment.contributorId);
-  }
+  const load = countAssignments([
+    ...readAll().filter((record) => record.topicId !== topicId),
+    { topicId, result: { assignments: kept, unassignedTasks: [] } },
+  ]);
+  const contributors = listContributorAvailability().map((profile) => ({
+    ...profile,
+    activeTaskCount: load.get(profile.contributorId) ?? 0,
+  }));
+
+  const tasks = buildTaskQueue(report).filter((task) => !taken.has(task.argBlock));
+  const routed = routeTasks(tasks, contributors);
+  const result: RoutingResult = {
+    assignments: [
+      ...kept,
+      ...routed.assignments.map((assignment) =>
+        flagged.has(assignment.task.argBlock) ? setAssignmentPriority(assignment, "high") : assignment,
+      ),
+    ],
+    unassignedTasks: routed.unassignedTasks.map((task) =>
+      flagged.has(task.argBlock) ? setTaskPriority(task, "high") : task,
+    ),
+  };
 
   saveRoutedTaskQueue({ topicId, result });
+  setPersistedActiveTaskCounts(countAssignments(readAll()));
   return result;
 }
 

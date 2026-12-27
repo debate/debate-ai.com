@@ -136,3 +136,19 @@ export function recordPersistedTaskAssigned(contributorId: string): ContributorA
 export function recordPersistedTaskCompleted(contributorId: string): ContributorAvailability | undefined {
   return adjustPersistedActiveTaskCount(contributorId, -1);
 }
+
+/**
+ * Sets every stored profile's `activeTaskCount` to its number in `counts` (0
+ * when absent). Writes only if a count changed.
+ */
+export function setPersistedActiveTaskCounts(counts: ReadonlyMap<string, number>): void {
+  const profiles = readAll();
+  const isCurrent = (profile: ContributorAvailability) =>
+    profile.activeTaskCount === (counts.get(profile.contributorId) ?? 0);
+  if (profiles.every(isCurrent)) return;
+  writeAll(
+    profiles.map((profile) =>
+      isCurrent(profile) ? profile : { ...profile, activeTaskCount: counts.get(profile.contributorId) ?? 0 },
+    ),
+  );
+}
