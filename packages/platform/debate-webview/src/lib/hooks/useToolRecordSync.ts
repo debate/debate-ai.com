@@ -46,9 +46,11 @@ import {
 import {
   markToolRecordsSynced,
   notePendingToolRecordChanges,
+  rememberOpenedToolRecords,
   resetToolRecordAutoSync,
   startToolRecordAutoSync,
   stopToolRecordAutoSync,
+  toolRecordsBeforeMerge,
   type ToolRecordFlushResult,
 } from "@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync"
 import { setPendingToolRecordAccount } from "@debate-ai/research-evidence/src/account-sync/pending-tool-record-changes"
@@ -181,10 +183,14 @@ export function useToolRecordSync(): ToolRecordSyncState {
     // rather than call their record missing a moment before the merge starts.
     if (isLoading) {
       beginToolRecordPull()
+      // The tools are usable already, so an edit can land before the merge does.
+      rememberOpenedToolRecords()
       return
     }
     if (!isAuthenticated) {
       resetToolRecordPull()
+      // Signed out: what is edited from here isn't a change to an account's copy.
+      resetToolRecordAutoSync()
       return
     }
 
@@ -200,6 +206,7 @@ export function useToolRecordSync(): ToolRecordSyncState {
     if (runningRef.current) return
     runningRef.current = true
     beginToolRecordPull()
+    rememberOpenedToolRecords()
 
     let cancelled = false
     void (async () => {
@@ -214,7 +221,10 @@ export function useToolRecordSync(): ToolRecordSyncState {
       // merging cached responses rather than making a request per collection.
       for (const collection of TOOL_RECORD_COLLECTIONS) {
         if (cancelled) return
-        const result = await hydrateToolRecords(collection.key, { accountId: accountIdRef.current })
+        const result = await hydrateToolRecords(collection.key, {
+          accountId: accountIdRef.current,
+          before: toolRecordsBeforeMerge(collection.key),
+        })
         merged.push(result)
         markToolRecordCollectionPulled(collection.key, result.synced)
         // Baseline the watcher per collection, as soon as that collection is
