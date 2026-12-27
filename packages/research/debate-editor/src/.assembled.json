@@ -1,5 +1,5 @@
 {
-  "inputs": "c92708e0e78371c85a38cc099df07d18bd5a48b4582bb5dd8e2598b4e09776d0",
+  "inputs": "0d217021880fa00f4dd25296f655f8c460ae90aa34439b3766296f5e2e5d3d2f",
   "commit": "9b1b73866335de8f19399d864cb475565bd569ed",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -475,7 +475,7 @@
     "ooxml/styles.ts": "8041f875e08a5103e3903afa6aae20540078147376f71bcf56e62ced47fb96e6",
     "ooxml/xml.ts": "dc5ad4b8b04d212ebfb14c9b9b2aa691e92e1c7edbc5f5a8f7259f62355c73af",
     "png.d.ts": "41915d5e991aa20b45e8843e90afad38802833cb270f74acefc9ef5ca4ffd14e",
-    "react/DebateEditor.tsx": "c5ade23750d951e9e4951322b031b79d782175993076584c7172703c8bb1c203",
+    "react/DebateEditor.tsx": "b2e960cc7710642d48152cf6566e19d26e848e8df2db95f8e338a9f59fe58343",
     "react/DebateEditorSettingsSection.tsx": "b7e4bb03bfd940f04569dc630f8ad1dfb14a6944ef4b1e8117621c1dbc882e0d",
     "react/MenuBar.tsx": "fcbb6222b74dc626a720d240c94a3ca34e72b6feb604331b64f8c443c57fc656",
     "react/ReadOnlyPreview.tsx": "159cd986d1be4e178904ffe45e9c09e9428fa13f26fd6c81abe5c3e768c8a937",

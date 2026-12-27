@@ -109,7 +109,10 @@ deleted elsewhere that this device already has content for (loaded in the
 tree, or copied to IndexedDB) still only leaves the tree when this tab next
 saves it or on the next reload; reading it sends no request. The unsaved copy
 of a gone file lives only in that tab's memory: a reload, or a later refusal
-line, loses it; and a gone file this tab only renamed (no body edit) has no copy.
+line, loses it; and a gone file this tab only renamed (no body edit) has no copy. Two
+devices editing one file still overwrite each other: `PUT
+/api/doc/documents/:id` doesn't check which version the text was based on, as
+saved flows and rounds do (`apps/debate-web/lib/api/saved-row-write.ts`).
 
 ## My Files list
 

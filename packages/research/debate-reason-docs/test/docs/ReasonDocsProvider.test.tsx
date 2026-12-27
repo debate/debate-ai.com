@@ -400,6 +400,29 @@ describe("ReasonDocsProvider", () => {
     expect(ctx.unsavedCopies).toEqual([]);
   });
 
+  it("ignores the editor's last edit to a file that has already left the tree", async () => {
+    const { calls } = await mountLoaded([
+      { method: "PUT", match: "/api/doc/documents/1", status: 404, respond: { error: "Document not found" } },
+    ]);
+    act(() => ctx.openDocument(1));
+    // The handler the editor holds for this file, called again as its tab closes.
+    const lateEdit = ctx.updateContent;
+    act(() => ctx.updateContent(1, "<p>typed here</p>"));
+    pagehide();
+    await flush();
+    expect(ctx.documents.some((d) => d.id === 1)).toBe(false);
+    expect(ctx.unsavedCopies).toHaveLength(1);
+    const line = ctx.saveRefusal;
+    const sent = calls.length;
+
+    act(() => lateEdit(1, "<p>typed here, late</p>"));
+    pagehide();
+    await flush();
+    expect(calls).toHaveLength(sent);
+    expect(ctx.saveRefusal).toBe(line);
+    expect(ctx.unsavedCopies).toHaveLength(1);
+  });
+
   it("keeps a .cmir file's edit that was still waiting to be encoded when its save answered 404", async () => {
     await mountLoaded([
       { method: "PUT", match: "/api/doc/documents/5", status: 404, respond: { error: "Document not found" } },
