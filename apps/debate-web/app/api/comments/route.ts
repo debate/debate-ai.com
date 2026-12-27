@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
-import { getUserId } from "@/lib/auth/session"
+import { SessionUnavailableError, getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { getCommentThread, insertComment, resolveReplyParent } from "@/lib/comments/queries"
 import { ensureForumTables } from "@/lib/forums/ensure-tables"
@@ -24,10 +24,13 @@ import {
  *
  * GET  ?resourceType=&resourceId= — the whole thread, nested, plus the
  *   viewer. Public: a signed-out reader gets every comment and no composer,
- *   and `viewerId` only decides whose hearts arrive already filled in.
+ *   and `viewerId` only decides whose hearts arrive already filled in. When the
+ *   session lookup itself fails the thread still arrives, marked
+ *   `viewerUnknown` so the page doesn't tell a signed-in reader to sign in.
  * POST { resourceType, resourceId, parentId?, body } — a top-level comment or
  *   a reply. Account-only, 401 without a session, because a comment has to have
- *   an author whose name can be shown next to it.
+ *   an author whose name can be shown next to it. A failed session lookup
+ *   answers `503 busy` and stores nothing.
  */
 
 export const GET = withRouteErrors(
@@ -44,9 +47,16 @@ export const GET = withRouteErrors(
     }
 
     const db = await getDBFromContext()
-    // A session lookup that throws must not take a public read down with it:
-    // an anonymous reader is a normal reader, not a failed request.
-    const viewerId = await getUserId().catch(() => null)
+    // A session lookup that fails must not take a public read down with it.
+    // It isn't "signed out" either, so the answer says which one it was.
+    let viewerId: string | null = null
+    let viewerUnknown = false
+    try {
+      viewerId = await getUserIdOrUnavailable()
+    } catch (error) {
+      if (!(error instanceof SessionUnavailableError)) throw error
+      viewerUnknown = true
+    }
 
     const thread = await getCommentThread(db, {
       resourceType: resourceType.value,
@@ -54,14 +64,14 @@ export const GET = withRouteErrors(
       viewerId,
     })
 
-    return NextResponse.json(thread)
+    return NextResponse.json(viewerUnknown ? { ...thread, viewerUnknown } : thread)
   },
 )
 
 export const POST = withRouteErrors(
   "POST /api/comments",
   async (req: NextRequest) => {
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to comment." }, { status: 401 })
     }

@@ -18,12 +18,18 @@ let sessionFails = false;
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({
-  getUserId: async () => {
-    if (sessionFails) throw new Error("session lookup failed");
-    return signedInAs;
-  },
-}));
+vi.mock("@/lib/auth/session", () => {
+  class SessionUnavailableError extends Error {
+    name = "SessionUnavailableError";
+  }
+  return {
+    SessionUnavailableError,
+    getUserIdOrUnavailable: async () => {
+      if (sessionFails) throw new SessionUnavailableError("session lookup failed");
+      return signedInAs;
+    },
+  };
+});
 
 const comments = await import("@/app/api/comments/route");
 const one = await import("@/app/api/comments/[commentId]/route");
@@ -55,11 +61,36 @@ describe("/api/comments", () => {
     expect((await list("resourceType=video")).status).toBe(400);
   });
 
-  it("reads an empty thread without a session, even when the session lookup throws", async () => {
+  it("reads a thread when the session lookup fails, and says the viewer is unknown", async () => {
+    signedInAs = "alex";
+    await post({ ...page, body: "still readable" });
     sessionFails = true;
     const res = await list("resourceType=video&resourceId=dQw4w9WgXcQ");
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ comments: [], viewer: null });
+    expect(await res.json()).toMatchObject({ comments: [{ body: "still readable" }], viewer: null, viewerUnknown: true });
+  });
+
+  it("doesn't call a signed-out viewer unknown", async () => {
+    const thread = await (await list("resourceType=video&resourceId=dQw4w9WgXcQ")).json();
+    expect(thread.viewer).toBeNull();
+    expect(thread).not.toHaveProperty("viewerUnknown");
+  });
+
+  it("answers busy, not signed out, and writes nothing when the session lookup fails", async () => {
+    signedInAs = "alex";
+    const { id } = await (await post({ ...page, body: "mine" })).json();
+
+    sessionFails = true;
+    for (const res of [await post({ ...page, body: "lost?" }), await toggleLike(id), await remove(id)]) {
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Retry-After")).toBeTruthy();
+      expect(await res.json()).toMatchObject({ busy: true });
+    }
+
+    sessionFails = false;
+    const thread = await (await list("resourceType=video&resourceId=dQw4w9WgXcQ")).json();
+    expect(thread.comments).toHaveLength(1);
+    expect(thread.comments[0]).toMatchObject({ body: "mine", likeCount: 0, deletedAt: null });
   });
 
   it("needs a session and a JSON body to comment", async () => {
