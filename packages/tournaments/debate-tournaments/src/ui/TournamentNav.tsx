@@ -86,7 +86,9 @@ export function TournamentNav({
           <UserPlus />
           Sign up to judge
         </button>
+        {/* Keyed so another tournament never starts from this one's saved form. */}
         <TournamentRegisterButton
+          key={tournId}
           target={{ tournId, tournName: name || invite?.name || `Tournament ${tournId}`, tournSource: source }}
         />
       </div>
