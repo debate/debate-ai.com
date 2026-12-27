@@ -135,4 +135,49 @@ describe("GroupLessonsPanel", () => {
     expect(started).toBe(false);
     void day;
   });
+
+  it("says the sessions couldn't load, not that there are none, and loads them on Try again", async () => {
+    await view.unmount();
+    const working = fetch;
+    let busy = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo, init?: RequestInit) =>
+        busy && String(input) === "/api/group-watch-sessions"
+          ? json({ error: "The server is busy.", busy: true }, 503)
+          : working(input, init),
+      ),
+    );
+    view = await mount(createElement(GroupLessonsPanel));
+    await flush(async () => {});
+    expect(text()).toContain("Couldn't load your team's sessions.");
+    expect(text()).not.toContain("No watching sessions on this day.");
+    expect(text()).not.toContain("Group lessons, the watch calendar, and session chat stay with signed-in teammates.");
+
+    busy = false;
+    await click(button(view.container, "Try again"));
+    await flush(async () => {});
+    expect(text()).not.toContain("Couldn't load your team's sessions.");
+  });
+
+  it("keeps a just-planned session on the calendar when the refresh after it fails", async () => {
+    await flush(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo, init?: RequestInit) => {
+        if (init?.method !== "POST") return json({ error: "The server is busy.", busy: true }, 503);
+        const draft = JSON.parse(String(init.body)) as Record<string, unknown>;
+        return json({ session: { ...draft, id: "planned-2", status: "scheduled", joinCode: "NEW222" } }, 201);
+      }),
+    );
+    await click(button(view.container, "Intro lecture"));
+    await type(view.container.querySelector<HTMLInputElement>("#group-lesson-title")!, "Friday film study");
+    await click(button(view.container, "Plan on the calendar"));
+    await click(button(view.container, "Schedule watching session"));
+    await flush(async () => {});
+    expect(text()).toContain("Friday film study");
+    expect(text()).toContain("Couldn't load your team's sessions.");
+  });
 });

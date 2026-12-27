@@ -255,6 +255,24 @@ scrolled into view once — also when it arrives with the account's tool-record
 pull — and an id that isn't on this device gets a `role="status"` note, worded
 by whether the account was checked.
 
+## Group lessons when the session lookup fails
+
+Every `/api/group-watch-sessions` route reads the caller with `getSessionOrUnavailable` inside
+`withRouteErrors`, so a failed session lookup or an overloaded D1 answers `503 busy` with `Retry-After` and
+writes nothing. A real sign-out is still a 401.
+
+- `GroupLessonsPanel` keeps the sessions it already has when a load fails and shows "Couldn't load your
+  team's sessions" with **Try again**. A session that was just planned is added from the `POST` answer, so a
+  failed refresh doesn't hide it.
+- `GroupWatchSessionPage` offers **Try again** only when `canRetryGroupWatch(error)` is true (a 5xx or a
+  network failure), not for a 401, 403 or 404. The next successful poll also clears the notice.
+
+Tests: `apps/debate-web/lib/api/__tests__/group-watch-sessions-routes.test.ts`,
+`test/GroupLessonsPanel.test.tsx`, `test/GroupWatchSession.simulation.test.tsx`.
+
+Known gap: an open session page polls once a second whatever the server answers; it does not wait for
+`Retry-After`.
+
 ## Group lesson player messages
 
 `GroupWatchSessionPage` (`src/panels/GroupWatchSession.tsx`) drives its own YouTube iframe through the
