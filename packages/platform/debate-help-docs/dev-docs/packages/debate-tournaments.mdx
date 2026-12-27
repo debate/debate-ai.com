@@ -128,7 +128,9 @@ outline color as the other toolbar buttons. **Pricing** opens
 `TournamentPricingDialog`, which holds the events/fees table that used to
 sit on the invitation. **Sign up to judge** opens
 `TournamentJudgeSignupDialog`, which reads and writes
-`/api/tournament-judge-signups` and reuses Judge Pool listings and hire
+`/api/tournament-judge-signups` (a save replaces the whole row, so its forms
+wait for the stored rows to load, with **Try again** if that fails, and saving
+one form leaves the other's unsaved text alone) and reuses Judge Pool listings and hire
 requests for that weekend. Documents and Contacts stay listed in the
 modal so the file links are still there. The invite page's schedule calendar lives in this package under `src/ui/schedule/` (it is not a
 separate package).
