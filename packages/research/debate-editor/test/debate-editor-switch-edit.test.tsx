@@ -32,7 +32,8 @@ window.matchMedia ??= ((query: string) =>
     dispatchEvent: () => false,
   }) as MediaQueryList) as typeof window.matchMedia;
 document.elementFromPoint ??= () => null;
-localStorage.setItem("pmd-settings", JSON.stringify({ hasSeenUiTour: true, hasSeenVerbatimNudge: true }));
+// Boot polls for each of these on a fresh profile, past the end of the test page.
+localStorage.setItem("pmd-settings", JSON.stringify({ hasSeenUiTour: true, hasSeenTipsOffer: true, hasSeenVerbatimNudge: true }));
 
 /** Every report, as the host files it: under the id its handler was made for. */
 const saved: Array<{ id: string; html: string }> = [];
@@ -59,6 +60,9 @@ describe("switching documents with an edit still waiting to be reported", () => 
   beforeAll(async () => {
     installDomShims();
     await ensureBooted();
+    // The seed above took: boot saw a profile with nothing left to offer.
+    const { settings } = await import("../src/editor/settings");
+    expect(settings.get("hasSeenTipsOffer")).toBe(true);
   }, 30_000);
   beforeEach(() => {
     saved.length = 0;
