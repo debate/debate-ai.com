@@ -39,7 +39,7 @@ window.matchMedia ??= ((query: string) =>
   }) as MediaQueryList) as typeof window.matchMedia;
 Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 document.elementFromPoint ??= () => null;
-localStorage.setItem("pmd-settings", JSON.stringify({ hasSeenUiTour: true, hasSeenVerbatimNudge: true }));
+localStorage.setItem("pmd-settings", JSON.stringify({ hasSeenUiTour: true, hasSeenTipsOffer: true, hasSeenVerbatimNudge: true }));
 
 function liveView(): EditorView {
   const view = getEngineModule()?.getActiveView();
@@ -55,6 +55,8 @@ function type(text: string): void {
 describe("singleton claim and change reporting", () => {
   beforeAll(async () => {
     await ensureBooted();
+    const { settings } = await import("../src/editor/settings");
+    expect(settings.get("hasSeenTipsOffer")).toBe(true);
   }, 30_000);
 
   it("exposes the loaded modules and the container", () => {

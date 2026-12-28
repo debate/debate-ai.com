@@ -37,13 +37,14 @@ Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 // ProseMirror's posAtCoords (the heading breadcrumb bar) hit-tests with it.
 document.elementFromPoint ??= () => null;
 
-// A fresh profile makes boot start the UI tour and the Verbatim nudge, and
-// each polls every 500 ms for up to two minutes. Whichever tick lands after
+// A fresh profile makes boot start the UI tour, the home-tips question and the
+// Verbatim nudge, and each polls every 500 ms for up to two minutes. Whichever tick lands after
 // jsdom tears down fails the run with "document is not defined"
-// (`homeScreenActive` in ui-tour.ts). Mark both as seen so neither poll starts.
+// (`homeScreenActive` in ui-tour.ts). Mark all three as seen so no poll starts.
 // This file imports settings at the top, which hydrates from localStorage then,
 // so the flags have to be set on the live store before ensureBooted.
 settings.set("hasSeenUiTour", true);
+settings.set("hasSeenTipsOffer", true);
 settings.set("hasSeenVerbatimNudge", true);
 
 function readModeState() {
@@ -57,6 +58,7 @@ describe("read mode across speech-doc switches", () => {
     await ensureBooted();
     // The seed above took: boot saw a profile that has already toured.
     expect(settings.get("hasSeenUiTour")).toBe(true);
+    expect(settings.get("hasSeenTipsOffer")).toBe(true);
     expect(settings.get("hasSeenVerbatimNudge")).toBe(true);
     await claim({ key: "speech-doc-a" }, "<p>first speech doc</p>");
     settings.set("readMode", true);

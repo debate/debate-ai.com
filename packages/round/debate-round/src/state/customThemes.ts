@@ -9,8 +9,11 @@
  * written as inline CSS variables on `<html>` so they override the preset
  * stylesheet the same way a `.theme-*` class would.
  *
- * Account sync still only accepts registered `THEME_NAMES` values — a custom
- * id stays local to this browser (same as guest theme picks before sign-in).
+ * Signed in, the palettes follow the account as the `customThemes` tool-record
+ * collection (`@debate-ai/research-evidence`'s `toolRecordCollections.ts`),
+ * keyed by {@link CustomTheme.syncId}. Which theme is *selected* does not:
+ * `/api/settings` only accepts registered `THEME_NAMES`, so a custom id picked
+ * on one device has to be picked again on another.
  *
  * @module state/customThemes
  */
@@ -51,6 +54,14 @@ export type CustomThemePalette = Record<CustomThemeColorKey, string>;
 export type CustomTheme = {
   /** Stable id written to `color-theme` — always starts with {@link CUSTOM_THEME_ID_STEM}. */
   id: string;
+  /**
+   * The id the account sync keys this theme by: the same value as `id`, present
+   * only once `id` is unique across devices. A theme saved before themes synced
+   * has none, because its id came from its name alone and another device may
+   * hold a different theme under it; the sync leaves such a theme alone until
+   * {@link upgradeCustomThemesForSync} gives it a unique id.
+   */
+  syncId?: string;
   /** Display name shown next to the presets in Appearance. */
   name: string;
   light: CustomThemePalette;
@@ -187,6 +198,7 @@ function sanitizeTheme(input: unknown): CustomTheme | null {
   if (!name) return null;
   return {
     id: record.id,
+    ...(record.syncId === record.id ? { syncId: record.id } : {}),
     name,
     light: sanitizePalette(record.light, DEFAULT_CUSTOM_THEME_LIGHT),
     dark: sanitizePalette(record.dark, DEFAULT_CUSTOM_THEME_DARK),
@@ -203,22 +215,20 @@ export function slugifyThemeName(name: string): string {
     .slice(0, 32);
 }
 
-/** Builds a unique `custom-<slug>` id that does not collide with `existingIds`. */
-export function createCustomThemeId(name: string, existingIds: Iterable<string> = []): string {
-  const taken = new Set(existingIds);
-  const base = slugifyThemeName(name) || "theme";
-  let candidate = `${CUSTOM_THEME_ID_STEM}${base}`;
-  if (!taken.has(candidate)) return candidate;
-  for (let i = 2; i < 1000; i++) {
-    candidate = `${CUSTOM_THEME_ID_STEM}${base}-${i}`;
-    if (!taken.has(candidate)) return candidate;
-  }
-  return `${CUSTOM_THEME_ID_STEM}${base}-${Date.now().toString(36)}`;
+/**
+ * Builds a `custom-<slug>-<random>` id. The random part keeps themes given the
+ * same name on two devices apart, since both reach the same account.
+ */
+export function createCustomThemeId(name: string): string {
+  const random = Array.from(crypto.getRandomValues(new Uint8Array(5)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${CUSTOM_THEME_ID_STEM}${slugifyThemeName(name) || "theme"}-${random}`;
 }
 
-export function createDefaultCustomTheme(name = "My theme", existingIds: Iterable<string> = []): CustomTheme {
+export function createDefaultCustomTheme(name = "My theme"): CustomTheme {
+  const id = createCustomThemeId(name);
   return {
-    id: createCustomThemeId(name, existingIds),
+    id,
+    syncId: id,
     name: name.trim() || "My theme",
     light: { ...DEFAULT_CUSTOM_THEME_LIGHT },
     dark: { ...DEFAULT_CUSTOM_THEME_DARK },
@@ -255,6 +265,39 @@ export function writeCustomThemes(themes: CustomTheme[]): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("custom-themes-changed"));
   }
+}
+
+/**
+ * Gives every theme saved before themes synced a unique id and a
+ * {@link CustomTheme.syncId}, so the account sync picks it up without
+ * overwriting another device's theme of the same name. The selected theme
+ * (`color-theme` and its cookie) follows its new id. Does nothing once every
+ * theme has a `syncId`.
+ */
+export function upgradeCustomThemesForSync(): void {
+  if (typeof localStorage === "undefined") return;
+  const themes = readCustomThemes();
+  if (themes.every((theme) => theme.syncId)) return;
+  const newIds = new Map<string, string>();
+  const upgraded = themes.map((theme) => {
+    if (theme.syncId) return theme;
+    const id = createCustomThemeId(theme.name);
+    newIds.set(theme.id, id);
+    return { ...theme, id, syncId: id };
+  });
+  try {
+    localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, JSON.stringify(upgraded));
+    const selected = newIds.get(localStorage.getItem("color-theme") ?? "");
+    if (selected) {
+      localStorage.setItem("color-theme", selected);
+      document.cookie = `color-theme=${selected}; path=/; max-age=31536000`;
+    }
+  } catch {
+    // Storage full or blocked — the themes stay as they were, unsynced.
+    return;
+  }
+  // Only now, so a listener never sees the new ids with the old selection.
+  window.dispatchEvent(new Event("custom-themes-changed"));
 }
 
 export function getCustomTheme(id: string): CustomTheme | null {
