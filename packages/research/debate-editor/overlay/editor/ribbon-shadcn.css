@@ -29,7 +29,10 @@
      match the painted ribbon. Home no longer wraps File onto a second row. */
   --ribbon-height: 9.5rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
-  --dec-chrome-bg: var(--background);
+  /* The ribbon uses the theme's card surface; the nav sidebar uses the
+     theme's sidebar palette (end of this file), so the two read apart. */
+  --dec-chrome-bg: var(--card, var(--background));
+  --dec-chrome-fg: var(--card-foreground, var(--foreground));
   --dec-chrome-border: var(--border);
   --dec-chrome-icon: currentColor;
   --dec-chrome-icon-size: 1.75rem;
@@ -48,8 +51,12 @@
   flex-direction: column;
   align-items: stretch;
   background: var(--dec-chrome-bg);
+  color: var(--dec-chrome-fg);
   border-bottom: 1px solid var(--dec-chrome-border);
-  box-shadow: none;
+  /* shadcn shadow-sm: lifts the ribbon off the sidebar and page. */
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  position: relative;
+  z-index: 11;
   height: auto;
   min-height: var(--ribbon-height);
 }
@@ -1294,4 +1301,44 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   width: auto;
   height: auto;
   clip: auto;
+}
+
+/* ── Ribbon tabs: primary chip ───────────────────────────────────────────
+   The selected Debate / Standard / More tab takes the theme's primary
+   colour, so the ribbon carries the theme's brand while the sidebar
+   carries its sidebar palette. */
+#ribbon.dec-ribbon .ribbon-tab[aria-selected="true"][data-slot="button"][data-slot="button"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+
+/* ── Nav sidebar skin ────────────────────────────────────────────────────
+   The document map uses the theme's shadcn sidebar palette (`--sidebar`,
+   `--sidebar-foreground`, `--sidebar-accent`, `--sidebar-primary`,
+   `--sidebar-border`) — the same tokens the site's own app sidebar uses —
+   instead of the page/ribbon tokens. Each theme preset defines its own
+   sidebar colours, so the sidebar and ribbon look different in every theme.
+   Falls back to the page tokens for hosts without sidebar variables. */
+.pmd-nav-panel {
+  --pmd-c-bg: var(--sidebar, var(--background));
+  --pmd-c-bg-soft: color-mix(in oklab, var(--sidebar-accent, var(--secondary)) 50%, var(--sidebar, var(--background)));
+  --pmd-c-surface-soft: var(--sidebar, var(--secondary));
+  --pmd-c-surface: var(--sidebar, var(--muted));
+  --pmd-c-border: var(--sidebar-border, var(--border));
+  --pmd-c-border-soft: var(--sidebar-border, var(--border));
+  --pmd-c-divider: var(--sidebar-border, var(--border));
+  --pmd-c-divider-faint: var(--sidebar-border, var(--border));
+  --pmd-c-text: var(--sidebar-foreground, var(--foreground));
+  --pmd-c-text-strong: var(--sidebar-foreground, var(--foreground));
+  --pmd-c-text-secondary: color-mix(in oklab, var(--sidebar-foreground, var(--foreground)) 70%, transparent);
+  --pmd-c-text-muted: color-mix(in oklab, var(--sidebar-foreground, var(--foreground)) 60%, transparent);
+  --pmd-c-text-faint: color-mix(in oklab, var(--sidebar-foreground, var(--foreground)) 50%, transparent);
+  --pmd-c-hover: var(--sidebar-accent, var(--accent));
+  --pmd-c-hover-strong: var(--sidebar-accent, var(--accent));
+  --pmd-c-accent: var(--sidebar-primary, var(--primary));
+  --pmd-c-text-on-accent: var(--sidebar-primary-foreground, var(--primary-foreground));
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  border-right-color: var(--pmd-c-border-soft);
 }

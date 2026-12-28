@@ -27,6 +27,8 @@ interface ServerCall {
 
 interface MockServer {
   signedIn: boolean;
+  /** Sent as `X-Account-Id` with the list; `null` leaves the header out. */
+  accountId: string | null;
   /** Rows as stored — may hold malformed data to test the merge's guards. */
   rows: unknown[];
   calls: ServerCall[];
@@ -62,7 +64,9 @@ async function handle(method: string, id: string | null, body: unknown): Promise
     if (server.holdGet) await server.holdGet;
     if (!server.signedIn) return json({ error: "Sign in to view your synced sprint sessions." }, 401);
     if (server.failGet) return json({ error: "busy" }, server.failGet);
-    return json(server.getBody !== undefined ? server.getBody : server.rows);
+    const res = json(server.getBody !== undefined ? server.getBody : server.rows);
+    if (server.accountId) res.headers.set("X-Account-Id", server.accountId);
+    return res;
   }
   if (!server.signedIn) return json({ error: "Sign in." }, 401);
   if (server.failWrite) return json({ error: "Server error" }, server.failWrite);
@@ -152,6 +156,7 @@ beforeEach(() => {
   vi.spyOn(Date, "now").mockImplementation(() => ++clock);
   server = {
     signedIn: true,
+    accountId: "alex",
     rows: [],
     calls: [],
     failGet: null,
@@ -494,5 +499,103 @@ describe("TopicSprintPanel scheduled sessions — the failed-delete notice", () 
     await press("Cancel");
     expect(alert()).toBeNull();
     expect(writes()).toEqual([]);
+  });
+});
+
+describe("TopicSprintPanel scheduled sessions — cancelled on another device", () => {
+  const shared = session("shared", "Neg prep", "2026-01-20");
+  const other = session("other", "Aff blocks", "2026-01-21");
+  const puts = () => writes().filter((call) => call.method === "PUT").map((call) => call.id);
+  const rowIds = () => (server.rows as SprintSession[]).map((row) => row.id);
+
+  it("drops the session here instead of pushing it back up", async () => {
+    server.rows = [shared, other];
+    await open([shared, other]);
+
+    server.rows = [other]; // The other device cancels it.
+    await reload();
+    expect(titles()).toEqual(["other"]);
+    expect(stored()).toEqual([other]);
+    expect(rowIds()).toEqual(["other"]);
+    expect(writes()).toEqual([]);
+  });
+
+  it("drops one this browser scheduled, and one its merge pushed", async () => {
+    await open([shared]);
+    await schedule("Case edits", "2026-01-22");
+    expect(rowIds()).toHaveLength(2);
+
+    server.rows = [];
+    await reload();
+    expect(titles()).toEqual([]);
+    expect(server.rows).toEqual([]);
+    expect(puts()).toHaveLength(2);
+  });
+
+  it("still pushes a session whose save never reached the account", async () => {
+    await open();
+    server.failWrite = 500;
+    await schedule("Neg prep", "2026-01-20");
+    server.failWrite = null;
+    await reload();
+    expect(titles()).toHaveLength(1);
+    expect(server.rows).toEqual(stored());
+  });
+
+  it("keeps sessions when a different account signs in", async () => {
+    server.rows = [shared];
+    await open([shared]);
+
+    server.accountId = "sam";
+    server.rows = [];
+    await reload();
+    expect(titles()).toEqual(["shared"]);
+    expect(rowIds()).toEqual(["shared"]);
+  });
+
+  it("keeps sessions when the answer doesn't name the account", async () => {
+    server.rows = [shared];
+    await open([shared]);
+
+    server.accountId = null;
+    server.rows = [];
+    await reload();
+    expect(titles()).toEqual(["shared"]);
+    expect(rowIds()).toEqual(["shared"]);
+  });
+
+  it("keeps sessions when the account can't be read", async () => {
+    server.rows = [shared];
+    await open([shared]);
+    server.failGet = 503;
+    await reload();
+    expect(titles()).toEqual(["shared"]);
+  });
+
+  it("doesn't take a malformed account row for a cancel", async () => {
+    server.rows = [shared];
+    await open([shared]);
+    server.rows = [null, { ...shared, scheduledDayKey: "soon" }];
+    await reload();
+    expect(titles()).toEqual(["shared"]);
+    expect(puts()).toEqual(["shared"]);
+  });
+
+  it("keeps a session another tab saved while the account was answering", async () => {
+    await open();
+    await view!.unmount();
+    vi.resetModules();
+    let release!: () => void;
+    server.holdGet = new Promise<void>((resolve) => (release = resolve));
+    server.getBody = []; // Read before the other tab's save landed.
+    await open([shared]);
+    localStorage.setItem(
+      "toolRecordSyncedIds",
+      JSON.stringify({ accountId: "alex", collections: { sprintSessions: ["shared"] } }),
+    );
+    await flush(async () => release());
+    await settle();
+    expect(titles()).toEqual(["shared"]);
+    expect(stored()).toEqual([shared]);
   });
 });
