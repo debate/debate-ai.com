@@ -17,9 +17,14 @@
  * retried only on the account it was made on, not on whoever signs in to this
  * browser next.
  *
+ * `failures` is what the page reports about deletes that didn't get through:
+ * `AccountDeleteFailuresNotice` shows it with a retry. Dismissing only hides
+ * it; the ids stay pending.
+ *
  * @module account-sync/account-delete-queue
  */
 
+import { createFailedAccountDeletes } from "./failed-account-deletes"
 import { createPendingAccountDeletes, type PendingAccountDelete } from "./pending-account-deletes"
 
 export interface AccountMergeOptions<T> {
@@ -32,6 +37,17 @@ export interface AccountMergeOptions<T> {
   accountId?: string | null
 }
 
+/** The queue's deletes whose latest attempt failed. `subscribe` and `count` fit `useSyncExternalStore`. */
+export interface AccountDeleteFailures {
+  count(): number
+  /** Calls `listener` after every change; returns the unsubscribe function. */
+  subscribe(listener: () => void): () => void
+  /** Sends the failed deletes again. The count drops meanwhile; any that fail again bring it back. */
+  retry(): void
+  /** Stops reporting them. They are still sent again on the next page load. */
+  dismiss(): void
+}
+
 export interface AccountDeleteQueue {
   /** Deletes `ids` from the account now, or once the merge finds it. A failed one is sent again on the next page load. */
   request(ids: readonly string[], deletedAt?: number): void
@@ -41,6 +57,8 @@ export interface AccountDeleteQueue {
   markSignedOut(): void
   /** Returns the account's records without the ones deleted here, and sends that account's pending deletes. */
   applyToMerge<T>(records: readonly T[], idOf: (record: T) => string, options?: AccountMergeOptions<T>): T[]
+  /** The deletes to report as failed. The same object for the queue's whole life. */
+  readonly failures: AccountDeleteFailures
 }
 
 /**
@@ -60,13 +78,25 @@ export function createAccountDeleteQueue(
   let account: string | null = null
   /** Deletes made on this page before its merge, by id, with the account each was filed under. */
   const beforeMerge = new Map<string, string | null>()
+  const failed = createFailedAccountDeletes()
+  /** The account each failed id was being deleted from, for the retry. */
+  const failedAccounts = new Map<string, string | undefined>()
+
+  const isPending = (id: string, accountId: string | undefined): boolean =>
+    pending.entries().some((entry) => entry.id === id && entry.accountId === accountId)
 
   const send = (entries: readonly PendingAccountDelete[]): void => {
     for (const { id, accountId } of entries) {
       deleteFromAccount(id)
-        .then(() => pending.delete(id, accountId ?? null))
+        .then(() => {
+          pending.delete(id, accountId ?? null)
+          failed.delete(id)
+        })
         .catch(() => {
-          // Still pending. The record is already gone locally either way.
+          // Still pending, unless it was saved again meanwhile. The record is already gone locally either way.
+          if (!isPending(id, accountId)) return
+          failedAccounts.set(id, accountId)
+          failed.add(id)
         })
     }
   }
@@ -81,6 +111,7 @@ export function createAccountDeleteQueue(
     },
     cancel: (id) => {
       beforeMerge.delete(id)
+      failed.delete(id)
       // While the account isn't known, forget every copy: undoing a delete is safer than deleting a saved record.
       pending.delete(id, account ?? undefined)
     },
@@ -122,6 +153,18 @@ export function createAccountDeleteQueue(
       // With no account named, any listed id might be this account's: leave it out, but don't delete it.
       const deleting = new Set((account ? ours : pending.entries()).map((entry) => entry.id))
       return records.filter((record) => !deleting.has(idOf(record)))
+    },
+    failures: {
+      count: failed.count,
+      subscribe: failed.subscribe,
+      retry: () => {
+        const entries = failed.clear().map((id) => ({ id, accountId: failedAccounts.get(id) }))
+        // Another tab may have got one through since.
+        send(entries.filter(({ id, accountId }) => isPending(id, accountId)))
+      },
+      dismiss: () => {
+        failed.clear()
+      },
     },
   }
 }
