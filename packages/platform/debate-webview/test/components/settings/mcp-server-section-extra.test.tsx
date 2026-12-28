@@ -10,7 +10,7 @@ const KEY = { id: "k1", name: "Claude Desktop", hint: "abcd", createdAt: "2026-1
 type Route = (init?: RequestInit) => Response | Promise<Response>
 const routes: { list: Route; post: Route; get: Route; patch: Route; del: Route } = {
   list: () => Response.json({ keys: [KEY] }),
-  post: () => Response.json({ key: "dai_new" }),
+  post: () => Response.json({ key: "dai_new", summary: KEY }),
   get: () => Response.json({ key: "dai_full" }),
   patch: () => Response.json({ key: "dai_reset" }),
   del: () => Response.json({}),
@@ -35,7 +35,7 @@ const failure = (status: number, body?: unknown) => () =>
 beforeAll(installDomShims)
 beforeEach(() => {
   routes.list = () => Response.json({ keys: [KEY] })
-  routes.post = () => Response.json({ key: "dai_new" })
+  routes.post = () => Response.json({ key: "dai_new", summary: KEY })
   routes.get = () => Response.json({ key: "dai_full" })
   routes.patch = () => Response.json({ key: "dai_reset" })
   routes.del = () => Response.json({})
@@ -62,7 +62,7 @@ describe("McpServerSection error paths", () => {
   it("falls back to a generic message when the list error has no body", async () => {
     routes.list = failure(500)
     await open()
-    expect(bodyText()).toContain("Could not load your keys (HTTP 500).")
+    expect(bodyText()).toContain("Couldn't load your API keys. Something went wrong (HTTP 500).")
   })
 
   it("treats a list without keys as empty", async () => {
@@ -80,7 +80,7 @@ describe("McpServerSection error paths", () => {
     routes.post = failure(500)
     submit(document.querySelector("form")!)
     await flush()
-    expect(bodyText()).toContain("Could not create a key (HTTP 500).")
+    expect(bodyText()).toContain("Couldn't confirm the key was created. Something went wrong (HTTP 500).")
   })
 
   it("sends the typed key name when creating", async () => {
@@ -101,10 +101,10 @@ describe("McpServerSection error paths", () => {
     expect(bodyText()).toContain("Key gone")
     routes.get = () => Response.json({ key: 42 })
     await clickAsync(button("Show"))
-    expect(bodyText()).toContain("Could not show the key (HTTP 200).")
+    expect(bodyText()).toContain("Couldn't show the key. Something went wrong (HTTP 200).")
   })
 
-  it("reports a failed reset and keeps the confirmation open, then cancels it", async () => {
+  it("reports a failed reset and keeps the confirmation open when refused, and closes it when unsure", async () => {
     await open()
     click(document.querySelector('button[aria-label="Reset Claude Desktop"]')!)
     routes.patch = failure(409, { error: "Already rotating" })
@@ -113,9 +113,16 @@ describe("McpServerSection error paths", () => {
     expect(bodyText()).toContain("old key stops working")
     routes.patch = failure(500)
     await clickAsync(button("Reset key"))
-    expect(bodyText()).toContain("Could not reset the key (HTTP 500).")
+    expect(bodyText()).toContain("Couldn't confirm the key was reset. Something went wrong (HTTP 500).")
+    expect(bodyText()).not.toContain("old key stops working")
+  })
+
+  it("cancels a reset without calling the server", async () => {
+    await open()
+    click(document.querySelector('button[aria-label="Reset Claude Desktop"]')!)
     click(button("Cancel"))
     expect(bodyText()).not.toContain("old key stops working")
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false)
   })
 
   it("clears the just-created key banner when that key is reset", async () => {
@@ -136,7 +143,7 @@ describe("McpServerSection error paths", () => {
     expect(bodyText()).toContain("Not yours")
     routes.del = failure(500)
     await clickAsync(document.querySelector('button[aria-label="Revoke Claude Desktop"]')!)
-    expect(bodyText()).toContain("Could not revoke the key (HTTP 500).")
+    expect(bodyText()).toContain("may still work. Something went wrong (HTTP 500).")
   })
 
   it("flips a copy button to its confirmation and back, and tolerates no clipboard", async () => {

@@ -26,7 +26,13 @@ Locally the same schema runs on SQLite through libSQL.
   `mode: "timestamp"` to JavaScript `Date` (stored as Unix seconds) and
   `mode: "boolean"` to `true`/`false` (stored as 1/0). JSON columns are `text`.
 - **Conventions:** `user_id` always references `user.id` and almost always cascades
-  on delete, so deleting an account removes its data. The many `saved_*` tables share
+  on delete, so deleting an account removes its data. Files in R2 have no foreign key:
+  `deleteUserAccount` first calls `lib/admin/delete-user-files.ts`, which removes the
+  user's `round-recordings/<userId>/` folder and the take of every rebuttal redo whose
+  row is about to go. If R2 fails, the route answers 500 and the account stays, so the
+  delete can be repeated. Not removed: `live_rounds` streams the user owned and their
+  segments, which other debaters share, and a file whose upload finishes after the
+  folder was listed. The many `saved_*` tables share
   one shape: account sync for a client-side store, one row per record, upserted on
   `(user_id, client_id)`, with the record itself JSON-encoded in `data`.
 - **Saved-data API session failures:** every `/api/settings/saved-data/*` route
@@ -42,10 +48,10 @@ Locally the same schema runs on SQLite through libSQL.
   the same way, so a failed lookup answers `503 busy` and saves no preference, files no
   deletion request, never signs in to Tabroom and forgets no saved login.
 - **Round recordings, shared playlists and own paradigm session failures:**
-  `/api/round-recordings` (`GET` / `PUT`), `/api/round-recordings/file` (`GET`),
+  `/api/round-recordings` (`GET` / `PUT` / `DELETE`), `/api/round-recordings/file` (`GET`),
   `/api/video-playlists/[id]` (`PUT` / `DELETE`) and `/api/judge-paradigms/me` (`GET` /
   `PUT`, `POST /verify`) read the caller the same way, inside `withRouteErrors`, so a
-  failed lookup answers `503 busy` and uploads, lists or streams no R2 object, shares
+  failed lookup answers `503 busy` and uploads, lists, streams or deletes no R2 object, shares
   or deletes no playlist, and saves or verifies no paradigm (no Tabroom fetch). The
   public playlist `GET` keeps `getUserId().catch(() => null)`: a failed lookup reads
   as a guest, so a private playlist answers 404 to its owner until the next try.
@@ -65,6 +71,14 @@ Locally the same schema runs on SQLite through libSQL.
   withdraw) reads the caller with `getSessionOrUnavailable` inside
   `withRouteErrors`, so a failed lookup answers `503 busy` and saves nothing.
   `GET` stays public; writes need a real account.
+- **School page session failures:** `/api/school-claims` (`GET` / `POST`), `/[id]`
+  (`PATCH` / `DELETE`), `/api/schools/[slug]` (`PATCH`), `/members` (`POST` / `DELETE`)
+  and `/messages` (`GET` / `POST`) read the caller with `getSessionOrUnavailable`
+  (through `schoolManager` in `lib/school-claims/access.ts` for the owner checks) inside
+  `withRouteErrors`, so a failed lookup answers `503 busy` and files or withdraws no
+  claim, emails no code, changes no page and marks no message read. The public page
+  `GET` uses `schoolViewerOrVisitor`: a failed lookup reads as a visitor, so an owner
+  sees no inbox until the next load. A real sign-out stays 401 (403 for the owner checks).
 - **Online Challenges session failures:** `/api/debate-challenges` (`GET`, the board;
   `POST`, send) and `/[challengeId]` (`GET`, `PATCH`) read the caller with
   `getUserIdOrUnavailable` inside `withRouteErrors`, so a failed lookup answers `503 busy`
@@ -568,6 +582,8 @@ _Drizzle export `session`, `schema.ts:31`._
 | `user_id` | text | no |  | Owning account (`user.id`). _(→ `user.id` (on delete cascade))_ |
 | `active_organization_id` | text | yes |  | better-auth `organization` plugin: the organization this session is working in, or null for the personal workspace. Contacts and shared cards narrow to its members while it is set (lib/organizations/server.ts). |
 | `impersonated_by` | text | yes |  | better-auth `admin` plugin: the admin's user id on a session opened with "Impersonate" in /admin's Users table. Drives the "Return to admin" banner. |
+
+- Indexes: `idx_session_updated_at_user_id` on (updated_at, user_id); `idx_session_user_id_updated_at` on (user_id, updated_at)
 
 ### account
 

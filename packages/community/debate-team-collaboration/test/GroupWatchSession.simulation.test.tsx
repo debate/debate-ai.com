@@ -275,6 +275,37 @@ describe("GroupWatchSessionPage — opening a session", () => {
     expect(text()).toContain("The group watch request failed.");
   });
 
+  it("opens the session from Try again after the server was busy", async () => {
+    startServer(baseSession(), FOLLOWER);
+    server.failures.set("POST join", { status: 503, error: "The server is busy. Try again in a few seconds." });
+    await open();
+    expect(text()).toContain("The server is busy.");
+    await click(button(view!.container, "Try again"));
+    await flush(async () => {});
+    expect(text()).toContain("Thursday film study");
+    expect(text()).not.toContain("The server is busy.");
+  });
+
+  it("offers no retry for an answer that would not change", async () => {
+    startServer(baseSession(), FOLLOWER);
+    server.failures.set("POST join", { status: 401, error: "Sign in to watch with your team." });
+    await open();
+    expect(text()).toContain("Sign in to watch with your team.");
+    expect(text()).not.toContain("Try again");
+  });
+
+  it("does not call an unloaded discussion empty, and clears the notice on the next poll", async () => {
+    startServer(baseSession(), FOLLOWER);
+    server.messages.push({ id: 1, sessionId: SESSION_ID, userId: "ava", displayName: "Ava", body: "Watch the turn", createdAt: T0 });
+    server.failures.set("GET messages", { status: 503, error: "The server is busy." });
+    await open();
+    expect(text()).toContain("The server is busy.");
+    expect(text()).not.toContain("No messages yet");
+    await poll();
+    expect(text()).toContain("Watch the turn");
+    expect(text()).not.toContain("The server is busy.");
+  });
+
   it("passes the join code on join, session and message reads", async () => {
     startServer(baseSession({ isHost: false }), FOLLOWER);
     await open({ joinCode: "ABC 234" });

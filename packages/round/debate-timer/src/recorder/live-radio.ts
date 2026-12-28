@@ -42,6 +42,11 @@ export function isLiveStreamId(value: unknown): value is string {
   return typeof value === "string" && STREAM_ID.test(value)
 }
 
+/** Segment ids: the UUID a broadcaster gives each segment, so sending it again is recognised. */
+export function isLiveSegmentId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-zA-Z0-9-]{8,64}$/.test(value)
+}
+
 /**
  * The stream id of a round: its slug ("2025-glenbrooks/lynbrook-bz-monta-ey")
  * flattened to "2025-glenbrooks-lynbrook-bz-monta-ey". Every participant opens
@@ -265,34 +270,93 @@ export class SegmentedRecorder {
   }
 }
 
+/** A recorded segment on its way to the server. */
+export interface QueuedSegment extends RecordedSegment {
+  speech: string
+  /** Stays the same on every try, so the server stores the segment once. */
+  id: string
+}
+
+/** The server answered an upload with something other than success. */
+export class LiveUploadError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** The wait the server asked for (`Retry-After`), if any. */
+    readonly retryAfterMs: number | null = null,
+  ) {
+    super(message)
+    this.name = "LiveUploadError"
+  }
+
+  /** Whether the answer is final (signed out, not a debater, stream off) rather than a passing fault. */
+  get refused(): boolean {
+    return this.status >= 400 && this.status < 500 && ![408, 425, 429].includes(this.status)
+  }
+}
+
+/** How long a segment is held for a server that is busy or unreachable. */
+export const SEGMENT_KEEP_TRYING_MS = 2 * 60_000
+
+/** Longest pause between two tries of one segment. */
+const MAX_RETRY_DELAY_MS = 10_000
+
+/** An upload that hasn't been answered after this long is tried again. */
+const UPLOAD_TIMEOUT_MS = 30_000
+
+/** How a broadcast's uploads are going. */
+export interface SegmentUploadStatus {
+  /** The segment being sent failed at least once and is being tried again. */
+  retrying: boolean
+  /** Audio given up on, in milliseconds: it is missing from the stream and its replay. */
+  lostMs: number
+}
+
+export interface SegmentUploadQueueOptions {
+  /** Called whenever the status changes. */
+  onStatus?: (status: SegmentUploadStatus) => void
+  keepTryingMs?: number
+  now?: () => number
+  wait?: (ms: number) => Promise<void>
+}
+
 /**
  * Uploads segments strictly one at a time, in the order they were recorded —
  * the server numbers them on arrival, so order on the wire is order on air.
- * A failed upload is retried twice, then dropped so the stream keeps going.
+ *
+ * A failed upload is tried again, with growing pauses, until the segment is
+ * {@link SEGMENT_KEEP_TRYING_MS} old; later segments wait behind it. The limit
+ * is the segment's age rather than a number of tries, so a short outage loses
+ * nothing and a long one never builds up more than that much audio. A segment
+ * the server refuses outright ({@link LiveUploadError.refused}) is dropped at
+ * once, since sending it again can't help.
  */
 export class SegmentUploadQueue {
   private chain: Promise<void> = Promise.resolve()
   private failures = 0
+  private status: SegmentUploadStatus = { retrying: false, lostMs: 0 }
+  private readonly keepTryingMs: number
+  private readonly now: () => number
+  private readonly wait: (ms: number) => Promise<void>
 
-  constructor(private readonly upload: (segment: RecordedSegment & { speech: string }) => Promise<void>) {}
+  constructor(
+    private readonly upload: (segment: QueuedSegment) => Promise<void>,
+    private readonly options: SegmentUploadQueueOptions = {},
+  ) {
+    this.keepTryingMs = options.keepTryingMs ?? SEGMENT_KEEP_TRYING_MS
+    this.now = options.now ?? (() => Date.now())
+    this.wait = options.wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+  }
 
-  /** Segments that were given up on after retries. */
+  /** Segments that were given up on. */
   get failed(): number {
     return this.failures
   }
 
   push(segment: RecordedSegment & { speech: string }): Promise<void> {
-    this.chain = this.chain.then(async () => {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          await this.upload(segment)
-          return
-        } catch {
-          // retry
-        }
-      }
-      this.failures++
-    })
+    const queued: QueuedSegment = { ...segment, id: crypto.randomUUID() }
+    const giveUpAt = this.now() + this.keepTryingMs
+    this.chain = this.chain.then(() => this.send(queued, giveUpAt))
     return this.chain
   }
 
@@ -300,23 +364,60 @@ export class SegmentUploadQueue {
   drain(): Promise<void> {
     return this.chain
   }
+
+  private async send(segment: QueuedSegment, giveUpAt: number): Promise<void> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await this.upload(segment)
+        this.report({ retrying: false })
+        return
+      } catch (error) {
+        const answer = error instanceof LiveUploadError ? error : null
+        const delay = Math.min(Math.max(1000 * 2 ** attempt, answer?.retryAfterMs ?? 0), MAX_RETRY_DELAY_MS)
+        if (answer?.refused || this.now() + delay > giveUpAt) {
+          this.failures++
+          this.report({ retrying: false, lostMs: this.status.lostMs + segment.durationMs })
+          return
+        }
+        this.report({ retrying: true })
+        await this.wait(delay)
+      }
+    }
+  }
+
+  private report(change: Partial<SegmentUploadStatus>): void {
+    const next = { ...this.status, ...change }
+    if (next.retrying === this.status.retrying && next.lostMs === this.status.lostMs) return
+    this.status = next
+    this.options.onStatus?.(next)
+  }
 }
 
-/** Sends one segment to the stream. Throws on a non-2xx answer. */
+/** Sends one segment to the stream. Throws {@link LiveUploadError} on a non-2xx answer. */
 export async function uploadLiveSegment(
   id: string,
-  segment: RecordedSegment & { speech: string },
+  segment: RecordedSegment & { speech: string; id?: string },
   endpoint = LIVE_ROUNDS_ENDPOINT,
   fetchImpl: typeof fetch = fetch,
 ): Promise<number> {
-  const url = `${endpoint}?id=${encodeURIComponent(id)}&speech=${encodeURIComponent(segment.speech)}&durationMs=${Math.round(segment.durationMs)}`
+  const url =
+    `${endpoint}?id=${encodeURIComponent(id)}&speech=${encodeURIComponent(segment.speech)}` +
+    `&durationMs=${Math.round(segment.durationMs)}${segment.id ? `&segment=${encodeURIComponent(segment.id)}` : ""}`
   const res = await fetchImpl(url, {
     method: "POST",
     headers: { "Content-Type": (segment.blob.type || "audio/webm").split(";")[0] },
     body: segment.blob,
+    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
   })
   const data = (await res.json().catch(() => ({}))) as { seq?: number; error?: string }
-  if (!res.ok || typeof data.seq !== "number") throw new Error(data.error ?? `Segment upload failed (${res.status}).`)
+  if (!res.ok || typeof data.seq !== "number") {
+    const retryAfter = Number(res.headers?.get("Retry-After") ?? NaN)
+    throw new LiveUploadError(
+      data.error ?? `Segment upload failed (${res.status}).`,
+      res.status,
+      Number.isFinite(retryAfter) ? retryAfter * 1000 : null,
+    )
+  }
   return data.seq
 }
 

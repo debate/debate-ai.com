@@ -166,6 +166,8 @@ const DEVICE_LOCAL = new Set([
   "debaterLevelPaidVideoWatches",
   // Article URLs whose ≥20% scroll in extension reading mode already paid Debater Level XP on this device.
   "debaterLevelPaidArticleReads",
+  // flow2 (/flow2): the lay judge's round. It is promised to stay on this device only, and is never sent to the account.
+  "debate-ai:flow2:round-v1",
 
   "accountNotifications:lastSeenId",
   "admin:card-duplicate-buckets-cursor",
@@ -177,9 +179,6 @@ const DEVICE_LOCAL = new Set([
   "argumentTreeViewMode",
   "cardShares:lastSeenUpdatedAt",
   "caselist-sync-log",
-  // Custom Appearance colour themes (`CUSTOM_THEMES_STORAGE_KEY` in debate-round):
-  // palettes stay on this browser; `/api/settings` only accepts registered THEME_NAMES.
-  "custom-themes",
   // next-themes light/dark/system preference, read by custom-theme bootstrap / resolveThemeMode.
   "theme",
   "debate-ai.ownAiKey",

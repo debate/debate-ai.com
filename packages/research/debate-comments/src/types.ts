@@ -83,6 +83,11 @@ export interface CommentThreadResponse {
   comments: Comment[];
   viewer: CommentViewer | null;
   /**
+   * The server couldn't check who is reading, so a `null` viewer may well be
+   * signed in. Absent when it could.
+   */
+  viewerUnknown?: boolean;
+  /**
    * Every comment in the thread, roots and replies. Deleted ones count — they
    * still occupy a row in the conversation, and a header that counted fewer
    * comments than the page shows is a bug a reader can see.

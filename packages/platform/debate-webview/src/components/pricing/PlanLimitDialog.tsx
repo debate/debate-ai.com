@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react"
 import type { DailyMetric } from "../../lib/stripe/limits"
 import { subscribeToPlanLimits, watchPlanLimits } from "../../lib/stripe/plan-limit"
+import { useSubscriptionInfo } from "../../lib/stripe/subscription-info"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../ui/primitives/dialog"
-import { PricingPlans, type SubscriptionInfo } from "./PricingPlans"
+import { PricingPlans } from "./PricingPlans"
 import { OwnAiKeyForm } from "../settings/sections/OwnAiKeySection"
 
 const METRIC_NAMES: Record<DailyMetric, string> = {
@@ -23,7 +24,7 @@ const METRIC_NAMES: Record<DailyMetric, string> = {
  */
 export function PlanLimitDialog() {
   const [metric, setMetric] = useState<DailyMetric | null>(null)
-  const [info, setInfo] = useState<SubscriptionInfo | null>(null)
+  const { info } = useSubscriptionInfo(metric)
 
   useEffect(() => {
     const unwatch = watchPlanLimits()
@@ -34,26 +35,7 @@ export function PlanLimitDialog() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!metric) return
-    let cancelled = false
-    fetch("/api/stripe/subscription")
-      .then((res) => (res.ok ? (res.json() as Promise<SubscriptionInfo>) : null))
-      .then((data) => {
-        if (!cancelled) setInfo(data)
-      })
-      .catch(() => {
-        if (!cancelled) setInfo(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [metric])
-
-  const dismiss = () => {
-    setMetric(null)
-    setInfo(null)
-  }
+  const dismiss = () => setMetric(null)
 
   // Nothing to sell without the plans, so a failed fetch leaves the caller's
   // own 429 message as the only signal.

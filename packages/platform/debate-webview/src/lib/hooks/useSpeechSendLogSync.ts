@@ -33,6 +33,12 @@
  * or one whose request failed, isn't undone by this or a later page load. A
  * browser known to be signed out records nothing: it has no account copy.
  *
+ * An entry removed on another device is dropped here rather than pushed back
+ * up: the ids the account held at this browser's last merge are remembered per
+ * account (`account-sync/synced-id-baseline.ts`), and a local entry that was in
+ * the account then and is gone now was removed elsewhere. Entries never change
+ * once sent, so dropping one can't lose an edit.
+ *
  * A `DELETE` that fails is also reported: its id joins `failedDeleteIds`
  * (`failedDeleteCount` in the result) until a retry succeeds or the user
  * dismisses the notice. Dismissing only hides it; the id is still pending.
@@ -43,6 +49,11 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { speechSendLogStore, type SpeechSendLogEntry } from "@debate-ai/editor/engine"
 import { createPendingAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/pending-account-deletes"
+import {
+  readSyncedIdBaseline,
+  SYNCED_ID_BASELINE_KEY,
+  writeSyncedIdBaseline,
+} from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline"
 import {
   deleteSavedSpeechSendLogEntryFromAccount,
   listSavedSpeechSendLog,
@@ -61,8 +72,30 @@ let remoteMergePromise: Promise<void> | null = null
 let remoteMergeSettled = false
 /** True once the account answered that nobody is signed in. */
 let signedOut = false
+/** The account this page load merged with, or null when the answer didn't name one. */
+let mergedAccountId: string | null = null
 const knownSyncedIds = new Set<string>()
 const pendingDeletes = createPendingAccountDeletes(PENDING_SPEECH_SEND_LOG_DELETES_KEY)
+
+/** This log's entry in the shared per-account baseline of ids the account holds. */
+const BASELINE_COLLECTION = "speechSendLog"
+
+/** The stored baseline as it is right now, or null when there is none or storage is out of reach. */
+function snapshotBaseline(): string | null {
+  try {
+    return localStorage.getItem(SYNCED_ID_BASELINE_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** Remembers that `accountId` now holds entry `id`. */
+function rememberSynced(accountId: string | null, id: string): void {
+  if (!accountId) return
+  // Null when another tab has since merged a different account: leave that one alone.
+  const held = readSyncedIdBaseline(accountId, BASELINE_COLLECTION)
+  if (held) writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.add(id))
+}
 
 /**
  * Removed entries whose latest account `DELETE` failed. Module-level, so
@@ -88,11 +121,15 @@ const getFailedDeleteCount = (): number => failedDeleteIds.length
 function pushEntry(entry: SpeechSendLogEntry): void {
   if (knownSyncedIds.has(entry.id) || pendingDeletes.has(entry.id)) return
   knownSyncedIds.add(entry.id)
-  saveSpeechSendLogEntryToAccount(entry).catch(() => {
-    // Give up the claim, so the next store change or page load that still
-    // includes this entry tries again.
-    knownSyncedIds.delete(entry.id)
-  })
+  const accountId = mergedAccountId
+  saveSpeechSendLogEntryToAccount(entry).then(
+    () => rememberSynced(accountId, entry.id),
+    () => {
+      // Give up the claim, so the next store change or page load that still
+      // includes this entry tries again.
+      knownSyncedIds.delete(entry.id)
+    },
+  )
 }
 
 /** Deletes `ids` from the account; one that fails is reported, and stays pending for a retry or the next page load's merge. */
@@ -115,19 +152,34 @@ function deleteFromAccount(ids: readonly string[]): void {
   if (remoteAvailable) sendDeletes(ids)
 }
 
+/** Drops local entries another device removed. Marked as known first, so a store change on the way can't push them. */
+async function dropRemovedElsewhere(removed: readonly SpeechSendLogEntry[], localCount: number): Promise<void> {
+  if (removed.length === 0) return
+  for (const entry of removed) knownSyncedIds.add(entry.id)
+  // A history cleared elsewhere: one write rather than one per entry.
+  if (removed.length === localCount) await speechSendLogStore.clear()
+  else for (const entry of removed) await speechSendLogStore.remove(entry.id)
+}
+
 function ensureRemoteMerged(): Promise<void> {
   if (!remoteMergePromise) {
+    // Read before asking: an entry another tab syncs while the account is
+    // answering is in the later baseline but not in the answer, and would look
+    // removed elsewhere.
+    const baselineBefore = snapshotBaseline()
     remoteMergePromise = listSavedSpeechSendLog()
-      .then(async (remoteEntries) => {
-        if (remoteEntries === null) {
+      .then(async (answer) => {
+        if (answer === null) {
           signedOut = true
           return
         }
+        const { entries: remoteEntries, accountId } = answer
 
         // Before `remoteAvailable`: a removal made during this wait is only
         // recorded, and the pending list read below then covers it.
         await speechSendLogStore.init()
         remoteAvailable = true
+        mergedAccountId = accountId
 
         const deleting = pendingDeletes.values()
         const keptEntries = remoteEntries.filter((entry) => !deleting.includes(entry.id))
@@ -135,6 +187,18 @@ function ensureRemoteMerged(): Promise<void> {
 
         const localEntries = speechSendLogStore.list()
         const localIds = new Set(localEntries.map((e) => e.id))
+
+        if (accountId) {
+          const remoteIds = new Set(remoteEntries.map((entry) => entry.id))
+          const heldBefore = readSyncedIdBaseline(accountId, BASELINE_COLLECTION, { getItem: () => baselineBefore })
+          const removedElsewhere = localEntries.filter((entry) => heldBefore?.has(entry.id) && !remoteIds.has(entry.id))
+          // The dropped ids stay in until the next merge: the store doesn't wait
+          // for its write, and an entry whose drop didn't persist must be
+          // dropped again, not pushed.
+          writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, [...remoteIds, ...removedElsewhere.map((entry) => entry.id)])
+          await dropRemovedElsewhere(removedElsewhere, localEntries.length)
+        }
+
         const missingLocally = keptEntries.filter((entry) => !localIds.has(entry.id))
         if (missingLocally.length > 0) {
           await speechSendLogStore.mergeRemote(missingLocally)

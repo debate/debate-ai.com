@@ -260,10 +260,10 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
 
     try {
       if (!store.getGamificationProfile || !store.applyGamificationAward) return null
-      // `applyGamificationAward` re-reads the profile itself immediately
-      // before writing, so the score/badge computation runs against the
-      // row's current value rather than a profile fetched earlier in this
-      // request — two rounds finishing close together each keep their points.
+      // `applyGamificationAward` reads the profile itself and only writes
+      // while it hasn't changed, rather than trusting a profile fetched
+      // earlier in this request — two rounds finishing together each keep
+      // their points.
       return await store.applyGamificationAward(actor.userId, {
         debateType: "user_vs_bot",
         topic: input.topic,

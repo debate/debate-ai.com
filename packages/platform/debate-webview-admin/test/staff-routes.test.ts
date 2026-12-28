@@ -94,7 +94,7 @@ describe("GET /api/admin/overview", () => {
     });
 
     const body = await (await overview.GET()).json();
-    expect(body.stats).toEqual({ users: 2, sessions: 1, files: 0, publishedVideos: 0, stagedVideos: 0 });
+    expect(body.stats).toEqual({ users: 2, files: 0, publishedVideos: 0, stagedVideos: 0 });
     expect(body.recentUsers.map((row: { id: string }) => row.id)).toEqual(["new", "old"]);
     // No session tokens in the payload.
     expect(JSON.stringify(body)).not.toContain("t1");

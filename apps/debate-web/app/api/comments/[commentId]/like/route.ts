@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { toggleCommentLike } from "@/lib/comments/queries"
 
@@ -16,12 +16,14 @@ import { toggleCommentLike } from "@/lib/comments/queries"
  * The count comes back from a `COUNT` rather than from "previous plus one", so
  * two tabs, a double-click, and two people liking the same comment at the same
  * moment all settle on a number the rows support.
+ *
+ * A failed session lookup answers `503 busy`, not 401, and changes nothing.
  */
 
 export const POST = withRouteErrors(
   "POST /api/comments/[commentId]/like",
   async (_req: NextRequest, { params }: { params: Promise<{ commentId: string }> }) => {
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to like comments." }, { status: 401 })
     }

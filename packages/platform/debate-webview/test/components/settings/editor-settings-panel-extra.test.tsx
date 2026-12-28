@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   search: "",
   user: null as null | { twoFactorEnabled?: boolean | null; name?: string },
   ready: true,
+  revision: 0,
   openSubscription: vi.fn(),
 }))
 
@@ -55,7 +56,7 @@ vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", ()
 }))
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: state.user }) }))
 vi.mock("../../../src/lib/hooks/useEditorPreferencesSync", () => ({
-  useEditorPreferencesSync: () => ({ ready: state.ready, noteRenderedKeys: () => {} }),
+  useEditorPreferencesSync: () => ({ ready: state.ready, revision: state.revision, noteRenderedKeys: () => {} }),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -74,6 +75,7 @@ afterEach(async () => {
   state.search = ""
   state.user = null
   state.ready = true
+  state.revision = 0
   state.openSubscription.mockClear()
 })
 
@@ -197,6 +199,21 @@ describe("EditorSettingsPanel interactions", () => {
     const host = await mount()
     expect(host.textContent).toContain("Loading")
     expect(host.querySelector("[data-editor-category]")).toBeNull()
+  })
+
+  it("rebuilds the editor rows when a late account read changed them", async () => {
+    state.search = "category=general"
+    const host = await mount()
+    const rows = () => host.querySelector("[data-editor-category]")
+    const before = rows()
+    const { EditorSettingsPanel } = await import("../../../src/components/settings/EditorSettingsPanel")
+    const rerender = () => act(async () => roots[0]!.render(<EditorSettingsPanel />))
+    await rerender()
+    expect(rows()).toBe(before)
+    state.revision = 1
+    await rerender()
+    expect(rows()).not.toBeNull()
+    expect(rows()).not.toBe(before)
   })
 
   it("passes the signed-in name to the privacy tab", async () => {

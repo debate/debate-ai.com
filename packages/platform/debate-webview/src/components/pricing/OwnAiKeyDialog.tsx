@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react"
 import { KeyRound, Rocket } from "lucide-react"
 import { attachOwnAiKey, subscribeToAiKeyNeeded } from "../../lib/ai/own-ai-key"
+import { useSubscriptionInfo } from "../../lib/stripe/subscription-info"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../ui/primitives/dialog"
 import { OwnAiKeyForm } from "../settings/sections/OwnAiKeySection"
-import { PricingPlans, type SubscriptionInfo } from "./PricingPlans"
+import { PricingPlans } from "./PricingPlans"
 
 /**
  * Installs the fetch wrapper that sends the user's own AI key with AI
@@ -18,7 +19,7 @@ import { PricingPlans, type SubscriptionInfo } from "./PricingPlans"
  */
 export function OwnAiKeyDialog() {
   const [open, setOpen] = useState(false)
-  const [info, setInfo] = useState<SubscriptionInfo | null>(null)
+  const { info } = useSubscriptionInfo(open)
 
   useEffect(() => {
     const detach = attachOwnAiKey()
@@ -28,22 +29,6 @@ export function OwnAiKeyDialog() {
       detach()
     }
   }, [])
-
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    fetch("/api/stripe/subscription")
-      .then((res) => (res.ok ? (res.json() as Promise<SubscriptionInfo>) : null))
-      .then((data) => {
-        if (!cancelled) setInfo(data)
-      })
-      .catch(() => {
-        if (!cancelled) setInfo(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open])
 
   const canUpgrade = !!info && info.plans.length > 0
 

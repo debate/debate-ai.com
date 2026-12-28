@@ -16,7 +16,13 @@ const client = vi.hoisted(() => ({
   saveWordCountRoundToAccount: vi.fn<(record: WordCountRoundRecord) => Promise<void>>(),
   deleteSavedWordCountRoundFromAccount: vi.fn<(roundId: string) => Promise<void>>(),
 }));
-vi.mock("../src/round/word-count-rounds-client", () => client);
+vi.mock("../src/round/word-count-rounds-client", () => ({
+  ...client,
+  loadSavedWordCountRounds: async () => {
+    const records = await client.listSavedWordCountRounds();
+    return records && { records, accountId: "alex" };
+  },
+}));
 
 let view: Mounted;
 let uninstall: () => void;

@@ -31,6 +31,8 @@ export interface UseContactGroupsResult {
   groups: ContactGroup[];
   loading: boolean;
   loaded: boolean;
+  /** No load has succeeded yet and the last one failed: an empty list means "unknown", not "none". */
+  failed: boolean;
   refresh: () => Promise<void>;
   create: (input: { name: string; memberIds?: string[] }) => Promise<ContactGroup | null>;
   update: (input: { id: number; name?: string; memberIds?: string[] }) => Promise<ContactGroup | null>;
@@ -41,6 +43,7 @@ export function useContactGroups(enabled: boolean): UseContactGroupsResult {
   const [groups, setGroups] = useState<ContactGroup[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [hasGroups, setHasGroups] = useState(false);
 
   // Bumped by every load and by sign-out; a load writes only while it is still the latest.
   const requestRef = useRef(0);
@@ -56,7 +59,9 @@ export function useContactGroups(enabled: boolean): UseContactGroupsResult {
     if (request !== requestRef.current || !enabledRef.current) return;
     setLoading(false);
     setLoaded(true);
-    if (next) setGroups(next);
+    if (!next) return;
+    setGroups(next);
+    setHasGroups(true);
   }, []);
 
   useEffect(() => {
@@ -65,6 +70,7 @@ export function useContactGroups(enabled: boolean): UseContactGroupsResult {
       setGroups([]);
       setLoading(false);
       setLoaded(false);
+      setHasGroups(false);
       return;
     }
     void refresh();
@@ -83,6 +89,7 @@ export function useContactGroups(enabled: boolean): UseContactGroupsResult {
     groups,
     loading,
     loaded,
+    failed: loaded && !hasGroups,
     refresh,
     create: useCallback((input) => after(createContactGroup(input)), [after]),
     update: useCallback((input) => after(updateContactGroup(input)), [after]),
