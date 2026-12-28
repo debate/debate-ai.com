@@ -2,14 +2,49 @@
 
 /**
  * @fileoverview flow2's Saved rounds panel: the rounds the judge kept, each
- * with Open and Delete.
+ * with Open, Delete and, when the host page knows, whether it is in the
+ * judge's account.
  *
  * @module debate-flow2/SavedRounds
  */
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { SavedRound } from "./lib/saved-rounds"
 import { sideName } from "./lib/speeches"
+
+/** Where a saved round stands with the judge's account. */
+export type SavedRoundAccountStatus = "saved" | "unsent" | "too-large"
+
+/** Reads each saved round's status by id; a round whose status isn't known is left out. */
+export type ReadAccountStatuses = () => ReadonlyMap<string, SavedRoundAccountStatus>
+
+/** How often the open panel re-reads the statuses: the account sync has no "sent" event. */
+export const ACCOUNT_STATUS_POLL_MS = 2_000
+
+const ACCOUNT_STATUS_TEXT: Record<SavedRoundAccountStatus, string> = {
+  saved: "✓ in your account",
+  unsent: "not in your account yet",
+  "too-large": "too big for your account, so only on this device",
+}
+
+const NO_STATUSES: ReturnType<ReadAccountStatuses> = new Map()
+
+function useAccountStatuses(read: ReadAccountStatuses | undefined, rounds: readonly SavedRound[]) {
+  const [statuses, setStatuses] = useState(NO_STATUSES)
+  useEffect(() => {
+    if (!read) return
+    const refresh = () => {
+      const next = read()
+      setStatuses((prev) =>
+        prev.size === next.size && [...next].every(([id, status]) => prev.get(id) === status) ? prev : next,
+      )
+    }
+    refresh()
+    const timer = setInterval(refresh, ACCOUNT_STATUS_POLL_MS)
+    return () => clearInterval(timer)
+  }, [read, rounds])
+  return statuses
+}
 
 interface SavedRoundsPanelProps {
   rounds: readonly SavedRound[]
@@ -17,6 +52,7 @@ interface SavedRoundsPanelProps {
   openId?: string
   /** The round a `/flow2?saved=` link asked for, outlined. */
   linkedId: string | null
+  readAccountStatuses?: ReadAccountStatuses
   onOpen: (saved: SavedRound) => void
   onDelete: (saved: SavedRound) => void
 }
@@ -29,7 +65,15 @@ function savedOn(updatedAt: number): string {
 }
 
 /** The list under the header. */
-export function SavedRoundsPanel({ rounds, openId, linkedId, onOpen, onDelete }: SavedRoundsPanelProps) {
+export function SavedRoundsPanel({
+  rounds,
+  openId,
+  linkedId,
+  readAccountStatuses,
+  onOpen,
+  onDelete,
+}: SavedRoundsPanelProps) {
+  const accountStatuses = useAccountStatuses(readAccountStatuses, rounds)
   const linkedRow = useRef<HTMLLIElement | null>(null)
   const linkedFound = linkedId !== null && rounds.some((r) => r.id === linkedId)
 
@@ -54,10 +98,12 @@ export function SavedRoundsPanel({ rounds, openId, linkedId, onOpen, onDelete }:
       ) : (
         <ul className="f2-saved-list">
           {rounds.map((saved) => {
+            const accountStatus = accountStatuses.get(saved.id)
             const details = [
               saved.round.vote ? `Voted ${sideName(saved.round.vote)}` : "No vote yet",
               savedOn(saved.updatedAt),
               saved.id === openId ? "open now" : "",
+              accountStatus ? ACCOUNT_STATUS_TEXT[accountStatus] : "",
             ].filter(Boolean)
             return (
               <li
