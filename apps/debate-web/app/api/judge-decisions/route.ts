@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseSavedRows } from "@/lib/api/saved-rows"
+import { savedRecordsResponse } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedJudgeDecisions } from "@/lib/database/schema"
@@ -43,9 +43,6 @@ export const GET = withRouteErrors(
       .where(eq(savedJudgeDecisions.userId, userId))
       .orderBy(asc(savedJudgeDecisions.createdAt))
 
-    const decisions = parseSavedRows(rows)
-    return NextResponse.json(decisions, {
-      headers: decisions.length === rows.length ? { "X-Account-Id": userId } : undefined,
-    })
+    return savedRecordsResponse(rows, userId)
   },
 )

@@ -112,10 +112,11 @@ before. This works because these records are never edited. Tests: the "deleted o
 block in each hook's test file, and `test/account-sync/synced-history-baseline.test.ts`.
 
 Known gaps: the panels don't say when a delete failed, and it is retried only on the next page
-load. A second device that still has a judge decision or counsel-panel assessment locally pushes it
-back up; and a drill set or persona saved again on another device while this one's delete is still
-pending is deleted when it goes through. Pending ids aren't tied to an account, so if someone else
-signs in on this browser first, a drill set of theirs with the same round id is deleted.
+load. A decision or assessment deleted elsewhere goes away here on the next page load, not live,
+and one deleted before this browser's first merge with a list can still come back once. A drill set
+or persona saved again on another device while this one's delete is still pending is deleted when
+it goes through. Pending ids aren't tied to an account, so if someone else signs in on this browser
+first, a drill set of theirs with the same round id is deleted.
 
 ## Outcome chart deep links
 
