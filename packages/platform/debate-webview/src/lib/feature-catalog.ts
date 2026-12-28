@@ -279,7 +279,7 @@ export const APP_FEATURES: FeatureEntry[] = [
   {
     id: "practice-debates",
     title: "Practice Debates",
-    description: "Online Challenges against players or the AI, Practice Drills from each round's flow, Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics, one tab each",
+    description: "Practice (Group Lessons, Practice Partners, online coaching, Practice Round Simulator, Practice vs AI) plus Online Challenges, Practice Drills, Topic Sign-ups, Judge Sign-ups and Topics",
     href: "/practice/debates",
     category: "practice",
     doc: "online-challenges.md",

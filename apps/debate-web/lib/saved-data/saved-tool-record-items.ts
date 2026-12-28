@@ -824,9 +824,9 @@ function summaryRoundId(value: unknown): string | null {
  *   award id); when neither passes the same checks the link opens the
  *   debater's page alone.
  * - A Debate Versus AI round (`aiVersusRounds`, `{ roundId, styleKey, … }`)
- *   opens on Teamwork's Practice tab, where
+ *   opens on the Practice sidebar's Practice section, where
  *   `AiVersusRoundPanel` makes it the active round
- *   (`/research?section=practice&versusRound=<roundId>#panel-practice-vs-ai`,
+ *   (`/practice/debates?section=practice&versusRound=<roundId>#panel-practice-vs-ai`,
  *   `buildAiVersusRoundOpenHref`). Its round id is free text, so it gets the
  *   same checks as a flow summary's.
  * - A Practice Round Simulator round (`practiceRounds`, `{ roundId, setup,

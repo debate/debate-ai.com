@@ -86,8 +86,8 @@ export type GroupWatchDraftResult =
 /** Address of one live or planned session. */
 export const GROUP_WATCH_PAGE_HREF = "/practice/watch";
 
-/** Teamwork Practice tab, where Group Lessons is mounted. */
-export const GROUP_LESSONS_PAGE_HREF = "/research?section=practice#panel-group-lessons";
+/** Practice sidebar's Practice section, where Group Lessons is mounted. */
+export const GROUP_LESSONS_PAGE_HREF = "/practice/debates?section=practice#panel-group-lessons";
 
 export function isYoutubeVideoId(value: unknown): value is string {
   return typeof value === "string" && YOUTUBE_VIDEO_ID.test(value);
