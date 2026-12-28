@@ -29,10 +29,18 @@
  *    or body edit loses only its `parentId`: the server validates the move
  *    first and writes nothing on a 400, so the rest is sent again on its own
  *    rather than being thrown away with the move.
+ *  - **Another device's text isn't lost.** A body edit is sent with the
+ *    versions it may be based on (`content-version.ts`): the text the file was
+ *    opened with, then whatever this queue last saved. When the account holds
+ *    anything else, the server keeps that as a second file, which `onSaved`
+ *    passes on.
  *
  * Injectable `send`/timer hooks keep it unit-testable without a DOM or a
  * server (see `__tests__/save-queue.test.ts`).
  */
+
+import type { ReasonDocument } from "../../docs/types"
+import { contentVersion, MAX_BASE_VERSIONS } from "./content-version"
 
 export interface DocumentPatch {
   title?: string
@@ -55,6 +63,8 @@ export interface SendResult {
   ok: boolean
   status?: number
   error?: string
+  /** The file the server made to keep another device's text, if it did. */
+  otherVersion?: ReasonDocument
 }
 
 /** A write the server refused for good (see `isRefusal`). */
@@ -80,15 +90,17 @@ export interface SaveQueueOptions {
   maxAttempts?: number
   /** Base delay for retry backoff (doubled per attempt). */
   retryDelayMs?: number
-  /** Performs one write. Defaults to `PUT /api/doc/documents/:id`. */
-  send?: (id: number, patch: DocumentPatch, init: RequestInit) => Promise<SendResult>
+  /** Performs one write. Defaults to `PUT /api/doc/documents/:id`.
+   *  `baseVersions` comes with a body edit whose starting text is known. */
+  send?: (id: number, patch: DocumentPatch, init: RequestInit, baseVersions?: readonly string[]) => Promise<SendResult>
   /** Notified whenever the pending/saving/failed picture changes. */
   onStateChange?: (state: SaveQueueState) => void
   /** Notified when the server refuses a write for good, with the fields the
    *  queue dropped — so the caller can undo an optimistic change. */
   onRejected?: (rejection: SaveRejection) => void
-  /** Notified after a write succeeds, with the fields it saved. */
-  onSaved?: (id: number, patch: DocumentPatch) => void
+  /** Notified after a write succeeds, with the fields it saved and, when the
+   *  file had been changed elsewhere, the file that text was kept as. */
+  onSaved?: (id: number, patch: DocumentPatch, otherVersion?: ReasonDocument) => void
 }
 
 const DEFAULT_DELAY_MS = 800
@@ -99,13 +111,22 @@ async function defaultSend(
   id: number,
   patch: DocumentPatch,
   init: RequestInit,
+  baseVersions?: readonly string[],
 ): Promise<SendResult> {
   const res = await fetch(`/api/doc/documents/${id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(patch),
+    body: JSON.stringify(baseVersions ? { ...patch, baseVersions } : patch),
     ...init,
   })
+  if (res.ok && res.headers.get("x-other-version")) {
+    try {
+      const { otherVersion } = (await res.json()) as { otherVersion?: ReasonDocument }
+      if (typeof otherVersion?.id === "number") return { ok: true, status: res.status, otherVersion }
+    } catch {
+      // Saved all the same; the kept file shows up on the next load.
+    }
+  }
   if (res.ok || !isRefusal(res.status)) return { ok: res.ok, status: res.status }
   let error: string | undefined
   try {
@@ -126,6 +147,9 @@ interface Entry {
 
 export class DocumentSaveQueue {
   private readonly entries = new Map<number, Entry>()
+  /** Per document, the texts the account may hold that this tab knows about:
+   *  the last confirmed one, then any sent without an answer yet. */
+  private readonly baseVersions = new Map<number, string[]>()
   /** Documents being deleted: their edits wait (see {@link hold}). */
   private readonly held = new Set<number>()
   private readonly delayMs: number
@@ -161,6 +185,22 @@ export class DocumentSaveQueue {
       void this.write(id)
     }, this.delayMs)
     this.publish()
+  }
+
+  /** Record the stored text `id`'s first edit starts from. Later calls do
+   *  nothing: from then on, what this queue saved is the base. */
+  startFrom(id: number, content: string): void {
+    if (!this.baseVersions.has(id)) this.baseVersions.set(id, [contentVersion(content)])
+  }
+
+  /** Forget what `id`'s edits were based on, for a file that left the tree. */
+  forgetBase(id: number): void {
+    this.baseVersions.delete(id)
+  }
+
+  /** {@link forgetBase} for every document (another account signed in). */
+  forgetAllBases(): void {
+    this.baseVersions.clear()
   }
 
   /** Send `id`'s pending patch now, skipping the rest of its debounce. */
@@ -284,11 +324,24 @@ export class DocumentSaveQueue {
       this.publish()
       return
     }
+    let baseVersions = this.baseVersions.get(id)
+    const sentVersion = baseVersions && patch.content !== undefined ? contentVersion(patch.content) : null
+    if (baseVersions && sentVersion !== null) {
+      // Remembered before the answer: if the answer is lost, the account may
+      // hold this text, and the retry must not take it for someone else's.
+      if (!baseVersions.includes(sentVersion)) {
+        const [confirmed, ...unanswered] = baseVersions
+        baseVersions = [confirmed!, ...unanswered.slice(-(MAX_BASE_VERSIONS - 2)), sentVersion]
+        this.baseVersions.set(id, baseVersions)
+      }
+    } else {
+      baseVersions = undefined
+    }
     entry.inFlight = true
     this.publish()
     let result: SendResult = { ok: false }
     try {
-      result = await this.send(id, patch, init)
+      result = baseVersions ? await this.send(id, patch, init, baseVersions) : await this.send(id, patch, init)
     } catch {
       result = { ok: false }
     }
@@ -301,6 +354,7 @@ export class DocumentSaveQueue {
     if (current !== entry) return
 
     if (ok) {
+      if (sentVersion !== null) this.baseVersions.set(id, [sentVersion])
       // Only the fields we just sent are acknowledged: an edit that arrived
       // mid-flight is still pending and keeps its own timer.
       for (const field of Object.keys(patch) as (keyof DocumentPatch)[]) {
@@ -309,7 +363,8 @@ export class DocumentSaveQueue {
       entry.attempts = 0
       if (Object.keys(entry.patch).length === 0 && !entry.timer) this.entries.delete(id)
       this.publish()
-      this.onSaved?.(id, patch)
+      if (result.otherVersion) this.onSaved?.(id, patch, result.otherVersion)
+      else this.onSaved?.(id, patch)
       return
     }
 

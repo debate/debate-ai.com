@@ -20,7 +20,10 @@ import { click, flush, mount, type Mounted } from "./helpers/mount";
 /** What the account answers: `null` signed out, a list signed in, or a promise still in flight. */
 const account = vi.hoisted(() => ({ list: null as SprintSession[] | null | Promise<SprintSession[] | null> }));
 vi.mock("../src/lib/sprint-sessions-client", () => ({
-  listSavedSprintSessions: async () => account.list,
+  listSavedSprintSessions: async () => {
+    const sessions = await account.list;
+    return sessions && { sessions, accountId: "alex" };
+  },
   saveSprintSessionToAccount: async () => {},
   deleteSavedSprintSessionFromAccount: async () => {},
 }));
