@@ -24,8 +24,15 @@ describe("SidebarSettingsButton", () => {
     expect(html).toContain(`href="${SETTINGS_ROUTE}"`)
     expect(html).toContain('aria-label="Settings"')
     expect(html).toContain('alt="settings"')
+    expect(html).toContain("size-5")
     expect(html).not.toContain(">Settings<")
     expect(html).not.toContain('href="/docs"')
+  })
+
+  it("applies custom icon sizing for the compact rail", () => {
+    const html = renderToStaticMarkup(<SidebarSettingsButton className="h-9 w-9" iconClassName="size-6" />)
+    expect(html).toContain("h-9 w-9")
+    expect(html).toContain("size-6")
   })
 
   it("spells the word out with label", () => {

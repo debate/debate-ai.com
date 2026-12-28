@@ -16,7 +16,15 @@ import { cn } from "../../../ui/lib/utils"
  * every docs page is a collapsed "Docs" section at the end of the tree
  * (`DocsNavTree` in @debate-ai/videos).
  */
-export function SidebarSettingsButton({ label = false, className }: { label?: boolean; className?: string }) {
+export function SidebarSettingsButton({
+  label = false,
+  className,
+  iconClassName,
+}: {
+  label?: boolean
+  className?: string
+  iconClassName?: string
+}) {
   const pathname = usePathname()
 
   return (
@@ -26,7 +34,7 @@ export function SidebarSettingsButton({ label = false, className }: { label?: bo
       aria-label={label ? undefined : "Settings"}
       title="Settings"
       className={cn(
-        "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
+        "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
         label ? "px-2 text-xs font-medium" : "w-8",
         className,
       )}
@@ -37,7 +45,7 @@ export function SidebarSettingsButton({ label = false, className }: { label?: bo
         aria-hidden="true"
         width={24}
         height={24}
-        className="size-4 shrink-0"
+        className={cn("size-5 shrink-0", iconClassName)}
       />
       {label && "Settings"}
     </Link>

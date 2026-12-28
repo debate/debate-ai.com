@@ -14,15 +14,15 @@
  * @module ui/layout/sidebar-rail-fisheye
  */
 
-/** Resting width/height of each rail squircle (`size-[50px]`), before magnification. */
-export const RAIL_ICON_SIZE = 50
+/** Resting width/height of each rail squircle (`size-[44px]`), before magnification. */
+export const RAIL_ICON_SIZE = 44
 
 /**
  * Magnified size at the cursor, in px. With {@link RAIL_ICON_SIZE} this is
- * ~1.36× peak — dialed back from the dock's 1.5× (and from the rail's earlier
- * 56 → 84) so the fisheye feels milder.
+ * ~1.36× peak — dialed back from the dock's 1.5× so the fisheye feels milder
+ * while keeping all 13 rail icons + footer inside standard desktop viewports.
  */
-export const RAIL_MAGNIFICATION = 68
+export const RAIL_MAGNIFICATION = 60
 
 /** Falloff radius in px — same default as the dock. */
 export const RAIL_DISTANCE = 140
