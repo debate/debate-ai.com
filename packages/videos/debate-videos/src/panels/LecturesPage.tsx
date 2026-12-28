@@ -232,6 +232,14 @@ export function LecturesPage({ dockSlot, accountSlot, railAccountSlot, headerAct
       actions.setCurrentCategory("lectures")
       setSelectedCategory("all")
       scrollToVideos()
+    } else if (isParliRoundsPath(slug, pathname)) {
+      // `/videos/parli` → style 8 rounds only. `/lectures/parli` is the
+      // lecture shelf of the same slug (handled as a category below).
+      actions.setSelectedStyle(8)
+      actions.setShowFavoritesOnly(false)
+      actions.setCurrentCategory("lectures")
+      setSelectedCategory("all")
+      scrollToVideos()
     } else if (isExtempRoundsPath(slug, pathname)) {
       // `/videos/extemp` → style 11 Extemp rounds only. Extemp lectures live on
       // `/lectures/extemporaneous` so rounds and lectures never mix.

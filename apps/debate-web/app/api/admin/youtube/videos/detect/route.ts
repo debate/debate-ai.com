@@ -86,6 +86,14 @@ async function detectOne(db: DB, keys: ProviderKey[], video: QueueVideo): Promis
       .where(eq(youtubeRoundVideos.id, video.id));
     return { style: EXTEMP_STYLE, category: null };
   }
+  // Parliamentary lectures stay on `/lectures/parli` (style null), never style 8.
+  if (isParliLecture(video.title, video.description, video.channel)) {
+    await db
+      .update(youtubeRoundVideos)
+      .set({ style: null, category: PARLI_LECTURE_CATEGORY, updatedAt: new Date() })
+      .where(eq(youtubeRoundVideos.id, video.id));
+    return { style: null, category: PARLI_LECTURE_CATEGORY };
+  }
   const forced = ruleLectureCategory(video.title, video.description, video.channel);
   if (forced === EXTEMPORANEOUS_CATEGORY || (forced && video.style == null)) {
     await db
