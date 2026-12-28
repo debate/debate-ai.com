@@ -29,7 +29,10 @@ const account = vi.hoisted(() => ({
   load: null as (() => Promise<StrategyRecommendationRecord[] | null>) | null,
 }))
 vi.mock("../src/round/strategy-recommendations-client", () => ({
-  listSavedStrategyRecommendations: vi.fn(() => (account.load ? account.load() : Promise.resolve(account.records))),
+  loadSavedStrategyRecommendations: vi.fn(async () => {
+    const recommendations = await (account.load ? account.load() : account.records)
+    return recommendations && { recommendations, accountId: "alex" }
+  }),
   saveStrategyRecommendationToAccount: vi.fn(async () => undefined),
   deleteSavedStrategyRecommendationFromAccount: vi.fn(async () => undefined),
 }))
