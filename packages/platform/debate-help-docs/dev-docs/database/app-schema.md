@@ -576,6 +576,8 @@ _Drizzle export `session`, `schema.ts:31`._
 | `active_organization_id` | text | yes |  | better-auth `organization` plugin: the organization this session is working in, or null for the personal workspace. Contacts and shared cards narrow to its members while it is set (lib/organizations/server.ts). |
 | `impersonated_by` | text | yes |  | better-auth `admin` plugin: the admin's user id on a session opened with "Impersonate" in /admin's Users table. Drives the "Return to admin" banner. |
 
+- Indexes: `idx_session_updated_at_user_id` on (updated_at, user_id); `idx_session_user_id_updated_at` on (user_id, updated_at)
+
 ### account
 
 better-auth linked sign-in methods: one row per provider (Google, Discord, LinkedIn, email) per user, holding the OAuth tokens.

@@ -639,6 +639,41 @@ Known gaps:
 - The extension pages have no JSON-LD or per-page `<title>`; those are only for
   search engines, which index the web app.
 
+## Admin menu and overview metrics
+
+Both the app dock dropdown (`SettingsMenu` in `CategoryDock.tsx`) and the
+sidebar account menu (`NavUser`, full and compact) share `useStaffAccess`
+(`lib/admin/use-staff-access.ts`, querying `GET /api/admin/me` with in-flight
+deduplication per user id) and `useAdminUserCount`
+(`lib/admin/use-admin-user-count.ts`, reading `GET /api/admin/overview` with a
+60-second cache). Only staff (`canEditContent`) see the **Admin** row, and only
+admins (`isAdmin`) fetch and display `UserCountBadge`; moderators never call
+`/api/admin/overview`.
+
+`UsageSummaryTiles` (`components/admin/users/UsageSummaryTiles.tsx` and
+`usage-summary.ts`) reads site-wide totals from `GET /api/admin/users`
+(`loadSiteUsageTotals` in `apps/debate-web/lib/admin/user-usage.ts`). The
+`sessions` tile and `stats.sessions` count in `GET /api/admin/overview` are
+removed. Four indexed metrics sit in the summary grid:
+
+- **Monthly active** (`monthlyActiveUsers`): distinct `session.user_id` rows
+  with `updated_at` in the last 30 days, backed by the covering index
+  `idx_session_updated_at_user_id`.
+- **Practice vs AI** (`practiceRoundsVsAi`): `practice_vs_ai_debates` rows plus
+  `debate_challenges` rows with `opponent_kind = 'ai'` and status in
+  `active`, `judging`, or `complete`.
+- **Practice vs humans** (`practiceRoundsVsHumans`): `practice_challenges` rows
+  with `status = 'accepted'` plus `debate_challenges` rows with
+  `opponent_kind = 'user'` and status in `active`, `judging`, or `complete`.
+- **Video rebuttal redos** (`videoRebuttalRedos`): non-cancelled
+  `rebuttal_drills` rows (`waiting`, `writing`, `judging`, `complete`).
+
+Optional on-demand tables (`debate_challenges`, `practice_challenges`,
+`rebuttal_drills`) fall back to `0` when absent on a fresh database.
+Tests: `test/components/layout/user-menu-admin-count.test.tsx`,
+`test/components/admin/usage-summary-tiles.test.tsx`, and the app's
+`lib/admin/__tests__/user-usage.test.ts`.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the
