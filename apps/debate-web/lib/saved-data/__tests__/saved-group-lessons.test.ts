@@ -273,7 +273,7 @@ describe("group lessons in Manage", () => {
     expect((await loadOwnSavedData(db, "a")).sqlTools).toContainEqual({
       key: GROUP_LESSONS_KEY,
       label: "Group lessons",
-      href: "/research?section=practice#panel-group-lessons",
+      href: "/practice/debates?section=practice#panel-group-lessons",
       restorable: false,
       count: 1,
     });

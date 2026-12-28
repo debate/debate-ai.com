@@ -1,13 +1,15 @@
 "use client"
 
 /**
- * @fileoverview The Practice tab of Teamwork (`/research`) — the practice
- * panels that used to sit on the Coach Workspace's Practice stage.
+ * @fileoverview The Practice section of the Practice sidebar (`/practice/debates`)
+ * — Group Lessons, Practice Partners (challenges, practice-partner matching,
+ * online coaching), Practice Round Simulator, Practice vs AI, Word-Count
+ * Speeches, AI Judge Decision, and Forums.
  *
  * Section metadata lives in {@link ./practice-sections.ts}; this file mounts
- * the panels the tab shows ({@link PracticeSectionPanels}).
+ * the panels the section shows ({@link PracticeSectionPanels}).
  *
- * @module components/research/PracticePanels
+ * @module components/practice/PracticePanels
  */
 
 import { useEffect, useRef } from "react"
@@ -22,11 +24,15 @@ import { NewsStreamPanel } from "@debate-ai/community"
 import { GroupLessonsPanel } from "@debate-ai/team-collaboration"
 import { coachingSessionNews } from "@debate-ai/practice-rounds/src/state/coachingSessions"
 import { HubPanelAnchor } from "../hubs/HubSectionNav"
-import { PRACTICE_SECTIONS } from "./practice-sections"
-import type { PracticeSectionId } from "./practice-section-ids"
+import { PRACTICE_SECTIONS, type PracticeSectionId } from "./practice-sections"
 
-export { PRACTICE_SECTIONS, GROUP_PRACTICE, isPracticeSectionId } from "./practice-sections"
-export { practiceHref, type PracticeSectionId } from "./practice-section-ids"
+export {
+  PRACTICE_SECTIONS,
+  GROUP_PRACTICE,
+  GROUP_PRACTICE_DEBATES,
+  isPracticeSectionId,
+  type PracticeSectionId,
+} from "./practice-sections"
 
 /** Anchor ids by panel label, so hashes such as `#panel-practice-vs-ai` still land. */
 const ANCHORS = Object.fromEntries(
@@ -34,9 +40,9 @@ const ANCHORS = Object.fromEntries(
 ) as Record<string, string>
 
 /**
- * The panels the Practice tab mounts.
+ * The panels the Practice section mounts.
  *
- * @param props.section - The practice tab to render.
+ * @param props.section - The practice section to render.
  */
 export function PracticeSectionPanels({ section }: { section: PracticeSectionId }) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -63,12 +69,12 @@ export function PracticeSectionPanels({ section }: { section: PracticeSectionId 
       document.getElementById(id)?.scrollIntoView({ block: "start" })
     }
     scrollToHash()
-    const observer = new ResizeObserver(() => scrollToHash())
-    observer.observe(root)
-    const settle = window.setTimeout(() => observer.disconnect(), 2500)
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => scrollToHash()) : null
+    observer?.observe(root)
+    const settle = observer ? window.setTimeout(() => observer.disconnect(), 2500) : null
     return () => {
-      observer.disconnect()
-      window.clearTimeout(settle)
+      observer?.disconnect()
+      if (settle !== null) window.clearTimeout(settle)
       scroller?.removeEventListener("wheel", markUser)
       scroller?.removeEventListener("touchstart", markUser)
       scroller?.removeEventListener("pointerdown", markUser)
