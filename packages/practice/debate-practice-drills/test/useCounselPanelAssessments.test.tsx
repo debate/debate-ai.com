@@ -27,8 +27,12 @@ vi.mock("../src/flow/counsel-panel-assessments-client", () => ({
   ...client,
   // A plain rejecting function rather than a rejecting `vi.fn` result,
   // which Vitest reports as a test error even once the hook has caught it.
-  listSavedCounselPanelAssessments: () =>
-    listOverride.current ? listOverride.current() : client.listSavedCounselPanelAssessments(),
+  loadSavedCounselPanelAssessments: async () => {
+    const assessments = await (listOverride.current
+      ? listOverride.current()
+      : client.listSavedCounselPanelAssessments());
+    return assessments && { assessments, accountId: "alex" };
+  },
 }));
 
 const RESULT: CounselPanelAiResult = {
@@ -237,7 +241,9 @@ describe("useCounselPanelAssessments deletes the account hasn't confirmed", () =
       result: RESULT,
       generatedAt: i + 1,
     }));
-    client.listSavedCounselPanelAssessments.mockResolvedValue([...full, { id: "gone", roundId: "round-2", result: RESULT, generatedAt: 1 }]);
+    const rows = [...full, { id: "gone", roundId: "round-2", result: RESULT, generatedAt: 1 }];
+    client.listSavedCounselPanelAssessments.mockImplementation(async () => [...rows]);
+    client.saveCounselPanelAssessmentToAccount.mockImplementation(async (record) => void rows.push(record));
     client.deleteSavedCounselPanelAssessmentFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
     const result = await render();
     await flush(() => {
@@ -250,5 +256,71 @@ describe("useCounselPanelAssessments deletes the account hasn't confirmed", () =
     expect(state.getCounselPanelAssessment("full-0")).toBeUndefined();
     expect(state.getCounselPanelAssessment("gone")).toBeUndefined();
     expect(state.listCounselPanelAssessments()).toHaveLength(MAX_COUNSEL_PANEL_ASSESSMENTS_PER_ROUND);
+  });
+});
+
+describe("useCounselPanelAssessments assessments deleted on another device", () => {
+  const record = (id: string, generatedAt = 1): CounselPanelAssessmentRecord => ({ id, roundId: "round-1", result: RESULT, generatedAt });
+  const localIds = () => state.listCounselPanelAssessments().map(({ id }) => id).sort();
+  const pushedIds = () => client.saveCounselPanelAssessmentToAccount.mock.calls.map(([saved]) => saved.id);
+
+  /** An in-memory account that keeps what is saved to it. */
+  function mockAccount(...rows: CounselPanelAssessmentRecord[]) {
+    const held = { rows };
+    client.listSavedCounselPanelAssessments.mockImplementation(async () => held.rows);
+    client.saveCounselPanelAssessmentToAccount.mockImplementation(async (saved) => {
+      held.rows = [...held.rows, saved];
+    });
+    return held;
+  }
+
+  /** A page load in the same browser: fresh modules, same `localStorage`. */
+  async function visit() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useCounselPanelAssessments");
+    state = await import("../src/state/counselPanelAssessments");
+    client.saveCounselPanelAssessmentToAccount.mockClear();
+    return render();
+  }
+
+  it("drops it here instead of pushing it back up", async () => {
+    const held = mockAccount(record("gone"), record("kept"));
+    await visit();
+    held.rows = [record("kept")];
+    const result = await visit();
+    expect(localIds()).toEqual(["kept"]);
+    expect(result.current.groups?.flatMap((group) => group.assessments.map(({ id }) => id))).toEqual(["kept"]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("also drops ones this browser made or pushed itself", async () => {
+    const held = mockAccount();
+    state.adoptCounselPanelAssessment(record("pushed"));
+    const result = await visit();
+    await flush(() => {
+      result.current.appendAssessment("round-1", RESULT);
+    });
+    expect(held.rows).toHaveLength(2);
+
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual([]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("still pushes one whose save never reached the account", async () => {
+    const held = mockAccount();
+    const result = await visit();
+    client.saveCounselPanelAssessmentToAccount.mockImplementationOnce(() => Promise.reject(new Error("503")));
+    await flush(() => {
+      result.current.appendAssessment("round-1", RESULT);
+    });
+    const ids = localIds();
+    expect(held.rows).toEqual([]);
+
+    await visit();
+    expect(localIds()).toEqual(ids);
+    expect(held.rows.map(({ id }) => id)).toEqual(ids);
   });
 });

@@ -338,11 +338,14 @@ right-side name+description tooltips. Destinations map to colored
 `IconRoundsYoutube`, QwkSearch / `IconDoc`, Shared / `IconCollectiveMind`,
 Debate / `IconFlowFlower` pattern as the dock); Forums keeps Lucide. Topics
 opens from the Practice Debates Topics tab.
-Vertical gaps stay tight (`gap-1`) while squircles sit at `size-[50px]` with
-`text-sm` short labels (count badge `text-xs`); the rail is `77px` wide
-(80% of the previous `96px` column). Squircles stay `50px` and centred.
+Vertical gaps stay tight (`gap-0.5`, `py-1`) while squircles sit at `size-[44px]` with
+`text-xs` short labels (count badge `text-xs`), keeping all 13 icons plus the
+compact footer within standard desktop viewport heights without showing a
+scrollbar, while the icons container (`overflow-y-auto overflow-x-hidden
+overscroll-y-contain`) scrolls when viewport height is tight; the rail is `77px` wide
+(80% of the previous `96px` column). Squircles stay `44px` and centred.
 The `/tournament` squircle is labelled **Tournament** (still `/tournament`),
-uses `text-xs` without the usual label padding, and widens that pill to the
+uses `text-[11px]` without the usual label padding, and widens that pill to the
 full rail width so the active fill still covers the word. The Learn stack's **Docs** squircle opens `/docs/features`
 (`RAIL_DOCS_HOME_HREF`); active matching still uses the `/docs` prefix so
 any help-docs page lights it.
@@ -352,7 +355,8 @@ distance falloff, ~1.36× peak / 1.6× cap, fixed hit box + visual `scale`)
 on the squircle; the active left-edge pill stays outside the scale. The
 expanded tree still draws Lucide-only rows via `sidebar-tool-sections`.
 The rail does not draw an expand-sidebar button. Its foot slot is for the
-host's compact account menu (avatar only). Video library pages take that
+host's compact account menu (the app dock's Settings SVG above the avatar-only
+user icon). Video library pages take that
 compact menu as `railAccountSlot` and keep the full account row
 (`accountSlot`) on the expanded column.
 On Teamwork (`/research`) and Outlines Market (`/research/market`),

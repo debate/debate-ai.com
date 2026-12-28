@@ -445,7 +445,7 @@
     "editor/word-selection-keymap.ts": "c0815ee3aca55dd95ce4b2c385ecaa2bae96c5418aed86115ad42cb2244861a7",
     "editor/word-selection-plugin.ts": "f2c34dc403f655205c476f39f5d95ee432bafd355097337789fbcd0cc8e21b8c",
     "editor/working-copy.ts": "2ef3b6f3357c2c7aceecd386f33ec23b24641519eea1bf953f8a142232119292",
-    "editor/workspace-links.ts": "f16b4a13d49a024265b6c7ad7a1556328df6a274c9342618f37c5425b55c0a14",
+    "editor/workspace-links.ts": "40f433a91f6a31f97af0a5205c334197f57299781d327c4ab57eadd3b8ff8eed",
     "editor/workspace-store.ts": "e90735507ecc22eebe4e29697b733791153d092ce105d0e18d0e1fc6632b7108",
     "export/docx-numbering.ts": "dc09ae0a329b51d36fb4ecdf520768b72cd4f06c4f9f7817d4598237d2690852",
     "export/exporter.ts": "5f440bda6ff4d2d125b60191aaf57981dccdbd4ff90d4b039c301d4e64bb1dce",

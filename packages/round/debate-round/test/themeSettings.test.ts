@@ -8,6 +8,7 @@ import {
   THEME_MODES,
   THEME_NAMES,
 } from "../src/state/themeSettings";
+import { createCustomThemeId } from "../src/state/customThemes";
 
 describe("isValidColorTheme", () => {
   it("accepts every registered theme name", () => {
@@ -70,6 +71,14 @@ describe("normalizeThemeSettingsPatch", () => {
     const result = normalizeThemeSettingsPatch({ colorTheme: "not-a-theme" });
     expect(result.valid).toEqual({});
     expect(result.errors).toHaveLength(1);
+  });
+
+  it("accepts a custom theme id, and only a well-formed one", () => {
+    const id = createCustomThemeId("a name much longer than the slug can hold, to reach the longest id");
+    expect(normalizeThemeSettingsPatch({ colorTheme: id })).toEqual({ valid: { colorTheme: id }, errors: [] });
+    for (const bad of ["custom-<script>", "custom-Big", `custom-${"a".repeat(100)}`]) {
+      expect(normalizeThemeSettingsPatch({ colorTheme: bad })).toMatchObject({ valid: {}, errors: [expect.any(String)] });
+    }
   });
 
   it("reports an error for an unregistered themeMode", () => {

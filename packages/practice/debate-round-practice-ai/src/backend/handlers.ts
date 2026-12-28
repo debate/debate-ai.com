@@ -233,7 +233,8 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
    * Ported from the Go controller's post-judge tail, which wrapped both in a
    * recover so a scoring failure never failed the request. Returns the award
    * so callers can hand it back to the client for the scorecard; `null` when
-   * the store doesn't implement the gamification hooks or the write failed.
+   * the round was already finished once (`alreadyFinished`), the store doesn't
+   * implement the gamification hooks or the write failed.
    */
   async function recordCompletedRound(
     actor: DebateActor,
@@ -242,6 +243,8 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
       opponentName: string
       result: ReturnType<typeof resolveResultStatus>
       history: DebateMessage[]
+      /** The saved round had an outcome before this request, so its points were already given. */
+      alreadyFinished: boolean
     },
   ): Promise<GamificationAward | null> {
     try {
@@ -257,6 +260,8 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
     } catch (error) {
       console.error("[practice-vs-ai] failed to save transcript:", error)
     }
+
+    if (input.alreadyFinished) return null
 
     try {
       if (!store.getGamificationProfile || !store.applyGamificationAward) return null
@@ -303,6 +308,7 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
       console.error("[practice-vs-ai] failed to read latest debate:", error)
     }
 
+    let alreadyFinished = false
     try {
       // Store the style the judge actually used (an unknown request id falls
       // back to Standard in the prompt too), so Debate History and an export
@@ -311,7 +317,10 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
       // Only a round named by id gets the judged transcript: without one,
       // `latest` is a guess, and could be a different round.
       const transcript = body.debateId ? transcriptToStore(body.history) : null
-      if (latest) await store.setOutcome(latest.id, result, { feedbackStyle, ...(transcript ? { history: transcript } : {}) })
+      if (latest) {
+        const details = { feedbackStyle, ...(transcript ? { history: transcript } : {}) }
+        alreadyFinished = (await store.setOutcome(latest.id, result, details)) === false
+      }
     } catch (error) {
       console.error("[practice-vs-ai] failed to store outcome:", error)
     }
@@ -322,6 +331,7 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
       opponentName: latest?.botName ?? "AI Bot",
       result: resultStatus,
       history: body.history,
+      alreadyFinished,
     })
 
     const opinion = reading ? reviewDeciderReading(reading, resultStatus) : undefined
@@ -364,9 +374,11 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
     }
     if (!debate) return { status: 404, body: { error: "Debate not found" } }
 
+    let alreadyFinished = false
     try {
       const transcript = transcriptToStore(body.history)
-      await store.setOutcome(debate.id, "User conceded", transcript ? { history: transcript } : undefined)
+      alreadyFinished =
+        (await store.setOutcome(debate.id, "User conceded", transcript ? { history: transcript } : undefined)) === false
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       return { status: 500, body: { error: `Failed to update debate: ${message}` } }
@@ -378,6 +390,7 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
       opponentName: debate.botName,
       result: "loss",
       history,
+      alreadyFinished,
     })
 
     return {

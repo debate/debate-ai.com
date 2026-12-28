@@ -11,8 +11,8 @@ vi.mock("../../../src/components/layout/app-sidebar/nav-user", () => ({
   NavUser: ({ compact }: { compact?: boolean }) => <div data-testid={compact ? "nav-user-compact" : "nav-user"} />,
 }))
 vi.mock("../../../src/components/layout/app-sidebar/sidebar-settings-button", () => ({
-  SidebarSettingsButton: ({ className }: { className?: string }) => (
-    <a data-testid="settings" className={className} href="/settings" />
+  SidebarSettingsButton: ({ className, iconClassName }: { className?: string; iconClassName?: string }) => (
+    <a data-testid="settings" className={className} data-icon-class={iconClassName} href="/settings" />
   ),
 }))
 
@@ -23,6 +23,7 @@ describe("SidebarAccount", () => {
     const html = renderToStaticMarkup(<SidebarAccount />)
     expect(html).toContain('data-testid="nav-user"')
     expect(html).toContain('data-testid="settings"')
+    expect(html.indexOf('data-testid="settings"')).toBeLessThan(html.indexOf('data-testid="nav-user"'))
     expect(html).not.toContain("data-sidebar-account-compact")
   })
 
@@ -31,7 +32,9 @@ describe("SidebarAccount", () => {
     expect(html).toContain("data-sidebar-account-compact")
     expect(html).toContain('data-testid="nav-user-compact"')
     expect(html).toContain('data-testid="settings"')
+    expect(html.indexOf('data-testid="settings"')).toBeLessThan(html.indexOf('data-testid="nav-user-compact"'))
     expect(html).toContain("flex-col")
-    expect(html).toContain("h-10 w-10")
+    expect(html).toContain("h-9 w-9")
+    expect(html).toContain('data-icon-class="size-6"')
   })
 })

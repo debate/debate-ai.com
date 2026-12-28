@@ -348,8 +348,21 @@ throws; the round's verdict is still saved, and the scorecard shows no award.
 Tests: "createPracticeVsAiStore gamification" in
 `apps/debate-web/lib/practice-vs-ai/__tests__/store.test.ts`.
 
-Known gaps: the award isn't tied to the round it came from, so judging or
-conceding the same round twice earns its points twice.
+A saved round earns its award once. `DebateStore.setOutcome` resolves `false`
+when the round already had an outcome, and the judge and concede handlers then
+skip the award. The D1 store decides this from the same row its conditional
+write depends on, so when two requests finish one round together only one is
+paid. The newer outcome still replaces the stored one. Tests: "gives a round's
+points once" in `test/handlers.test.ts` and "calls only one of two overlapping
+finishes" in the store test above.
+
+Known gaps:
+
+- The outcome and the award are two writes. If the award's write fails, finishing
+  the round again doesn't give it.
+- An outcome that couldn't be saved doesn't mark the round finished, so judging
+  that round again can still earn a second award. The same goes for a judge
+  request that matches no saved round.
 
 ## Layout
 

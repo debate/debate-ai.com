@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   deleteSavedJudgeDecisionFromAccount,
   listSavedJudgeDecisions,
+  loadSavedJudgeDecisions,
   readTrimmedJudgeDecisionIds,
   saveJudgeDecisionToAccount,
 } from "../src/round/judge-decisions-client";
@@ -29,6 +30,7 @@ describe("listSavedJudgeDecisions", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
+      headers: new Headers(),
       json: async () => [RECORD],
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
@@ -55,6 +57,16 @@ describe("listSavedJudgeDecisions", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(listSavedJudgeDecisions()).rejects.toThrow("Something broke.");
+  });
+});
+
+describe("loadSavedJudgeDecisions", () => {
+  it.each([
+    ["names the account that answered", { "X-Account-Id": "alex" }, "alex"],
+    ["says null when the response doesn't name it", {}, null],
+  ])("%s", async (_what, headers, accountId) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([RECORD], { headers })));
+    expect(await loadSavedJudgeDecisions()).toEqual({ decisions: [RECORD], accountId });
   });
 });
 

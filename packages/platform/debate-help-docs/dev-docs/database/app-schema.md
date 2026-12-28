@@ -535,7 +535,7 @@ get created.
 - **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups), [`group_watch_sessions`](#group_watch_sessions), [`group_watch_session_members`](#group_watch_session_members), [`group_watch_messages`](#group_watch_messages)
 - **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows), [`round_video_votes`](#round_video_votes)
 - **Evidence search:** [`evidence_reuse_index`](#evidence_reuse_index), [`reuse_check_log`](#reuse_check_log), [`detected_urls`](#detected_urls), [`debate_cards`](#debate_cards), [`caselist_documents`](#caselist_documents), [`debate_card_imports`](#debate_card_imports), [`card_ai_analyses`](#card_ai_analyses)
-- **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback), [`teammate_invites`](#teammate_invites), [`pairing_debate_invites`](#pairing_debate_invites)
+- **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`forum_news_stories`](#forum_news_stories), [`forum_news_story_votes`](#forum_news_story_votes), [`site_feedback`](#site_feedback), [`teammate_invites`](#teammate_invites), [`pairing_debate_invites`](#pairing_debate_invites)
 - **Billing and teams:** [`stripe_subscriptions`](#stripe_subscriptions), [`usage_counters`](#usage_counters), [`team_students`](#team_students), [`team_assignments`](#team_assignments)
 - **Prediction markets:** [`prediction_wallets`](#prediction_wallets), [`prediction_markets`](#prediction_markets), [`prediction_bets`](#prediction_bets)
 - **Search index and bookkeeping:** [`debate_cards_fts`](#debate_cards_fts), [`debate_cards_vocab`](#debate_cards_vocab), [`debate_cards_fts_state`](#debate_cards_fts_state), [`debate_cards_body_fts`](#debate_cards_body_fts), [`_d1_applied_migrations`](#_d1_applied_migrations)
@@ -996,7 +996,7 @@ _Drizzle export `userSettings`, `schema.ts:311`._
 | `user_id` | text | no |  | Owning account (`user.id`). _(PK, → `user.id` (on delete cascade))_ |
 | `debate_style` | integer | yes |  | Preferred debate format (numeric style id). |
 | `font_size` | integer | yes |  | Preferred flow font size. |
-| `color_theme` | text | yes |  | Color theme name. |
+| `color_theme` | text | yes |  | Color theme: a `THEME_NAMES` id, or a custom theme's id (`custom-…`), whose colours are a `customThemes` tool record. |
 | `theme_mode` | text | yes |  | Light/dark mode preference. |
 | `favorite_tools` | text | yes |  | Starred `/tools` catalog entries, JSON array of route paths (a section tool keeps its single `?section=<slug>` query). Shown in the command palette, which prunes entries no longer in the catalog (batch `removeFavoriteTools` op). |
 | `recent_tools` | text | yes |  | Recently opened tools, JSON array, most recent first. Shown in the command palette. |
@@ -2164,6 +2164,45 @@ _Drizzle export `forumThreads`, `schema.ts:2278`._
 | `last_activity_at` | integer | no | _(SQL expr)_ | When the thread was last posted to, which is the order the feed reads in. Seeded with the row's own creation time rather than left to the column default, so the two can never disagree about when a thread was opened. |
 
 - Indexes: `idx_forum_threads_activity` on (last_activity_at, id); `idx_forum_threads_author` on (author_id, created_at)
+
+### forum_news_stories
+
+Debate stories shown in the Forums News Feed (`/news?section=forums&view=news`, served by `/api/forums/news`).
+
+_Drizzle export `forumNewsStories`, `schema.ts`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | text | no |  | Story UUID. _(PK)_ |
+| `title` | text | no |  | Headline; capped at `MAX_NEWS_TITLE_LENGTH`. |
+| `summary` | text | no |  | Short summary; capped at `MAX_NEWS_SUMMARY_LENGTH`. |
+| `url` | text | yes |  | Optional `http(s)` or internal `/` link. |
+| `source_name` | text | no | `'Debate AI'` | Publication or domain label shown beside the headline. |
+| `topic` | text | no | `'community'` | One of `FORUM_NEWS_TOPICS` (`topics`, `tournaments`, `research`, `formats`, `community`). |
+| `author_id` | text | yes |  | Submitter account (`NULL` for seeded editorial stories). _(→ `user.id` (on delete set null))_ |
+| `author_name` | text | no | `'Debate AI'` | Fallback display name when `author_id` is null or deleted. |
+| `vote_count` | integer | no | `0` | Denormalized tally rewritten from `count(*)` of `forum_news_story_votes` on every toggle. |
+| `featured_at` | integer | yes |  | Set when staff highlights the story. |
+| `deleted_at` | integer | yes |  | Soft-delete timestamp; hidden from the feed once set. |
+| `created_at` | integer | no | _(SQL expr)_ | When the story was shared. |
+| `updated_at` | integer | no | _(SQL expr)_ | When the row was last updated. |
+
+- Indexes: `idx_forum_news_stories_created` on (created_at, id); `idx_forum_news_stories_votes` on (vote_count, created_at, id); `idx_forum_news_stories_topic` on (topic, created_at, id); `idx_forum_news_stories_author` on (author_id, created_at)
+
+### forum_news_story_votes
+
+One member's upvote on a Forums News Feed story. Composite primary key enforces one vote per account per story.
+
+_Drizzle export `forumNewsStoryVotes`, `schema.ts`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `story_id` | text | no |  | Voted story. _(PK, → `forum_news_stories.id` (on delete cascade))_ |
+| `user_id` | text | no |  | Voter account. _(PK, → `user.id` (on delete cascade))_ |
+| `created_at` | integer | no | _(SQL expr)_ | When the vote was cast. |
+
+- Primary key: (`story_id`, `user_id`)
+- Indexes: `idx_forum_news_story_votes_story` on (story_id)
 
 ## Billing and teams
 

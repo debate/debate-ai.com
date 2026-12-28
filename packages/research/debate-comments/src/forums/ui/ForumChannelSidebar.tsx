@@ -20,6 +20,7 @@ import {
   ClipboardList,
   Coffee,
   FileText,
+  Flame,
   GraduationCap,
   Hash,
   Landmark,
@@ -38,7 +39,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "../../cn";
-import { forumFeedHref, newsAreaHref, type NewsAreaSection } from "../format";
+import { forumFeedHref, forumNewsFeedHref, newsAreaHref, type NewsAreaSection } from "../format";
 import {
   FORUM_CATEGORIES,
   FORUM_CHANNEL_GROUPS,
@@ -98,6 +99,10 @@ export interface ForumChannelSidebarProps {
   unreadByCategory?: Partial<Record<ForumCategoryId, number>>;
   /** Switch channels in place; without it, each channel is a plain link. */
   onSelect?: (category: ForumCategoryId | null) => void;
+  /** Whether the Forums News Feed (stories & voting) view is open. */
+  newsFeedActive?: boolean;
+  /** Switch to the Forums News Feed in place; without it, the sidebar item is a plain link. */
+  onOpenNewsFeed?: () => void;
   /** Shows the report queue entry. */
   canModerate?: boolean;
   /** Whether the report queue is the view on screen. */
@@ -154,6 +159,8 @@ export function ForumChannelSidebar({
   category,
   unreadByCategory = {},
   onSelect,
+  newsFeedActive = false,
+  onOpenNewsFeed,
   canModerate = false,
   reportsActive = false,
   onOpenReports,
@@ -167,6 +174,12 @@ export function ForumChannelSidebar({
     if (!onSelect || !isPlainClick(event)) return;
     event.preventDefault();
     onSelect(next);
+  };
+
+  const openNewsFeed = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!onOpenNewsFeed || !isPlainClick(event)) return;
+    event.preventDefault();
+    onOpenNewsFeed();
   };
 
   const selectSection = (section: NewsAreaSection) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -205,12 +218,21 @@ export function ForumChannelSidebar({
         </h3>
         <ChannelLink
           href={forumFeedHref(null)}
-          active={forumsOpen && category === null && !reportsActive}
+          active={forumsOpen && category === null && !reportsActive && !newsFeedActive}
           onClick={select(null)}
         >
           <Hash className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">All channels</span>
           {totalUnread > 0 ? <UnreadCount count={totalUnread} /> : null}
+        </ChannelLink>
+        <ChannelLink
+          href={forumNewsFeedHref()}
+          active={forumsOpen && newsFeedActive && !reportsActive}
+          onClick={openNewsFeed}
+          label="Browse debate stories and vote on your favorites"
+        >
+          <Flame className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">Stories</span>
         </ChannelLink>
         {onMarkAllRead && totalUnread > 0 ? (
           <button
@@ -234,7 +256,7 @@ export function ForumChannelSidebar({
             <ul className="flex flex-col gap-0.5">
               {channels.map((entry) => {
                 const unread = unreadByCategory[entry.id] ?? 0;
-                const active = forumsOpen && category === entry.id && !reportsActive;
+                const active = forumsOpen && category === entry.id && !reportsActive && !newsFeedActive;
                 return (
                   <li key={entry.id}>
                     <ChannelLink

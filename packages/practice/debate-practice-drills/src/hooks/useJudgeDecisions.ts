@@ -33,6 +33,11 @@
  * delete made while the merge is in flight, or one whose request failed,
  * isn't undone by this or a later page load.
  *
+ * A decision deleted on another device is dropped here instead of being
+ * pushed back up: `accountBaseline` remembers which ids the account held at
+ * this browser's last merge, so one it held then and lacks now was deleted
+ * elsewhere, while one it never held is still pushed.
+ *
  * Every successful account save answers the ids the account trimmed to keep
  * that round at the cap (`trimmedIds`, which can include the saved decision
  * itself when an older client already filled the round with newer ones).
@@ -53,6 +58,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createSyncedHistoryBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-history-baseline";
 import {
   adoptJudgeDecision,
   appendJudgeDecision,
@@ -67,7 +73,7 @@ import {
 import { isJudgeDecisionPanelLiveUpdateStorageEvent } from "../state/live-update";
 import {
   deleteSavedJudgeDecisionFromAccount,
-  listSavedJudgeDecisions,
+  loadSavedJudgeDecisions,
   saveJudgeDecisionToAccount,
 } from "../round/judge-decisions-client";
 
@@ -82,6 +88,8 @@ let remoteMergePromise: Promise<boolean> | null = null;
 const accountDeletes = createAccountDeleteQueue(PENDING_JUDGE_DECISION_DELETES_KEY, (id) =>
   deleteSavedJudgeDecisionFromAccount(id),
 );
+/** Which decisions the account is known to hold, so the merge can spot ones deleted on another device. */
+const accountBaseline = createSyncedHistoryBaseline("judgeDecisions");
 /** Each mounted hook's re-render, called when an account save trims decisions this device still had. */
 const refreshListeners = new Set<() => void>();
 
@@ -105,7 +113,10 @@ function dropAccountTrimmedLocally(trimmedIds: readonly string[]): void {
 /** Saves one decision to the account, best-effort, then applies the account's trim locally. */
 function pushDecision(record: JudgeDecisionRecord): void {
   saveJudgeDecisionToAccount(record)
-    .then(({ trimmedIds }) => dropAccountTrimmedLocally(trimmedIds))
+    .then(({ trimmedIds }) => {
+      accountBaseline.saved(record.id);
+      dropAccountTrimmedLocally(trimmedIds);
+    })
     .catch(() => {
       // Best-effort: the decision stays saved locally, matching
       // useWordCountRounds's "local apply is never blocked by a sync
@@ -116,21 +127,28 @@ function pushDecision(record: JudgeDecisionRecord): void {
 /** Merges the account's synced decisions into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
-    remoteMergePromise = listSavedJudgeDecisions()
-      .then((accountRecords) => {
-        if (accountRecords === null) {
+    const merge = accountBaseline.startMerge();
+    remoteMergePromise = loadSavedJudgeDecisions()
+      .then((answer) => {
+        if (answer === null) {
           accountDeletes.markSignedOut();
           return false;
         }
+        const { decisions: accountRecords, accountId } = answer;
         remoteAvailable = true;
         // One deleted here is never adopted back; it is deleted from the account instead.
         const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id);
 
-        const localRecords = listJudgeDecisions();
-        const localIds = new Set(localRecords.map((record) => record.id));
+        const heldLocally = listJudgeDecisions();
+        const localIds = new Set(heldLocally.map((record) => record.id));
         const remoteIds = new Set(remoteRecords.map((record) => record.id));
 
-        let changed = false;
+        // Before the cap below, so one deleted elsewhere can't crowd out one that wasn't.
+        const deletedElsewhere = merge.settle(accountId, localIds, remoteIds);
+        for (const id of deletedElsewhere) deleteJudgeDecision(id);
+        const localRecords = heldLocally.filter((record) => !deletedElsewhere.has(record.id));
+
+        let changed = deletedElsewhere.size > 0;
         for (const remote of remoteRecords) {
           if (!localIds.has(remote.id)) {
             adoptJudgeDecision(remote);
