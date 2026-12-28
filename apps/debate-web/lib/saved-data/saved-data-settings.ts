@@ -33,7 +33,7 @@
  * @module lib/saved-data/saved-data-settings
  */
 
-import { eq, sql, type AnyColumn } from "drizzle-orm";
+import { eq, type AnyColumn } from "drizzle-orm";
 import {
   isValidFontFamily,
   normalizeFavoriteToolsPatch,
@@ -93,6 +93,7 @@ import {
 } from "@debate-ai/rankings/src/state/qualificationCutoff";
 import type { getDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
+import { writeUserSettings, type UserSettingsPatch } from "@/lib/api/user-settings-write";
 import { userSettings } from "../database/schema";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -412,21 +413,26 @@ export async function restoreOwnSettings(
   now = new Date(),
 ): Promise<{ restored: string[]; skipped: SettingSkip[] }> {
   if (!exported || Object.keys(exported).length === 0) return { restored: [], skipped: [] };
-  const current = await selectOwnSettings(db, userId);
-  const plan = planSettingsRestore(current, exported);
-  const keys = Object.keys(plan.patch) as PortableSettingKey[];
-  if (keys.length === 0) return { restored: plan.restored, skipped: plan.skipped };
-  // A value setting keeps whatever a device saved since the read above; a map
-  // was merged against that read, so it is written as planned.
-  const set: Record<string, unknown> = { updatedAt: now };
-  for (const key of keys) {
-    const setting = BY_KEY.get(key);
-    const value = plan.patch[key];
-    set[key] = setting?.kind === "value" ? sql`coalesce(${column(key)}, ${value})` : value;
+  await ensureTableColumns(db, userSettings);
+  // Set by the attempt that finished, so a setting another device saved in the
+  // meantime is kept and reported as already set.
+  let report: SettingsRestorePlan = { patch: {}, restored: [], skipped: [] };
+  const result = await writeUserSettings<"nothing to write">(
+    db,
+    userId,
+    (stored) => {
+      report = planSettingsRestore(stored, exported);
+      const keys = Object.keys(report.patch) as PortableSettingKey[];
+      if (keys.length === 0) return { refusal: "nothing to write" };
+      return { patch: report.patch as UserSettingsPatch, basedOn: keys };
+    },
+    now,
+  );
+  if (result.status === "busy") {
+    // The rest of the file is already back, so say which settings aren't
+    // rather than failing the whole restore.
+    const reason = "Your settings were being changed elsewhere. Restore the file again.";
+    return { restored: [], skipped: [...report.skipped, ...report.restored.map((label) => ({ label, reason }))] };
   }
-  await db
-    .insert(userSettings)
-    .values({ userId, ...plan.patch, createdAt: now, updatedAt: now })
-    .onConflictDoUpdate({ target: userSettings.userId, set });
-  return { restored: plan.restored, skipped: plan.skipped };
+  return { restored: report.restored, skipped: report.skipped };
 }
