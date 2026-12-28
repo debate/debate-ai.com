@@ -341,6 +341,17 @@ describe("video library routes and the category-path redirects", () => {
     expect(canonicalCategoryPathname("/lectures/mock_trial")).toBeNull();
     expect(lectureCategoryHref("mock_trial")).toBe("/lectures/mock_trial");
   });
+
+  it("keeps Parli rounds under /videos and lectures under /lectures", async () => {
+    const { isRoundCollection, lectureCategoryHref } = await import("../src/panels/lectureRouteConfig");
+    const { canonicalCategoryPathname } = await import(
+      "@debate-ai/research-evidence/src/routes/category-paths"
+    );
+    expect(canonicalCategoryPathname("/videos/parli")).toBeNull();
+    expect(canonicalCategoryPathname("/lectures/parli")).toBeNull();
+    expect(isRoundCollection("parli")).toBe(false);
+    expect(lectureCategoryHref("parli")).toBe("/lectures/parli");
+  });
 });
 
 describe("the REASON docs workspace", () => {

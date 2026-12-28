@@ -96,11 +96,12 @@ export function librarySlug(
  * rows (aff vs neg, tournament, round) instead of the lecture table, stay out
  * of the lecture category bar, and live at `/videos/acc` — `/lectures/acc`
  * redirects there (see `ROUND_VIDEO_SLUGS` in debate-search-evidence's
- * `routes/category-paths.ts`). Parli (parliamentary debate: NPDA, NPTE,
- * APDA and high-school parli) is the same kind of shelf, at `/videos/parli`,
- * and so is Congress (congressional debate) at `/videos/congress`.
+ * `routes/category-paths.ts`). Congress (congressional debate) is the same
+ * kind of shelf, at `/videos/congress`. Parli and Mock Trial are split into
+ * separate rounds (`/videos/parli`, `/videos/mock_trial`) and lectures
+ * (`/lectures/parli`, `/lectures/mock_trial`) shelves, so neither belongs here.
  */
-export const ROUND_COLLECTION_KEYS: ReadonlySet<string> = new Set(["acc", "parli", "congress"])
+export const ROUND_COLLECTION_KEYS: ReadonlySet<string> = new Set(["acc", "congress"])
 
 /** Whether a category id or slug is a {@link ROUND_COLLECTION_KEYS} collection. */
 export function isRoundCollection(categoryId: string | null | undefined): boolean {
@@ -122,11 +123,12 @@ export function lectureCategoryHref(categoryId: string): string {
  * filter and the category tabs instead. Bare `/videos` (no slug) is "All
  * Videos", rounds and lectures.
  *
- * Skill / topic lecture shelves (`/lectures/novice___introductory`, Mock Trial
- * practice, …) stay lectures-only so a round that still carries a leftover
- * lecture `category_key` (style set, category not cleared) never appears
- * there. Dual-shelf format collections in {@link STYLE_FOR_CATEGORY_KEY}
- * (WSD, ACC, Parli, Congress) list rounds and lectures together.
+ * Skill / topic lecture shelves (`/lectures/novice___introductory`, Parli
+ * lectures, Mock Trial practice, …) stay lectures-only so a round that still
+ * carries a leftover lecture `category_key` (style set, category not cleared)
+ * never appears there. Dual-shelf format collections in
+ * {@link STYLE_FOR_CATEGORY_KEY} (WSD, ACC, Congress) list rounds and lectures
+ * together.
  *
  * The favorites routes share the lectures view internally but list both
  * libraries — My Favorites has a Lectures and a Rounds table — unless the slug
@@ -144,14 +146,28 @@ export function isLecturesOnlyListing(
   if (category !== "all" && Object.prototype.hasOwnProperty.call(STYLE_FOR_CATEGORY_KEY, category)) {
     return false
   }
-  // Every other lecture category — including Mock Trial practice — is
-  // lectures-only so leftover hybrid rows cannot leak into the shelf.
+  // Every other lecture category — including Parli lectures and Mock Trial
+  // practice — is lectures-only so leftover hybrid rows cannot leak into it.
   if (category !== "all") return true
   if (slug === undefined) return false
   const slugState = SLUG_MAP[slug]
   if (slugState?.roundsOnly) return false
   if (slugState?.favorites) return slugState.lecturesOnly === true
   return true
+}
+
+/**
+ * Whether `/videos/parli` should list recorded Parliamentary Debate rounds
+ * (style 8) rather than the lecture category of the same slug. `/lectures/parli`
+ * stays a lecture shelf; both routes share the category param.
+ */
+export function isParliRoundsPath(
+  slug: string | undefined,
+  pathname: string | null | undefined,
+): boolean {
+  if (slug?.toLowerCase() !== "parli") return false
+  const path = pathname?.replace(/\/+$/, "") ?? ""
+  return path === "/videos/parli" || path.startsWith("/videos/parli/")
 }
 
 /**

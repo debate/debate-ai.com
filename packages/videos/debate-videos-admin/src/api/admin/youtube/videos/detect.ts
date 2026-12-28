@@ -12,11 +12,13 @@ import {
 import {
   isLectureCategory,
   isMockTrialRound,
+  isParliLecture,
   LECTURE_CATEGORIES,
   LECTURE_CATEGORY_GUIDANCE,
   MISCELLANEOUS_CATEGORY,
   MOCK_TRIAL_LECTURE_CATEGORY,
   MOCK_TRIAL_STYLE,
+  PARLI_LECTURE_CATEGORY,
   ruleLectureCategory,
 } from "@debate-ai/videos/src/data/lecture-classifier";
 import type { ProviderKey } from "@/lib/ai/provider-key";
@@ -38,7 +40,7 @@ const DETECT_PROMPT = `You catalogue YouTube videos for a competitive debate vid
 Given a video's title, channel and description, say what kind of video it is. Answer with a single JSON object and nothing else — no prose, no code fence — with exactly these keys:
 {"style": "", "category": ""}
 
-style: "policy", "pf" (Public Forum), "ld" (Lincoln-Douglas), "college" (NDT/CEDA/college policy), "wsd" (World Schools), "acc" (the ACC Debate Tournament), "parli" (parliamentary debate: NPDA, NPTE, APDA, high-school parli), "congress" (a recorded congressional debate round, not a lecture about it), "mock trial" (a competitive mock-trial courtroom round, e.g. AMTA), "misc" (any other debate round format) when the video is a recorded debate round. "lecture" for anything else — lectures, drills, demo explanations, documentaries, advice, and mock-trial practice/coaching videos.
+style: "policy", "pf" (Public Forum), "ld" (Lincoln-Douglas), "college" (NDT/CEDA/college policy), "wsd" (World Schools), "acc" (the ACC Debate Tournament), "parli" (a recorded parliamentary debate round: NPDA, NPTE, APDA, NPDL, high-school parli — not a lecture about parliamentary debate), "congress" (a recorded congressional debate round, not a lecture about it), "mock trial" (a competitive mock-trial courtroom round, e.g. AMTA), "misc" (any other debate round format) when the video is a recorded debate round. "lecture" for anything else — lectures, drills, demo explanations, documentaries, advice, parliamentary lectures, and mock-trial practice/coaching videos.
 category: for a lecture, the single best category from the allowed list. For a round, "none". ${LECTURE_CATEGORY_GUIDANCE}
 
 Allowed values: style is one of "policy", "pf", "ld", "college", "wsd", "acc", "parli", "congress", "mock trial", "misc", "lecture". category is "none" or one of: ${LECTURE_CATEGORIES.map((c) => `"${c}"`).join(", ")}.
@@ -75,6 +77,14 @@ async function detectOne(db: DB, keys: ProviderKey[], video: QueueVideo): Promis
       .set({ style: MOCK_TRIAL_STYLE, category: null, updatedAt: new Date() })
       .where(eq(youtubeRoundVideos.id, video.id));
     return { style: MOCK_TRIAL_STYLE, category: null };
+  }
+  // Parliamentary lectures stay on `/lectures/parli` (style null), never style 8.
+  if (isParliLecture(video.title, video.description, video.channel)) {
+    await db
+      .update(youtubeRoundVideos)
+      .set({ style: null, category: PARLI_LECTURE_CATEGORY, updatedAt: new Date() })
+      .where(eq(youtubeRoundVideos.id, video.id));
+    return { style: null, category: PARLI_LECTURE_CATEGORY };
   }
   const forced = ruleLectureCategory(video.title, video.description, video.channel);
   // Practice Mock Trial lectures (and other rule-placed shelves on a

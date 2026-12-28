@@ -7,10 +7,13 @@
 
 import { describe, expect, it } from "vite-plus/test"
 import {
+  INSTRUCTIONAL_LECTURE_TITLE,
   LECTURE_CATEGORIES,
   MOCK_TRIAL_LECTURE_CATEGORY,
   MOCK_TRIAL_STYLE,
   NSDA_LECTURE_CATEGORY,
+  PARLI_LECTURE_CATEGORY,
+  PARLI_STYLE,
   classifyLecture,
   classifyRoundCollection,
   forcedLectureCategory,
@@ -19,6 +22,9 @@ import {
   isMockTrialChannel,
   isMockTrialRound,
   isNsdaChannel,
+  isOutreachDebateChannel,
+  isParliLecture,
+  isParliRoundTitle,
   lectureCategoryForChannel,
   looksLikeTournamentRoundTitle,
 } from "../src/data/lecture-classifier"
@@ -33,16 +39,83 @@ describe("isLectureCategory", () => {
 })
 
 describe("classifyRoundCollection", () => {
-  it("files the ACC tournament, congress and parli rounds on their shelves", () => {
+  it("files ACC tournament and congress rounds on their shelves, leaving parli rounds on style 8 only", () => {
     expect(classifyRoundCollection("Final - ACC Debate Tournament 2025")).toBe("ACC")
     expect(classifyRoundCollection("Student Congress finals")).toBe("Congress")
-    expect(classifyRoundCollection("NPTE semifinal")).toBe("Parli")
-    expect(classifyRoundCollection("Parliamentary round 3")).toBe("Parli")
+    // Parli rounds use style 8 only — no lecture category, so they stay off `/lectures/parli`.
+    expect(classifyRoundCollection("NPTE semifinal")).toBeNull()
+    expect(classifyRoundCollection("Parliamentary round 3")).toBeNull()
   })
 
   it("leaves other rounds unfiled and does not match parliament", () => {
     expect(classifyRoundCollection("Kansas vs Long Beach NDT")).toBeNull()
     expect(classifyRoundCollection("British Parliament debate")).toBeNull()
+  })
+})
+
+describe("Parli lectures vs rounds", () => {
+  const reportedParliLectures: Array<[title: string, channel?: string]> = [
+    ["Lay Debate Lecture | Aarav Motivala", "Outreach Debate"],
+    ["Prepping in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Lay Debate in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Introduction to Speeches in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Structure of Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Lay Debate Lecture | Sudeep Vattikuti", undefined],
+  ]
+
+  it.each(reportedParliLectures)(
+    "classifies reported lecture %j as a Parli lecture and never as a round",
+    (title, channel) => {
+      expect(PARLI_STYLE).toBe(8)
+      expect(PARLI_LECTURE_CATEGORY).toBe("Parli")
+      expect(INSTRUCTIONAL_LECTURE_TITLE.test(title)).toBe(true)
+      expect(isParliRoundTitle(title)).toBe(false)
+      expect(looksLikeTournamentRoundTitle(title)).toBe(false)
+      expect(isParliLecture(title, "", channel)).toBe(true)
+      expect(classifyLecture(title, "", channel)).toBe("Parli")
+      expect(classifyRoundCollection(title, channel)).toBeNull()
+    },
+  )
+
+  it("separates general Parli lectures from recorded Parli debate rounds", () => {
+    expect(isOutreachDebateChannel("Outreach Debate")).toBe(true)
+    expect(isOutreachDebateChannel("@OutreachDebate")).toBe(true)
+    expect(isOutreachDebateChannel("Victory Briefs")).toBe(false)
+
+    // General Parli lectures
+    for (const [title, desc, channel] of [
+      ["How to run a parli kritik", "", undefined],
+      ["Prepping for Parli Rounds", "", undefined],
+      ["Introduction to Parliamentary Debate", "", undefined],
+      ["Structure of a Parliamentary Debate Round", "", undefined],
+      ["What is NPDA: DebateSensei NPDA S1:E1", "", undefined],
+      ["Lay Debate Strategy | Coach Name", "Parliamentary Debate camp workshop", "Outreach Debate"],
+      ["Lay Debate Lecture | Guest Coach", "A parliamentary debate curriculum talk", undefined],
+    ] as const) {
+      expect(isParliRoundTitle(title, desc)).toBe(false)
+      expect(isParliLecture(title, desc, channel)).toBe(true)
+      expect(classifyLecture(title, desc, channel)).toBe("Parli")
+    }
+
+    // Actual Parli debate rounds
+    for (const title of [
+      "2024 NPDA Finals Rice University RS v. Parli Debate at Berkeley SK (Neg)",
+      "NPTE Quarters: Washington vs Oregon",
+      "2024 NPDA Parliamentary Final: UoP GG vs Saint Marys MP",
+      "Final UChicago APDA",
+      "Semis UChicago APDA",
+      "Quarters UChicago APDA",
+      "2023 NPDL TOC Finals: Harker AB vs Nueva CD",
+      "Parliamentary Debate Round 3: Team A vs Team B",
+    ]) {
+      expect(isParliRoundTitle(title)).toBe(true)
+      expect(isParliLecture(title)).toBe(false)
+      expect(classifyRoundCollection(title)).toBeNull()
+    }
+
+    // Non-Parli Lay Debate lectures stay on their own format shelf
+    expect(isParliLecture("Lay Debate Lecture (Public Forum)", "", "Outreach Debate")).toBe(false)
+    expect(classifyLecture("Lay Debate Lecture (Public Forum)", "", "Outreach Debate")).toBe("Public Forum")
   })
 })
 

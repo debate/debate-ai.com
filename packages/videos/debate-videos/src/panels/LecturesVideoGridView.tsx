@@ -379,9 +379,11 @@ export function LecturesVideoGridView({
     })
     if (!showLectureGallery && !showFormatsList) return nonEmpty
     const inGallery = new Set(galleryCategories.map((category) => category.key.toLowerCase()))
-    // Mock Trial lectures and style-10 rounds are separate shelves, so the
-    // lecture card must not hide the `/videos/mock_trial` collection link.
+    // Mock Trial and Parli each keep lectures and recorded rounds on separate
+    // shelves, so their lecture cards must not hide the `/videos/mock_trial`
+    // or `/videos/parli` collection links.
     inGallery.delete("mock_trial")
+    inGallery.delete("parli")
     return nonEmpty.filter((link) => !inGallery.has(link.id))
   }, [
     showsCollections,
