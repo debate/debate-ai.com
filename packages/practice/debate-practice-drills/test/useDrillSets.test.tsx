@@ -202,7 +202,9 @@ describe("useDrillSets live update", () => {
 });
 
 describe("useDrillSets deletes the account hasn't confirmed", () => {
-  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_DRILL_SET_DELETES_KEY) ?? "[]");
+  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_DRILL_SET_DELETES_KEY) ?? "[]").map(
+      (entry: string | { id: string }) => (typeof entry === "string" ? entry : entry.id),
+    );
 
   /** A new page load in the same browser: fresh modules, same `localStorage`. */
   async function reload() {
@@ -246,6 +248,20 @@ describe("useDrillSets deletes the account hasn't confirmed", () => {
     expect(client.deleteSavedDrillSetFromAccount).toHaveBeenCalledWith("gone");
     expect(client.saveDrillSetToAccount).not.toHaveBeenCalled();
     expect(pending()).toEqual([]);
+  });
+
+  it("doesn't delete the next person's drills for the same round", async () => {
+    client.listSavedDrillSets.mockResolvedValue([record({ roundId: "shared", updatedAt: 1 })]);
+    client.deleteSavedDrillSetFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteDrillSet("shared"));
+    client.deleteSavedDrillSetFromAccount.mockReset().mockResolvedValue(undefined);
+
+    account.id = "blair";
+    await reload();
+    expect(state.listDrillSets().map((set) => set.roundId)).toEqual(["shared"]);
+    expect(client.deleteSavedDrillSetFromAccount).not.toHaveBeenCalled();
+    expect(pending()).toEqual(["shared"]);
   });
 
   it("records nothing when signed out", async () => {

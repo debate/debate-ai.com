@@ -145,7 +145,9 @@ describe("useCustomOpponentPersonaLibrary signed in", () => {
 });
 
 describe("useCustomOpponentPersonaLibrary deletes the account hasn't confirmed", () => {
-  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY) ?? "[]");
+  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY) ?? "[]").map(
+      (entry: string | { id: string }) => (typeof entry === "string" ? entry : entry.id),
+    );
 
   /** A new page load in the same browser: fresh modules, same `localStorage`. */
   async function reload() {
@@ -189,6 +191,20 @@ describe("useCustomOpponentPersonaLibrary deletes the account hasn't confirmed",
     expect(client.deleteCustomOpponentPersonaFromAccount).toHaveBeenCalledWith("gone");
     expect(client.saveCustomOpponentPersonaToAccount).not.toHaveBeenCalled();
     expect(pending()).toEqual([]);
+  });
+
+  it("doesn't delete the next person's entry with the same id", async () => {
+    client.listMyCustomOpponentPersonas.mockResolvedValue([persona({ id: "shared" })]);
+    client.deleteCustomOpponentPersonaFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteEntry("shared"));
+    client.deleteCustomOpponentPersonaFromAccount.mockReset().mockResolvedValue(undefined);
+
+    account.id = "blair";
+    await reload();
+    expect(state.listCustomOpponentPersonaLibrary().map((entry) => entry.id)).toEqual(["shared"]);
+    expect(client.deleteCustomOpponentPersonaFromAccount).not.toHaveBeenCalled();
+    expect(pending()).toEqual(["shared"]);
   });
 
   it("records nothing when signed out", async () => {
