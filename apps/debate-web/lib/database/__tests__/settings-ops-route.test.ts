@@ -224,6 +224,53 @@ describe("/api/settings news ops", () => {
   });
 });
 
+describe("/api/settings saves at the same moment", () => {
+  it("keeps every device's star", async () => {
+    const tools = ["/a-tool", "/b-tool", "/c-tool", "/d-tool"];
+    await put({ favoriteTools: ["/first"] });
+    const answers = await Promise.all(tools.map((tool) => put({ addFavoriteTool: tool })));
+    expect(answers.map((res) => res.status)).toEqual([200, 200, 200, 200]);
+    expect([...(await settings()).favoriteTools].sort()).toEqual([...tools, "/first"].sort());
+  });
+
+  it("keeps both changes when neither device has a settings row yet", async () => {
+    await Promise.all([put({ addNewsLiked: "story-1" }), put({ addNewsLiked: "story-2" })]);
+    expect([...(await settings()).newsLiked].sort()).toEqual(["story-1", "story-2"]);
+  });
+
+  it("keeps a streak freeze and a reminder choice, which share one column", async () => {
+    await Promise.all([put({ recordStreakFreezeDayKey: "2025-03-01" }), put({ setLapseReminderEnabled: true })]);
+    expect((await settings()).questStreakSync).toMatchObject({ lapseReminderEnabled: true, freezeDayKeys: ["2025-03-01"] });
+  });
+
+  it("checks a preset's name against the one that just landed", async () => {
+    const answers = await Promise.all([
+      put({ addWordLimitPreset: { name: "Rebuttal", wordLimit: 400 } }),
+      put({ addWordLimitPreset: { name: "Rebuttal", wordLimit: 500 } }),
+    ]);
+    expect(answers.map((res) => res.status).sort()).toEqual([200, 400]);
+    expect((await settings()).wordLimitPresets.filter((p: { name: string }) => p.name === "Rebuttal")).toHaveLength(1);
+  });
+
+  it("answers 503 busy and writes nothing when other saves keep landing first", async () => {
+    await put({ favoriteTools: ["/first"] });
+    const real = db;
+    const refused = { values: () => ({ onConflictDoUpdate: () => ({ returning: async () => [] }) }) };
+    db = new Proxy(real, {
+      get(target, key) {
+        if (key === "insert") return () => refused;
+        const value = Reflect.get(target, key);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const res = await put({ addFavoriteTool: "/second" });
+    db = real;
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ busy: true });
+    expect((await settings()).favoriteTools).toEqual(["/first"]);
+  });
+});
+
 describe("/api/settings request gating", () => {
   it("answers 400 with the list of supported keys when nothing known is sent", async () => {
     const res = await put({ unknown: true });

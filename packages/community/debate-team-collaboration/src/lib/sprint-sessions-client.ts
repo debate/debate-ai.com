@@ -29,16 +29,27 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
+/** The account's sprint sessions, and whose account it is. */
+export interface SavedSprintSessionsAnswer {
+  /** The response body, unchecked: the merge validates it. */
+  sessions: SprintSession[];
+  /** The account that answered, or `null` when the response didn't say. */
+  accountId: string | null;
+}
+
 /** Lists every sprint session synced to the current user's account, across every topic. Returns `null` when signed out (a `401` response). */
 export async function listSavedSprintSessions(
   endpoint = "/api/sprint-sessions",
-): Promise<SprintSession[] | null> {
+): Promise<SavedSprintSessionsAnswer | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced sprint sessions."));
   }
-  return (await res.json()) as SprintSession[];
+  return {
+    sessions: (await res.json()) as SprintSession[],
+    accountId: res.headers.get("X-Account-Id"),
+  };
 }
 
 /** Saves (upserts, keyed by `session.id`) a sprint session to the current user's account. Throws on failure, `401` included. */
