@@ -332,21 +332,22 @@ export function LecturesVideoGridView({
   const showLectureGallery =
     browsingLibrary && !browsingRoundCollection && galleryCategories.length > 0
 
-  // The division pages (College Policy, HS Policy, Forum, Individual) and the
-  // round collections (ACC, Parli, Congress) carry no category bar of their
-  // own, so they get the four format cards, the open division selected.
+  // The division pages (College Policy, HS Policy, Forum, Individual), the
+  // style-only format round pages (Mock Trial, Extemp rounds), and the round
+  // collections (ACC, Parli, Congress) carry no category bar of their own, so
+  // they get the format cards, with the open format selected.
   const activeFormatId = formatBadgeIdForStyle(selectedStyle)
+  const browsingFormatStyle = selectedStyle === 10 || selectedStyle === 11
   const showFormatCards =
     !showLectureGallery &&
     !showFavoritesOnly &&
     currentCategory === "lectures" &&
-    (activeFormatId !== undefined || isRoundCollection(selectedCategory))
-  // The division pages also list the other formats (Worlds, Demo Debates,
-  // Parli, Atlantic, Congress …) under the cards: the same Formats section as
-  // All Videos, with no format selected. The round collection pages keep just
-  // the cards.
+    (activeFormatId !== undefined || isRoundCollection(selectedCategory) || browsingFormatStyle)
+  // The division pages and style-only format round pages also list the other
+  // formats (Worlds, Demo Debates, Parli, Atlantic, Congress, Mock Trial,
+  // Extemp rounds …) under the cards: the same Formats section as Watch Debates.
   const showFormatsList =
-    showFormatCards && activeFormatId !== undefined && galleryCategories.length > 0
+    showFormatCards && (activeFormatId !== undefined || browsingFormatStyle) && galleryCategories.length > 0
 
   // The pages that list the round collections: All Videos, Debate Rounds and
   // the Formats categories of the lecture library.
@@ -379,9 +380,11 @@ export function LecturesVideoGridView({
     })
     if (!showLectureGallery && !showFormatsList) return nonEmpty
     const inGallery = new Set(galleryCategories.map((category) => category.key.toLowerCase()))
-    // Mock Trial lectures and style-10 rounds are separate shelves, so the
-    // lecture card must not hide the `/videos/mock_trial` collection link.
+    // Mock Trial and Extemp rounds are separate shelves from their lecture
+    // categories, so the lecture cards must not hide `/videos/mock_trial` or
+    // `/videos/extemp`.
     inGallery.delete("mock_trial")
+    inGallery.delete("extemp")
     return nonEmpty.filter((link) => !inGallery.has(link.id))
   }, [
     showsCollections,
@@ -405,7 +408,13 @@ export function LecturesVideoGridView({
       count: quickLinkCounts?.[link.id] ?? 0,
       newCount: quickLinkNewCounts?.[link.id] ?? 0,
       icon: <link.glyph className="h-4 w-4" />,
-      description: "Debate videos",
+      description:
+        link.id === "extemp"
+          ? "Competitive Extemporaneous Speaking rounds"
+          : "Debate videos",
+      selected:
+        (link.id === "mock_trial" && selectedStyle === 10) ||
+        (link.id === "extemp" && selectedStyle === 11),
     }))
   }, [
     showsCollections,
@@ -414,6 +423,7 @@ export function LecturesVideoGridView({
     collectionLinks,
     quickLinkCounts,
     quickLinkNewCounts,
+    selectedStyle,
   ])
   const collectionRowLinks = galleryExtraLinks ? null : collectionLinks
 

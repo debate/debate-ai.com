@@ -57,6 +57,9 @@ const listRoutes = {
   "/api/learn-review-log": await import("@/app/api/learn-review-log/route"),
 };
 
+const personaList = await import("@/app/api/custom-opponent-personas/route");
+const wordCountList = await import("@/app/api/word-count-rounds/route");
+
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 const call = (handler: unknown, key: string, id: string, method: string, body?: unknown) =>
   (handler as Handler)(
@@ -281,12 +284,12 @@ describe("strategy recommendations", () => {
 });
 
 describe.each([
-  ["/api/judge-decisions", schema.savedJudgeDecisions],
-  ["/api/counsel-panel-assessments", schema.savedCounselPanelAssessments],
-] as const)("GET %s names its account", (path, table) => {
-  const list = () =>
-    (listRoutes[path].GET as (req: NextRequest) => Promise<Response>)(new NextRequest(`https://debate-ai.com${path}`));
-  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, roundId: "round-1", data });
+  ["/api/drill-sets", schema.savedDrillSets, listRoutes["/api/drill-sets"].GET],
+  ["/api/custom-opponent-personas", schema.savedCustomOpponentPersonas, personaList.GET],
+  ["/api/word-count-rounds", schema.savedWordCountRounds, wordCountList.GET],
+] as const)("GET %s names its account", (path, table, GET) => {
+  const list = () => (GET as (req: NextRequest) => Promise<Response>)(new NextRequest(`https://debate-ai.com${path}`));
+  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, data });
 
   it("sends the caller's id with a complete list", async () => {
     await db.insert(table).values(row("r1", '{"id":"r1"}'));

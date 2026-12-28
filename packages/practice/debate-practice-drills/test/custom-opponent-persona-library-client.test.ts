@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   deleteCustomOpponentPersonaFromAccount,
-  listMyCustomOpponentPersonas,
+  loadMyCustomOpponentPersonas,
   listSharedCustomOpponentPersonas,
   saveCustomOpponentPersonaToAccount,
 } from "../src/round/custom-opponent-persona-library-client";
@@ -20,18 +20,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("listMyCustomOpponentPersonas", () => {
+describe("loadMyCustomOpponentPersonas", () => {
   it("GETs the endpoint and returns the parsed entry list", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
+      headers: new Headers({ "X-Account-Id": "alex" }),
       json: async () => [ENTRY],
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await listMyCustomOpponentPersonas();
+    const result = await loadMyCustomOpponentPersonas();
 
-    expect(result).toEqual([ENTRY]);
+    expect(result).toEqual({ records: [ENTRY], accountId: "alex" });
     expect(fetchMock).toHaveBeenCalledWith("/api/custom-opponent-personas");
   });
 
@@ -39,7 +40,7 @@ describe("listMyCustomOpponentPersonas", () => {
     const fetchMock = vi.fn(async () => ({ ok: false, status: 401 })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await listMyCustomOpponentPersonas()).toBeNull();
+    expect(await loadMyCustomOpponentPersonas()).toBeNull();
   });
 
   it("throws the server's error message on another failure", async () => {
@@ -50,7 +51,7 @@ describe("listMyCustomOpponentPersonas", () => {
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(listMyCustomOpponentPersonas()).rejects.toThrow("Something broke.");
+    await expect(loadMyCustomOpponentPersonas()).rejects.toThrow("Something broke.");
   });
 });
 
