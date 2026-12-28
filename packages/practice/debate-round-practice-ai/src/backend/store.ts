@@ -122,8 +122,13 @@ export interface DebateStore {
    * `DebateVsBotRecord.judgeFeedbackStyle` and clear it when `details` has
    * none, so a style never outlives the outcome it described. When `details`
    * has a `history`, it replaces the stored transcript in the same write.
+   *
+   * Resolves `false` when the round already had an outcome, which this one
+   * replaced; the handlers then give no second award. `true` or nothing
+   * otherwise. Implementations must decide it in the same write that stores
+   * the outcome, so of two requests finishing one round only one gets `true`.
    */
-  setOutcome(id: string, outcome: string, details?: OutcomeDetails): Promise<void>
+  setOutcome(id: string, outcome: string, details?: OutcomeDetails): Promise<boolean | void>
   /**
    * Keep the scorecard's Coach debrief with its round, replacing any earlier
    * one unless that one was written later (`shouldReplaceDebrief`) —
@@ -236,10 +241,12 @@ export function createInMemoryDebateStore(): DebateStore {
     async setOutcome(id, outcome, details) {
       const debate = debates.get(id)
       if (!debate) return
+      const firstFinish = !debate.outcome
       debate.outcome = outcome
       if (details?.history) debate.history = [...details.history]
       if (details?.feedbackStyle) debate.judgeFeedbackStyle = details.feedbackStyle
       else delete debate.judgeFeedbackStyle
+      return firstFinish
     },
     async setDebrief(id, debrief) {
       const debate = debates.get(id)

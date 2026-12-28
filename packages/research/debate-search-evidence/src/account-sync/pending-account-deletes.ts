@@ -18,25 +18,46 @@
  * again since (on another device) from the one deleted here. An id without a
  * time is stored as a bare string, one with a time as `{ id, deletedAt }`.
  *
+ * An id can also carry the account it was deleted from (`accountId`). Two people
+ * sharing a browser can each have a record under one id, so the same id may be
+ * listed once per account.
+ *
  * @module account-sync/pending-account-deletes
  */
 
 /** Most ids kept; past this the oldest are dropped, so a long-offline browser can't grow the entry without bound. */
 export const MAX_PENDING_ACCOUNT_DELETES = 500
 
-export interface PendingAccountDeletes {
-  has(id: string): boolean
-  /** Records `ids`, with the epoch-ms time they were deleted when the caller compares it on the next merge. */
-  add(ids: readonly string[], deletedAt?: number): void
-  delete(id: string): void
-  /** Every pending id, oldest first. */
-  values(): string[]
-  /** When `id` was deleted, if that was recorded. */
-  deletedAt(id: string): number | undefined
+/** One delete the account hasn't confirmed. */
+export interface PendingAccountDelete {
+  id: string
+  /** Epoch ms it was deleted, if that was recorded. */
+  deletedAt?: number
+  /** The account it was deleted from, if that was known. */
+  accountId?: string
 }
 
-/** Pending ids, oldest first, with their deletion time when known. */
-type PendingEntries = Map<string, number | undefined>
+export interface PendingAccountDeletes {
+  has(id: string): boolean
+  /**
+   * Records `ids`, with the epoch-ms time they were deleted when the caller compares it on the next
+   * merge, and the account they were deleted from when it is known.
+   */
+  add(ids: readonly string[], deletedAt?: number, accountId?: string): void
+  /** Forgets `id`: for every account, or only as listed for `accountId` (`null`: listed without an account). */
+  delete(id: string, accountId?: string | null): void
+  /** Every pending id, oldest first. */
+  values(): string[]
+  /** Every pending delete, oldest first. */
+  entries(): PendingAccountDelete[]
+}
+
+/** Pending deletes, oldest first, by {@link entryKey}. */
+type PendingEntries = Map<string, PendingAccountDelete>
+
+function entryKey({ id, accountId }: PendingAccountDelete): string {
+  return JSON.stringify([accountId ?? null, id])
+}
 
 function parseEntries(raw: string | null): PendingEntries {
   const entries: PendingEntries = new Map()
@@ -45,12 +66,15 @@ function parseEntries(raw: string | null): PendingEntries {
     const value: unknown = JSON.parse(raw)
     if (!Array.isArray(value)) return entries
     for (const item of value as unknown[]) {
-      const { id, deletedAt } =
-        typeof item === "string"
-          ? { id: item, deletedAt: undefined }
-          : ((item ?? {}) as { id?: unknown; deletedAt?: unknown })
+      const { id, deletedAt, accountId } = (typeof item === "string" ? { id: item } : (item ?? {})) as Record<
+        keyof PendingAccountDelete,
+        unknown
+      >
       if (typeof id !== "string" || id.trim() === "") continue
-      entries.set(id, typeof deletedAt === "number" ? deletedAt : undefined)
+      const entry: PendingAccountDelete = { id }
+      if (typeof deletedAt === "number") entry.deletedAt = deletedAt
+      if (typeof accountId === "string" && accountId) entry.accountId = accountId
+      entries.set(entryKey(entry), entry)
     }
   } catch {
     // Not JSON: nothing usable is pending.
@@ -59,7 +83,11 @@ function parseEntries(raw: string | null): PendingEntries {
 }
 
 function serializeEntries(entries: PendingEntries): string {
-  return JSON.stringify([...entries].map(([id, deletedAt]) => (deletedAt === undefined ? id : { id, deletedAt })))
+  return JSON.stringify(
+    [...entries.values()].map((entry) =>
+      entry.deletedAt === undefined && entry.accountId === undefined ? entry.id : entry,
+    ),
+  )
 }
 
 /** Creates the pending-delete list stored under `storageKey`. */
@@ -89,18 +117,27 @@ export function createPendingAccountDeletes(storageKey: string): PendingAccountD
   }
 
   return {
-    has: (id) => read().has(id),
-    add: (ids, deletedAt) => {
+    has: (id) => [...read().values()].some((entry) => entry.id === id),
+    add: (ids, deletedAt, accountId) => {
       if (ids.length === 0) return
       const entries = new Map(read())
-      for (const id of ids) entries.set(id, deletedAt ?? entries.get(id))
+      for (const id of ids) {
+        const entry: PendingAccountDelete = { id }
+        if (accountId) entry.accountId = accountId
+        const time = deletedAt ?? entries.get(entryKey(entry))?.deletedAt
+        if (time !== undefined) entry.deletedAt = time
+        entries.set(entryKey(entry), entry)
+      }
       write(entries)
     },
-    delete: (id) => {
-      const entries = new Map(read())
-      if (entries.delete(id)) write(entries)
+    delete: (id, accountId) => {
+      const entries = read()
+      const kept = [...entries].filter(
+        ([, entry]) => entry.id !== id || (accountId !== undefined && (entry.accountId ?? null) !== accountId),
+      )
+      if (kept.length < entries.size) write(new Map(kept))
     },
-    values: () => [...read().keys()],
-    deletedAt: (id) => read().get(id),
+    values: () => [...new Set([...read().values()].map((entry) => entry.id))],
+    entries: () => [...read().values()],
   }
 }

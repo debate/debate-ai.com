@@ -103,7 +103,7 @@ export interface SidebarRailApp extends SidebarRailLink {
   /**
    * Draw {@link shortTitle} a step smaller than the other rail labels
    * and give it a slightly wider box. Tournament is long enough that
-   * the default `text-sm` / `4.5rem` pair would clip the word on the
+   * the default `text-xs` / `4.5rem` pair would clip the word on the
    * 77px rail.
    */
   compactLabel?: boolean;
@@ -149,6 +149,10 @@ const RAIL_APP_META: Readonly<
   "/debate": {
     shortTitle: "Round",
     description: "Live flow workspace for in-round flowing and FIAT.",
+  },
+  "/flow2": {
+    shortTitle: "Flow2",
+    description: "Guided Public Forum flow sheet for judges and debaters.",
   },
   "/practice/debates": {
     shortTitle: "Practice",

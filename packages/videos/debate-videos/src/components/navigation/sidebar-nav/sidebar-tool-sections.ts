@@ -32,6 +32,7 @@ import {
   Bot,
   Clapperboard,
   FileText,
+  Flower2,
   FolderOpen,
   Library,
   Medal,
@@ -145,6 +146,8 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // Live flow workspace (FIAT). Same destination as the dock's Debate icon;
   // listed here so the Debates tree reaches it without opening the dock.
   { href: "/debate", title: "Live Debate", icon: MessageSquare },
+  // Guided Public Forum flow sheet for lay judges and debaters (`@debate-ai/flow2`).
+  { href: "/flow2", title: "Flow2", icon: Flower2 },
   // Online Challenges, Practice Drills, Practice Partners, Topic Sign-ups,
   // Judge Sign-ups and Topics, one tabbed page, merged with Practice vs AI
   // into this one row. Their old addresses redirect to its tabs, so those

@@ -37,6 +37,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   forgetSyncedId,
+  lastSyncedAccountId,
   readSyncedIdBaseline,
   SYNCED_ID_BASELINE_KEY,
   writeSyncedIdBaseline,
@@ -64,8 +65,10 @@ export const PENDING_ROUND_PAIRING_DELETES_KEY = "roundPairings:pendingAccountDe
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
-const accountDeletes = createAccountDeleteQueue(PENDING_ROUND_PAIRING_DELETES_KEY, (roundId) =>
-  deleteSavedRoundPairingFromAccount(roundId),
+const accountDeletes = createAccountDeleteQueue(
+  PENDING_ROUND_PAIRING_DELETES_KEY,
+  (roundId) => deleteSavedRoundPairingFromAccount(roundId),
+  lastSyncedAccountId,
 );
 
 /** The account this page load merged with, or null when the answer didn't name one. */
@@ -125,11 +128,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         remoteAvailable = true;
         mergedAccountId = accountId;
         // One deleted here is never adopted back; it is deleted from the account instead.
-        const remoteRecords = accountDeletes.applyToMerge(
-          accountRecords,
-          (record) => record.roundId,
-          (record) => record.updatedAt,
-        );
+        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.roundId, {
+          savedAtOf: (record) => record.updatedAt,
+          accountId,
+        });
 
         const localRecords = buildRoundPairingsPanelView();
         const localById = new Map(localRecords.map((record) => [record.roundId, record]));

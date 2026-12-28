@@ -25,3 +25,7 @@ export { ForumReactionBar, applyReactionToggle, type ForumReactionBarProps } fro
 export { ForumPostMenu, ForumReportDialog, forumPostActions } from "./ForumPostMenu";
 export { ForumReportsPanel } from "./ForumReportsPanel";
 export { ForumReplyList, buildReplyTree, type ForumReplyLayout } from "./ForumReplyList";
+export { ForumNewsFeed, FORUM_NEWS_SORT_OPTIONS, type ForumNewsFeedProps } from "./ForumNewsFeed";
+export { ForumNewsStoryCard, type ForumNewsStoryCardProps } from "./ForumNewsStoryCard";
+export { ForumNewsVoteButton, type ForumNewsVoteButtonProps } from "./ForumNewsVoteButton";
+export { NewNewsStoryForm, type NewNewsStoryFormProps } from "./NewNewsStoryForm";

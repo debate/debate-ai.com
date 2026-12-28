@@ -169,10 +169,11 @@ describe("createInMemoryDebateStore", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("records a debate's outcome", async () => {
+  it("records a debate's outcome, and says when the round already had one", async () => {
     const store = createInMemoryDebateStore();
     const id = await store.createDebate(record());
-    await store.setOutcome(id, "User conceded");
+    await expect(store.setOutcome(id, "{}")).resolves.toBe(true);
+    await expect(store.setOutcome(id, "User conceded")).resolves.toBe(false);
     expect((await store.getDebate(id))?.outcome).toBe("User conceded");
   });
 
