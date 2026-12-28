@@ -34,7 +34,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createAccountDeleteQueue, type AccountDeleteFailures } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   forgetSyncedId,
   lastSyncedAccountId,
@@ -193,6 +193,8 @@ export type UseRoundPairingsResult = {
   synced: boolean;
   savePairing: (record: RoundPairingRecord) => void;
   deletePairing: (roundId: string) => void;
+  /** Deletes the account hasn't taken, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures;
 };
 
 /**
@@ -249,5 +251,5 @@ export function useRoundPairings(): UseRoundPairingsResult {
     accountDeletes.request([roundId], Date.now());
   }, []);
 
-  return { pairings, settled, synced, savePairing, deletePairing };
+  return { pairings, settled, synced, savePairing, deletePairing, deleteFailures: accountDeletes.failures };
 }
