@@ -25,7 +25,7 @@ export async function shareSpeech(emails: string[], speechName: string, content:
  * @param flows - Current flows array
  * @param selected - Index of the currently selected flow within the flows array
  * @param selectedSpeech - Name of the currently selected speech document
- * @param updateFlow - Callback to apply partial updates to a flow at a given index
+ * @param updateFlowById - Applies an update to the flow with the given id, worked out from its latest state
  * @param rounds - Every persisted round, used to look up the currently selected
  *   flow's own round (via its `roundId`) so "Share speech" can notify that
  *   round's actual debaters/judges/spectators instead of nobody
@@ -35,7 +35,7 @@ export function useSpeechHandlers(
   flows: Flow[],
   selected: number,
   selectedSpeech: string,
-  updateFlow: (index: number, updates: Partial<Flow>) => void,
+  updateFlowById: (flowId: number, update: (flow: Flow) => Partial<Flow>) => void,
   rounds: Round[] = [],
 ) {
   /**
@@ -46,11 +46,12 @@ export function useSpeechHandlers(
   const handleUpdateSpeechDoc = useCallback(
     (content: string) => {
       if (flows[selected]) {
-        const speechDocs = { ...flows[selected].speechDocs, [selectedSpeech]: content }
-        updateFlow(selected, { speechDocs })
+        updateFlowById(flows[selected].id, (flow) => ({
+          speechDocs: { ...flow.speechDocs, [selectedSpeech]: content },
+        }))
       }
     },
-    [flows, selected, selectedSpeech, updateFlow],
+    [flows, selected, selectedSpeech, updateFlowById],
   )
 
   /**
@@ -66,9 +67,11 @@ export function useSpeechHandlers(
 
     if (isCurrentlyShared) {
       // Unshare
-      const sharedSpeeches = { ...currentFlow.sharedSpeeches }
-      delete sharedSpeeches[selectedSpeech]
-      updateFlow(selected, { sharedSpeeches })
+      updateFlowById(currentFlow.id, (flow) => {
+        const sharedSpeeches = { ...flow.sharedSpeeches }
+        delete sharedSpeeches[selectedSpeech]
+        return { sharedSpeeches }
+      })
     } else {
       // Share
       const speechContent = currentFlow.speechDocs?.[selectedSpeech] || ""
@@ -84,20 +87,16 @@ export function useSpeechHandlers(
         const participantEmails = getRoundParticipantEmails(round)
         await shareSpeech(participantEmails, selectedSpeech, speechContent)
 
-        const sharedSpeeches = {
-          ...currentFlow.sharedSpeeches,
-          [selectedSpeech]: {
-            timestamp: Date.now(),
-            emails: participantEmails,
-          },
-        }
-        updateFlow(selected, { sharedSpeeches })
+        const share = { timestamp: Date.now(), emails: participantEmails }
+        updateFlowById(currentFlow.id, (flow) => ({
+          sharedSpeeches: { ...flow.sharedSpeeches, [selectedSpeech]: share },
+        }))
       } catch (error) {
         console.error("Failed to share speech:", error)
         alert("Failed to share speech. Please try again.")
       }
     }
-  }, [flows, selected, selectedSpeech, updateFlow, rounds])
+  }, [flows, selected, selectedSpeech, updateFlowById, rounds])
 
   return {
     handleUpdateSpeechDoc,

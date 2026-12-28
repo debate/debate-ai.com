@@ -21,6 +21,13 @@ interface FlowStore {
   activeMouse: boolean
   rounds: Round[]
   setFlows: (flows: Flow[]) => void
+  /**
+   * Merge `update`'s result into the flow with this id, worked out from the
+   * flow as it is now. Safe to call late (a debounced edit, after an await):
+   * flows added, removed or changed meanwhile are kept, and a flow that is
+   * gone stays gone.
+   */
+  updateFlowById: (flowId: number, update: (flow: Flow) => Partial<Flow>) => void
   setSelected: (selected: number) => void
   setActiveMouse: (active: boolean) => void
   flowsChange: (saveToHistory?: boolean) => void
@@ -42,6 +49,14 @@ export const useFlowStore = create<FlowStore>((set, get) => ({
   activeMouse: true,
   rounds: [],
   setFlows: (flows) => set({ flows }),
+  updateFlowById: (flowId, update) => {
+    const { flows } = get()
+    const index = flows.findIndex((f) => f.id === flowId)
+    if (index === -1) return
+    const next = [...flows]
+    next[index] = { ...flows[index], ...update(flows[index]) }
+    set({ flows: next })
+  },
   setSelected: (selected) => {
     set({ selected })
     const flow = get().flows[selected]
