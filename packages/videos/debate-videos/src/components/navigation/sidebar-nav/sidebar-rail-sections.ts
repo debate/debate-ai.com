@@ -312,7 +312,6 @@ const LECTURE_FORMATS_PATH_KEYS = new Set([
   "congress",
   "speech",
   "open_super_debates",
-  "parli",
   "acc",
 ]);
 

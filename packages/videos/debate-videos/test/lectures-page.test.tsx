@@ -82,13 +82,14 @@ vi.mock("../src/hooks/useVideoFeed", async (importOriginal) => ({
         lectures: 40,
         lecturesOnly: 40,
         topPicks: 5,
-        byStyle: { 1: 10, 2: 20, 3: 30, 4: 40 },
+        byStyle: { 1: 10, 2: 20, 3: 30, 4: 40, 8: 12 },
         newTopPicks: 0,
-        newByStyle: {},
+        newByStyle: { 8: 2 },
       },
       lectureCategories: [
         { label: "WSD", count: 7, newCount: 0 },
         { label: "Speech", count: 3, newCount: 0 },
+        { label: "Parli", count: 6, newCount: 1 },
       ],
       suggestions: { keywords: [], tournaments: [] },
       isLoading: false,
@@ -195,6 +196,7 @@ describe("LecturesPage branches", () => {
       topPicks: 5,
       wsd: 7,
       acc: 0,
+      parli: 12,
       speech: 3,
       statistics: 100,
       dictionary: 203,
@@ -203,6 +205,7 @@ describe("LecturesPage branches", () => {
       policy: 0,
       topPicks: 0,
       wsd: 0,
+      parli: 2,
       speech: 0,
     })
     expect(lastFilters()).toMatchObject({ source: "all", enabled: true, withFacets: true, topPicksOnly: false })
@@ -285,6 +288,15 @@ describe("LecturesPage filters", () => {
     const mtRounds = await renderPage("/videos/mock_trial", "mock_trial", "/videos/mock_trial")
     expect(lastFilters()).toMatchObject({ style: 10, lecturesOnly: false })
     await mtRounds.unmount()
+
+    const parliLectures = await renderPage("/lectures/parli", "parli", "/lectures/parli")
+    expect(captured.grid?.selectedCategory).toBe("parli")
+    expect(lastFilters()).toMatchObject({ lecturesOnly: true, categoryKey: "parli" })
+    await parliLectures.unmount()
+
+    const parliRounds = await renderPage("/videos/parli", "parli", "/videos/parli")
+    expect(lastFilters()).toMatchObject({ style: 8, lecturesOnly: false })
+    await parliRounds.unmount()
   })
 
   it("reads an unknown slug as a lecture category id", async () => {

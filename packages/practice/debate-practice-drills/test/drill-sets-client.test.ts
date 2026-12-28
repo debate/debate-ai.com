@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   deleteSavedDrillSetFromAccount,
-  listSavedDrillSets,
+  loadSavedDrillSets,
   saveDrillSetToAccount,
 } from "../src/round/drill-sets-client";
 import type { DrillSetRecord } from "../src/state/drillSets";
@@ -17,18 +17,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("listSavedDrillSets", () => {
+describe("loadSavedDrillSets", () => {
   it("GETs the endpoint and returns the parsed record list", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
+      headers: new Headers({ "X-Account-Id": "alex" }),
       json: async () => [RECORD],
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await listSavedDrillSets();
+    const result = await loadSavedDrillSets();
 
-    expect(result).toEqual([RECORD]);
+    expect(result).toEqual({ records: [RECORD], accountId: "alex" });
     expect(fetchMock).toHaveBeenCalledWith("/api/drill-sets");
   });
 
@@ -36,7 +37,7 @@ describe("listSavedDrillSets", () => {
     const fetchMock = vi.fn(async () => ({ ok: false, status: 401 })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await listSavedDrillSets()).toBeNull();
+    expect(await loadSavedDrillSets()).toBeNull();
   });
 
   it("throws the server's error message on another failure", async () => {
@@ -47,7 +48,7 @@ describe("listSavedDrillSets", () => {
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(listSavedDrillSets()).rejects.toThrow("Something broke.");
+    await expect(loadSavedDrillSets()).rejects.toThrow("Something broke.");
   });
 });
 

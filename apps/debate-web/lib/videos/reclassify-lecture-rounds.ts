@@ -5,7 +5,7 @@
  *
  * 1. Clear leftover lecture `category` / `category_key` on rows that already
  *    have a numeric debate `style`, except dual-shelf format collections
- *    (WSD / ACC / Parli / Congress in {@link STYLE_FOR_CATEGORY_KEY}).
+ *    (WSD / ACC / Congress in {@link STYLE_FOR_CATEGORY_KEY}).
  * 2. Promote style-null titles that {@link looksLikeTournamentRoundTitle}
  *    recognises into Rounds (`style` from {@link parseDebateStyle}, category
  *    cleared, `source = round`).

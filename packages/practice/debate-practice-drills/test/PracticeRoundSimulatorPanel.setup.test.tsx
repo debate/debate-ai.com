@@ -39,7 +39,7 @@ vi.mock("../src/round/ai-versus-speech-client", () => ({ requestAiVersusSpeech: 
 vi.mock("../src/round/opponent-persona-speech-client", () => ({ requestAiVersusSpeechWithPersona: ai.persona }));
 vi.mock("../src/round/judge-decision-client", () => ({ requestJudgeDecision: ai.judge }));
 vi.mock("../src/round/custom-opponent-persona-library-client", () => ({
-  listMyCustomOpponentPersonas: async () => null,
+  loadMyCustomOpponentPersonas: async () => null,
   listSharedCustomOpponentPersonas: ai.shared,
   saveCustomOpponentPersonaToAccount: async () => {},
   deleteCustomOpponentPersonaFromAccount: async () => {},

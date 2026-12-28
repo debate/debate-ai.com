@@ -1,9 +1,13 @@
-import { and, asc, count, desc, eq, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { AnySQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { getDBFromContext } from "@/lib/database/context";
+import { createMissingSchemaObjects, ensureSchemaOnce, forgetSchemaGuard } from "@/lib/database/schema-guard";
 import {
+  debateChallenges,
   documents,
+  practiceChallenges,
   practiceVsAiDebates,
+  rebuttalDrills,
   savedDrillSets,
   savedFlows,
   savedJudgeDecisions,
@@ -213,39 +217,160 @@ export async function loadUserUsage(db: AdminDB, id: string) {
   };
 }
 
+/** Trailing 30-day window for monthly active users (matches overview estimates). */
+export const MONTHLY_ACTIVE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+const ACTIVE_CHALLENGE_STATUSES = ["active", "judging", "complete"] as const;
+const ACTIVE_REBUTTAL_DRILL_STATUSES = ["waiting", "writing", "judging", "complete"] as const;
+
+const SESSION_METRICS_INDEX_DDL: readonly string[] = [
+  `CREATE INDEX IF NOT EXISTS "idx_session_updated_at_user_id" ON "session" ("updated_at", "user_id")`,
+  `CREATE INDEX IF NOT EXISTS "idx_session_user_id_updated_at" ON "session" ("user_id", "updated_at")`,
+];
+
+const DEBATE_CHALLENGES_METRICS_INDEX_DDL: readonly string[] = [
+  `CREATE INDEX IF NOT EXISTS "idx_debate_challenges_opponent_kind_status" ON "debate_challenges" ("opponent_kind", "status")`,
+];
+
+const METRICS_INDEX_GUARD = "admin-metrics-indexes";
+
+function isMissingTableError(error: unknown): boolean {
+  const text = `${String((error as Error)?.message ?? "")} ${String((error as { cause?: unknown })?.cause ?? "")}`;
+  return /no such table/i.test(text);
+}
+
+/**
+ * Ensures the covering indexes used by admin summary queries exist on live D1
+ * databases that predate their addition to `schema.ts`. Costs one
+ * `sqlite_master` read per isolate when already present.
+ */
+async function ensureAdminMetricsIndexes(db: AdminDB): Promise<void> {
+  const raw = db as unknown as { all?: unknown; run?: unknown };
+  if (typeof raw.all !== "function" || typeof raw.run !== "function") return;
+  await ensureSchemaOnce(METRICS_INDEX_GUARD, async () => {
+    await createMissingSchemaObjects(db, SESSION_METRICS_INDEX_DDL);
+    try {
+      await createMissingSchemaObjects(db, DEBATE_CHALLENGES_METRICS_INDEX_DDL);
+    } catch (error) {
+      if (!isMissingTableError(error)) throw error;
+    }
+  });
+}
+
+/** Test-only: reset the isolate guard for admin metrics indexes. */
+export function resetAdminMetricsIndexesGuard(): void {
+  forgetSchemaGuard(METRICS_INDEX_GUARD);
+}
+
+async function countOrZeroIfMissingTable(
+  query: () => Promise<Array<{ value: number }>>,
+): Promise<number> {
+  try {
+    const [row] = await query();
+    return Number(row?.value ?? 0);
+  } catch (error) {
+    if (isMissingTableError(error)) return 0;
+    throw error;
+  }
+}
+
 /**
  * Site-wide row counts for the summary strip above the table. These
  * deliberately ignore the search and filter, so the headline numbers stay a
  * stable reference while an admin narrows the table underneath them.
  */
-export async function loadSiteUsageTotals(db: AdminDB) {
+export async function loadSiteUsageTotals(db: AdminDB, now = new Date()) {
+  await ensureAdminMetricsIndexes(db);
+
   const regularSources: Array<[string, SQLiteTable]> = [
     ["users", user],
-    ["sessions", session],
-    ...USAGE_KEYS.filter((k) => k !== "videosWatched").map((key) => [key, USAGE_SOURCES[key].table] as [string, SQLiteTable]),
+    ...USAGE_KEYS.filter((k) => k !== "videosWatched").map(
+      (key) => [key, USAGE_SOURCES[key].table] as [string, SQLiteTable],
+    ),
   ];
 
-  const counts = await Promise.all(
-    regularSources.map(async ([, table]) => {
-      const [row] = await db.select({ value: count() }).from(table);
-      return row?.value ?? 0;
-    }),
-  );
+  const monthlyActiveCutoff = new Date(now.getTime() - MONTHLY_ACTIVE_WINDOW_MS);
 
-  // Videos watched needs a filtered count on saved_tool_records
-  const [videosWatchedRow] = await db
-    .select({ value: count() })
-    .from(savedToolRecords)
-    .where(eq(savedToolRecords.collection, "debateVideoWatchHistory"));
+  const [
+    counts,
+    [videosWatchedRow],
+    [monthlyActiveRow],
+    aiOnlineChallenges,
+    humanPartnerRounds,
+    humanOnlineChallenges,
+    videoRebuttalRedos,
+  ] = await Promise.all([
+    Promise.all(
+      regularSources.map(async ([, table]) => {
+        const [row] = await db.select({ value: count() }).from(table);
+        return row?.value ?? 0;
+      }),
+    ),
+    db
+      .select({ value: count() })
+      .from(savedToolRecords)
+      .where(eq(savedToolRecords.collection, "debateVideoWatchHistory")),
+    db
+      .select({ value: sql<number>`count(distinct ${session.userId})`.mapWith(Number) })
+      .from(session)
+      .where(gte(session.updatedAt, monthlyActiveCutoff)),
+    countOrZeroIfMissingTable(() =>
+      db
+        .select({ value: count() })
+        .from(debateChallenges)
+        .where(
+          and(
+            eq(debateChallenges.opponentKind, "ai"),
+            inArray(debateChallenges.status, [...ACTIVE_CHALLENGE_STATUSES]),
+          ),
+        ),
+    ),
+    countOrZeroIfMissingTable(() =>
+      db
+        .select({ value: count() })
+        .from(practiceChallenges)
+        .where(eq(practiceChallenges.status, "accepted")),
+    ),
+    countOrZeroIfMissingTable(() =>
+      db
+        .select({ value: count() })
+        .from(debateChallenges)
+        .where(
+          and(
+            eq(debateChallenges.opponentKind, "user"),
+            inArray(debateChallenges.status, [...ACTIVE_CHALLENGE_STATUSES]),
+          ),
+        ),
+    ),
+    countOrZeroIfMissingTable(() =>
+      db
+        .select({ value: count() })
+        .from(rebuttalDrills)
+        .where(inArray(rebuttalDrills.status, [...ACTIVE_REBUTTAL_DRILL_STATUSES])),
+    ),
+  ]);
+
   const videosWatched = videosWatchedRow?.value ?? 0;
+  const monthlyActiveUsers = Number(monthlyActiveRow?.value ?? 0);
 
   const totals = Object.fromEntries(
     regularSources.map(([key], index) => [key, counts[index]]),
-  ) as Record<"users" | "sessions" | Exclude<UsageKey, "videosWatched">, number>;
+  ) as Record<"users" | Exclude<UsageKey, "videosWatched">, number>;
+
+  const practiceRoundsVsAi = (totals.practiceRounds ?? 0) + aiOnlineChallenges;
+  const practiceRoundsVsHumans = humanPartnerRounds + humanOnlineChallenges;
 
   return {
     ...totals,
+    monthlyActiveUsers,
+    practiceRoundsVsAi,
+    practiceRoundsVsHumans,
+    videoRebuttalRedos,
     videosWatched,
-    activity: USAGE_KEYS.filter((k) => k !== "videosWatched").reduce((sum, key) => sum + (totals[key] ?? 0), 0) + videosWatched,
+    activity:
+      USAGE_KEYS.filter((k) => k !== "videosWatched").reduce(
+        (sum, key) => sum + (totals[key] ?? 0),
+        0,
+      ) + videosWatched,
   };
 }
