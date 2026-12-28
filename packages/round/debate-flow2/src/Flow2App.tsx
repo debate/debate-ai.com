@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { SavedRoundsPanel } from "./SavedRounds"
+import { type ReadAccountStatuses, SavedRoundsPanel } from "./SavedRounds"
 import { exampleRound } from "./lib/example-round"
 import {
   OPENROUTER_KEY_STORAGE,
@@ -89,8 +89,13 @@ function writeStorage(key: string, value: string | null): boolean {
   }
 }
 
+interface Flow2AppProps {
+  /** Lets a host page with accounts show which saved rounds have reached the judge's. Keep it stable between renders. */
+  readAccountStatuses?: ReadAccountStatuses
+}
+
 /** The whole flow2 page. */
-export function Flow2App() {
+export function Flow2App({ readAccountStatuses }: Flow2AppProps = {}) {
   const [round, setRound] = useState<RoundState | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const [orKey, setOrKey] = useState<string | null>(null)
@@ -157,6 +162,7 @@ export function Flow2App() {
       setOrPanel={setOrPanel}
       orStatus={orStatus}
       setOrStatus={setOrStatus}
+      readAccountStatuses={readAccountStatuses}
     />
   )
 }
@@ -173,9 +179,21 @@ interface PageProps {
   setOrPanel: (open: boolean) => void
   orStatus: string
   setOrStatus: (status: string) => void
+  readAccountStatuses?: ReadAccountStatuses
 }
 
-function Flow2Page({ round, setRound, saveFailed, orKey, setOrKey, orPanel, setOrPanel, orStatus, setOrStatus }: PageProps) {
+function Flow2Page({
+  round,
+  setRound,
+  saveFailed,
+  orKey,
+  setOrKey,
+  orPanel,
+  setOrPanel,
+  orStatus,
+  setOrStatus,
+  readAccountStatuses,
+}: PageProps) {
   const [saveStatus, setSaveStatus] = useState("")
   const update = useCallback(
     (fn: (r: RoundState) => RoundState) => {
@@ -299,6 +317,7 @@ function Flow2Page({ round, setRound, saveFailed, orKey, setOrKey, orPanel, setO
           rounds={savedRounds}
           openId={round.savedId}
           linkedId={linkedId}
+          readAccountStatuses={readAccountStatuses}
           onOpen={openSaved}
           onDelete={removeSaved}
         />
