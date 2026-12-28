@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   deleteSavedRoundPairingFromAccount,
   listSavedRoundPairings,
+  loadSavedRoundPairings,
   saveRoundPairingToAccount,
 } from "../src/round/round-pairings-client";
 import type { RoundPairingRecord } from "../src/state/roundPairings";
@@ -25,6 +26,7 @@ describe("listSavedRoundPairings", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
+      headers: new Headers(),
       json: async () => [RECORD],
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
@@ -64,6 +66,16 @@ describe("listSavedRoundPairings", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(listSavedRoundPairings()).rejects.toThrow("Failed to load your synced round pairings.");
+  });
+});
+
+describe("loadSavedRoundPairings", () => {
+  it.each([
+    ["names the account that answered", { "X-Account-Id": "alex" }, "alex"],
+    ["says null when the response doesn't name it", {}, null],
+  ])("%s", async (_what, headers, accountId) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([RECORD], { headers })));
+    expect(await loadSavedRoundPairings()).toEqual({ pairings: [RECORD], accountId });
   });
 });
 

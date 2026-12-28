@@ -116,6 +116,8 @@ export interface LectureGalleryExtraLink {
   newCount?: number;
   icon: React.ReactNode;
   description?: string;
+  /** Highlight this collection pill as the active destination. */
+  selected?: boolean;
 }
 
 /**
@@ -135,6 +137,9 @@ export const LECTURE_CATEGORY_SECTIONS: { title: string; labels: string[] }[] = 
       // Practice lectures (openings, examination, evidence). Competitive
       // courtroom rounds are the Formats collection at `/videos/mock_trial`.
       "Mock Trial",
+      // Parliamentary debate lectures (prep, lay debate, speech structure,
+      // strategy). Recorded rounds are style 8 at `/videos/parli`.
+      "Parli",
     ],
   },
   {
@@ -244,6 +249,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "Novice & Introductory": <GraduationCap className="h-4 w-4" />,
   "WSD": <Globe className="h-4 w-4" />,
   "ACC": <Users className="h-4 w-4" />,
+  "Parli": <Landmark className="h-4 w-4" />,
   "Congress": <Vote className="h-4 w-4" />,
   "Speech": <Mic className="h-4 w-4" />,
   "Original Oratory": <Mic className="h-4 w-4" />,
@@ -359,7 +365,7 @@ export function LectureCategoryGridGallery({
         newCount: link.newCount ?? 0,
         icon: link.icon,
         href: link.href,
-        selected: false,
+        selected: link.selected ?? false,
       });
     }
     return grouped.filter((section) => {

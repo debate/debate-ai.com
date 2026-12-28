@@ -14,7 +14,7 @@ afterEach(() => {
 
 const TOTALS = {
   users: 50,
-  sessions: 12,
+  monthlyActiveUsers: 18,
   activity: 99,
   videosWatched: 8,
   docs: 7,
@@ -23,12 +23,14 @@ const TOTALS = {
   wordCountRounds: 0,
   judgeDecisions: 1,
   speeches: 2,
-  practiceRounds: 6,
+  practiceRoundsVsAi: 11,
+  practiceRoundsVsHumans: 5,
+  videoRebuttalRedos: 9,
   drills: 4,
 };
 
 describe("UsageSummaryTiles", () => {
-  it("renders real totals from /api/admin/users", async () => {
+  it("renders real totals from /api/admin/users without sessions and with the new metrics", async () => {
     const { calls } = mockFetch([
       {
         match: "/api/admin/users?",
@@ -41,9 +43,19 @@ describe("UsageSummaryTiles", () => {
     expect(calls[0].url).toContain("/api/admin/users?");
     expect(bodyText()).toContain((50).toLocaleString());
     expect(bodyText()).toContain("Users");
+    expect(bodyText()).toContain("Monthly active");
     expect(bodyText()).toContain("Saved items");
+    expect(bodyText()).toContain("Practice vs AI");
+    expect(bodyText()).toContain("Practice vs humans");
+    expect(bodyText()).toContain("Video rebuttal redos");
+    expect(bodyText()).not.toContain("Sessions");
     expect(document.querySelector("[data-testid='usage-summary-tiles']")?.getAttribute("data-preview")).toBeNull();
     expect(document.querySelector("[data-testid='usage-tile-users']")).not.toBeNull();
+    expect(document.querySelector("[data-testid='usage-tile-sessions']")).toBeNull();
+    expect(document.querySelector("[data-testid='usage-tile-monthlyActiveUsers']")?.textContent).toContain("18");
+    expect(document.querySelector("[data-testid='usage-tile-practiceRoundsVsAi']")?.textContent).toContain("11");
+    expect(document.querySelector("[data-testid='usage-tile-practiceRoundsVsHumans']")?.textContent).toContain("5");
+    expect(document.querySelector("[data-testid='usage-tile-videoRebuttalRedos']")?.textContent).toContain("9");
     expect(document.querySelector("[data-testid='usage-tile-activity'] svg")).not.toBeNull();
     expect(document.querySelector("[data-testid='usage-summary-tiles']")?.className).toContain("grid-cols-2");
   });
@@ -59,6 +71,7 @@ describe("UsageSummaryTiles", () => {
     mount(<UsageSummaryTiles />);
     await flush();
     expect(bodyText()).toContain(boostPreviewStat(50, true).toLocaleString());
+    expect(bodyText()).toContain(boostPreviewStat(18, true).toLocaleString());
     expect(bodyText()).toContain(boostPreviewStat(99, true).toLocaleString());
     expect(document.querySelector("[data-testid='usage-summary-tiles']")?.getAttribute("data-preview")).toBe("1");
   });

@@ -94,9 +94,18 @@ describe("loadUserUsage", () => {
 })
 
 describe("loadSiteUsageTotals", () => {
-  it("counts users, sessions and each usage table, plus overall activity", async () => {
-    const totals = await loadSiteUsageTotals(db)
-    expect(totals).toMatchObject({ users: 3, sessions: 1, docs: 3, activity: 3 })
+  it("omits sessions and counts users, monthly active users, practice rounds, video redos, and activity", async () => {
+    const totals = await loadSiteUsageTotals(db, new Date("2026-02-15T00:00:00Z"))
+    expect("sessions" in totals).toBe(false)
+    expect(totals).toMatchObject({
+      users: 3,
+      monthlyActiveUsers: 1,
+      practiceRoundsVsAi: 0,
+      practiceRoundsVsHumans: 0,
+      videoRebuttalRedos: 0,
+      docs: 3,
+      activity: 3,
+    })
     for (const key of USAGE_KEYS) expect(typeof totals[key]).toBe("number")
   })
 })
