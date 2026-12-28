@@ -441,9 +441,11 @@ describe("useTimerState", () => {
 
 describe("useSplitModeHandlers", () => {
   it("steps the pair and single views within the flow's columns and writes each side's doc", async () => {
-    const updateFlow = vi.fn()
     const flows = [makeFlow(1, { speechDocs: { "1AC": "old" } })]
-    const hook = await renderHook(() => useSplitModeHandlers(flows, 0, updateFlow))
+    useFlowStore.setState({ flows })
+    const { updateFlowById } = useFlowStore.getState()
+    // `flows` is never refreshed here, as in an editor reporting a late edit.
+    const hook = await renderHook(() => useSplitModeHandlers(flows, 0, updateFlowById))
     const h = () => hook.result.current
     expect([h().getLeftSpeech(), h().getRightSpeech()]).toEqual(["1AC", "1NC"])
     expect(h().canNavigatePrev).toBe(false)
@@ -472,9 +474,9 @@ describe("useSplitModeHandlers", () => {
     expect(h().leftSpeechIndex).toBe(2)
 
     await run(() => h().handleUpdateLeftSpeech("left text"))
-    expect(updateFlow).toHaveBeenLastCalledWith(0, { speechDocs: { "1AC": "old", "2AC": "left text" } })
+    expect(useFlowStore.getState().flows[0].speechDocs).toEqual({ "1AC": "old", "2AC": "left text" })
     await run(() => h().handleUpdateRightSpeech("right text"))
-    expect(updateFlow).toHaveBeenLastCalledWith(0, { speechDocs: { "1AC": "old", "2AC": "right text" } })
+    expect(useFlowStore.getState().flows[0].speechDocs).toEqual({ "1AC": "old", "2AC": "right text" })
   })
 
   it("is inert with no selected flow", async () => {
@@ -503,24 +505,32 @@ describe("useSpeechHandlers", () => {
   })
 
   it("updates the selected speech doc", async () => {
-    const updateFlow = vi.fn()
-    const hook = await renderHook(() => useSpeechHandlers([makeFlow(1, { speechDocs: { "1NC": "n" } })], 0, "1AC", updateFlow))
+    const flows = [makeFlow(1, { speechDocs: { "1NC": "n" } })]
+    useFlowStore.setState({ flows })
+    const hook = await renderHook(() => useSpeechHandlers(flows, 0, "1AC", useFlowStore.getState().updateFlowById))
     await run(() => hook.result.current.handleUpdateSpeechDoc("hello"))
-    expect(updateFlow).toHaveBeenCalledWith(0, { speechDocs: { "1NC": "n", "1AC": "hello" } })
+    expect(useFlowStore.getState().flows[0].speechDocs).toEqual({ "1NC": "n", "1AC": "hello" })
   })
 
   it("shares a non-empty speech with the flow's round participants and records the share", async () => {
     vi.useFakeTimers({ now: 123_000 })
-    const updateFlow = vi.fn()
     const flow = makeFlow(1, { roundId: 9, speechDocs: { "1AC": "content" } })
-    const hook = await renderHook(() => useSpeechHandlers([flow], 0, "1AC", updateFlow, [makeRound(9)]))
+    useFlowStore.setState({ flows: [flow] })
+    const { updateFlowById } = useFlowStore.getState()
+    const hook = await renderHook(() => useSpeechHandlers([flow], 0, "1AC", updateFlowById, [makeRound(9)]))
     let done = false
     await run(() => {
       void hook.result.current.handleShareSpeech().then(() => (done = true))
     })
+    // Typed, and a flow added, while the share is still being sent.
+    updateFlowById(1, () => ({ speechDocs: { "1AC": "content, edited" } }))
+    useFlowStore.setState((s) => ({ flows: [...s.flows, makeFlow(2)] }))
     await run(() => vi.advanceTimersByTimeAsync(500))
     expect(done).toBe(true)
-    const shared = updateFlow.mock.calls[0][1].sharedSpeeches["1AC"]
+    const { flows } = useFlowStore.getState()
+    expect(flows.map((f) => f.id)).toEqual([1, 2])
+    expect(flows[0].speechDocs).toEqual({ "1AC": "content, edited" })
+    const shared = flows[0].sharedSpeeches!["1AC"]
     expect(shared.timestamp).toBe(123_500)
     expect(shared.emails).toEqual(expect.arrayContaining(["a@x.com", "c@x.com", "j@x.com"]))
   })
@@ -532,7 +542,9 @@ describe("useSpeechHandlers", () => {
     const shared = makeFlow(1, { speechDocs: { "1AC": "x" }, sharedSpeeches: { "1AC": { timestamp: 1, emails: [] }, "1NC": { timestamp: 2, emails: [] } } })
     const hook = await renderHook(() => useSpeechHandlers([shared], 0, "1AC", updateFlow))
     await run(() => hook.result.current.handleShareSpeech())
-    expect(updateFlow).toHaveBeenCalledWith(0, { sharedSpeeches: { "1NC": { timestamp: 2, emails: [] } } })
+    expect(updateFlow).toHaveBeenCalledTimes(1)
+    expect(updateFlow.mock.calls[0][0]).toBe(1)
+    expect(updateFlow.mock.calls[0][1](shared)).toEqual({ sharedSpeeches: { "1NC": { timestamp: 2, emails: [] } } })
 
     const empty = await renderHook(() => useSpeechHandlers([makeFlow(2, { speechDocs: { "1AC": "  " } })], 0, "1AC", updateFlow))
     await run(() => empty.result.current.handleShareSpeech())
