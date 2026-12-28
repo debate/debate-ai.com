@@ -57,7 +57,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createAccountDeleteQueue, type AccountDeleteFailures } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import { createSyncedHistoryBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-history-baseline";
 import {
   adoptJudgeDecision,
@@ -190,6 +190,8 @@ export type UseJudgeDecisionsResult = {
   deleteDecision: (id: string) => void;
   /** Clears every decision for one round at once ("Clear all history for this round"). */
   deleteRoundHistory: (roundId: string) => void;
+  /** Deletes the account hasn't taken, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures;
 };
 
 /**
@@ -252,5 +254,13 @@ export function useJudgeDecisions(): UseJudgeDecisionsResult {
     accountDeletes.request(removedIds);
   }, []);
 
-  return { groups, synced, settled, appendDecision, deleteDecision, deleteRoundHistory };
+  return {
+    groups,
+    synced,
+    settled,
+    appendDecision,
+    deleteDecision,
+    deleteRoundHistory,
+    deleteFailures: accountDeletes.failures,
+  };
 }

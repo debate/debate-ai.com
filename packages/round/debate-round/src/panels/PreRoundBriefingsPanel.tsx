@@ -117,6 +117,7 @@ import {
 import type { OwnRoundHistoryRecord } from "../state/ownRoundHistory"
 import { buildRoundPairingRecordFromDraft } from "../state/roundPairings"
 import type { RoundPairingRecord } from "../state/roundPairings"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import { useRoundPairings } from "../hooks/useRoundPairings"
 import { useLinkedItem } from "../hooks/useLinkedItem"
 import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
@@ -234,7 +235,14 @@ export function PreRoundBriefingsPanel() {
   const [roundLogDraft, setRoundLogDraft] = useState<RoundLogDraft>(EMPTY_ROUND_LOG_DRAFT)
   const [roundLogError, setRoundLogError] = useState<string | null>(null)
   const [savedFlows, setSavedFlows] = useState<SavedFlowSummary[]>([])
-  const { pairings, settled: pairingsSettled, synced: pairingsSynced, savePairing, deletePairing } = useRoundPairings()
+  const {
+    pairings,
+    settled: pairingsSettled,
+    synced: pairingsSynced,
+    savePairing,
+    deletePairing,
+    deleteFailures,
+  } = useRoundPairings()
   const [pairingDraft, setPairingDraft] = useState<PairingDraft>(EMPTY_PAIRING_DRAFT)
   const [pairingError, setPairingError] = useState<string | null>(null)
   const pairingIds = useMemo(() => pairings?.map((pairing) => pairing.roundId) ?? null, [pairings])
@@ -684,6 +692,8 @@ export function PreRoundBriefingsPanel() {
                 : "The linked pairing isn't on this device, and your account couldn't be checked (signed out or offline)."}
           </p>
         )}
+
+        <AccountDeleteFailuresNotice failures={deleteFailures} singular="pairing" plural="pairings" />
 
         {pairings === null ? null : pairings.length === 0 ? (
           <p className="pt-1 text-sm text-muted-foreground">No pairings logged yet.</p>

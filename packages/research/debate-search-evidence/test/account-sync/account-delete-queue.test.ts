@@ -166,3 +166,102 @@ describe("createAccountDeleteQueue on a browser two people share", () => {
     expect(stored()).toEqual([{ id: "r1", deletedAt: 100, accountId: "alex" }])
   })
 })
+
+describe("createAccountDeleteQueue failures", () => {
+  it("reports a failed delete until a retry gets through", async () => {
+    let online = false
+    const send = vi.fn(async (_id: string) => {
+      if (!online) throw new Error("503")
+    })
+    const queue = createAccountDeleteQueue(KEY, send)
+    const listener = vi.fn()
+    queue.failures.subscribe(listener)
+    queue.applyToMerge([], idOf)
+    queue.request(["a", "b"])
+    await settle()
+    expect(queue.failures.count()).toBe(2)
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    queue.failures.retry()
+    expect(queue.failures.count()).toBe(0)
+    await settle()
+    expect(queue.failures.count()).toBe(2)
+
+    online = true
+    queue.failures.retry()
+    await settle()
+    expect(queue.failures.count()).toBe(0)
+    expect(stored()).toEqual([])
+    expect(send).toHaveBeenCalledTimes(6)
+  })
+
+  it("reports a delete the merge sent again, and nothing that was only recorded", async () => {
+    const queue = createAccountDeleteQueue(KEY, () => Promise.reject(new Error("503")))
+    queue.request(["a"])
+    await settle()
+    expect(queue.failures.count()).toBe(0)
+    queue.applyToMerge(rows("a"), idOf)
+    await settle()
+    expect(queue.failures.count()).toBe(1)
+  })
+
+  it("keeps a dismissed delete pending, and doesn't retry it from the page", async () => {
+    const send = vi.fn((_id: string) => Promise.reject(new Error("503")))
+    const queue = createAccountDeleteQueue(KEY, send)
+    queue.applyToMerge([], idOf)
+    queue.request(["a"])
+    await settle()
+    queue.failures.dismiss()
+    expect(queue.failures.count()).toBe(0)
+    expect(stored()).toEqual(["a"])
+    queue.failures.retry()
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it("stops reporting a record saved again, even when its delete fails afterwards", async () => {
+    let reject: (error: Error) => void = () => {}
+    const queue = createAccountDeleteQueue(KEY, () => new Promise((_resolve, no) => (reject = no)))
+    queue.applyToMerge([], idOf)
+    queue.request(["a"])
+    reject(new Error("503"))
+    await settle()
+    expect(queue.failures.count()).toBe(1)
+    queue.cancel("a")
+    expect(queue.failures.count()).toBe(0)
+
+    queue.request(["a"])
+    queue.cancel("a")
+    reject(new Error("503"))
+    await settle()
+    expect(queue.failures.count()).toBe(0)
+  })
+
+  it("doesn't resend one another tab has got through since", async () => {
+    const send = vi.fn((_id: string) => Promise.reject(new Error("503")))
+    const queue = createAccountDeleteQueue(KEY, send)
+    queue.applyToMerge([], idOf)
+    queue.request(["a"])
+    await settle()
+    localStorage.removeItem(KEY)
+    queue.failures.retry()
+    await settle()
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(queue.failures.count()).toBe(0)
+  })
+
+  it("retries only this account's delete when two accounts have one for the same id", async () => {
+    localStorage.setItem(KEY, JSON.stringify([{ id: "a", accountId: "sam" }]))
+    let online = false
+    const queue = createAccountDeleteQueue(KEY, async () => {
+      if (!online) throw new Error("503")
+    })
+    queue.applyToMerge([], idOf, { accountId: "alex" })
+    queue.request(["a"])
+    await settle()
+    expect(queue.failures.count()).toBe(1)
+    online = true
+    queue.failures.retry()
+    await settle()
+    expect(stored()).toEqual([{ id: "a", accountId: "sam" }])
+  })
+})
