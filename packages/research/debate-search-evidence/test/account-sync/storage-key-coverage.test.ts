@@ -179,9 +179,6 @@ const DEVICE_LOCAL = new Set([
   "argumentTreeViewMode",
   "cardShares:lastSeenUpdatedAt",
   "caselist-sync-log",
-  // Custom Appearance colour themes (`CUSTOM_THEMES_STORAGE_KEY` in debate-round):
-  // palettes stay on this browser; `/api/settings` only accepts registered THEME_NAMES.
-  "custom-themes",
   // next-themes light/dark/system preference, read by custom-theme bootstrap / resolveThemeMode.
   "theme",
   "debate-ai.ownAiKey",

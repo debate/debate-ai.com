@@ -18,6 +18,11 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  *   (`SpeechSendLogEntry[]`), oldest first (mirrors the local store's own
  *   insertion order) so `useSpeechSendLogSync`'s merge and
  *   `SpeechSendLogPanel` can both use this one call directly.
+ *
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   merge can keep its record of what the account held per account. It is left
+ *   out when a stored row couldn't be read: the merge would take the missing
+ *   entry for one removed on another device and drop its good local copy.
  */
 
 export const GET = withRouteErrors("GET /api/speech-send-log", async (_req: NextRequest) => {
@@ -33,5 +38,8 @@ export const GET = withRouteErrors("GET /api/speech-send-log", async (_req: Next
     .where(eq(savedSpeechSendLog.userId, userId))
     .orderBy(asc(savedSpeechSendLog.createdAt))
 
-  return NextResponse.json(parseSavedRows(rows))
+  const entries = parseSavedRows(rows)
+  return NextResponse.json(entries, {
+    headers: entries.length === rows.length ? { "X-Account-Id": userId } : undefined,
+  })
 })
