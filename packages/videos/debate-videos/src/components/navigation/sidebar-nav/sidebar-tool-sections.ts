@@ -12,8 +12,10 @@
  * Prediction Markets left the Debates tree for the tournaments toolbar and a
  * Teamwork Coaching tab; `/practice/predictions` remains an alias of
  * Teamwork so the page keeps the tool sidebar. Practice covers the Practice
- * debates page at `/practice/debates` (Online Challenges, Practice Drills,
- * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics);
+ * page at `/practice/debates` (Practice — Group Lessons, Practice Partners,
+ * Practice Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge
+ * Decision, Forums — plus Online Challenges, Practice Drills, Practice
+ * Partners, Topic Sign-ups, Judge Sign-ups and Topics);
  * `/practice/versus-ai` is an alias of that row.
  * Mirrors the entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
  * regrouped into the headings the sidebar shows and trimmed to the label,

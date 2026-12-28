@@ -14,6 +14,7 @@ import {
   isCardsWorkspacePath,
   showsReasonDocsPanels,
 } from "@debate-ai/reason-docs/lib/reason-docs/sidebar-routes"
+import { isPracticeHubPath } from "./practice-hub-path"
 import { isTeamworkHubPath } from "./teamwork-hub-path"
 
 /** Window event a view that owns its sidebar (`/debate`) listens for. */
@@ -28,6 +29,8 @@ export type MobileSidebarKind =
   | "cards"
   /** `/research` Teamwork hub: section list instead of the library tree. */
   | "teamwork"
+  /** `/practice/debates` Practice hub: section list instead of the library tree. */
+  | "practice"
   /** The video library: video links above the tool tree. */
   | "videos"
   /** Every other view: the tool tree and footer. */
@@ -38,6 +41,7 @@ export function mobileSidebarKind(pathname: string | null | undefined): MobileSi
   if (ownsItsLayout(pathname)) return "own"
   if (isCardsWorkspacePath(pathname)) return "cards"
   if (isTeamworkHubPath(pathname)) return "teamwork"
+  if (isPracticeHubPath(pathname)) return "practice"
   if (showsReasonDocsPanels(pathname)) return "editor"
   if (isVideoLibraryPath(pathname)) return "videos"
   return "tools"
