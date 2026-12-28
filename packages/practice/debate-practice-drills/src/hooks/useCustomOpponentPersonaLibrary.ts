@@ -41,6 +41,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { lastSyncedAccountId } from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
 import { createSyncedRecordBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import {
   buildCustomOpponentPersonaLibraryPanelView,
@@ -68,8 +69,10 @@ export const PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY = "customOpponentPerson
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
-const accountDeletes = createAccountDeleteQueue(PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY, (id) =>
-  deleteCustomOpponentPersonaFromAccount(id),
+const accountDeletes = createAccountDeleteQueue(
+  PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY,
+  (id) => deleteCustomOpponentPersonaFromAccount(id),
+  lastSyncedAccountId,
 );
 /** Which copies the account is known to hold, so the merge can spot personas deleted on another device. */
 const accountBaseline = createSyncedRecordBaseline("customOpponentPersonaLibrary");
@@ -91,7 +94,9 @@ function ensureRemoteMerged(): Promise<boolean> {
         }
         remoteAvailable = true;
         // One deleted here is never adopted back; it is deleted from the account instead.
-        const remoteEntries = accountDeletes.applyToMerge(answer.records, (entry) => entry.id);
+        const remoteEntries = accountDeletes.applyToMerge(answer.records, (entry) => entry.id, {
+          accountId: answer.accountId,
+        });
 
         const deletedElsewhere = merge.settle(answer.accountId, listCustomOpponentPersonaLibrary(), remoteEntries);
         for (const id of deletedElsewhere) deleteEntryLocal(id);
