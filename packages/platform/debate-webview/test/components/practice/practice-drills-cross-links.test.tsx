@@ -21,6 +21,10 @@ vi.mock("@debate-ai/practice-rounds", async () => {
   const { RoundToolsCrossLinks } = await import("@debate-ai/practice-rounds/src/layout/RoundToolsCrossLinks")
   const stub = () => null
   return {
+    AiVersusRoundPanel: stub,
+    JudgeDecisionPanel: stub,
+    PracticeRoundSimulatorPanel: stub,
+    WordCountRoundsPanel: stub,
     RoundToolsCrossLinks,
     ChallengesPanel: stub,
     DrillSetsPanel: stub,
@@ -31,6 +35,8 @@ vi.mock("@debate-ai/practice-rounds", async () => {
     TopicSignupsPanel: stub,
   }
 })
+vi.mock("@debate-ai/community", () => ({ NewsStreamPanel: () => null }))
+vi.mock("@debate-ai/team-collaboration", () => ({ GroupLessonsPanel: () => null }))
 vi.mock("@debate-ai/videos", () => ({
   TopicsExperience: () => null,
 }))

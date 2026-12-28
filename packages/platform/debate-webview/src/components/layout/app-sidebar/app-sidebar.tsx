@@ -12,6 +12,7 @@ import {
 import { isDocsPath } from "../../../lib/layout/frame-navigation"
 import { CategoryDock } from "../CategoryDock"
 import { ReasonDocsSidebarPanels } from "@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels"
+import { PracticeSidebarNav } from "./PracticeSidebarNav"
 import { TeamworkSidebarNav } from "./TeamworkSidebarNav"
 
 /**
@@ -60,6 +61,7 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
 export function AppSidebar({
   docsPanels: allowDocsPanels = true,
   teamworkNav = false,
+  practiceNav = false,
   onCollapseToRail,
 }: {
   /** False swaps the docs panels for the tree, as the editor's expanded rail does. */
@@ -70,21 +72,28 @@ export function AppSidebar({
    * embedded dock out so that list is the top of the column.
    */
   teamworkNav?: boolean
+  /**
+   * True on the Practice hub while the icon rail is showing: swap the library
+   * tree for the Practice section list (`PracticeSidebarNav`), and leave the
+   * embedded dock out so that list is the top of the column.
+   */
+  practiceNav?: boolean
   /** Present to show the button that collapses the column back into the icon rail. */
   onCollapseToRail?: () => void
 } = {}) {
   const pathname = usePathname()
   const docsPanels = allowDocsPanels && showsReasonDocsPanels(pathname)
   const cardsWorkspace = isCardsWorkspacePath(pathname)
+  const secondarySectionNav = teamworkNav || practiceNav
   // Shared Cites keeps the tool tree under the docs panels; editor routes and
-  // the Teamwork secondary column still swap the tree out.
-  const showLibraryTree = (!docsPanels || cardsWorkspace) && !teamworkNav
+  // the Teamwork / Practice secondary columns still swap the tree out.
+  const showLibraryTree = (!docsPanels || cardsWorkspace) && !secondarySectionNav
 
   return (
     <>
-      {/* The Teamwork section list is the whole column beside the rail; the
-          dock would sit on top of it as a second app bar. */}
-      {!teamworkNav && (
+      {/* The Teamwork / Practice section list is the whole column beside the
+          rail; the dock would sit on top of it as a second app bar. */}
+      {!secondarySectionNav && (
         <ChromeErrorBoundary label="CategoryDock">
           <CategoryDock embedded />
         </ChromeErrorBoundary>
@@ -110,6 +119,11 @@ export function AppSidebar({
       {teamworkNav && (
         <ChromeErrorBoundary label="TeamworkSidebarNav">
           <TeamworkSidebarNav />
+        </ChromeErrorBoundary>
+      )}
+      {practiceNav && (
+        <ChromeErrorBoundary label="PracticeSidebarNav">
+          <PracticeSidebarNav />
         </ChromeErrorBoundary>
       )}
       {showLibraryTree && (

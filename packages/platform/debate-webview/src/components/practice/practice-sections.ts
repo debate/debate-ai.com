@@ -1,22 +1,28 @@
 /**
- * @fileoverview Teamwork's Practice tab data — labels, icons, groups.
+ * @fileoverview Practice section metadata — labels, icons, groups, panel anchors.
  *
  * Kept free of panel mounts (and of `"use client"`) so section lists stay
- * cheap to import from tests and from {@link ResearchHub}.
+ * cheap to import from tests and from {@link PracticeDebates}.
  *
- * @module components/research/practice-sections
+ * @module components/practice/practice-sections
  */
 
 import { PlayCircle } from "lucide-react"
 import { panel, type HubSection } from "../hubs/hub-sections"
-import type { PracticeSectionId } from "./practice-section-ids"
 
-/** Label of the tab group the practice tab sits under. */
+/** Label of the sidebar group the Practice section sits under. */
 export const GROUP_PRACTICE = "Practice"
 
+/** Label of the sidebar group the Practice Debates tabs sit under. */
+export const GROUP_PRACTICE_DEBATES = "Practice Debates"
+
+/** The Practice section id. */
+export type PracticeSectionId = "practice"
+
 /**
- * Practice tab shown in Teamwork. The panels match the former Coach Workspace
- * Practice stage so `#panel-…` hashes keep landing on the same tools.
+ * Practice section shown under the Practice sidebar icon. The panels match
+ * the former Teamwork Practice section (and before that, Coach Workspace's
+ * Practice stage) so `#panel-…` hashes keep landing on the same tools.
  */
 export const PRACTICE_SECTIONS: readonly HubSection<PracticeSectionId>[] = [
   {
@@ -39,7 +45,7 @@ export const PRACTICE_SECTIONS: readonly HubSection<PracticeSectionId>[] = [
   },
 ]
 
-/** True when `id` is one of the {@link PRACTICE_SECTIONS} tab ids. */
+/** True when `id` is one of the {@link PRACTICE_SECTIONS} section ids. */
 export function isPracticeSectionId(id: string): id is PracticeSectionId {
   return PRACTICE_SECTIONS.some((entry) => entry.id === id)
 }

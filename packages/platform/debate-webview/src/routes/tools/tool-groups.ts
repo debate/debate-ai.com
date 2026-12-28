@@ -67,12 +67,11 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
       },
       {
         href: "/research", label: "Teamwork", icon: Library,
-        description: "Work a topic with your squad end to end, get ready for a round, coach, and run practice rounds — on one page of labelled tab groups: Team & Research, Round Prep, Coaching, Practice and Progress & Rewards.",
+        description: "Work a topic with your squad end to end, get ready for a round, and coach — on one page of labelled sidebar groups: Team & Research, Round Prep, Coaching, and Progress & Rewards.",
         highlights: [
           "Topic coverage dashboard and peer review",
           "Round Prep tabs: Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles",
           "Coaching tabs: AI Coach Mode, Coaching Programs, Team Calendar, Coach Materials, Prediction Markets, Laptop-less Debating, Debate Institute",
-          "Practice tab: Group Lessons, Practice Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision and Forums",
           "Briefings and the case-choice ranking read straight from the saved opponent and judge profiles",
           "Prep room, task routing, quests, and Debater Level (XP for cutting cards and practice rounds)",
         ],
@@ -194,8 +193,9 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
       },
       {
         href: "/practice/debates", label: "Practice Debates", icon: Trophy,
-        description: "Practice against other people and the AI on one tabbed page: written Online Challenges, Practice Drills from a round's flow, Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics.",
+        description: "Practice against other people and the AI from one sidebar: Practice (Group Lessons, Practice Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision, Forums) plus Online Challenges, Practice Drills, Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics.",
         highlights: [
+          "Practice: Group Lessons, Practice Partners (challenges, partner matching, online coaching), Practice Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision and Forums",
           "Online Challenges: written debates against players or the AI on any resolution, for XP, win-streak boosts and trophies",
           "Practice Drills: overview, frontline, cross-ex and collapse prompts generated from a round's flow",
           "Practice Partners: challenge debaters to a virtual round, or volunteer to debate, judge or coach",
