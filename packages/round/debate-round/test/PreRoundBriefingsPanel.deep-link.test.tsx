@@ -24,7 +24,10 @@ const accountPairings = vi.hoisted(() => ({
   load: null as (() => Promise<RoundPairingRecord[] | null>) | null,
 }))
 vi.mock("../src/round/round-pairings-client", () => ({
-  listSavedRoundPairings: vi.fn(() => (accountPairings.load ? accountPairings.load() : Promise.resolve(accountPairings.records))),
+  loadSavedRoundPairings: vi.fn(async () => {
+    const pairings = await (accountPairings.load ? accountPairings.load() : accountPairings.records)
+    return pairings && { pairings, accountId: "alex" }
+  }),
   saveRoundPairingToAccount: vi.fn(async () => undefined),
   deleteSavedRoundPairingFromAccount: vi.fn(async () => undefined),
 }))

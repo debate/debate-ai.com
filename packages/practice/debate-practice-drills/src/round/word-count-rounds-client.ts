@@ -5,7 +5,7 @@
  * `round/drill-sets-client.ts`.
  *
  * Talks to `apps/debate-web`'s `/api/word-count-rounds` routes, which need a
- * signed-in session. `listSavedWordCountRounds` resolves to `null` (rather
+ * signed-in session. `loadSavedWordCountRounds` resolves to `null` (rather
  * than throwing) on a `401`, so `hooks/useWordCountRounds.ts` falls back to
  * this browser's rounds only. The write calls throw on failure; the caller
  * already has the round saved locally either way.
@@ -13,6 +13,7 @@
  * @module round/word-count-rounds-client
  */
 
+import { readAccountRecords, type AccountRecords } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import type { WordCountRoundRecord } from "@debate-ai/round/src/state/wordCountRounds";
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -24,16 +25,16 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every word-count round saved to the current user's account. Returns `null` when signed out (a `401` response). */
-export async function listSavedWordCountRounds(
+/** Lists every word-count round saved to the current user's account, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadSavedWordCountRounds(
   endpoint = "/api/word-count-rounds",
-): Promise<WordCountRoundRecord[] | null> {
+): Promise<AccountRecords<WordCountRoundRecord> | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your saved word-count rounds."));
   }
-  return (await res.json()) as WordCountRoundRecord[];
+  return readAccountRecords<WordCountRoundRecord>(res);
 }
 
 /** Saves (upserts, keyed by `record.roundId`) a word-count round to the current user's account. Throws on failure, `401` included. */
