@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   deleteSavedCoachMaterialFromAccount,
   listSavedCoachMaterials,
+  loadSavedCoachMaterials,
   saveCoachMaterialToAccount,
 } from "../src/coach/coach-materials-client";
 import {
@@ -65,6 +66,17 @@ const clients = [
     },
   },
 ];
+
+describe("loadSavedCoachMaterials", () => {
+  it("returns the materials with the account they belong to, when the response names one", async () => {
+    stubFetch(() => Response.json([MATERIAL], { headers: { "X-Account-Id": "alex" } }));
+    await expect(loadSavedCoachMaterials()).resolves.toEqual({ materials: [MATERIAL], accountId: "alex" });
+    stubFetch(() => json([]));
+    await expect(loadSavedCoachMaterials()).resolves.toEqual({ materials: [], accountId: null });
+    stubFetch(() => new Response(null, { status: 401 }));
+    await expect(loadSavedCoachMaterials()).resolves.toBeNull();
+  });
+});
 
 describe.each(clients)("$name client", (client) => {
   it("lists synced records, or null when signed out", async () => {
