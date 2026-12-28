@@ -37,6 +37,8 @@ describe("isLecturesOnlyListing", () => {
     );
     expect(isLecturesOnlyListing("mock_trial", "lectures", "mock_trial", "")).toBe(true);
     expect(isLecturesOnlyListing("mock_trial", "lectures", "all", 10)).toBe(false);
+    expect(isLecturesOnlyListing("parli", "lectures", "parli", "")).toBe(true);
+    expect(isLecturesOnlyListing("parli", "lectures", "all", 8)).toBe(false);
     expect(isLecturesOnlyListing("extemporaneous", "lectures", "extemporaneous", "")).toBe(true);
     expect(isLecturesOnlyListing("extemp", "lectures", "all", 11)).toBe(false);
   });

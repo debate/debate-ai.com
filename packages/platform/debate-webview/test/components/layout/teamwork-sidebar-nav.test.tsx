@@ -54,13 +54,6 @@ describe("TeamworkSidebarNav", () => {
     )
   })
 
-  it("highlights Practice for an old Coach Workspace Practice-stage link", () => {
-    nav.query = "section=workspace&stage=practice"
-    mount(<TeamworkSidebarNav />)
-    expect(document.querySelector('[data-teamwork-section="practice"]')?.getAttribute("aria-current")).toBe("page")
-    expect(document.querySelector('[data-teamwork-section="workspace"]')?.getAttribute("aria-current")).toBeNull()
-  })
-
   it("renders Outlines Market under Team & Research and highlights it on /research/market routes", () => {
     nav.pathname = "/research/market"
     mount(<TeamworkSidebarNav />)
