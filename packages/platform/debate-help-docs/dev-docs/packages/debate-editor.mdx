@@ -228,6 +228,32 @@ document until the user has opened or pinned files in a desktop session that
 warms them. There is still no persistent on-disk content index of every
 heading under the search roots.
 
+## Which document an edit is reported to
+
+The page has one live editor (`overlay/react/singleton.ts`), and edits reach
+the host's `onChange` after a 400 ms debounce. When `contentKey` changes, the
+claim effect's cleanup calls `release(oldKey)`, which flushes whatever is still
+waiting. That cleanup runs after the render for the next document, so
+`DebateEditor` keeps one handler per key (`reporterRef`): the flush goes to the
+handler last rendered for the outgoing key. With a single "latest `onChange`"
+ref it went to the next document's handler, and the host saved the outgoing
+document's whole text over the next one, or dropped it when the next one was a
+read-only Topic Starter. While the key stays the same, the newest handler is
+used.
+
+A host can therefore get one last `onChange` for a document it has just
+switched away from, through a handler from an earlier render. Build the handler
+from the document's own id, and ignore documents that are gone:
+`ReasonDocsProvider.updateContent` skips a file no longer in the tree. Tests:
+`test/debate-editor-switch-edit.test.tsx` (the real engine) and "ignores the
+editor's last edit" in `debate-reason-docs`' `ReasonDocsProvider.test.tsx`.
+
+Known gap: live-round speech docs use the speech name as `contentKey`
+(`single-1AC`), which two flows share. If the first flow's doc started empty and
+the second one's is empty, `claim` takes the empty content for its own echo
+(`isOwnEcho`) and leaves the first flow's text on screen, and the next edit is
+reported to the second flow. The key needs the flow's id in it.
+
 ## Account sync when the session lookup fails
 
 The account-sync routes behind Learn flashcards (`/api/learn-cards`, `/api/learn-cards/[cardId]`),

@@ -1298,6 +1298,10 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
 
   const updateContent = useCallback(
     (id: number, html: string) => {
+      // A file that just left the tree (deleted, or another account signed in)
+      // still gets the editor's last pending edit as its tab closes. Saving it
+      // would only 404 and replace the line that offers the unsaved copy.
+      if (!documentsRef.current.some((d) => d.id === id)) return
       const doc = documents.find((d) => d.id === id)
       // Never save over a file whose content this client has not loaded.
       if (doc && isIndexOnlyDocument(doc)) return
