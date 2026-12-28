@@ -381,7 +381,11 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
       // The Judge feedback style lives in the `data` blob beside the rest of
       // the record (no schema change), and is replaced with the outcome so a
       // concede never keeps the style of an earlier verdict.
-      await updateOwnDebate(db, userId, numericId, (record) => {
+      let firstFinish = true
+      const written = await updateOwnDebate(db, userId, numericId, (record) => {
+        // Read from the row this write is conditional on, so when two requests
+        // finish one round together only one of them is the first.
+        firstFinish = !record.outcome
         record.outcome = outcome
         if (details?.history) record.history = details.history
         if (details?.feedbackStyle) record.judgeFeedbackStyle = details.feedbackStyle
@@ -394,6 +398,7 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
           result: outcome === "User conceded" ? "loss" : resolveResultStatus(outcome),
         }
       })
+      return written === "saved" ? firstFinish : undefined
     },
 
     async getGamificationProfile(): Promise<GamificationProfile> {

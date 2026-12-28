@@ -179,14 +179,16 @@ describe("handler error paths", () => {
     store.applyGamificationAward = vi.fn().mockResolvedValue(award)
     const backend = createPracticeVsAiBackend({ store, model: null })
 
-    await backend.concedeDebate(actor, { debateId: id, history: [] })
+    const first = await backend.concedeDebate(actor, { debateId: id, history: [] })
+    expect(first.body).toEqual({ message: "Debate conceded successfully", gamification: award })
     expect(saveTranscript).toHaveBeenLastCalledWith(
       expect.objectContaining({ history: [{ sender: "User", text: "stored line" }] }),
     )
 
     const client = [{ sender: "User", text: "client line" }]
     const result = await backend.concedeDebate(actor, { debateId: id, history: client })
-    expect(result.body).toEqual({ message: "Debate conceded successfully", gamification: award })
+    // The round's points were given the first time.
+    expect(result.body).toEqual({ message: "Debate conceded successfully" })
     expect(saveTranscript).toHaveBeenLastCalledWith(expect.objectContaining({ history: client, result: "loss" }))
   })
 
