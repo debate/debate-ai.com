@@ -54,10 +54,11 @@ describe("TeamworkSidebarNav", () => {
     )
   })
 
-  it("highlights Practice for an old Coach Workspace Practice-stage link", () => {
+  // Practice moved to its own sidebar; ResearchHub redirects these links there.
+  it("has no Practice row, even for an old Practice-stage link", () => {
     nav.query = "section=workspace&stage=practice"
     mount(<TeamworkSidebarNav />)
-    expect(document.querySelector('[data-teamwork-section="practice"]')?.getAttribute("aria-current")).toBe("page")
+    expect(document.querySelector('[data-teamwork-section="practice"]')).toBeNull()
     expect(document.querySelector('[data-teamwork-section="workspace"]')?.getAttribute("aria-current")).toBeNull()
   })
 
