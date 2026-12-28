@@ -41,8 +41,11 @@ import { ALL_TOOLS } from "../../src/routes/tools/tool-groups"
  *   so the Teamwork section tabs are the first content on the page.
  * - `/practice/debates` drops the shared tool chrome (back/Download/Docs/star)
  *   so the Practice Debates tabs and the active board are the first content.
+ * - `/flow2` is a standalone guided PF flow workspace with its own hero header
+ *   and actions, rather than `ToolPageHeader`'s chrome.
  */
 const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set([
+  "/flow2",
   "/reason-editor",
   "/research/docs",
   "/research/agents",

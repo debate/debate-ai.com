@@ -10,8 +10,14 @@
  * are valid — `ThemeDropdown.tsx` re-exports it instead of keeping its own
  * copy, so the picker UI and the account-sync validator can never drift.
  *
+ * A custom theme's id (`state/customThemes.ts`) is accepted too, by shape only:
+ * its palette syncs separately, so the server can't tell whether it exists. A
+ * client that can't find the palette keeps the theme it has.
+ *
  * @module state/themeSettings
  */
+
+import { isCustomColorThemeId } from "./customThemes";
 
 /** Registry of all available colour theme names. Mirrors the theme CSS classes in `app/themes.css`. */
 export const THEME_NAMES = [
@@ -77,6 +83,16 @@ export function isValidColorTheme(value: unknown): value is string {
   return canonicalizeColorTheme(value) !== null;
 }
 
+/** Longest custom theme id the account stores; `createCustomThemeId` makes at most 50 characters. */
+const MAX_CUSTOM_THEME_ID_LENGTH = 64;
+
+/** The `colorTheme` to store for an untrusted value: a registered preset, or a well-formed custom theme id. */
+function normalizeStoredColorTheme(value: unknown): string | null {
+  const preset = canonicalizeColorTheme(value);
+  if (preset) return preset;
+  return isCustomColorThemeId(value) && value.length <= MAX_CUSTOM_THEME_ID_LENGTH ? value : null;
+}
+
 export function isValidThemeMode(value: unknown): value is ThemeMode {
   return typeof value === "string" && (THEME_MODES as readonly string[]).includes(value);
 }
@@ -90,7 +106,7 @@ export type ThemeSettingsPatchResult = {
 
 /**
  * Validates an untrusted (e.g. parsed request-body JSON) patch against
- * `THEME_NAMES`/`THEME_MODES`. Unknown/extra fields are ignored; a
+ * `THEME_NAMES` (or a custom theme id) and `THEME_MODES`. Unknown/extra fields are ignored; a
  * present-but-invalid field is dropped into `errors` rather than silently
  * clamped, matching `normalizeUserSettingsPatch`'s convention.
  */
@@ -104,11 +120,11 @@ export function normalizeThemeSettingsPatch(input: unknown): ThemeSettingsPatchR
   const errors: string[] = [];
 
   if ("colorTheme" in record) {
-    const colorTheme = canonicalizeColorTheme(record.colorTheme);
+    const colorTheme = normalizeStoredColorTheme(record.colorTheme);
     if (colorTheme) {
       valid.colorTheme = colorTheme;
     } else {
-      errors.push(`"colorTheme" must be one of: ${THEME_NAMES.join(", ")}.`);
+      errors.push(`"colorTheme" must be a custom theme id or one of: ${THEME_NAMES.join(", ")}.`);
     }
   }
 

@@ -150,6 +150,10 @@ const RAIL_APP_META: Readonly<
     shortTitle: "Round",
     description: "Live flow workspace for in-round flowing and FIAT.",
   },
+  "/flow2": {
+    shortTitle: "Flow2",
+    description: "Guided Public Forum flow sheet for judges and debaters.",
+  },
   "/practice/debates": {
     shortTitle: "Practice",
     description: "Drills, challenges, partners, and practice vs AI.",

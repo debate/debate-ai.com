@@ -12,8 +12,10 @@
  * Prediction Markets left the Debates tree for the tournaments toolbar and a
  * Teamwork Coaching tab; `/practice/predictions` remains an alias of
  * Teamwork so the page keeps the tool sidebar. Practice covers the Practice
- * debates page at `/practice/debates` (Online Challenges, Practice Drills,
- * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics);
+ * page at `/practice/debates` (Practice — Group Lessons, Practice Partners,
+ * Practice Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge
+ * Decision, Forums — plus Online Challenges, Practice Drills, Practice
+ * Partners, Topic Sign-ups, Judge Sign-ups and Topics);
  * `/practice/versus-ai` is an alias of that row.
  * Mirrors the entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
  * regrouped into the headings the sidebar shows and trimmed to the label,
@@ -30,6 +32,7 @@ import {
   Bot,
   Clapperboard,
   FileText,
+  Flower2,
   FolderOpen,
   Library,
   Medal,
@@ -143,6 +146,8 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // Live flow workspace (FIAT). Same destination as the dock's Debate icon;
   // listed here so the Debates tree reaches it without opening the dock.
   { href: "/debate", title: "Live Debate", icon: MessageSquare },
+  // Guided Public Forum flow sheet for lay judges and debaters (`@debate-ai/flow2`).
+  { href: "/flow2", title: "Flow2", icon: Flower2 },
   // Online Challenges, Practice Drills, Practice Partners, Topic Sign-ups,
   // Judge Sign-ups and Topics, one tabbed page, merged with Practice vs AI
   // into this one row. Their old addresses redirect to its tabs, so those

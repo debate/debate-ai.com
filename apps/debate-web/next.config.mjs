@@ -177,6 +177,7 @@ const nextConfig = {
     "debate-core",
     "@debate-ai/editor",
     "@debate-ai/flow-ebb",
+    "@debate-ai/flow2",
     "debate-rankings-sync-data",
     "@debate-ai/rankings",
     "@debate-ai/round",
@@ -223,7 +224,7 @@ const nextConfig = {
       ...Object.entries({
         "/practice": "/practice/versus-ai",
         "/practice/briefings": "/research?section=briefings",
-        "/practice/challenges": "/practice/debates",
+        "/practice/challenges": "/practice/debates?section=challenges",
         "/practice/drills": "/practice/debates?section=drills",
         "/practice/forums": "/news?section=forums",
         "/practice/judges": "/research?section=judges",
@@ -266,6 +267,31 @@ const nextConfig = {
         permanent: true,
       })),
       { source: "/practice/prep", destination: "/research", permanent: true },
+      // Teamwork's Practice section (and the older Coach Workspace Practice
+      // stage before it) moved from the Team sidebar (`/research`) to the
+      // Practice sidebar (`/practice/debates?section=practice`).
+      {
+        source: "/research",
+        has: [{ type: "query", key: "section", value: "practice" }],
+        destination: "/practice/debates?section=practice",
+        permanent: true,
+      },
+      {
+        source: "/research",
+        has: [
+          { type: "query", key: "section", value: "workspace" },
+          { type: "query", key: "stage", value: "practice" },
+        ],
+        destination: "/practice/debates?section=practice",
+        permanent: true,
+      },
+      {
+        source: "/research",
+        has: [{ type: "query", key: "stage", value: "practice" }],
+        missing: [{ type: "query", key: "section" }],
+        destination: "/practice/debates?section=practice",
+        permanent: true,
+      },
       // Coaching (`/coaching`) merged into Prep Tools: its tabs are the
       // "Coaching" group at `/research`, under the same `?section=` ids, and
       // the query string (e.g. `?stage=` / `?material=`) is carried over.

@@ -26,7 +26,6 @@ import {
   Inbox,
   MessageSquareText,
   PieChart,
-  PlayCircle,
   Presentation,
   ShoppingBag,
   Smartphone,
@@ -57,7 +56,6 @@ export const TEAMWORK_SIDEBAR_GROUPS = [
   "Team & Research",
   "Round Prep",
   "Coaching",
-  "Practice",
   "Progress & Rewards",
 ] as const
 
@@ -184,14 +182,6 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     icon: Gift,
     href: teamworkSectionHref("stickers"),
     description: "Buy printed laptop stickers with your debater level logo, name, judge, and tournament.",
-  },
-  {
-    id: "practice",
-    group: "Practice",
-    label: "Practice",
-    icon: PlayCircle,
-    href: teamworkSectionHref("practice"),
-    description: "Run practice rounds between tournaments: group lessons, challenge other debaters or volunteer to judge, simulated rounds, rounds against the AI, and word-count speeches.",
   },
   { id: "progress", group: "Progress & Rewards", label: "Progress", icon: Award, href: teamworkSectionHref("progress"), description: "Each contributor's history, task completion rate, and unlock tier." },
   {

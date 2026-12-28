@@ -227,6 +227,16 @@ export const APP_FEATURES: FeatureEntry[] = [
 
   // ── Flowing & round analysis ───────────────────────────────────────────
   {
+    id: "flow2",
+    title: "flow2 (Guided PF Flow Sheet)",
+    description:
+      "Friendly step-by-step Public Forum flow sheet for judges and debaters with speech guide, timers, reply links, drop detection, printable ballot, and optional OpenRouter AI summary",
+    href: "/flow2",
+    category: "round",
+    doc: "flow.md",
+    tags: ["pf", "public forum", "judge", "flow", "ballot", "timer", "print", "openrouter"],
+  },
+  {
     id: "argument-tree-outline",
     title: "Argument Tree Outline",
     description: "Filterable outline of each round's flow, grouped by heading",
@@ -269,7 +279,7 @@ export const APP_FEATURES: FeatureEntry[] = [
   {
     id: "practice-debates",
     title: "Practice Debates",
-    description: "Online Challenges against players or the AI, Practice Drills from each round's flow, Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics, one tab each",
+    description: "Practice (Group Lessons, Practice Partners, online coaching, Practice Round Simulator, Practice vs AI) plus Online Challenges, Practice Drills, Topic Sign-ups, Judge Sign-ups and Topics",
     href: "/practice/debates",
     category: "practice",
     doc: "online-challenges.md",

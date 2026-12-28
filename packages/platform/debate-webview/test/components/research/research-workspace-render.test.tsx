@@ -10,7 +10,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/research", useSearchParams: () => mocks.search }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/research", useRouter: () => ({ replace: vi.fn() }), useSearchParams: () => mocks.search }));
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: null }) }));
 
 import { ResearchHub, RESEARCH_WORKSPACE_SECTIONS } from "../../../src/components/research/ResearchHub";
@@ -39,7 +39,7 @@ describe("Research Workspace renders without ReferenceErrors", () => {
     expect(document.body.textContent).not.toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
   });
 
-  it.each(["notes", "stats"])("renders the first section when storage remembers the removed '%s' section", (id) => {
+  it.each(["notes", "stats", "practice"])("renders the first section when storage remembers the removed '%s' section", (id) => {
     localStorage.setItem("researchHubSection", id);
     expect(() => mount(<ResearchHub />)).not.toThrow();
     expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].label);

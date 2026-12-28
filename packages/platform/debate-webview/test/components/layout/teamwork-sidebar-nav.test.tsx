@@ -21,15 +21,15 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe("TeamworkSidebarNav", () => {
-  it("renders every Teamwork section under its group heading", () => {
+  it("renders every Teamwork section under its group heading (without Practice)", () => {
     mount(<TeamworkSidebarNav />)
     const navEl = document.querySelector("[data-teamwork-sidebar]")
     expect(navEl?.getAttribute("aria-label")).toBe("Teamwork sections")
-    expect(document.querySelectorAll("[data-teamwork-group]")).toHaveLength(5)
+    expect(document.querySelectorAll("[data-teamwork-group]")).toHaveLength(4)
     expect(document.querySelector('[data-teamwork-group="Team & Research"]')).not.toBeNull()
     expect(document.querySelector('[data-teamwork-group="Round Prep"]')).not.toBeNull()
     expect(document.querySelector('[data-teamwork-group="Coaching"]')).not.toBeNull()
-    expect(document.querySelector('[data-teamwork-group="Practice"]')).not.toBeNull()
+    expect(document.querySelector('[data-teamwork-group="Practice"]')).toBeNull()
     expect(document.querySelector('[data-teamwork-group="Progress & Rewards"]')).not.toBeNull()
     for (const section of TEAMWORK_SIDEBAR_SECTIONS) {
       const link = document.querySelector<HTMLAnchorElement>(`[data-teamwork-section="${section.id}"]`)
@@ -54,10 +54,11 @@ describe("TeamworkSidebarNav", () => {
     )
   })
 
-  it("highlights Practice for an old Coach Workspace Practice-stage link", () => {
+  // Practice moved to its own sidebar; ResearchHub redirects these links there.
+  it("has no Practice row, even for an old Practice-stage link", () => {
     nav.query = "section=workspace&stage=practice"
     mount(<TeamworkSidebarNav />)
-    expect(document.querySelector('[data-teamwork-section="practice"]')?.getAttribute("aria-current")).toBe("page")
+    expect(document.querySelector('[data-teamwork-section="practice"]')).toBeNull()
     expect(document.querySelector('[data-teamwork-section="workspace"]')?.getAttribute("aria-current")).toBeNull()
   })
 
