@@ -179,6 +179,8 @@ const DEVICE_LOCAL = new Set([
   "argumentTreeViewMode",
   "cardShares:lastSeenUpdatedAt",
   "caselist-sync-log",
+  // Sync bookkeeping: the custom theme this browser knows the account has selected (`accountColorTheme.ts`).
+  "color-theme-account",
   // next-themes light/dark/system preference, read by custom-theme bootstrap / resolveThemeMode.
   "theme",
   "debate-ai.ownAiKey",
@@ -187,10 +189,9 @@ const DEVICE_LOCAL = new Set([
   "debate-ai:flow-chart:instructions",
   // packages/videos/debate-videos page flow-chart modal (docs toolbar): the reader's edited prompt, a per-browser draft.
   "debate-ai:page-flow-chart:instructions",
-  // packages/round/debate-round Response AI (formerly speech fallacy): edited prompt + settings, per-browser drafts.
+  // Pre-sync Response AI keys: moved into the synced `responseAiPreferences` store when the modal opens, then removed.
   "debate-ai:response-ai:prompt",
   "debate-ai:response-ai:settings",
-  // Legacy Response AI prompt key; migrated into debate-ai:response-ai:prompt when the modal opens.
   "debate-ai:speech-fallacy:prompt",
   "debate-ai:speech-judge-draft",
   "debate-ai:my-files:file-index",
@@ -369,6 +370,7 @@ const NOT_LOCAL_STORAGE = new Set([
   "author-tables",
   "card-ratings-tables",
   "debate-challenge-tables",
+  "forum-news-tables",
   "forum-tables",
   "qwksearch-connection-table",
   "rebuttal-drill-tables",

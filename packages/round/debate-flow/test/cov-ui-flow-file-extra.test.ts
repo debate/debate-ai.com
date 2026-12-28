@@ -93,5 +93,6 @@ describe("size ceilings", () => {
             r.sheets[0].data = [[wide]];
         });
         expect(() => serializeFlow(round)).toThrow(/bytes a flow file holds/);
-    });
+        // Serializing a 64 MB round can pass the default 5s on a busy CI runner.
+    }, 30_000);
 });

@@ -20,6 +20,25 @@ Threaded comments — the YouTube/Instagram-style discussion UI (replies, nested
 Tests: `test/comment-composer.test.tsx`, `test/comment-section.test.tsx`, `test/client.test.ts`, and
 the app's `lib/api/__tests__/comments-routes.test.ts`.
 
+## Forums News Feed and voting
+
+- `ForumsHub` includes a **News feed** view (`?section=forums&view=news`, also linked as **Stories**
+  in `ForumChannelSidebar`) powered by `ForumNewsFeed`, `ForumNewsStoryCard`, `ForumNewsVoteButton`,
+  and `NewNewsStoryForm`.
+- Wire types, limits, and the time-decayed `storyTrendingScore` formula live in
+  `src/forums/news-types.ts`; request and URL-scheme validation lives in
+  `src/forums/news-validation.ts`; browser calls and `applyNewsVoteUpdate` live in
+  `src/forums/news-client.ts`.
+- Backed by `forum_news_stories` and `forum_news_story_votes` in D1
+  (`apps/debate-web/migrations/0023_forum_news_stories.sql`, `lib/forums/news-queries.ts`,
+  `app/api/forums/news/`).
+
+Tests: `test/forums/news-validation.test.ts`, `test/forums/news-client.test.ts`,
+`test/forums/ui/ForumNewsVoteButton.test.tsx`, `test/forums/ui/ForumNewsFeed.test.tsx`, and the
+app's `lib/forums/__tests__/forum-news-queries.test.ts`,
+`lib/forums/__tests__/forum-news-migration.test.ts`, and
+`lib/api/__tests__/forums-news-routes.test.ts`.
+
 Known gaps:
 
 - A comment that was stored but whose answer was lost shows as not posted, so sending it again posts

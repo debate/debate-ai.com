@@ -3,6 +3,7 @@
  */
 
 import {
+  INSTRUCTIONAL_LECTURE_TITLE,
   isExtempRound,
   isExtempTitle,
   isMockTrialRound,
@@ -19,12 +20,8 @@ export function isRound(title: string, description: string, channel?: string | n
 
   // Strong indicators it's NOT a round (check first)
   if (/\b(practice|demo|demonstration|drills?)\b/i.test(title)) return false;
-  if (/\b(lecture|webinar|tutorial|how to|guide|tip|advice|discusses|discussing|instructional)\b/i.test(title))
-    return false;
-  if (/\b(academy|class|lesson|workshop|seminar)\b/i.test(title)) return false;
-
-  // Titles that start with action verbs indicating instructional content
-  if (/^(giving|teaching|learning|understanding|mastering|explaining|how|weighing)\b/i.test(title)) return false;
+  if (INSTRUCTIONAL_LECTURE_TITLE.test(title)) return false;
+  if (/\b(academy|class)\b/i.test(title)) return false;
 
   // Instructional series patterns (Part 1, 101, etc.)
   if (/\b(part\s*\d+|101|102|201)\b/i.test(title)) return false;

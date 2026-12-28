@@ -29,7 +29,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { UserSettingsPanel } from "../src/panels/UserSettingsPanel"
 import { readLocalUserSettings } from "../src/state/userSettings"
 import { settings } from "../src/state/settings"
-import { createDefaultCustomTheme, readCustomThemes } from "../src/state/customThemes"
+import { createDefaultCustomTheme, readCustomThemes, upsertCustomTheme } from "../src/state/customThemes"
 import { LEGACY_FLOW_AUTO_SAVE_ENABLED_KEY, readFlowAutoSaveMode } from "../src/state/flowAutoSaveSettings"
 
 let container: HTMLDivElement
@@ -197,5 +197,60 @@ describe("UserSettingsPanel", () => {
     const save = [...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Save")!
     await act(async () => save.click())
     expect(localStorage.getItem("color-theme")).toBe(upgraded!.id)
+  })
+
+  describe("custom colour theme and the account", () => {
+    const remote = { debateStyle: 0, fontSize: 14, themeMode: "light", flowAutoSave: "saved" }
+    /** An account that stores what is PUT and answers with the whole row, as `/api/settings` does. */
+    function stubAccount(colorTheme: string) {
+      const row: Record<string, unknown> = { ...remote, colorTheme }
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, init?: RequestInit) => {
+          if (init?.method === "PUT") Object.assign(row, JSON.parse(String(init.body)))
+          return { ok: true, status: 200, json: async () => ({ ...row }) }
+        }) as unknown as typeof fetch,
+      )
+      return row
+    }
+    const click = async (label: string) => {
+      const button = [...container.querySelectorAll("button")].find((el) => el.textContent?.trim() === label)!
+      await act(async () => button.click())
+    }
+
+    it("shows the account's custom theme when its colours are here", async () => {
+      const theme = upsertCustomTheme(createDefaultCustomTheme("Ocean"))
+      stubAccount(theme.id)
+      await renderPanel()
+      expect(localStorage.getItem("color-theme")).toBe(theme.id)
+    })
+
+    it("saves the selected custom theme to the account", async () => {
+      const theme = upsertCustomTheme(createDefaultCustomTheme("Ocean"))
+      localStorage.setItem("color-theme", theme.id)
+      const row = stubAccount("cyberpunk")
+      await renderPanel()
+      await click("Save")
+      expect(row.colorTheme).toBe(theme.id)
+      expect(localStorage.getItem("color-theme-account")).toBe(theme.id)
+      expect(container.innerHTML).toContain("Saved to your account.")
+    })
+
+    it("doesn't replace the account's custom theme while its colours haven't arrived", async () => {
+      const row = stubAccount("custom-elsewhere-0123456789")
+      await renderPanel()
+      expect(localStorage.getItem("color-theme")).toBe("nature")
+      await click("Save")
+      expect(row.colorTheme).toBe("custom-elsewhere-0123456789")
+      expect(localStorage.getItem("color-theme")).toBe("nature")
+    })
+
+    it("does replace it after an explicit reset", async () => {
+      const row = stubAccount("custom-elsewhere-0123456789")
+      await renderPanel()
+      await click("Reset to defaults")
+      await click("Save")
+      expect(row.colorTheme).toBe("nature")
+    })
   })
 })

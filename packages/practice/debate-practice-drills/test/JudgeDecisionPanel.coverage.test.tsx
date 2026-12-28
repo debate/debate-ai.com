@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({ params: null as URLSearchParams | null, judge: vi.
 vi.mock("next/navigation", () => ({ useSearchParams: () => h.params }));
 vi.mock("../src/round/judge-decision-client", () => ({ requestJudgeDecision: h.judge }));
 vi.mock("../src/round/judge-decisions-client", () => ({
-  listSavedJudgeDecisions: async () => null,
+  loadSavedJudgeDecisions: async () => null,
   saveJudgeDecisionToAccount: async () => {},
   deleteSavedJudgeDecisionFromAccount: async () => {},
 }));

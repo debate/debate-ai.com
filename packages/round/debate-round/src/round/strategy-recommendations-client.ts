@@ -7,7 +7,7 @@
  * `round/judge-decisions-client.ts`'s split.
  *
  * Talks to `apps/debate-ai.com`'s `/api/strategy-recommendations` routes,
- * which require an authenticated session — `listSavedStrategyRecommendations`
+ * which require an authenticated session — `loadSavedStrategyRecommendations`
  * resolves to `null` (rather than throwing) on a `401`, letting the caller
  * (`hooks/useStrategyRecommendations.ts`) fall back to local-storage-only
  * history instead of showing an error. The write calls
@@ -30,16 +30,33 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every strategy recommendation synced to the current user's account. Returns `null` when signed out (a `401` response). */
-export async function listSavedStrategyRecommendations(
+/** The account's strategy recommendations, and whose account it is. */
+export interface SavedStrategyRecommendationsAnswer {
+  recommendations: StrategyRecommendationRecord[];
+  /** The account that answered, or `null` when the response didn't say (it leaves the id out of an incomplete list). */
+  accountId: string | null;
+}
+
+/** Loads every strategy recommendation synced to the current user's account, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadSavedStrategyRecommendations(
   endpoint = "/api/strategy-recommendations",
-): Promise<StrategyRecommendationRecord[] | null> {
+): Promise<SavedStrategyRecommendationsAnswer | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced strategy recommendations."));
   }
-  return (await res.json()) as StrategyRecommendationRecord[];
+  return {
+    recommendations: (await res.json()) as StrategyRecommendationRecord[],
+    accountId: res.headers.get("X-Account-Id"),
+  };
+}
+
+/** Lists every strategy recommendation synced to the current user's account. Returns `null` when signed out (a `401` response). */
+export async function listSavedStrategyRecommendations(
+  endpoint = "/api/strategy-recommendations",
+): Promise<StrategyRecommendationRecord[] | null> {
+  return (await loadSavedStrategyRecommendations(endpoint))?.recommendations ?? null;
 }
 
 /** Saves (upserts, keyed by `record.id`) a strategy recommendation to the current user's account. Throws on failure, `401` included. */

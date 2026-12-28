@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   deleteSavedStrategyRecommendationFromAccount,
   listSavedStrategyRecommendations,
+  loadSavedStrategyRecommendations,
   saveStrategyRecommendationToAccount,
 } from "../src/round/strategy-recommendations-client"
 import type { StrategyRecommendationRecord } from "../src/state/strategyRecommendations"
@@ -27,6 +28,16 @@ describe("listSavedStrategyRecommendations", () => {
     await expect(listSavedStrategyRecommendations()).rejects.toThrow("db down")
     vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>", { status: 500 })))
     await expect(listSavedStrategyRecommendations()).rejects.toThrow("Failed to load your synced strategy recommendations.")
+  })
+})
+
+describe("loadSavedStrategyRecommendations", () => {
+  it.each([
+    ["names the account that answered", { "X-Account-Id": "alex" }, "alex"],
+    ["says null when the response doesn't name it", {}, null],
+  ])("%s", async (_what, headers, accountId) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([record], { headers })))
+    expect(await loadSavedStrategyRecommendations()).toEqual({ recommendations: [record], accountId })
   })
 })
 

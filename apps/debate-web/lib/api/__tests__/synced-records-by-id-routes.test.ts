@@ -303,15 +303,42 @@ describe("strategy recommendations", () => {
     const [row] = await db.select().from(schema.savedStrategyRecommendations);
     expect(row.matchupId).toBe("m1");
   });
+
+  const list = () =>
+    (listRoutes["/api/strategy-recommendations"].GET as (req: NextRequest) => Promise<Response>)(
+      new NextRequest("https://debate-ai.com/api/strategy-recommendations"),
+    );
+
+  it("names the account the list belongs to", async () => {
+    await call(recommendations.PUT, "recommendationId", "r1", "PUT", { record: strategy("r1") });
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBe("alex");
+    expect(await res.json()).toMatchObject([{ id: "r1" }]);
+  });
+
+  it("doesn't name it when a stored row can't be read, so the gap isn't taken for a delete", async () => {
+    await call(recommendations.PUT, "recommendationId", "r1", "PUT", { record: strategy("r1") });
+    await call(recommendations.PUT, "recommendationId", "r2", "PUT", { record: strategy("r2") });
+    await db
+      .update(schema.savedStrategyRecommendations)
+      .set({ data: "{nope" })
+      .where(eq(schema.savedStrategyRecommendations.clientId, "r2"));
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBeNull();
+    expect(await res.json()).toHaveLength(1);
+  });
 });
 
 describe.each([
   ["/api/drill-sets", schema.savedDrillSets, listRoutes["/api/drill-sets"].GET],
   ["/api/custom-opponent-personas", schema.savedCustomOpponentPersonas, personaList.GET],
   ["/api/word-count-rounds", schema.savedWordCountRounds, wordCountList.GET],
+  ["/api/judge-decisions", schema.savedJudgeDecisions, listRoutes["/api/judge-decisions"].GET],
+  ["/api/counsel-panel-assessments", schema.savedCounselPanelAssessments, listRoutes["/api/counsel-panel-assessments"].GET],
 ] as const)("GET %s names its account", (path, table, GET) => {
   const list = () => (GET as (req: NextRequest) => Promise<Response>)(new NextRequest(`https://debate-ai.com${path}`));
-  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, data });
+  // `roundId` is a required column of the two history tables; the others have no such column and ignore it.
+  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, roundId: "round-1", data });
 
   it("sends the caller's id with a complete list", async () => {
     await db.insert(table).values(row("r1", '{"id":"r1"}'));
