@@ -94,9 +94,10 @@ in `localStorage` (`createPendingAccountDeletes`, newest 500) until the account 
 - `cancel(id)` keeps a record that was saved again (drill sets by `roundId`, personas by `id`).
 - `markSignedOut()` makes later deletes record nothing, since there is no account copy.
 
-Drill sets, personas and `debate-round`'s pairings can have the same id in two accounts, so their
-pending ids are stored per account (`{ id, deletedAt?, accountId? }`). They pass `applyToMerge` the
-list's `accountId`:
+Two accounts used on one browser can hold a record under the same id (a typed round id, or a copy
+the merge pushed from one to the other), so pending ids are stored per account
+(`{ id, deletedAt?, accountId? }`). Every hook here, and `debate-round`'s pairings and strategy
+recommendations, passes `applyToMerge` the list's `accountId`:
 
 - Another account's pending deletes are neither sent nor hidden. They wait for that account.
 - A delete made before the merge is filed under `lastSyncedAccountId()` (`synced-id-baseline.ts`),
@@ -104,6 +105,10 @@ list's `accountId`:
 - An id stored without an account, by an older build, goes to the first account that merges.
 - When the answer names no account (`accountId: null`), every listed record is left out of the
   merge, but only ids with no account, or deleted on that page, are sent.
+
+In the two histories and strategy recommendations, a record this account is deleting can be back on
+the device because another account's merge adopted it. Their merge drops that local copy instead of
+pushing it up, which would undo the delete; the other account still holds its own.
 
 Ids trimmed by the two histories' per-round caps go through the queue too. Keys, all device-local
 in the storage-key coverage guard: `drillSets:`, `judgeDecisions:`, `counselPanelAssessments:` and
@@ -135,12 +140,11 @@ per-round cap, so the wording doesn't say the user deleted them. Tests:
 Known gaps: a delete made after the page's account merge itself failed isn't sent until the next page
 load, and the panel doesn't say so. No screen deletes a persona yet, so that hook reports nothing. A second device that still has a judge decision or counsel-panel assessment locally pushes it
 back up; and a drill set or persona saved again on another device while this one's delete is still
-pending is deleted when it goes through. Judge decisions' and counsel-panel assessments' pending ids
-aren't tied to an account: if someone else signs in on this browser first, the retry goes to their
-account and is then forgotten, so the first person's record comes back. A drill set or persona
-deleted when the merge failed is filed under the browser's last synced account, which is wrong if
-someone else had signed in since. That one can come back, or delete the last account's record with
-the same id.
+pending is deleted when it goes through. A record deleted when the merge failed is filed under the
+browser's last synced account, which is wrong if someone else had signed in since. That one can come
+back, or delete the last account's record with the same id. A judge decision or counsel-panel
+assessment that another account's merge adopted back is pushed up again if this account's delete had
+gone through but its answer was lost.
 
 ## Outcome chart deep links
 

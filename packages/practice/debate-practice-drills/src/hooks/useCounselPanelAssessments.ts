@@ -29,6 +29,9 @@
  * delete made while the merge is in flight, or one whose request failed,
  * isn't undone by this or a later page load.
  *
+ * Each waiting delete belongs to the account it was made on, so signing in to
+ * another account on this browser neither sends nor forgets it.
+ *
  * An assessment deleted on another device is dropped here instead of being
  * pushed back up: `accountBaseline` remembers which ids the account held at
  * this browser's last merge, so one it held then and lacks now was deleted
@@ -46,6 +49,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue, type AccountDeleteFailures } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import { createSyncedHistoryBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-history-baseline";
+import { lastSyncedAccountId } from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
 import {
   adoptCounselPanelAssessment,
   appendCounselPanelAssessment,
@@ -72,8 +76,10 @@ export const PENDING_COUNSEL_PANEL_ASSESSMENT_DELETES_KEY = "counselPanelAssessm
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
-const accountDeletes = createAccountDeleteQueue(PENDING_COUNSEL_PANEL_ASSESSMENT_DELETES_KEY, (id) =>
-  deleteSavedCounselPanelAssessmentFromAccount(id),
+const accountDeletes = createAccountDeleteQueue(
+  PENDING_COUNSEL_PANEL_ASSESSMENT_DELETES_KEY,
+  (id) => deleteSavedCounselPanelAssessmentFromAccount(id),
+  lastSyncedAccountId,
 );
 
 /** Which assessments the account is known to hold, so the merge can spot ones deleted on another device. */
@@ -100,7 +106,14 @@ function ensureRemoteMerged(): Promise<boolean> {
         const { assessments: accountRecords, accountId } = answer;
         remoteAvailable = true;
         // One deleted here is never adopted back; it is deleted from the account instead.
-        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id);
+        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id, { accountId });
+
+        // Still here though this account is deleting it: adopted from another account
+        // that used this browser. Pushing it back up would undo the delete.
+        const kept = new Set(remoteRecords);
+        const deleting = new Set(accountRecords.filter((record) => !kept.has(record)).map((record) => record.id));
+        const readopted = accountId ? listCounselPanelAssessments().filter((record) => deleting.has(record.id)) : [];
+        for (const record of readopted) deleteCounselPanelAssessment(record.id);
 
         const localRecords = listCounselPanelAssessments();
         const localIds = new Set(localRecords.map((record) => record.id));
@@ -109,7 +122,7 @@ function ensureRemoteMerged(): Promise<boolean> {
         const deletedElsewhere = merge.settle(accountId, localIds, remoteIds);
         for (const id of deletedElsewhere) deleteCounselPanelAssessment(id);
 
-        let changed = deletedElsewhere.size > 0;
+        let changed = deletedElsewhere.size > 0 || readopted.length > 0;
         for (const remote of remoteRecords) {
           if (!localIds.has(remote.id)) {
             adoptCounselPanelAssessment(remote);

@@ -26,6 +26,9 @@
  * adopt it back and sends the delete again, so a delete made during the merge,
  * or one that failed, isn't undone by this or a later page load.
  *
+ * Each waiting delete belongs to the account it was made on, so signing in to
+ * another account on this browser neither sends nor forgets it.
+ *
  * A recommendation deleted (or trimmed) on another device is dropped here
  * instead of being pushed back up. The ids the account held at this browser's
  * last merge are remembered per account (`account-sync/synced-id-baseline.ts`);
@@ -53,6 +56,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue, type AccountDeleteFailures } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   forgetSyncedId,
+  lastSyncedAccountId,
   readSyncedIdBaseline,
   SYNCED_ID_BASELINE_KEY,
   writeSyncedIdBaseline,
@@ -85,8 +89,10 @@ export const PENDING_STRATEGY_RECOMMENDATION_DELETES_KEY = "strategyRecommendati
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
-const accountDeletes = createAccountDeleteQueue(PENDING_STRATEGY_RECOMMENDATION_DELETES_KEY, (id) =>
-  deleteSavedStrategyRecommendationFromAccount(id),
+const accountDeletes = createAccountDeleteQueue(
+  PENDING_STRATEGY_RECOMMENDATION_DELETES_KEY,
+  (id) => deleteSavedStrategyRecommendationFromAccount(id),
+  lastSyncedAccountId,
 );
 
 /** The account this page load merged with, or null when the answer didn't name one. */
@@ -146,7 +152,14 @@ function ensureRemoteMerged(): Promise<boolean> {
         remoteAvailable = true;
         mergedAccountId = accountId;
         // One deleted here is never adopted back; it is deleted from the account instead.
-        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id);
+        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id, { accountId });
+
+        // Still here though this account is deleting it: adopted from another account
+        // that used this browser. Pushing it back up would undo the delete.
+        const kept = new Set(remoteRecords);
+        const deleting = new Set(accountRecords.filter((record) => !kept.has(record)).map((record) => record.id));
+        const readopted = accountId ? listStrategyRecommendations().filter((record) => deleting.has(record.id)) : [];
+        for (const record of readopted) deleteStrategyRecommendation(record.id);
 
         const localRecords = listStrategyRecommendations();
         const localById = new Map(localRecords.map((record) => [record.id, record]));
@@ -160,7 +173,7 @@ function ensureRemoteMerged(): Promise<boolean> {
         const heldNow = accountId ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION) : null;
         const wasHeld = (id: string) => Boolean(heldBefore?.has(id) && heldNow?.has(id));
 
-        let changed = false;
+        let changed = readopted.length > 0;
         for (const remote of remoteRecords) {
           if (!localById.has(remote.id)) {
             adoptStrategyRecommendation(remote);

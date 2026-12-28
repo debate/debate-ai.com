@@ -265,7 +265,10 @@ describe("useStrategyRecommendations signed in", () => {
 
 describe("useStrategyRecommendations deletes the account hasn't confirmed", () => {
   const PENDING = "strategyRecommendations:pendingAccountDeletes"
-  const pending = () => JSON.parse(localStorage.getItem(PENDING) ?? "[]")
+  const pending = () =>
+    JSON.parse(localStorage.getItem(PENDING) ?? "[]").map((entry: string | { id: string }) =>
+      typeof entry === "string" ? entry : entry.id,
+    )
 
   async function open() {
     const { renderHook, flush, run, useStrategyRecommendations } = await load()
@@ -321,6 +324,49 @@ describe("useStrategyRecommendations deletes the account hasn't confirmed", () =
     await (await open()).flush()
     expect(stored()).toHaveLength(20)
     expect(stored().some((r) => r.id === "old-0")).toBe(false)
+  })
+
+  it("keeps a failed delete for the account it was made on when someone else signs in first", async () => {
+    list.mockResolvedValue([rec("a", "m1", 1)])
+    remove.mockRejectedValue(new Error("503"))
+    const first = await open()
+    await first.flush()
+    await first.run(() => first.hook.result.current.deleteRecommendation("a"))
+    await first.flush()
+    remove.mockReset().mockResolvedValue(undefined)
+
+    accountId = "blair"
+    list.mockResolvedValue([rec("b", "m2", 2)])
+    await (await open()).flush()
+    expect(remove).not.toHaveBeenCalled()
+    expect(pending()).toEqual(["a"])
+
+    accountId = "alex"
+    list.mockResolvedValue([rec("a", "m1", 1)])
+    await (await open()).flush()
+    expect(stored().some((r) => r.id === "a")).toBe(false)
+    expect(remove.mock.calls.map((c) => c[0])).toEqual(["a"])
+    expect(pending()).toEqual([])
+  })
+
+  it("doesn't push back one that another account on this browser also holds", async () => {
+    list.mockResolvedValue([rec("a", "m1", 1)])
+    remove.mockRejectedValue(new Error("503"))
+    const first = await open()
+    await first.flush()
+    await first.run(() => first.hook.result.current.deleteRecommendation("a"))
+    await first.flush()
+
+    accountId = "blair"
+    await (await open()).flush()
+    expect(stored().map((r) => r.id)).toEqual(["a"])
+
+    accountId = "alex"
+    const back = await open()
+    await back.flush()
+    expect(stored()).toEqual([])
+    expect(back.hook.result.current.groups).toEqual([])
+    expect(save).not.toHaveBeenCalled()
   })
 
   it("records nothing once the account said nobody is signed in", async () => {

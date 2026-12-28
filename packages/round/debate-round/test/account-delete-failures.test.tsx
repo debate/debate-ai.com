@@ -85,7 +85,13 @@ describe("a delete the account didn't take", () => {
 
     await click(buttonByText("Dismiss"))
     expect(alertText()).toBeNull()
-    const pending = JSON.parse(localStorage.getItem("strategyRecommendations:pendingAccountDeletes") ?? "[]")
-    expect([...pending].sort()).toEqual(["s1", "s2"])
+    const pending: unknown[] = JSON.parse(localStorage.getItem("strategyRecommendations:pendingAccountDeletes") ?? "[]")
+    expect(pending).toHaveLength(2)
+    expect(pending).toEqual(
+      expect.arrayContaining([
+        { id: "s1", accountId: "alex" },
+        { id: "s2", accountId: "alex" },
+      ]),
+    )
   })
 })
