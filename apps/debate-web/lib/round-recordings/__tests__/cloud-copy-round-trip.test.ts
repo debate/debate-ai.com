@@ -6,7 +6,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  deleteCloudRecording,
   findCloudRecording,
+  listCloudRecordings,
   loadClipBlob,
   openCloudRecording,
   uploadRoundRecording,
@@ -33,6 +35,9 @@ const bucket = {
     })),
     truncated: false,
   }),
+  delete: async (keys: string | string[]) => {
+    for (const key of [keys].flat()) objects.delete(key);
+  },
 };
 
 vi.mock("@/lib/auth/session", () => ({ getUserIdOrUnavailable: async () => signedInAs }));
@@ -61,6 +66,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     const request = new Request(`https://debate-ai.com${path}`, init);
     if (init?.method === "PUT") return folder.PUT(request);
+    if (init?.method === "DELETE") return folder.DELETE(request);
     return path.startsWith("/api/round-recordings/file") ? file.GET(request) : folder.GET(request);
   });
 });
@@ -79,6 +85,22 @@ describe("a round recording's cloud copy", () => {
     expect(opened.vtt).toBe("WEBVTT");
     expect(opened.manifest).toMatchObject({ adjustedStarts: { "1AC": 3 }, videos: MANIFEST.videos, cloudCopy: true });
     expect(await (await loadClipBlob(opened.manifest.videos[0]))!.text()).toBe("video");
+  });
+
+  it("is listed, then gone everywhere once deleted, and can be saved again", async () => {
+    objects.set("round-recordings/alex/r1/video-1AC-Ana.webm", { value: new TextEncoder().encode("video").buffer as ArrayBuffer });
+    const saved = await uploadRoundRecording(MANIFEST, new Blob(["mp3"]), "WEBVTT");
+    expect(await listCloudRecordings()).toMatchObject([{ roundId: "r1", title: null, clips: 1, complete: true }]);
+
+    await deleteCloudRecording("r1");
+    expect(objects.size).toBe(0);
+    expect(await listCloudRecordings()).toEqual([]);
+    expect(await findCloudRecording("r1")).toBeNull();
+
+    // The device's manifest still names the deleted clip, which it has no copy of.
+    const again = await uploadRoundRecording(saved, new Blob(["mp3"]), null);
+    expect(again.videos).toEqual([]);
+    expect((await openCloudRecording("r1", (await findCloudRecording("r1"))!)).manifest.videos).toEqual([]);
   });
 
   it("is not offered to another account or to a signed-out reader", async () => {
