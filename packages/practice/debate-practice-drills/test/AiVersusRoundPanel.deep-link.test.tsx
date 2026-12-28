@@ -91,9 +91,9 @@ afterEach(async () => {
 });
 
 describe("buildAiVersusRoundOpenHref", () => {
-  it("opens Teamwork's Practice tab at the panel, naming the round", () => {
+  it("opens the Practice sidebar's Practice section at the panel, naming the round", () => {
     expect(buildAiVersusRoundOpenHref("r-1")).toBe(
-      "/research?section=practice&versusRound=r-1#panel-practice-vs-ai",
+      "/practice/debates?section=practice&versusRound=r-1#panel-practice-vs-ai",
     );
     expect(buildAiVersusRoundOpenHref("Semis & #2")).toBe(
       `${AI_VERSUS_ROUNDS_PAGE_HREF}&${AI_VERSUS_ROUND_LINK_PARAM}=Semis%20%26%20%232#${AI_VERSUS_ROUNDS_PANEL_ANCHOR}`,

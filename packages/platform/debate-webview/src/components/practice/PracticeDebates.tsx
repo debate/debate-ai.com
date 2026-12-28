@@ -1,27 +1,30 @@
 "use client"
 
 /**
- * @fileoverview Practice Debates — Online Challenges, Practice Drills,
- * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics on one tabbed
- * page at `/practice/debates`. Topic Sign-ups stays at
- * `?section=topics&topic=…` (every listed resolution links there). Topics
- * (`?section=statistics`) is the Topics & Statistics catalog; `/topics`
- * still renders that same catalog on its own.
+ * @fileoverview Practice — the Practice section (Group Lessons, Practice
+ * Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches,
+ * AI Judge Decision, Forums) plus Online Challenges, Practice Drills,
+ * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics on one
+ * sectioned page at `/practice/debates`.
  *
- * The three used to be separate pages in a Practice section of their own.
- * They are all "practice against someone", so they now sit side by side as
- * one tab each. The old `/practice/challenges`, `/practice/drills` and
- * `/practice/partners` addresses redirect to their tab
- * (`?section=challenges|drills|partners`); a `#judge` fragment on the old
- * partners link survives the redirect.
+ * Section navigation lives in the left chrome like Teamwork and the Videos
+ * library tree (`PracticeSidebarNav` in `AppSidebarShell`), not an in-page
+ * tab strip:
  *
- * Navigation only, on the same tab strip and `?section=` URL sync as News
- * (`components/news/NewsAndForums.tsx`).
+ * - **Practice** — Practice (`PracticePanels.tsx`: Group Lessons, Practice
+ *   Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches,
+ *   AI Judge Decision, Forums), moved here from Teamwork's sidebar.
+ * - **Practice Debates** — Online Challenges, Practice Drills, Practice
+ *   Partners, Topic Sign-ups (`?section=topics&topic=…`), Judge Sign-ups, and
+ *   Topics (`?section=statistics`, also standalone at `/topics`).
  *
- * Online Challenges, Practice Drills, Practice Partners, Topic Sign-ups and
- * Judge Sign-ups skip the per-section intro card (title, blurb, guide and
- * panel chips) so each board starts immediately. The Topics tab still shows
- * that card.
+ * Below `md` the shell column is gone (drawer only), so this page also mounts
+ * `PracticeSidebarNav` in a `md:hidden` block — same pattern as `ResearchHub`.
+ *
+ * Practice, Online Challenges, Practice Drills, Practice Partners, Topic
+ * Sign-ups and Judge Sign-ups skip the per-section intro card (title, blurb,
+ * guide and panel chips) so each board starts immediately. The Topics section
+ * still shows that card.
  *
  * @module components/practice/PracticeDebates
  */
@@ -40,16 +43,21 @@ import {
 } from "@debate-ai/practice-rounds"
 import { TopicsExperience } from "@debate-ai/videos"
 import { panel, type HubSection } from "../hubs/hub-sections"
-import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
+import { HubSectionIntro, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
+import { PracticeSidebarNav } from "../layout/app-sidebar/PracticeSidebarNav"
+import { PracticeSectionPanels } from "./PracticePanels"
+import { GROUP_PRACTICE_DEBATES, PRACTICE_SECTIONS } from "./practice-sections"
 import { practiceDebatesHref, PRACTICE_DEBATES_HREF, type PracticeDebatesSectionId } from "./practice-debates-sections"
 
-/** localStorage key remembering the last open tab. */
+/** localStorage key remembering the last open section. */
 const SECTION_KEY = "practiceDebatesSection"
 
-/** The page's tabs, in sidebar order. Also the `?section=` values. */
+/** The page's sections, in sidebar order. Also the `?section=` values. */
 export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSectionId>[] = [
+  ...PRACTICE_SECTIONS,
   {
     id: "challenges",
+    group: GROUP_PRACTICE_DEBATES,
     label: "Online Challenges",
     icon: Award,
     description:
@@ -59,6 +67,7 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
   },
   {
     id: "drills",
+    group: GROUP_PRACTICE_DEBATES,
     label: "Practice Drills",
     icon: Dumbbell,
     description:
@@ -68,6 +77,7 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
   },
   {
     id: "partners",
+    group: GROUP_PRACTICE_DEBATES,
     label: "Practice Partners",
     icon: Handshake,
     description:
@@ -77,6 +87,7 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
   },
   {
     id: "topics",
+    group: GROUP_PRACTICE_DEBATES,
     label: "Topic Sign-ups",
     icon: Users,
     description:
@@ -86,6 +97,7 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
   },
   {
     id: "judges",
+    group: GROUP_PRACTICE_DEBATES,
     label: "Judge Sign-ups",
     icon: Scale,
     description:
@@ -95,6 +107,7 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
   },
   {
     id: "statistics",
+    group: GROUP_PRACTICE_DEBATES,
     label: "Topics",
     icon: BarChart3,
     description:
@@ -106,13 +119,15 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
 
 /** Props for {@link PracticeDebates}. */
 export interface PracticeDebatesProps {
-  /** Tab to open when the URL names none (an old route's tab, outside Next). */
+  /** Section to open when the URL names none (an old route's section, outside Next). */
   initialSection?: PracticeDebatesSectionId
 }
 
 /**
- * Tabbed page over Online Challenges, Practice Drills, Practice Partners,
- * Topic Sign-ups, Judge Sign-ups and Topics.
+ * Sectioned page over Practice (Group Lessons, Practice Partners, Practice
+ * Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision,
+ * Forums) and Practice Debates (Online Challenges, Practice Drills, Practice
+ * Partners, Topic Sign-ups, Judge Sign-ups and Topics).
  *
  * @param props - See {@link PracticeDebatesProps}.
  */
@@ -121,7 +136,7 @@ export function PracticeDebates({ initialSection }: PracticeDebatesProps) {
   const active = PRACTICE_DEBATES_SECTIONS.find((entry) => entry.id === section) ?? PRACTICE_DEBATES_SECTIONS[0]
 
   // Older hire notifications link to the Practice Partners tab with a
-  // `#judge-pool` fragment; the Judge Pool now has its own tab, so open it.
+  // `#judge-pool` fragment; the Judge Pool now has its own section, so open it.
   useEffect(() => {
     if (window.location.hash === "#judge-pool") setSection("judges")
     // Run once on mount.
@@ -130,15 +145,14 @@ export function PracticeDebates({ initialSection }: PracticeDebatesProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <HubSectionNav
-        sections={PRACTICE_DEBATES_SECTIONS}
-        active={section}
-        onChange={setSection}
-        label="Practice debates"
-        showPanelCounts={false}
-      />
+      {/* Desktop nav is `PracticeSidebarNav` in `AppSidebarShell`; below md that
+          column is not drawn, so mirror Teamwork and keep the section list here. */}
+      <div className="md:hidden">
+        <PracticeSidebarNav fallbackActiveId={section} />
+      </div>
       {section === "statistics" ? <HubSectionIntro section={active} /> : null}
       <HubSectionPanel id={section}>
+        {section === "practice" ? <PracticeSectionPanels section="practice" /> : null}
         {section === "challenges" ? <ChallengesPanel /> : null}
         {section === "drills" ? (
           <div className="flex flex-col gap-4">
