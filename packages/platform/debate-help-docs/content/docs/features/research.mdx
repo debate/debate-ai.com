@@ -129,6 +129,8 @@ you've loaded==.
 - The header shows **Saving…**, **Unsaved changes** or **Couldn't save —
   retrying…**; failed saves keep retrying on their own.
 - Closing the tab saves anything still waiting.
+- ==Switching files right after typing keeps the edit with the file you typed
+  it in==. It never lands in the file you open next.
 - If a stored document can't be read, ==the editor stops saving it and offers
   a Download== so you can rescue what's on screen. The server copy is
   untouched.
@@ -147,6 +149,11 @@ you've loaded==.
   dropped: if the site can't check that you're signed in for a moment, your
   edit waits and goes through once it can, and a new file isn't created until
   then (it never lands outside your account).
+- ==Editing one file on two devices, or in two tabs, no longer loses either
+  version.== Your latest save goes through, the text it would have replaced is
+  kept in the same folder as `<name> (other version)`, and a line under
+  your files says so. Renaming or moving the file elsewhere doesn't make a
+  second file. This needs an account; signed-out files aren't covered.
 - ==A file deleted on another device or in another tab leaves My Files the
   next time this tab tries to save it==: it (and anything filed under it)
   comes out of the tree and its tab closes, and the line under your files
