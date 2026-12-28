@@ -368,6 +368,7 @@ const NOT_LOCAL_STORAGE = new Set([
   "author-tables",
   "card-ratings-tables",
   "debate-challenge-tables",
+  "forum-news-tables",
   "forum-tables",
   "qwksearch-connection-table",
   "rebuttal-drill-tables",

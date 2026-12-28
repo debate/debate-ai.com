@@ -14,18 +14,19 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 
 import type { getDBFromContext } from "@/lib/database/context";
-import { comments, forumReports, forumThreads } from "@/lib/database/schema";
+import { comments, forumNewsStories, forumReports, forumThreads } from "@/lib/database/schema";
 import type { ForumResult } from "./access";
 
 type Db = Awaited<ReturnType<typeof getDBFromContext>>;
 
-export type ForumRateLimitKind = "thread" | "reply" | "report";
+export type ForumRateLimitKind = "thread" | "reply" | "report" | "newsStory";
 
 /** How many of each a member may post per window. */
 export const FORUM_RATE_LIMITS: Record<ForumRateLimitKind, { max: number; windowSeconds: number; noun: string }> = {
   thread: { max: 5, windowSeconds: 15 * 60, noun: "threads" },
   reply: { max: 12, windowSeconds: 2 * 60, noun: "replies" },
   report: { max: 10, windowSeconds: 60 * 60, noun: "reports" },
+  newsStory: { max: 5, windowSeconds: 15 * 60, noun: "stories" },
 };
 
 /** How many of `kind` the member has posted since `since`. */
@@ -36,6 +37,13 @@ async function countSince(db: Db, kind: ForumRateLimitKind, userId: string, sinc
       .select({ total })
       .from(forumThreads)
       .where(and(eq(forumThreads.authorId, userId), gt(forumThreads.createdAt, since)));
+    return Number(row?.total ?? 0);
+  }
+  if (kind === "newsStory") {
+    const [row] = await db
+      .select({ total })
+      .from(forumNewsStories)
+      .where(and(eq(forumNewsStories.authorId, userId), gt(forumNewsStories.createdAt, since)));
     return Number(row?.total ?? 0);
   }
   if (kind === "reply") {

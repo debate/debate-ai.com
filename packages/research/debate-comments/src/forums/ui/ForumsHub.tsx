@@ -37,11 +37,12 @@
  */
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CheckCheck, Loader2, Menu, MessagesSquare, Pin, Plus, Search, X } from "lucide-react";
+import { CheckCheck, Flame, Loader2, Menu, MessagesSquare, Pin, Plus, Search, X } from "lucide-react";
 
 import { cn } from "../../cn";
 import { FORUM_SORT_OPTIONS } from "./ForumCategoryNav";
 import { ForumChannelDrawer, ForumChannelGlyph, ForumChannelSidebar } from "./ForumChannelSidebar";
+import { ForumNewsFeed } from "./ForumNewsFeed";
 import { ForumReportsPanel } from "./ForumReportsPanel";
 import { ForumThreadRow } from "./ForumThreadRow";
 import { NewThreadForm } from "./NewThreadForm";
@@ -62,7 +63,7 @@ import {
 } from "../types";
 
 type LoadState = "loading" | "ready" | "error";
-type HubView = "feed" | "reports";
+type HubView = "feed" | "news" | "reports";
 type UnreadCounts = Partial<Record<ForumCategoryId, number>>;
 
 export interface ForumsHubProps {
@@ -93,11 +94,12 @@ function readFeedParams(): FeedParams {
   const category = params.get("category");
   const sort = params.get("sort");
   const q = params.get("q");
+  const rawView = params.get("view");
   return {
     category: category === "all" ? null : isForumCategoryId(category) ? category : undefined,
     sort: isForumSort(sort) ? sort : undefined,
     q: q ? q.slice(0, MAX_FORUM_SEARCH_LENGTH) : undefined,
-    view: params.get("view") === "reports" ? "reports" : undefined,
+    view: rawView === "reports" ? "reports" : rawView === "news" ? "news" : undefined,
   };
 }
 
@@ -109,10 +111,18 @@ function writeFeedParams(category: ForumCategoryId | null, sort: ForumSort, q: s
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
   };
-  set("category", category);
-  set("sort", sort !== DEFAULT_FORUM_SORT ? sort : null);
-  set("q", q || null);
-  set("view", view === "reports" ? "reports" : null);
+  if (view === "news") {
+    set("category", null);
+    set("sort", null);
+    set("view", "news");
+  } else {
+    set("category", category);
+    set("sort", sort !== DEFAULT_FORUM_SORT ? sort : null);
+    set("q", q || null);
+    set("view", view === "reports" ? "reports" : null);
+    set("topic", null);
+    set("storySort", null);
+  }
   window.history.replaceState(window.history.state, "", url.toString());
 }
 
@@ -148,6 +158,7 @@ export function ForumsHub({
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [composing, setComposing] = useState(false);
+  const [composingStory, setComposingStory] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -163,7 +174,7 @@ export function ForumsHub({
   }, []);
 
   useEffect(() => {
-    if (!paramsRead) return;
+    if (!paramsRead || view === "news") return;
     let cancelled = false;
 
     setLoadState("loading");
@@ -189,11 +200,11 @@ export function ForumsHub({
     return () => {
       cancelled = true;
     };
-  }, [retryToken, category, sort, q, paramsRead]);
+  }, [retryToken, category, sort, q, paramsRead, view]);
 
   // Search as the reader types, once they pause; Enter applies it at once.
   useEffect(() => {
-    if (!paramsRead) return;
+    if (!paramsRead || view === "news") return;
     const trimmed = searchDraft.trim();
     if (trimmed === q) return;
     const timer = setTimeout(() => {
@@ -246,7 +257,25 @@ export function ForumsHub({
   const openReports = useCallback(() => {
     setView("reports");
     setDrawerOpen(false);
+    setComposing(false);
+    setComposingStory(false);
     writeFeedParams(category, sort, q, "reports");
+  }, [category, sort, q]);
+
+  const openNewsFeed = useCallback(() => {
+    setError(null);
+    setView("news");
+    setDrawerOpen(false);
+    setComposing(false);
+    writeFeedParams(category, sort, q, "news");
+  }, [category, sort, q]);
+
+  const openThreads = useCallback(() => {
+    setError(null);
+    setView("feed");
+    setDrawerOpen(false);
+    setComposingStory(false);
+    writeFeedParams(category, sort, q, "feed");
   }, [category, sort, q]);
 
   const handleCreate = useCallback(
@@ -313,6 +342,7 @@ export function ForumsHub({
   const channelUnread = category ? unreadByCategory[category] ?? 0 : 0;
   const canPostHere = !category || !isStaffOnlyCategory(category) || canModerate;
   const showReports = view === "reports" && canModerate;
+  const showNews = view === "news";
 
   const sidebar = (
     <ForumChannelSidebar
@@ -321,6 +351,8 @@ export function ForumsHub({
       category={category}
       unreadByCategory={unreadByCategory}
       onSelect={handleCategoryChange}
+      newsFeedActive={showNews}
+      onOpenNewsFeed={openNewsFeed}
       canModerate={canModerate}
       reportsActive={showReports}
       onOpenReports={openReports}
@@ -339,7 +371,7 @@ export function ForumsHub({
       </ForumChannelDrawer>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <header className="flex items-start gap-3 border-b border-border pb-3">
+        <header className="flex flex-wrap items-start gap-3 border-b border-border pb-3">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -352,6 +384,11 @@ export function ForumsHub({
             <h2 className="flex items-center gap-2 text-lg font-semibold leading-9 text-foreground">
               {showReports ? (
                 "Moderation"
+              ) : showNews ? (
+                <>
+                  <Flame className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <span>News feed</span>
+                </>
               ) : activeCategory ? (
                 <>
                   <ForumChannelGlyph icon={activeCategory.icon} className="h-5 w-5 text-muted-foreground" />
@@ -366,26 +403,90 @@ export function ForumsHub({
             </h2>
             {!showReports ? (
               <p className="text-sm text-muted-foreground">
-                {activeCategory ? activeCategory.description : "Every conversation across the debate community."}
+                {showNews
+                  ? "Browse debate stories from the community and vote on your favorites."
+                  : activeCategory
+                    ? activeCategory.description
+                    : "Every conversation across the debate community."}
               </p>
             ) : null}
           </div>
-          {!showReports && isAuthenticated && canPostHere ? (
-            <button
-              type="button"
-              onClick={() => setComposing((value) => !value)}
-              aria-expanded={composing}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:px-4"
-            >
-              {composing ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-              <span className="hidden sm:inline">{composing ? "Close" : "New thread"}</span>
-              <span className="sr-only sm:hidden">{composing ? "Close" : "New thread"}</span>
-            </button>
+
+          {!showReports ? (
+            <div className="flex items-center gap-2">
+              <div
+                role="group"
+                aria-label="Forums view"
+                className="inline-flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5 text-xs"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!showNews}
+                  onClick={openThreads}
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-medium transition-colors",
+                    !showNews
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <MessagesSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                  Threads
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showNews}
+                  onClick={openNewsFeed}
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-medium transition-colors",
+                    showNews
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                  News feed
+                </button>
+              </div>
+
+              {showNews && isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => setComposingStory((value) => !value)}
+                  aria-expanded={composingStory}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:px-4"
+                >
+                  {composingStory ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                  <span className="hidden sm:inline">{composingStory ? "Close" : "Share story"}</span>
+                  <span className="sr-only sm:hidden">{composingStory ? "Close" : "Share story"}</span>
+                </button>
+              ) : null}
+
+              {!showNews && isAuthenticated && canPostHere ? (
+                <button
+                  type="button"
+                  onClick={() => setComposing((value) => !value)}
+                  aria-expanded={composing}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:px-4"
+                >
+                  {composing ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                  <span className="hidden sm:inline">{composing ? "Close" : "New thread"}</span>
+                  <span className="sr-only sm:hidden">{composing ? "Close" : "New thread"}</span>
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </header>
 
         {showReports ? (
           <ForumReportsPanel />
+        ) : showNews ? (
+          <ForumNewsFeed
+            isAuthenticated={isAuthenticated}
+            composing={composingStory}
+            onComposingChange={setComposingStory}
+            onViewerChange={setViewer}
+          />
         ) : (
           <>
             {!isAuthenticated ? (
