@@ -24,6 +24,9 @@ vi.mock("@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels", () => ({
 vi.mock("../../../src/components/layout/app-sidebar/TeamworkSidebarNav", () => ({
   TeamworkSidebarNav: () => <div data-stub="teamwork-nav" />,
 }))
+vi.mock("../../../src/components/layout/app-sidebar/PracticeSidebarNav", () => ({
+  PracticeSidebarNav: () => <div data-stub="practice-nav" />,
+}))
 vi.mock("../../../src/components/layout/CategoryDock", () => ({
   CategoryDock: ({ embedded }: { embedded?: boolean }) => (
     <div data-stub="dock" data-embedded={String(!!embedded)} />
@@ -83,6 +86,14 @@ describe("AppSidebar", () => {
     expect(stub("tree")).toBeNull()
     // The icon rail is the app nav on this view; the dock would be a second
     // app bar sitting on top of the Team & Research list.
+    expect(stub("dock")).toBeNull()
+  })
+
+  it("swaps the library tree for the Practice section list when practiceNav is set", () => {
+    state.pathname = "/practice/debates"
+    mount(<AppSidebar practiceNav />)
+    expect(stub("practice-nav")).not.toBeNull()
+    expect(stub("tree")).toBeNull()
     expect(stub("dock")).toBeNull()
   })
 

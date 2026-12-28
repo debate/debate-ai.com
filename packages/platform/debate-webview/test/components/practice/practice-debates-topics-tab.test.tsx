@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview Practice Debates lists a Topics tab that opens the Topics
- * catalog. Topic Sign-ups keeps `?section=topics`.
+ * @fileoverview Practice sidebar lists Practice first, then Practice Debates
+ * including Topics (`?section=statistics`) and Topic Sign-ups (`?section=topics`).
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -18,6 +18,10 @@ vi.mock("next/link", () => ({
 vi.mock("@debate-ai/practice-rounds", () => {
   const stub = () => null
   return {
+    AiVersusRoundPanel: stub,
+    JudgeDecisionPanel: stub,
+    PracticeRoundSimulatorPanel: stub,
+    WordCountRoundsPanel: stub,
     RoundToolsCrossLinks: stub,
     ChallengesPanel: stub,
     DrillSetsPanel: stub,
@@ -28,6 +32,12 @@ vi.mock("@debate-ai/practice-rounds", () => {
     TopicSignupsPanel: () => <i data-topic-signups />,
   }
 })
+vi.mock("@debate-ai/community", () => ({
+  NewsStreamPanel: () => null,
+}))
+vi.mock("@debate-ai/team-collaboration", () => ({
+  GroupLessonsPanel: () => null,
+}))
 vi.mock("@debate-ai/videos", () => ({
   TopicsExperience: () => <i data-topics-experience>Topics catalog</i>,
 }))
@@ -53,8 +63,9 @@ async function renderPractice(initialSection?: "statistics" | "topics"): Promise
 }
 
 describe("Practice Debates Topics tab", () => {
-  it("lists Topics after Judge Sign-ups and keeps Topic Sign-ups", () => {
+  it("lists Practice first, then Practice Debates ending with Topics", () => {
     expect(PRACTICE_DEBATES_SECTIONS.map((section) => [section.id, section.label])).toEqual([
+      ["practice", "Practice"],
       ["challenges", "Online Challenges"],
       ["drills", "Practice Drills"],
       ["partners", "Practice Partners"],
@@ -67,11 +78,11 @@ describe("Practice Debates Topics tab", () => {
     )
   })
 
-  it("opens the Topics catalog on the Topics tab", async () => {
+  it("opens the Topics catalog on the Topics section", async () => {
     const page = await renderPractice("statistics")
     expect(page.querySelector("[data-topics-experience]")).not.toBeNull()
     expect(page.querySelector("[data-topic-signups]")).toBeNull()
-    const selected = page.querySelector('[role="tab"][aria-selected="true"]')
+    const selected = page.querySelector('[data-practice-section="statistics"][aria-current="page"]')
     expect(selected?.textContent).toContain("Topics")
   })
 

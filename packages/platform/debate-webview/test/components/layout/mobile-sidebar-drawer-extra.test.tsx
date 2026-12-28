@@ -23,6 +23,9 @@ vi.mock("@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels", () => ({
 vi.mock("../../../src/components/layout/app-sidebar/TeamworkSidebarNav", () => ({
   TeamworkSidebarNav: () => <div>teamwork-nav</div>,
 }))
+vi.mock("../../../src/components/layout/app-sidebar/PracticeSidebarNav", () => ({
+  PracticeSidebarNav: () => <div>practice-nav</div>,
+}))
 vi.mock("../../../src/components/layout/app-sidebar/sidebar-account", () => ({
   SidebarAccount: () => <div>account-row</div>,
 }))
@@ -71,6 +74,16 @@ describe("MobileSidebarDrawer", () => {
     mount(<MobileSidebarDrawer open onOpenChange={() => {}} />)
     const text = bodyText()
     expect(text).toContain("teamwork-nav")
+    expect(text).not.toContain("library-tree")
+    expect(text).not.toContain("tool-footer")
+    expect(text).toContain("account-row")
+  })
+
+  it("shows the Practice section list instead of the library tree", () => {
+    state.kind = "practice"
+    mount(<MobileSidebarDrawer open onOpenChange={() => {}} />)
+    const text = bodyText()
+    expect(text).toContain("practice-nav")
     expect(text).not.toContain("library-tree")
     expect(text).not.toContain("tool-footer")
     expect(text).toContain("account-row")
