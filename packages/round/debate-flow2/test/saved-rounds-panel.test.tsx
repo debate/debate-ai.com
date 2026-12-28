@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+import { act } from "react"
+import { createRoot, type Root } from "react-dom/client"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { Flow2App } from "../src/Flow2App"
+import { newRound } from "../src/lib/round-state"
+import { SAVED_ROUNDS_STORAGE_KEY, listSavedRounds, saveRound } from "../src/lib/saved-rounds"
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let host: HTMLDivElement
+let root: Root
+const confirm = vi.fn(() => true)
+
+const mount = () => act(() => root.render(<Flow2App />))
+const button = (name: RegExp) => {
+  const found = [...host.querySelectorAll("button")].find((b) => name.test(b.getAttribute("aria-label") ?? b.textContent ?? ""))
+  if (!found) throw new Error(`No button ${name}`)
+  return found
+}
+const click = (name: RegExp) => act(() => button(name).click())
+const proTeam = () => host.querySelector<HTMLInputElement>(".f2-teams input")!
+const typeProTeam = (value: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(proTeam(), value)
+    proTeam().dispatchEvent(new Event("input", { bubbles: true }))
+  })
+const seed = (team: string, at: number) => saveRound({ ...newRound("Resolved: test", "NSDA"), proTeam: team }, at)!.round.savedId!
+
+beforeEach(() => {
+  localStorage.clear()
+  window.history.replaceState(null, "", "/flow2")
+  confirm.mockReset().mockReturnValue(true)
+  vi.stubGlobal("confirm", confirm)
+  host = document.createElement("div")
+  document.body.appendChild(host)
+  root = createRoot(host)
+})
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+  vi.unstubAllGlobals()
+})
+
+describe("flow2 saved rounds", () => {
+  it("saves only when asked, then offers to save later edits to the same entry", () => {
+    mount()
+    expect(button(/^Save round$/).disabled).toBe(true)
+    typeProTeam("Lincoln")
+    expect(localStorage.getItem(SAVED_ROUNDS_STORAGE_KEY)).toBeNull()
+    click(/^Save round$/)
+    expect(button(/^Saved ✓$/).disabled).toBe(true)
+    expect(host.textContent).toContain("Round saved.")
+    typeProTeam("Lincoln AB")
+    expect(host.textContent).not.toContain("Round saved.")
+    click(/^Save changes$/)
+    expect(listSavedRounds().map((r) => r.title)).toEqual(["Lincoln AB vs Con"])
+  })
+
+  it("asks before replacing unsaved work, and not once it is saved", () => {
+    mount()
+    typeProTeam("Lincoln")
+    confirm.mockReturnValue(false)
+    click(/^New round$/)
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(proTeam().value).toBe("Lincoln")
+    click(/^Save round$/)
+    click(/^New round$/)
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(proTeam().value).toBe("")
+  })
+
+  it("opens and deletes a saved round", () => {
+    seed("Lincoln", 100)
+    mount()
+    click(/^Saved rounds \(1\)$/)
+    click(/^Open Lincoln vs Con$/)
+    expect(proTeam().value).toBe("Lincoln")
+    click(/^Saved rounds \(1\)$/)
+    confirm.mockReturnValue(false)
+    click(/^Delete Lincoln vs Con$/)
+    expect(listSavedRounds()).toHaveLength(1)
+    confirm.mockReturnValue(true)
+    click(/^Delete Lincoln vs Con$/)
+    expect(listSavedRounds()).toEqual([])
+    // Still on screen, and savable again.
+    expect(proTeam().value).toBe("Lincoln")
+    expect(button(/^Save round$/).disabled).toBe(false)
+  })
+
+  it("says so when the browser won't store the round", () => {
+    mount()
+    typeProTeam("Lincoln")
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError")
+    })
+    click(/^Save round$/)
+    spy.mockRestore()
+    expect(host.textContent).toContain("This browser wouldn't save the round.")
+    expect(button(/^Save round$/).disabled).toBe(false)
+  })
+
+  it("outlines a linked round once the account sync brings it in, leaving the open round alone", () => {
+    const id = seed("Lincoln", 100)
+    const synced = localStorage.getItem(SAVED_ROUNDS_STORAGE_KEY)!
+    localStorage.clear()
+    window.history.replaceState(null, "", `/flow2?saved=${id}`)
+    mount()
+    expect(host.textContent).toContain("isn't on this device")
+    act(() => {
+      localStorage.setItem(SAVED_ROUNDS_STORAGE_KEY, synced)
+      window.dispatchEvent(new StorageEvent("storage", { key: SAVED_ROUNDS_STORAGE_KEY }))
+    })
+    expect(host.querySelector(".f2-saved-row.is-linked")?.textContent).toContain("Lincoln vs Con")
+    expect(host.textContent).not.toContain("isn't on this device")
+    expect(proTeam().value).toBe("")
+  })
+})

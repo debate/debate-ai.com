@@ -14,6 +14,7 @@ import { describe, it, expect } from "vite-plus/test";
 import { TOOL_RECORD_COLLECTIONS } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import {
   APP_DOCK_LINKS,
+  VIDEOS_SECTION_DEBATE_LINKS,
   LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
 } from "../src/components/navigation/sidebar-nav/sidebar-tool-sections";
@@ -33,6 +34,8 @@ const SIDEBAR_HREFS = new Set([
   // debates row, reached from that page's header link.
   "/practice/versus-ai",
   ...APP_DOCK_LINKS.map((link) => link.href),
+  // The Debates tree's own rows, Flow2 among them.
+  ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => link.href),
   // The Learning section's pinned rows, plus `/docs`. The sidebar no longer
   // lists an Introduction row, but that page is still where the toolbar's
   // Flow chart keeps `pageFlowCharts`.

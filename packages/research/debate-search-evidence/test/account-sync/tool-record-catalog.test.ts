@@ -101,6 +101,7 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   speechDocLinks: "id",
   aiOutcomeResponses: "id",
   flowEditorDisplaySettings: "id",
+  flow2SavedRounds: "id",
   completedResearchTasks: "id",
   groupChallenges: "id",
   challengeWinEvents: "id",
@@ -453,6 +454,18 @@ describe("the synced collection catalog", () => {
       section: "Flowing and writing",
     });
   });
+
+  it("syncs the flow2 rounds a judge saved, but never the one being written", () => {
+    expect(findToolRecordCollection("flow2SavedRounds")).toMatchObject({
+      storageKey: "flow2SavedRounds",
+      idField: "id",
+      href: "/flow2",
+      section: "Flowing and writing",
+      propagateRemoteDeletes: true,
+    });
+    expect(TOOL_RECORD_COLLECTIONS.map((c) => c.storageKey)).not.toContain("debate-ai:flow2:round-v1");
+  });
+
   it("caps video playlists at 50 per account and checks each playlist's shape", () => {
     const playlists = findToolRecordCollection("debateVideoPlaylists")!;
     expect(playlists.maxRecords).toBe(50);
