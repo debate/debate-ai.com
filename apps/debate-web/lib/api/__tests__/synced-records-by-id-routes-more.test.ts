@@ -259,6 +259,12 @@ describe("denormalised columns", () => {
     expect((await db.select().from(schema.savedCustomOpponentPersonas))[0].shared).toBe(false);
   });
 
+  it("names the account a sprint session list belongs to", async () => {
+    signedInAs = "sam";
+    const res = await sprintsList.GET(new NextRequest("https://debate-ai.com/api/sprint-sessions"));
+    expect(res.headers.get("X-Account-Id")).toBe("sam");
+  });
+
   it("stores a comment's day and a sprint session's topic for filtering", async () => {
     await call(comments.PUT, "commentId", "c1", "PUT", {
       comment: { id: "c1", dayKey: "2026-05-01", authorId: "alex", text: "Nice", postedAt: 1 },

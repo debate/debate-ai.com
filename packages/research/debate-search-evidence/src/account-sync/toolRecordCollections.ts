@@ -308,6 +308,22 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     codec: { decode: decodeSoundEffectLevel, encode: encodeSoundEffectLevel },
   },
   {
+    key: "customThemes",
+    storageKey: "custom-themes",
+    // Not `id`: a theme saved before themes synced took its id from its name,
+    // so two devices can hold different themes under one id. `syncId` is only
+    // set once the id is unique, and a record without it stays local.
+    idField: "syncId",
+    // The colour themes a user made in Appearance (`@debate-ai/round`'s
+    // `state/customThemes.ts`). The open theme menus follow the merge's
+    // synthetic `storage` event. Which theme is selected is not part of this.
+    label: "Custom Themes",
+    href: "/settings?category=interfaces",
+    section: "Practice",
+    // A theme deleted on one device should not come back from another.
+    propagateRemoteDeletes: true,
+  },
+  {
     key: "recorderPlaybackSpeed",
     storageKey: "debate-playback-speed",
     idField: "id",
