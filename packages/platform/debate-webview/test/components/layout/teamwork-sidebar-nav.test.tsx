@@ -59,7 +59,8 @@ describe("TeamworkSidebarNav", () => {
     nav.query = "section=workspace&stage=practice"
     mount(<TeamworkSidebarNav />)
     expect(document.querySelector('[data-teamwork-section="practice"]')).toBeNull()
-    expect(document.querySelector('[data-teamwork-section="workspace"]')?.getAttribute("aria-current")).toBeNull()
+    // The hub redirects this link to the Practice sidebar; until then the row it names is current.
+    expect(document.querySelector('[data-teamwork-section="workspace"]')?.getAttribute("aria-current")).toBe("page")
   })
 
   it("renders Outlines Market under Team & Research and highlights it on /research/market routes", () => {
