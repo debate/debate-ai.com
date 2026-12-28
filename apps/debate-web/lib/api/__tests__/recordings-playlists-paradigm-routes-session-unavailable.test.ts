@@ -22,6 +22,7 @@ const bucket = {
   put: vi.fn(async () => undefined),
   get: vi.fn(async () => ({ body: new Blob(["mp3"]).stream(), size: 3, httpMetadata: { contentType: "audio/mpeg" } })),
   list: vi.fn(async () => ({ objects: [], truncated: false })),
+  delete: vi.fn(async () => undefined),
 };
 
 vi.mock("@/lib/database/context", () => ({
@@ -79,6 +80,11 @@ const upload = () =>
 const calls: Array<[string, () => Promise<Response>]> = [
   ["PUT round-recordings", () => recordings.PUT(upload())],
   ["GET round-recordings", () => recordings.GET(new Request("https://debate-ai.com/api/round-recordings?roundId=r1"))],
+  ["GET round-recordings (all)", () => recordings.GET(new Request("https://debate-ai.com/api/round-recordings"))],
+  [
+    "DELETE round-recordings",
+    () => recordings.DELETE(new Request("https://debate-ai.com/api/round-recordings?roundId=r1", { method: "DELETE" })),
+  ],
   [
     "GET round-recordings/file",
     () =>
@@ -144,6 +150,7 @@ describe("round recordings, shared playlists and own paradigm when the session l
     expect(bucket.put).not.toHaveBeenCalled();
     expect(bucket.get).not.toHaveBeenCalled();
     expect(bucket.list).not.toHaveBeenCalled();
+    expect(bucket.delete).not.toHaveBeenCalled();
     expect(upstream).not.toHaveBeenCalled();
     expect(await db.select().from(schema.judgeOwnParadigms)).toEqual([]);
   });

@@ -160,6 +160,10 @@ box only links to sign in (the route answers 401 anyway). The settings search
 index (`settings-search.ts`) matches "download" / "export" / "restore" /
 "import" to the Privacy tab.
 
+Below that box, `SavedRecordingsBox` lists the round recordings the user saved
+to R2 and deletes them one at a time. See "Cloud copy of a round recording" in
+the `debate-timer` note.
+
 Under the links, `RestoreFromDownload` (signed in only) posts a picked JSON
 file to `POST /api/settings/saved-data`, which only adds (items and settings
 already in the account are skipped). `lib/settings/restore-report.ts` keeps the
