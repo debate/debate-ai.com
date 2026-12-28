@@ -185,7 +185,7 @@ describe.each([
   });
 });
 
-describe("/api/speech-send-log on a failed session lookup", () => {
+describe("/api/speech-send-log", () => {
   const entry = (id: string) => ({ id, text: "Insert this card", preview: "Insert this card", atEnd: true, sentAt: 1 });
   const list = () => sendLogList.GET(new NextRequest("https://debate-ai.com/api/speech-send-log"));
 
@@ -196,6 +196,17 @@ describe("/api/speech-send-log on a failed session lookup", () => {
     expect((await list()).status).toBe(401);
     lookupFails = true;
     await expectBusy(await list());
+  });
+
+  it("names the account with a complete list, but not when a stored row can't be read", async () => {
+    await call(sendLog.PUT, "entryId", "e1", "PUT", { entry: entry("e1") });
+    expect((await list()).headers.get("X-Account-Id")).toBe("alex");
+
+    // The gap would otherwise be taken for an entry removed on another device.
+    await db.insert(schema.savedSpeechSendLog).values({ userId: "alex", clientId: "e2", data: "{nope" });
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBeNull();
+    expect(await res.json()).toEqual([entry("e1")]);
   });
 
   it("PUT and DELETE answer 503 busy and write nothing", async () => {

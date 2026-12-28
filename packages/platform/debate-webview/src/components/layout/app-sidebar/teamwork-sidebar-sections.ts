@@ -1,10 +1,11 @@
 /**
  * @fileoverview Slim nav rows for the Teamwork secondary sidebar.
  *
- * Mirrors {@link RESEARCH_WORKSPACE_SECTIONS} (id, label, group, href).
- * `teamworkSidebarGroups()` splits into contiguous group runs, in order.
- * `teamworkSidebarSections` mirrors every Research Workspace tab (id, label, group, href)
- * plus its hub-section `description`, shown as the tooltip text when hovering.
+ * Mirrors {@link RESEARCH_WORKSPACE_SECTIONS} (id, label, group, href) plus
+ * standalone Teamwork destinations (such as Outlines Market at
+ * `/research/market`). `teamworkSidebarGroups()` splits into contiguous group
+ * runs, in order. `TEAMWORK_SIDEBAR_SECTIONS` carries each row's `description`,
+ * shown as the tooltip text when hovering.
  */
 
 import type { LucideIcon } from "lucide-react"
@@ -27,6 +28,7 @@ import {
   PieChart,
   PlayCircle,
   Presentation,
+  ShoppingBag,
   Smartphone,
   Star,
   TrendingUp,
@@ -36,15 +38,15 @@ import {
 
 /** One leaf in the Teamwork secondary sidebar. */
 export interface TeamworkSidebarSection {
-  /** Also the `?section=` URL value. */
+  /** Also the `?section=` URL value for hub tabs, or a stable row slug for standalone routes. */
   id: string
-  /** Row label (matches the hub tab). */
+  /** Row label (matches the hub tab for `/research?section=` rows). */
   label: string
-  /** Lucide icon (matches the hub tab). */
+  /** Lucide icon (matches the hub tab for `/research?section=` rows). */
   icon: LucideIcon
   /** Group heading above this row. */
   group: string
-  /** Destination: `/research?section=<id>`. */
+  /** Destination: `/research?section=<id>` for hub tabs, or a standalone route such as `/research/market`. */
   href: string
   /** One sentence describing what this section does, shown on hover. */
   description: string
@@ -85,6 +87,14 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
   { id: "review", group: "Team & Research", label: "Review", icon: MessageSquareText, href: teamworkSectionHref("review"), description: "Move submitted cards through peer review: comment, request changes, approve, publish." },
   { id: "scoring", group: "Team & Research", label: "Scoring", icon: Gauge, href: teamworkSectionHref("scoring"), description: "Score cards for relevance, clarity, uniqueness, evidence quality, and usability." },
   { id: "references", group: "Team & Research", label: "References", icon: BookMarked, href: teamworkSectionHref("references"), description: "The sources you starred from the docs' References panels: filter them, open them, copy a citation." },
+  {
+    id: "market",
+    group: "Team & Research",
+    label: "Outlines Market",
+    icon: ShoppingBag,
+    href: "/research/market",
+    description: "Sell your research files or buy other debaters'; every file's table of contents is a free preview.",
+  },
   {
     id: "briefings",
     group: "Round Prep",
@@ -196,6 +206,37 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
   { id: "leaderboard", group: "Progress & Rewards", label: "Leaderboard", icon: Trophy, href: teamworkSectionHref("leaderboard"), description: "Rank contributors by helpfulness score, tier, badges, and quest streak." },
   { id: "level", group: "Progress & Rewards", label: "Debater Level", icon: Star, href: teamworkSectionHref("level"), description: "Level up like a video game: earn XP for cutting cards, redoing rebuttals, and practice rounds." },
 ]
+
+/**
+ * True when `section` is a `/research?section=<id>` hub tab rather than a
+ * standalone destination such as `/research/market`.
+ */
+export function isTeamworkHubSection(section: TeamworkSidebarSection): boolean {
+  return section.href === teamworkSectionHref(section.id)
+}
+
+/**
+ * Resolves the active sidebar row id for the current `pathname` and query.
+ * Standalone routes (such as `/research/market` and its detail pages) win over
+ * `?section=` and the default first-tab fallback.
+ */
+export function activeTeamworkSidebarSectionId(
+  pathname: string | null | undefined,
+  sectionParam: string | null | undefined,
+): string | null {
+  const normalized = pathname
+    ? pathname.split("?")[0]?.split("#")[0]?.replace(/\/+$/, "") || "/"
+    : null
+  if (normalized) {
+    const standalone = TEAMWORK_SIDEBAR_SECTIONS.find(
+      (section) =>
+        !isTeamworkHubSection(section) &&
+        (normalized === section.href || normalized.startsWith(`${section.href}/`)),
+    )
+    if (standalone) return standalone.id
+  }
+  return sectionParam ?? TEAMWORK_SIDEBAR_SECTIONS[0]?.id ?? null
+}
 
 /**
  * Splits {@link TEAMWORK_SIDEBAR_SECTIONS} into contiguous group runs, in order.

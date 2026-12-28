@@ -103,15 +103,46 @@ describe("classifyRoundCollection", () => {
 });
 
 describe("parliamentary debate", () => {
+  const reportedParliLectures: Array<[title: string, channel?: string]> = [
+    ["Lay Debate Lecture | Aarav Motivala", "Outreach Debate"],
+    ["Prepping in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Lay Debate in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Introduction to Speeches in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Structure of Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Lay Debate Lecture | Sudeep Vattikuti", undefined],
+  ];
+
   it("reads a parli final with a \"v.\" matchup as a round", () => {
     expect(isRound("2024 NPDA Finals Rice University RS v. Parli Debate at Berkeley SK (Neg)", "")).toBe(true);
+    expect(isRound("NPTE Quarters: Washington vs Oregon", "")).toBe(true);
+    expect(isRound("2023 NPDL TOC Finals: Harker AB vs Nueva CD", "")).toBe(true);
+    expect(isRound("Parliamentary Debate Round 3: Team A vs Team B", "")).toBe(true);
   });
 
-  it("files parli rounds and lectures on the Parli shelf", () => {
-    expect(classifyRoundCollection("2024 NPDA Finals Rice RS v. Berkeley SK")).toBe("Parli");
-    expect(classifyRoundCollection("NPTE Quarters: Washington vs Oregon")).toBe("Parli");
+  it("keeps parli rounds off the lecture shelf and files parli lectures under Parli", () => {
+    // Parli rounds use style 8 only — no lecture category so `/lectures/parli` stays lectures-only.
+    expect(classifyRoundCollection("2024 NPDA Finals Rice RS v. Berkeley SK")).toBeNull();
+    expect(classifyRoundCollection("NPTE Quarters: Washington vs Oregon")).toBeNull();
     expect(classifyLecture("What is NPDA: DebateSensei NPDA S1:E1", "")).toBe("Parli");
     expect(classifyLecture("How to run a parli kritik", "")).toBe("Parli");
+  });
+
+  it.each(reportedParliLectures)(
+    "treats reported Outreach Debate / Parli lecture %j as a Parli lecture, not a round",
+    (title, channel) => {
+      expect(isRound(title, "", channel)).toBe(false);
+      expect(classifyLecture(title, "", channel)).toBe("Parli");
+    },
+  );
+
+  it("rejects general instructional Parli titles as rounds even if they mention vs or round words", () => {
+    expect(isRound("Lay Debate Lecture: Tech vs Lay | Aarav Motivala", "", "Outreach Debate")).toBe(false);
+    expect(isRound("Prepping for Round 1 in Parliamentary Debate | Siona Belawat", "", "Outreach Debate")).toBe(false);
+    expect(isRound("Introduction to Speeches in Parliamentary Debate: PMC vs PMR", "", "Outreach Debate")).toBe(false);
+    expect(isRound("Structure of Parliamentary Debate Round 1", "", "Outreach Debate")).toBe(false);
+    expect(isRound("Parliamentary Debate Tips for Finals", "")).toBe(false);
+    // Actual tournament round on Outreach Debate still counts as a round.
+    expect(isRound("Outreach Debate Summer Camp Tournament Finals: Team A vs Team B", "", "Outreach Debate")).toBe(true);
   });
 
   it("keeps ACC tournament rounds and non-parli words where they were", () => {
@@ -151,6 +182,32 @@ describe("Mock Trial shelf", () => {
     expect(ruleLectureCategory("OLT - R1 - Courtroom A", "", "American Mock Trial Association (AMTA)")).toBeNull();
     expect(isRound("OLT - R1 - Courtroom A", "", "American Mock Trial Association (AMTA)")).toBe(true);
     expect(isRound("One Last Time - Opening Ceremonies", "", "American Mock Trial Association (AMTA)")).toBe(false);
+  });
+});
+
+describe("Extemp rounds vs Extemp lectures", () => {
+  it("recognises competitive Extemp round recordings as rounds", () => {
+    expect(isRound("Tournament of Champions Extemporaneous Speaking Final Round - 2025", "")).toBe(true);
+    expect(isRound("Téa Shouldice - US Extemporaneous Speaking Finals - Nationals 2024", "")).toBe(true);
+    expect(isRound("USX Semi 1 - Room 7001", "", "National Speech & Debate Association")).toBe(true);
+    expect(isRound("IX Semi 2 - Room 7502", "", "National Speech & Debate Association")).toBe(true);
+    expect(isRound("2025 Equality in Forensics Extemporaneous Speaking Round Robin", "")).toBe(true);
+    expect(ruleLectureCategory("USX Semi 1 - Room 7001", "", "National Speech & Debate Association")).toBeNull();
+  });
+
+  it("keeps Extemp lectures, drills, tutorials, analyses and interviews out of rounds", () => {
+    expect(isRound("Developing an Extemp Outline", "")).toBe(false);
+    expect(isRound("Extemp Drill: 30-Minute Prep for Final Round", "")).toBe(false);
+    expect(isRound("Extemp Tutorial: US vs International Finals", "")).toBe(false);
+    expect(isRound("Nationals Final Round International Extemp Speech Analysis w/ Anthony Babu", "")).toBe(false);
+    expect(
+      isRound("2x National Speech and Debate Champion McKinley Paltzik Breaks Down Her 2022 Final Round in Extemp", ""),
+    ).toBe(false);
+    expect(isRound("Interview w/ Robert Zhang (2025 NSDA US Extemp Speaking National Champion)", "")).toBe(false);
+    expect(ruleLectureCategory("Developing an Extemp Outline", "")).toBe("Extemporaneous");
+    expect(
+      ruleLectureCategory("Nationals Final Round International Extemp Speech Analysis w/ Anthony Babu", ""),
+    ).toBe("Extemporaneous");
   });
 });
 

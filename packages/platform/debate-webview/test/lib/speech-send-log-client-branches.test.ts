@@ -9,10 +9,11 @@ import {
 
 const entry = { id: "a/b", text: "t", preview: "t", atEnd: false, sentAt: 1 } as SpeechSendLogEntry
 
-function respond(init: { ok?: boolean; status?: number; body?: unknown; badJson?: boolean }) {
+function respond(init: { ok?: boolean; status?: number; body?: unknown; badJson?: boolean; accountId?: string }) {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: init.ok ?? true,
     status: init.status ?? 200,
+    headers: new Headers(init.accountId ? { "X-Account-Id": init.accountId } : {}),
     json: async () => {
       if (init.badJson) throw new Error("not json")
       return init.body
@@ -30,9 +31,11 @@ describe("speech send log client", () => {
   })
 
   it("lists entries, returns null for 401 and throws other failures", async () => {
-    const fetchMock = respond({ body: [entry] })
-    await expect(listSavedSpeechSendLog()).resolves.toEqual([entry])
+    const fetchMock = respond({ body: [entry], accountId: "alex" })
+    await expect(listSavedSpeechSendLog()).resolves.toEqual({ entries: [entry], accountId: "alex" })
     expect(fetchMock).toHaveBeenCalledWith("/api/speech-send-log")
+    respond({ body: [entry] })
+    await expect(listSavedSpeechSendLog()).resolves.toEqual({ entries: [entry], accountId: null })
     respond({ ok: false, status: 401 })
     await expect(listSavedSpeechSendLog("/x")).resolves.toBeNull()
     respond({ ok: false, status: 500, body: { error: "db down" } })

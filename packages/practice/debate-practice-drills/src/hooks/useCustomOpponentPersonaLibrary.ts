@@ -27,6 +27,11 @@
  * isn't undone by this or a later page load.
  * Saving the entry again cancels it.
  *
+ * A persona deleted on another device is dropped here instead of being pushed back
+ * up: `accountBaseline` remembers which copies the account held, so the same
+ * copy missing from it now was deleted elsewhere. One edited since, or never
+ * saved to the account, is still pushed.
+ *
  * `sharedByTeam` is a separate, read-only fetch of every other user's
  * `shared: true` entries (no session required) — it is never merged into
  * local storage, since it isn't this browser's own library to edit.
@@ -36,6 +41,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createSyncedRecordBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import {
   buildCustomOpponentPersonaLibraryPanelView,
   createOrUpdateCustomOpponentPersonaLibraryEntry,
@@ -48,7 +54,7 @@ import {
 } from "../state/customOpponentPersonaLibrary";
 import {
   deleteCustomOpponentPersonaFromAccount,
-  listMyCustomOpponentPersonas,
+  loadMyCustomOpponentPersonas,
   listSharedCustomOpponentPersonas,
   saveCustomOpponentPersonaToAccount,
 } from "../round/custom-opponent-persona-library-client";
@@ -65,31 +71,37 @@ let remoteMergePromise: Promise<boolean> | null = null;
 const accountDeletes = createAccountDeleteQueue(PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY, (id) =>
   deleteCustomOpponentPersonaFromAccount(id),
 );
+/** Which copies the account is known to hold, so the merge can spot personas deleted on another device. */
+const accountBaseline = createSyncedRecordBaseline("customOpponentPersonaLibrary");
+
+/** Saves one entry to the account, best-effort: it is already saved locally, and a later merge pushes it again. */
+function sendToAccount(entry: SavedCustomOpponentPersona): void {
+  saveCustomOpponentPersonaToAccount(entry).then(accountBaseline.trackSave(entry), () => {});
+}
 
 /** Merges the account's synced library entries into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
-    remoteMergePromise = listMyCustomOpponentPersonas()
-      .then((accountEntries) => {
-        if (accountEntries === null) {
+    const merge = accountBaseline.startMerge();
+    remoteMergePromise = loadMyCustomOpponentPersonas()
+      .then((answer) => {
+        if (answer === null) {
           accountDeletes.markSignedOut();
           return false;
         }
         remoteAvailable = true;
         // One deleted here is never adopted back; it is deleted from the account instead.
-        const remoteEntries = accountDeletes.applyToMerge(accountEntries, (entry) => entry.id);
+        const remoteEntries = accountDeletes.applyToMerge(answer.records, (entry) => entry.id);
+
+        const deletedElsewhere = merge.settle(answer.accountId, listCustomOpponentPersonaLibrary(), remoteEntries);
+        for (const id of deletedElsewhere) deleteEntryLocal(id);
 
         const localEntries = listCustomOpponentPersonaLibrary();
         const { adopt, pushLocal } = planCustomOpponentPersonaLibraryMerge(localEntries, remoteEntries);
 
         for (const remote of adopt) adoptEntryLocal(remote);
-        for (const local of pushLocal) {
-          saveCustomOpponentPersonaToAccount(local).catch(() => {
-            // Best-effort — this entry stays queued to sync again on a
-            // later successful attempt (e.g. the next mutation/mount).
-          });
-        }
-        return adopt.length > 0;
+        for (const local of pushLocal) sendToAccount(local);
+        return adopt.length > 0 || deletedElsewhere.size > 0;
       })
       .catch(() => false);
   }
@@ -102,11 +114,7 @@ function pushToAccount(id: string): void {
   accountDeletes.cancel(id);
   if (!remoteAvailable) return;
   const stamped = getCustomOpponentPersonaLibraryEntry(id);
-  if (!stamped) return;
-  saveCustomOpponentPersonaToAccount(stamped).catch(() => {
-    // Best-effort — the entry is already saved locally, matching every
-    // other synced-history hook's convention.
-  });
+  if (stamped) sendToAccount(stamped);
 }
 
 export type UseCustomOpponentPersonaLibraryResult = {
