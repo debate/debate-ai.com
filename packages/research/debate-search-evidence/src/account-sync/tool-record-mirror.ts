@@ -257,8 +257,16 @@ export function mirrorToolRecordsClear(collectionKey: string): void {
 export function readLocalToolRecords(collection: ToolRecordCollection): unknown[] {
   if (typeof localStorage === "undefined") return [];
   try {
-    const raw = localStorage.getItem(collection.storageKey);
-    if (!raw) return [];
+    return parseToolRecords(collection, localStorage.getItem(collection.storageKey));
+  } catch {
+    return [];
+  }
+}
+
+/** The records in one stored string of a collection, or `[]` when it is empty or unreadable. */
+function parseToolRecords(collection: ToolRecordCollection, raw: string | null): unknown[] {
+  if (!raw) return [];
+  try {
     const parsed: unknown = JSON.parse(raw);
     if (collection.codec) return collection.codec.decode(parsed);
     return Array.isArray(parsed) ? parsed : [];
@@ -275,8 +283,26 @@ export function readLocalToolRecords(collection: ToolRecordCollection): unknown[
  * @param collection - The collection to read.
  */
 export function snapshotLocalToolRecords(collection: ToolRecordCollection): Map<string, string> {
+  return snapshotRecords(collection, readLocalToolRecords(collection));
+}
+
+/**
+ * The same snapshot, taken from a stored string rather than the store as it is
+ * now: what a `storage` event says a store held before or after a write.
+ *
+ * @param collection - The collection the string belongs to.
+ * @param raw - The stored string, or `null` when there was none.
+ */
+export function snapshotStoredToolRecords(
+  collection: ToolRecordCollection,
+  raw: string | null,
+): Map<string, string> {
+  return snapshotRecords(collection, parseToolRecords(collection, raw));
+}
+
+function snapshotRecords(collection: ToolRecordCollection, records: readonly unknown[]): Map<string, string> {
   const byId = new Map<string, string>();
-  for (const record of readLocalToolRecords(collection)) {
+  for (const record of records) {
     const id = toolRecordId(collection, record);
     // Sample data (see `sampleRecords.ts`) stays in this browser.
     if (id === null || byId.has(id) || isSampleToolRecord(collection, record)) continue;
