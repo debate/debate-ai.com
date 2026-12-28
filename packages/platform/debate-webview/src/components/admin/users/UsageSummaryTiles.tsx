@@ -12,8 +12,10 @@ import {
   Layers,
   MessageSquareText,
   Mic,
+  Repeat,
+  Swords,
   Type,
-  UserRound,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { boostPreviewTotals } from "../../../lib/admin/preview-stats";
@@ -23,7 +25,7 @@ import { USAGE_SUMMARY_TILES, type UsageSummaryTileKey } from "./usage-summary";
 
 const TILE_ICONS: Record<UsageSummaryTileKey, ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
   users: Users,
-  sessions: UserRound,
+  monthlyActiveUsers: UserCheck,
   activity: Layers,
   videosWatched: Film,
   docs: BookOpen,
@@ -32,8 +34,10 @@ const TILE_ICONS: Record<UsageSummaryTileKey, ComponentType<{ className?: string
   wordCountRounds: Type,
   judgeDecisions: Gavel,
   speeches: Mic,
-  practiceRounds: Bot,
   drills: MessageSquareText,
+  practiceRoundsVsAi: Bot,
+  practiceRoundsVsHumans: Swords,
+  videoRebuttalRedos: Repeat,
 };
 
 /**
@@ -87,7 +91,7 @@ export function UsageSummaryTiles() {
     <div
       data-testid="usage-summary-tiles"
       data-preview={preview ? "1" : undefined}
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
     >
       {USAGE_SUMMARY_TILES.map((tile) => {
         const Icon = TILE_ICONS[tile.key];
@@ -103,7 +107,7 @@ export function UsageSummaryTiles() {
               >
                 <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
                   <Icon className="size-3.5 shrink-0" aria-hidden />
-                  <span className="truncate">{tile.label}</span>
+                  <span className="leading-tight">{tile.label}</span>
                 </div>
                 <div className="text-xl font-semibold tabular-nums leading-none tracking-tight">{formatted}</div>
               </div>
@@ -113,7 +117,10 @@ export function UsageSummaryTiles() {
                 {tile.label}: {formatted}
               </p>
               <p className="text-background/80 mt-1">{tile.description}</p>
-              <p className="text-background/70 mt-1">All-time site total{preview ? " (preview boost on)" : ""}.</p>
+              <p className="text-background/70 mt-1">
+                {"period" in tile ? tile.period : "All-time site total"}
+                {preview ? " (preview boost on)" : ""}.
+              </p>
             </TooltipContent>
           </Tooltip>
         );

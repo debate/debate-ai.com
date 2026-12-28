@@ -1,8 +1,9 @@
-import { eq, getTableColumns, is } from "drizzle-orm";
+import { eq, getTableColumns, is, or } from "drizzle-orm";
 import { SQLiteTable, getTableConfig, sqliteTable, text, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { getDBFromContext } from "@/lib/database/context";
+import { deleteUserFiles } from "@/lib/admin/delete-user-files";
 import * as schema from "@/lib/database/schema";
-import { user } from "@/lib/database/schema";
+import { rebuttalRedos, user } from "@/lib/database/schema";
 
 type AdminDB = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -56,6 +57,10 @@ export interface DeletedUser {
  * budget. Tables the database does not have yet are skipped rather than
  * failing the batch with "no such table".
  *
+ * Recordings in R2 go first. If that fails this throws with the account still
+ * in place, so the delete can be repeated; the other order would leave files
+ * nobody can find again.
+ *
  * @returns The removed account, or `null` if no user has that id.
  */
 export async function deleteUserAccount(db: AdminDB, id: string): Promise<DeletedUser | null> {
@@ -71,6 +76,15 @@ export async function deleteUserAccount(db: AdminDB, id: string): Promise<Delete
       await db.select({ name: sqliteMaster.name }).from(sqliteMaster).where(eq(sqliteMaster.type, "table"))
     ).map((row: { name: string | null }) => row.name),
   );
+
+  // A redo's row goes when either its judge or its debater does, and its take with it.
+  const redos: Array<{ id: string }> = existing.has(getTableConfig(rebuttalRedos).name)
+    ? await db
+        .select({ id: rebuttalRedos.id })
+        .from(rebuttalRedos)
+        .where(or(eq(rebuttalRedos.judgeId, id), eq(rebuttalRedos.studentId, id)))
+    : [];
+  await deleteUserFiles(id, redos.map((redo) => redo.id));
 
   const cleanup = USER_REFERENCES.filter(({ table }) => existing.has(getTableConfig(table).name)).map(
     ({ table, column, key, setNull }) =>
