@@ -7,7 +7,7 @@ them. Bun workspaces use `packages/*/*`.
 | Domain | Holds |
 | --- | --- |
 | `research` | Evidence search, card parser, Debate Editor, reading mode, reason docs, QwkSearch, speech writer, comments |
-| `round` | FIAT round workspace, ebb flow editor, timers |
+| `round` | FIAT round workspace, ebb flow editor, flow2 PF flow sheet, timers |
 | `practice` | Practice drills / AI coach, versus-AI rounds |
 | `videos` | LEARN video library and video admin |
 | `rankings` | Rankings UI/data, school/scholar rank |
