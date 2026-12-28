@@ -447,6 +447,20 @@ trimmed by the 20-per-matchup cap, stays in `localStorage`
 account confirms it, so a merge never adopts it back. Before, a delete that
 failed or was made while the merge was running was undone.
 
+A recommendation deleted, or trimmed by the cap, on another device is dropped
+here instead of being pushed back up. `GET /api/strategy-recommendations` names
+its account in `X-Account-Id`, and `useStrategyRecommendations` keeps the ids
+that account held under `strategyRecommendations` in the shared baseline
+(`account-sync/synced-id-baseline.ts` in the same package). A local
+recommendation in the baseline but not in the answer was deleted elsewhere; any
+other is pushed. `setAiCaseChoice` takes the id out (`forgetSyncedId`) until that
+exact copy reaches the account, so an unsaved evaluation is never dropped. The
+route leaves the header out when it can't read one of the account's rows, and
+the merge then only fills gaps. A delete made elsewhere shows on the next page
+load, not live, and one made before this browser's first merge with a baseline
+is still pushed back up. Tests: the "recommendations deleted on another device"
+block in `test/useStrategyRecommendations.hook.test.ts`.
+
 A pairing's `roundId` is typed by the user, so the same id can be saved again.
 `useRoundPairings` therefore also records when the delete was made and passes
 `updatedAt` to `applyToMerge`: an account copy saved after the delete is adopted
@@ -477,8 +491,6 @@ Known gaps:
 
 - The panels don't say when an account delete failed, and it is retried only on
   the next page load.
-- A strategy recommendation deleted on one device is still pushed back up by a
-  second device that has it: only pairings use the baseline.
 - A pairing deleted elsewhere goes away here on the next page load, not live.
   One deleted before this browser's first merge with a baseline, or whose copy
   here differed from the account's at that merge, is still pushed back up.
