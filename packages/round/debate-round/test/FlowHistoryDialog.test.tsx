@@ -1005,7 +1005,7 @@ describe("FlowHistoryDialog — alongside auto-save", () => {
     expect(roundsClient.saveRoundToAccount).toHaveBeenCalledWith(expect.anything(), base)
   })
 
-  it("forgets a removed round and its removed flows, so an edit doesn't put them back", async () => {
+  it("marks a removed round and its removed flows, so an edit doesn't put them back", async () => {
     vi.stubGlobal("confirm", vi.fn(() => true))
     const [gone, kept] = [makeFlow(1, "AC"), makeFlow(2, "NC")]
     const round = makeRound(20, { flowIds: [1, 2] })
@@ -1019,12 +1019,12 @@ describe("FlowHistoryDialog — alongside auto-save", () => {
     await renderDialog()
     await click(buttonByText("Saved to account"))
     await click(byLabel('Remove "Bye round" from your account'))
-    expect(getRoundAccountStatus(round)).toBe("unknown")
-    expect(getFlowAccountStatus(gone)).toBe("unknown")
+    expect(getRoundAccountStatus(round)).toBe("removed")
+    expect(getFlowAccountStatus(gone)).toBe("removed")
     expect(getFlowAccountStatus(kept)).toBe("saved")
   })
 
-  it("forgets a removed flow, but not one whose removal failed", async () => {
+  it("marks a removed flow, but not one whose removal failed", async () => {
     vi.stubGlobal("confirm", vi.fn(() => true))
     const flow = makeFlow(1, "AC")
     seed([flow], [])
@@ -1036,7 +1036,7 @@ describe("FlowHistoryDialog — alongside auto-save", () => {
     await click(byTitle("Remove from your account"))
     expect(getFlowAccountStatus(flow)).toBe("saved")
     await click(byTitle("Remove from your account"))
-    expect(getFlowAccountStatus(flow)).toBe("unknown")
+    expect(getFlowAccountStatus(flow)).toBe("removed")
   })
 
   it("'Save all rounds' saves a round again after it was removed from the account", async () => {

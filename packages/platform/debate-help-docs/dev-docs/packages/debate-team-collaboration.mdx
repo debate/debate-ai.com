@@ -83,6 +83,15 @@ against an in-memory `/api/sprint-sessions`:
   `topic`, `title` and `scheduledDayKey` (it keeps records missing only
   `createdAt`). Before, one `null` entry threw inside `getSessionsForTopic` and
   blanked the panel. The next write rewrites the list without them.
+- A session cancelled on another device is dropped here instead of being pushed
+  back up. `GET /api/sprint-sessions` names its account in `X-Account-Id`, and
+  the merge keeps the ids that account held under `sprintSessions` in the shared
+  baseline (`debate-search-evidence`'s `account-sync/synced-id-baseline.ts`). A
+  local session in the last baseline but not in the answer was cancelled
+  elsewhere; one never in it is new and is pushed. The baseline is read before
+  the request, so a session another tab saves meanwhile isn't taken for a
+  cancel. With no baseline (first merge after this shipped, another account, no
+  header) the merge only fills gaps, as before.
 
 ### Known gaps
 
@@ -90,9 +99,8 @@ against an in-memory `/api/sprint-sessions`:
   next page load, with no alert. Until then other devices still show the session.
 - A cancel made once the browser is known to be signed out isn't recorded, so
   a session the account also has comes back after signing in.
-- A session cancelled on one device is pushed back up by another device that
-  still has it in `localStorage`: the merge can't tell "cancelled elsewhere"
-  from "never synced".
+- A cancel from another device shows here on the next page load, not live. One
+  made before this browser's first merge with a baseline is still pushed back up.
 - Scheduled session ids are `session-${Date.now()}`; two sessions scheduled in
   the same millisecond on different devices would share a row.
 

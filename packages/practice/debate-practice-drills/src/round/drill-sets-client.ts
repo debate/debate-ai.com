@@ -7,7 +7,7 @@
  * `round/word-count-rounds-client.ts`'s split.
  *
  * Talks to `apps/debate-ai.com`'s `/api/drill-sets` routes, which require an
- * authenticated session — `listSavedDrillSets` resolves to `null` (rather
+ * authenticated session — `loadSavedDrillSets` resolves to `null` (rather
  * than throwing) on a `401`, letting the caller (`hooks/useDrillSets.ts`)
  * fall back to local-storage-only drill sets instead of showing an error.
  * The write calls (`saveDrillSetToAccount`,
@@ -18,6 +18,7 @@
  * @module round/drill-sets-client
  */
 
+import { readAccountRecords, type AccountRecords } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import type { DrillSetRecord } from "../state/drillSets";
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -29,14 +30,14 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every drill set synced to the current user's account. Returns `null` when signed out (a `401` response). */
-export async function listSavedDrillSets(endpoint = "/api/drill-sets"): Promise<DrillSetRecord[] | null> {
+/** Lists every drill set synced to the current user's account, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadSavedDrillSets(endpoint = "/api/drill-sets"): Promise<AccountRecords<DrillSetRecord> | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced drill sets."));
   }
-  return (await res.json()) as DrillSetRecord[];
+  return readAccountRecords<DrillSetRecord>(res);
 }
 
 /** Saves (upserts, keyed by `record.roundId`) a drill set to the current user's account. Throws on failure, `401` included. */

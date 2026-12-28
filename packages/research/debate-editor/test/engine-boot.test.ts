@@ -37,6 +37,13 @@ Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 // ProseMirror's posAtCoords (the heading breadcrumb bar) hit-tests with it.
 document.elementFromPoint ??= () => null;
 
+// On a fresh profile boot polls to offer each of these, past the end of the test
+// page, where a tick fails the run with "document is not defined".
+localStorage.setItem(
+  "pmd-settings",
+  JSON.stringify({ hasSeenUiTour: true, hasSeenTipsOffer: true, hasSeenVerbatimNudge: true }),
+);
+
 // Record which elements get a pointer/click listener while the engine boots,
 // so the test can check every toolbar button is actually wired.
 const wired = new WeakSet<EventTarget>();
@@ -63,6 +70,8 @@ describe("engine boot inside the embed markup", () => {
     document.body.appendChild(root);
 
     const engine = await import("../src/editor/index");
+    const { settings } = await import("../src/editor/settings");
+    expect(settings.get("hasSeenTipsOffer")).toBe(true);
     const { installRibbonMenus } = await import("../src/editor/ribbon-menus");
     installRibbonMenus(root);
     const start = Date.now();

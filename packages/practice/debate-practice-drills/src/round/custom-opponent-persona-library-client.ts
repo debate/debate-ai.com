@@ -18,6 +18,7 @@
  * @module round/custom-opponent-persona-library-client
  */
 
+import { readAccountRecords, type AccountRecords } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import type { SavedCustomOpponentPersona } from "@debate-ai/speech-writer/src/opponent/opponent-persona-library";
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -29,16 +30,16 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every custom-persona library entry synced to the current user's account. Returns `null` when signed out (a `401` response). */
-export async function listMyCustomOpponentPersonas(
+/** Lists every custom-persona library entry synced to the current user's account, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadMyCustomOpponentPersonas(
   endpoint = "/api/custom-opponent-personas",
-): Promise<SavedCustomOpponentPersona[] | null> {
+): Promise<AccountRecords<SavedCustomOpponentPersona> | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced persona library."));
   }
-  return (await res.json()) as SavedCustomOpponentPersona[];
+  return readAccountRecords<SavedCustomOpponentPersona>(res);
 }
 
 /** Saves (upserts, keyed by `entry.id`) a custom-persona library entry to the current user's account. Throws on failure, `401` included. */
