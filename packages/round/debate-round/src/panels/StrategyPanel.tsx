@@ -76,6 +76,7 @@ import {
 } from "../round/scout-to-strategy"
 import { requestCaseChoiceEvaluation } from "../round/case-choice-client"
 import type { DebateSide } from "@debate-ai/rankings/src/sync/opponent-team-profile"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import { useStrategyRecommendations } from "../hooks/useStrategyRecommendations"
 import type { StrategyRecommendationRecord } from "../state/strategyRecommendations"
 import { appendPrepNoteToPreRoundBriefing, listPreRoundBriefings } from "../state/preRoundBriefings"
@@ -135,8 +136,16 @@ function parseCaseOptions(raw: string): CaseOption[] {
  * SSR/hydration rather than throwing.
  */
 export function StrategyPanel() {
-  const { groups, settled, synced, appendRecommendation, deleteRecommendation, deleteMatchupHistory, setAiCaseChoice } =
-    useStrategyRecommendations()
+  const {
+    groups,
+    settled,
+    synced,
+    appendRecommendation,
+    deleteRecommendation,
+    deleteMatchupHistory,
+    setAiCaseChoice,
+    deleteFailures,
+  } = useStrategyRecommendations()
   const recommendationIds = useMemo(
     () => groups?.flatMap((group) => group.recommendations.map((record) => record.id)) ?? null,
     [groups],
@@ -321,6 +330,8 @@ export function StrategyPanel() {
               : "The linked strategy isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
+
+      <AccountDeleteFailuresNotice failures={deleteFailures} singular="strategy recommendation" plural="strategy recommendations" />
 
       {groups === null ? (
         <div className="p-6 text-sm text-muted-foreground">Loading strategy recommendations…</div>
