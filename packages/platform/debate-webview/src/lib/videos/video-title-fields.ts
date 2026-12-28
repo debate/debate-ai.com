@@ -14,6 +14,10 @@
  */
 
 import {
+  EXTEMP_STYLE,
+  isExtempRound,
+} from "@debate-ai/videos/src/data/lecture-classifier";
+import {
   parseJudgeDecision,
   parseWinner,
 } from "@debate-ai/videos-admin/src/sync/youtube/parsers/round-parsers";
@@ -63,6 +67,7 @@ export function explicitStyle(title: string): number | null {
   if (/\bolt\s*-\s*r\d+\b/.test(t) && /\bcourtroom\b/.test(t)) return 10;
   if (/\bone\s+last\s+time\b/.test(t) && /\bfinal\s+rounds?\b/.test(t)) return 10;
   if (/\bmock\s+trial\b/.test(t) && /\bcourtroom\b/.test(t)) return 10;
+  if (isExtempRound(title)) return EXTEMP_STYLE;
   if (/\bcongress\b/.test(t)) return 9;
   if (/\b(parli|parliamentary|npda|npte|apda|npdl|npdi)\b/.test(t)) return 8;
   if (/\b(ndt|ceda|college\s+policy)\b/.test(t)) return 4;
@@ -250,6 +255,7 @@ export function describeTitleFields(fields: AutofillFields): string {
     8: "parli",
     9: "congress",
     10: "mock trial",
+    11: "extemp",
   };
   const lines: string[] = [];
   for (const [key, name] of label) {

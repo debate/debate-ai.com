@@ -33,6 +33,7 @@ import { setStateInURL } from "../ui/lib/utils"
 import { StickyHeader } from "../components/layout/StickyHeader"
 import {
   SLUG_MAP,
+  isExtempRoundsPath,
   isLecturesOnlyListing,
   isMockTrialRoundsPath,
   isRoundsListing,
@@ -230,6 +231,14 @@ export function LecturesPage({ dockSlot, accountSlot, railAccountSlot, headerAct
       actions.setCurrentCategory("lectures")
       setSelectedCategory("all")
       scrollToVideos()
+    } else if (isExtempRoundsPath(slug, pathname)) {
+      // `/videos/extemp` → style 11 Extemp rounds only. Extemp lectures live on
+      // `/lectures/extemporaneous` so rounds and lectures never mix.
+      actions.setSelectedStyle(11)
+      actions.setShowFavoritesOnly(false)
+      actions.setCurrentCategory("lectures")
+      setSelectedCategory("all")
+      scrollToVideos()
     } else if (slug) {
       // Unknown slug → treat as lecture-category id
       actions.setSelectedStyle("")
@@ -419,8 +428,9 @@ export function LecturesPage({ dockSlot, accountSlot, railAccountSlot, headerAct
          // Congress rounds (style 9) and Congress lectures share the one shelf.
          congress: (lectureCategories.find((cat) => cat.label === "Congress")?.count ?? 0) + (counts.byStyle[9] ?? 0),
          speech: lectureCategories.find((cat) => cat.label === "Speech")?.count ?? 0,
-         // All Videos card → `/videos/mock_trial` (style 10 rounds only).
+         // All Videos / Watch Debates cards → style-only round shelves.
          mock_trial: counts.byStyle[10] ?? 0,
+         extemp: counts.byStyle[11] ?? 0,
       }) as Record<string, number>,
      [counts, playlists.favoriteIds, watchHistory, lectureCategories],
   )
@@ -443,6 +453,7 @@ export function LecturesPage({ dockSlot, accountSlot, railAccountSlot, headerAct
           (counts.newByStyle[9] ?? 0),
         speech: lectureCategories.find((cat) => cat.label === "Speech")?.newCount ?? 0,
         mock_trial: counts.newByStyle[10] ?? 0,
+        extemp: counts.newByStyle[11] ?? 0,
       }) as Record<string, number>,
     [counts, lectureCategories],
   )

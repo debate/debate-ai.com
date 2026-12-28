@@ -681,3 +681,60 @@ describe("computeVideoSuggestions", () => {
     ]);
   });
 });
+
+describe("Extemp rounds and Extemp lectures separation", () => {
+  const EXTEMP_ROWS: VideoRow[] = [
+    row({
+      id: "extemp-round-1",
+      title: "Tournament of Champions Extemporaneous Speaking Final Round - 2025",
+      date: "2025-07-15",
+      style: 11,
+      source: "round",
+      tournament: "TOC 2025",
+    }),
+    row({
+      id: "extemp-round-2",
+      title: "USX Semi 1 - Room 7001",
+      date: "2021-06-18",
+      style: 11,
+      source: "round",
+      tournament: "NSDA Nationals 2021",
+    }),
+    row({
+      id: "extemp-lec-1",
+      title: "Nationals Final Round International Extemp Speech Analysis w/ Anthony Babu",
+      date: "2024-10-27",
+      category: "Extemporaneous",
+      source: "lecture",
+    }),
+    row({
+      id: "extemp-lec-2",
+      title: "Developing an Extemp Outline",
+      date: "2020-03-29",
+      category: "Extemporaneous",
+      source: "lecture",
+    }),
+  ];
+
+  it("places style-11 Extemp rounds in Watch (source=round) and /videos/extemp (style=11), excluding lectures", () => {
+    const watchRounds = filterVideoRows(EXTEMP_ROWS, { source: "round" });
+    expect(watchRounds.map((r) => r.videoId)).toEqual(["extemp-round-1", "extemp-round-2"]);
+
+    const extempRounds = filterVideoRows(EXTEMP_ROWS, { style: 11 });
+    expect(extempRounds.map((r) => r.videoId)).toEqual(["extemp-round-1", "extemp-round-2"]);
+  });
+
+  it("places Extemp lectures on /lectures/extemporaneous and lecturesOnly feeds, excluding rounds", () => {
+    const extempLectures = filterVideoRows(EXTEMP_ROWS, {
+      categoryKey: "extemporaneous",
+      lecturesOnly: true,
+    });
+    expect(extempLectures.map((r) => r.videoId)).toEqual(["extemp-lec-1", "extemp-lec-2"]);
+
+    const allLectures = filterVideoRows(EXTEMP_ROWS, { lecturesOnly: true });
+    expect(allLectures.map((r) => r.videoId)).toEqual(["extemp-lec-1", "extemp-lec-2"]);
+
+    const facets = computeLectureCategories(EXTEMP_ROWS);
+    expect(facets.find((f) => f.key === "extemporaneous")?.count).toBe(2);
+  });
+});

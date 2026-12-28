@@ -10,6 +10,9 @@ import {
   buildAutofillContent,
 } from "@/lib/videos/video-autofill";
 import {
+  EXTEMP_STYLE,
+  EXTEMPORANEOUS_CATEGORY,
+  isExtempRound,
   isLectureCategory,
   isMockTrialRound,
   LECTURE_CATEGORIES,
@@ -37,10 +40,10 @@ const DETECT_PROMPT = `You catalogue YouTube videos for a competitive debate vid
 Given a video's title, channel and description, say what kind of video it is. Answer with a single JSON object and nothing else — no prose, no code fence — with exactly these keys:
 {"style": "", "category": ""}
 
-style: "policy", "pf" (Public Forum), "ld" (Lincoln-Douglas), "college" (NDT/CEDA/college policy), "wsd" (World Schools), "acc" (the ACC Debate Tournament), "parli" (parliamentary debate: NPDA, NPTE, APDA, high-school parli), "congress" (a recorded congressional debate round, not a lecture about it), "mock trial" (a competitive mock-trial courtroom round, e.g. AMTA), "misc" (any other debate round format) when the video is a recorded debate round. "lecture" for anything else — lectures, drills, demo explanations, documentaries, advice, and mock-trial practice/coaching videos.
+style: "policy", "pf" (Public Forum), "ld" (Lincoln-Douglas), "college" (NDT/CEDA/college policy), "wsd" (World Schools), "acc" (the ACC Debate Tournament), "parli" (parliamentary debate: NPDA, NPTE, APDA, high-school parli), "congress" (a recorded congressional debate round, not a lecture about it), "mock trial" (a competitive mock-trial courtroom round, e.g. AMTA), "extemp" (a competitive Extemporaneous Speaking round recording — finals, semis, quarters, round robin, prelims — NOT an Extemp lecture, drill, tutorial, analysis, or breakdown), "misc" (any other debate round format) when the video is a recorded debate round. "lecture" for anything else — lectures, drills, tutorials, speech analyses/breakdowns, demo explanations, documentaries, advice, mock-trial practice/coaching videos, and Extemp lectures.
 category: for a lecture, the single best category from the allowed list. For a round, "none". ${LECTURE_CATEGORY_GUIDANCE}
 
-Allowed values: style is one of "policy", "pf", "ld", "college", "wsd", "acc", "parli", "congress", "mock trial", "misc", "lecture". category is "none" or one of: ${LECTURE_CATEGORIES.map((c) => `"${c}"`).join(", ")}.
+Allowed values: style is one of "policy", "pf", "ld", "college", "wsd", "acc", "parli", "congress", "mock trial", "extemp", "misc", "lecture". category is "none" or one of: ${LECTURE_CATEGORIES.map((c) => `"${c}"`).join(", ")}.
 
 Use only what the text says. Leave a field empty rather than guess.`;
 
@@ -73,11 +76,19 @@ async function detectOne(db: DB, keys: ProviderKey[], video: QueueVideo): Promis
       .where(eq(youtubeRoundVideos.id, video.id));
     return { style: MOCK_TRIAL_STYLE, category: null };
   }
-  const forced = ruleLectureCategory(video.title, video.description, video.channel);
-  if (forced && video.style == null) {
+  // Style 11 Extemp rounds only — Extemp lectures stay on Extemporaneous.
+  if (isExtempRound(video.title, video.description, video.channel)) {
     await db
       .update(youtubeRoundVideos)
-      .set({ category: forced, updatedAt: new Date() })
+      .set({ style: EXTEMP_STYLE, category: null, updatedAt: new Date() })
+      .where(eq(youtubeRoundVideos.id, video.id));
+    return { style: EXTEMP_STYLE, category: null };
+  }
+  const forced = ruleLectureCategory(video.title, video.description, video.channel);
+  if (forced === EXTEMPORANEOUS_CATEGORY || (forced && video.style == null)) {
+    await db
+      .update(youtubeRoundVideos)
+      .set({ style: null, category: forced, updatedAt: new Date() })
       .where(eq(youtubeRoundVideos.id, video.id));
     return { style: null, category: forced };
   }

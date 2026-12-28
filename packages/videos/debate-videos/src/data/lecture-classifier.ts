@@ -82,7 +82,7 @@ export const LEGACY_LECTURE_CATEGORIES = [
  * How the model should file a lecture, shared by the queue's auto-detect and
  * the library autofill prompts so the two never drift apart.
  */
-export const LECTURE_CATEGORY_GUIDANCE = `Category notes: "Congress" is for lectures about Congressional Debate (student congress): legislation and bill writing, presiding officer, precedence and recency, chamber speeches — not for a lecture about the US Congress as a policy topic. "Original Oratory", "Extemporaneous", "Interpretation" and "Informative Speaking" are the speech-event shelves; "Speech" is the residual for individual events that name no specific event. "NSDA Speech" is residual National Speech & Debate Association org content (tips, judge training, promo) — not every NSDA upload. "PF Topic Lectures", "LD Topic Lectures" and "Policy Topic Lectures" are format-specific topic analyses; "Topic Lectures" is shared/camp topic literature with no format tag. "Big Questions" is Big Questions debate. "Open Super Debates" is for anything from the Super Debate channel or titled "Super Debate". "LD Lectures" is for Lincoln-Douglas event structure, values and criteria, and LD-specific strategy (not a topic analysis). "Theory" is for procedural theory (disclosure, conditionality, specs, international fiat) when the lecture is not mainly about a counterplan. "Counterplans & Theory" is for counterplans, permutations and CP competition. "Novice & Introductory" is only for true beginner debate overviews (what is debate, ABCs of debate, structure of a round) — not "intro to [disads/theory/K]". "Miscellaneous" is the fallback: use it when no other category clearly fits, rather than guessing.`;
+export const LECTURE_CATEGORY_GUIDANCE = `Category notes: "Congress" is for lectures about Congressional Debate (student congress): legislation and bill writing, presiding officer, precedence and recency, chamber speeches — not for a lecture about the US Congress as a policy topic. "Original Oratory", "Extemporaneous" (Extemp lectures, drills, tips, outlines, breakdowns and speech analyses — not competition rounds), "Interpretation" and "Informative Speaking" are the speech-event shelves; "Speech" is the residual for individual events that name no specific event. "NSDA Speech" is residual National Speech & Debate Association org content (tips, judge training, promo) — not every NSDA upload. "PF Topic Lectures", "LD Topic Lectures" and "Policy Topic Lectures" are format-specific topic analyses; "Topic Lectures" is shared/camp topic literature with no format tag. "Big Questions" is Big Questions debate. "Open Super Debates" is for anything from the Super Debate channel or titled "Super Debate". "LD Lectures" is for Lincoln-Douglas event structure, values and criteria, and LD-specific strategy (not a topic analysis). "Theory" is for procedural theory (disclosure, conditionality, specs, international fiat) when the lecture is not mainly about a counterplan. "Counterplans & Theory" is for counterplans, permutations and CP competition. "Novice & Introductory" is only for true beginner debate overviews (what is debate, ABCs of debate, structure of a round) — not "intro to [disads/theory/K]". "Miscellaneous" is the fallback: use it when no other category clearly fits, rather than guessing.`;
 
 /** Whether a label is one of the classifier's own categories. */
 export function isLectureCategory(value: unknown): value is LectureCategory {
@@ -164,6 +164,77 @@ export const MOCK_TRIAL_LECTURE_CATEGORY = "Mock Trial" satisfies LectureCategor
 
 /** Numeric debate style for competitive mock-trial rounds (AMTA courtroom footage). */
 export const MOCK_TRIAL_STYLE = 10;
+
+/** Numeric debate style for competitive Extemporaneous Speaking rounds. */
+export const EXTEMP_STYLE = 11;
+
+/**
+ * Matches Extemporaneous Speaking in a title: "Extemp", "Extemporaneous", or
+ * "USX". Deliberately excludes "Extemping" (word boundary) and bare "IX"
+ * (Roman numeral nine, e.g. "Title IX").
+ */
+const EXTEMP_EVENT_TITLE = /\b(?:extemp(?:oraneous)?|usx)\b/i;
+
+/**
+ * Tournament room titles that abbreviate International / Foreign / Domestic
+ * Extemp as a code directly before a round stage: `"IX Semi 1 - Room 7501"`,
+ * `"2024 NSDA IX Finals"`, `"FX Finals"`, `"DX Quarterfinals"`.
+ */
+const EXTEMP_ABBREV_ROUND_TITLE =
+  /(?:^|\b(?:nsda|toc|niets?|nationals?|state|(?:19|20)\d{2})\s+)(?:IX|FX|DX)\s+(?:semi(?:final)?s?|semi\s*\d+|quarter(?:final)?s?|quarters?|octa?finals?|octos?|octas?|finals?|round\s*robin|round\s*\d+|r\d+)\b/i;
+
+/**
+ * Title cues that mark an Extemp video as a lecture, drill, tutorial,
+ * breakdown, analysis, interview, or ceremony rather than a competition
+ * round — even when the title also mentions "Finals", "Final Round", or
+ * "Nationals".
+ */
+const EXTEMP_NOT_ROUND_TITLE =
+  /\b(?:analysis|analyses|breakdown|breaks?\s+down|review|recap|commentary|interview|ceremon(?:y|ies)|awards?\s+ceremon|lecture|webinar|tutorial|how\s+to|guide|tips?|advice|primer|crash\s+course|drills?|practice|demo|demonstration|sample|example|model|lesson|workshop|seminar|class|academy|camp|lab|coaching|curriculum|intro(?:duction)?|basics|101|102|201|mastering|developing|structuring|researching|crafting|adapting|handling|soft\s+skills|substructure|outline|what\s+is|think\s+fast|strateg(?:y|ies)|prep(?:ping|aration)?|q\s*&\s*a|walkthrough|highlights?|promo|trailer|panel|podcast|spotlight|message\s+from|coaches?\s+conference|explained|explainer)\b/i;
+
+/** Description phrases that mark an upload as instructional or an analysis. */
+const EXTEMP_NOT_ROUND_DESCRIPTION =
+  /\b(?:instructional|tutorial|this\s+is\s+an\s+analysis|this\s+video\s+(?:is\s+an\s+analysis|teaches|explains|demonstrates|shows\s+how|discusses))\b/i;
+
+/**
+ * Competition-round indicators in an Extemp title: elim/prelim round stages,
+ * finalist/placement recordings, President's Bowl, or NSDA Nationals year
+ * recordings (`Nationals 2017 - Olivia Shoemaker - International Extemp`).
+ * Requires `Nationals <YYYY>` rather than bare "National" so `"Adapting from
+ * Local to National Circuit Extemp"` stays a lecture.
+ */
+const EXTEMP_ROUND_INDICATOR =
+  /\b(?:finals?|final\s+rounds?|semifinals?|semis?|semi\s*\d+|quarterfinals?|quarters?|octa?finals?|octos?|octas?|doubles?|triples?|round\s*robin|round\s*\d+|r\d+|finalists?|(?:1st|2nd|3rd|4th|5th|6th)\s+place|president'?s\s+bowl|nationals\s+(?:19|20)\d{2})\b/i;
+
+/**
+ * Whether a title names Extemporaneous Speaking as its event (title only,
+ * never channel description boilerplate).
+ */
+export function isExtempTitle(title: string | null | undefined): boolean {
+  if (!title) return false;
+  const trimmed = title.trim();
+  return EXTEMP_EVENT_TITLE.test(trimmed) || EXTEMP_ABBREV_ROUND_TITLE.test(trimmed);
+}
+
+/**
+ * Whether a video is a competitive Extemporaneous Speaking *round* recording,
+ * not an Extemp lecture, drill, tutorial, breakdown, analysis, or interview.
+ * Matches only on the title (never channel description boilerplate), and
+ * rejects instructional / commentary cues first.
+ */
+export function isExtempRound(
+  title: string | null | undefined,
+  description?: string | null,
+  _channel?: string | null,
+): boolean {
+  if (!title) return false;
+  const trimmed = title.trim();
+  if (!trimmed) return false;
+  if (EXTEMP_NOT_ROUND_TITLE.test(trimmed)) return false;
+  if (description && EXTEMP_NOT_ROUND_DESCRIPTION.test(description)) return false;
+  if (EXTEMP_ABBREV_ROUND_TITLE.test(trimmed)) return true;
+  return EXTEMP_EVENT_TITLE.test(trimmed) && EXTEMP_ROUND_INDICATOR.test(trimmed);
+}
 
 /**
  * Whether a YouTube channel is Mock Trial Masterclass: its display name or
@@ -289,6 +360,7 @@ export function lectureCategoryForChannel(channel: string | null | undefined): L
 export function forcedLectureCategory(title: string | null | undefined, channel?: string | null): LectureCategory | null {
   if (isSuperDebateTitle(title)) return OPEN_SUPER_DEBATES_CATEGORY;
   if (isMockTrialRound(title, channel)) return null;
+  if (isExtempRound(title, undefined, channel)) return null;
   const fromChannel = lectureCategoryForChannel(channel);
   if (fromChannel) return fromChannel;
   return isMockTrialTitle(title) ? MOCK_TRIAL_LECTURE_CATEGORY : null;
@@ -372,8 +444,10 @@ export function ruleLectureCategory(
   description?: string | null,
   channel?: string | null,
 ): LectureCategory | null {
+  if (isExtempRound(title, description, channel)) return null;
   const forced = forcedLectureCategory(title, channel);
   if (forced) return forced;
+  if (isExtempTitle(title)) return EXTEMPORANEOUS_CATEGORY;
   if (isCongressDebateLecture(title, description, channel)) return CONGRESS_LECTURE_CATEGORY;
   if (isNsdaChannel(channel)) {
     const classified = classifyLecture(title ?? "", description ?? "", channel);
@@ -407,7 +481,6 @@ const POLICY_FORMAT_TITLE = /\b(?:policy\s+debate|\bpolicy\b|\bcx\b)\b/i;
  */
 const ORIGINAL_ORATORY_TITLE =
   /\b(?:original\s+oratory|\boratory\b|\bwhat is oo\b)\b/i;
-const EXTEMPORANEOUS_TITLE = /\bextemp(?:oraneous)?\b/i;
 const INFORMATIVE_SPEAKING_TITLE =
   /\b(?:informative(?:\s+speaking)?|original\s+advocacy|\bexpos\b|expository(?:\s+speaking)?|\bwhat is oa\b|\bwhat is expos\b)\b/i;
 const INTERPRETATION_TITLE =
@@ -454,6 +527,8 @@ export function looksLikeTournamentRoundTitle(title: string): boolean {
   const t = title.trim();
   if (!t) return false;
   if (NOT_THE_ROUND.test(t)) return false;
+  if (isExtempRound(t)) return true;
+  if (isExtempTitle(t)) return false;
   if (/\b(ivy street|street rr|round robin)\b/i.test(t)) return true;
   const vs = ROUND_VS.test(t);
   if (vs && ROUND_STAGE.test(t)) return true;
@@ -509,7 +584,9 @@ export function classifySpeechEventShelf(title: string, description = ""): Lectu
   if (ORIGINAL_ORATORY_TITLE.test(title) || ORIGINAL_ORATORY_TITLE.test(both)) {
     return ORIGINAL_ORATORY_CATEGORY;
   }
-  if (EXTEMPORANEOUS_TITLE.test(title) || EXTEMPORANEOUS_TITLE.test(both)) {
+  // Extemp is matched on the title alone so channel boilerplate descriptions
+  // mentioning "Congress and Extemp" never steal unrelated debate lectures.
+  if (isExtempTitle(title)) {
     return EXTEMPORANEOUS_CATEGORY;
   }
   if (INFORMATIVE_SPEAKING_TITLE.test(title) || INFORMATIVE_SPEAKING_TITLE.test(both)) {
@@ -541,6 +618,9 @@ export function classifyLecture(title: string, description: string, channel?: st
   // "access" never lands in ACC.
   if (/\bWSD\b|\bworld\s*schools?\b/i.test(title)) return "WSD";
   if (/\bACC\b|\bamerican\s+congressional\b/i.test(title)) return "ACC";
+  // Check Extemp titles before `isCongressDebateLecture` so an Extemp lecture
+  // whose channel description mentions Congressional Debate stays on Extemp lectures.
+  if (isExtempTitle(title)) return EXTEMPORANEOUS_CATEGORY;
   if (isCongressDebateLecture(title, description, channel)) return "Congress";
   if (PARLI_TITLE.test(title)) return "Parli";
   if (isMockTrialTitle(title)) return MOCK_TRIAL_LECTURE_CATEGORY;

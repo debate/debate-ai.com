@@ -247,6 +247,25 @@ The lecture card lives on the Lectures gallery (General), not in Formats, so
 `computeLectureCategories` still counts the practice videos; they stay in the
 product.
 
+## Extemp lectures and rounds
+
+Extemp instructional videos (tips, outlines, drills, tutorials, speech analyses,
+final-round breakdowns, and interviews) stay on the `Extemporaneous` lecture
+category (displayed as `Extemp lectures`) with no debate style, listed at
+`/lectures/extemporaneous`. Competitive Extemporaneous Speaking round recordings
+(`isExtempRound`: finals, semifinals, quarterfinals, round robins, prelims,
+finalist placements, NSDA Nationals recordings, and USX/IX semifinal rooms) are
+style 11 (`Extemp rounds`) with no lecture category, listed at `/videos/extemp`.
+`STYLE_FOR_CATEGORY_KEY` omits `extemp` and `extemporaneous`, so rounds and
+lectures never OR together.
+
+Watch Debates (`/videos/rounds`) queries `source=round` and links the Formats
+**Extemp rounds** pill to `/videos/extemp` with the style-11 count. The
+`Extemp lectures` card lives under Speech events on `/lectures`. Instructional
+cues (analysis, breakdown, drills, tutorials, tips, outlines, interviews) reject
+round classification before event/round matching, and `isExtempTitle` matches
+titles only so channel description boilerplate never misfiles unrelated videos.
+
 ## Category “new in 2 weeks” badges
 
 `/api/videos/meta` (and the in-browser index via `queryVideoIndexMeta`) counts videos whose
