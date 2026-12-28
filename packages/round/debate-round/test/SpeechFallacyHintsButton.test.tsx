@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { SpeechFallacyHintsButton } from "../src/layout/SpeechFallacyHintsButton"
 import { DEFAULT_RESPONSE_AI_PROMPT } from "../src/round/response-ai"
+import { RESPONSE_AI_PREFERENCES_STORAGE_KEY, saveResponseAiPrompt } from "../src/state/responseAiPreferences"
 import { cleanup, click, flush, mount, typeInto } from "./dom-helpers"
 
 const VALID_REPLY = JSON.stringify({
@@ -75,7 +76,69 @@ afterEach(() => {
   fetchMock.mockClear()
 })
 
+const promptBox = () =>
+  document.querySelector('[data-testid="speech-fallacy-prompt"]') as HTMLTextAreaElement
+const saved = () => JSON.parse(localStorage.getItem(RESPONSE_AI_PREFERENCES_STORAGE_KEY) ?? "[]")
+
+async function openModal() {
+  await mount(<SpeechFallacyHintsButton speechName="AC" speechText="Clean colonization text." />)
+  await click(document.querySelector('[data-testid="speech-fallacy-button"]'))
+  await flush(4)
+}
+
+/** What the account merge does after writing the store. */
+async function mergeArrives(records: unknown[]) {
+  const newValue = JSON.stringify(records)
+  localStorage.setItem(RESPONSE_AI_PREFERENCES_STORAGE_KEY, newValue)
+  window.dispatchEvent(new StorageEvent("storage", { key: RESPONSE_AI_PREFERENCES_STORAGE_KEY, newValue }))
+  await flush(4)
+}
+
+async function closeModal() {
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+  await flush(4)
+  expect(document.querySelector('[data-testid="speech-fallacy-dialog"]')).toBeNull()
+}
+
 describe("SpeechFallacyHintsButton (Response AI)", () => {
+  it("saves an edited prompt on close and a setting at once", async () => {
+    await openModal()
+    await click(document.querySelector('[data-testid="response-ai-include-cards"]'))
+    expect(saved()).toMatchObject([{ id: "settings", includeCards: false }])
+    await typeInto(promptBox(), "Prefer Politics.")
+    await closeModal()
+    expect(saved()).toMatchObject([{ id: "settings" }, { id: "prompt", text: "Prefer Politics." }])
+  })
+
+  it("shows the account's prompt when it arrives, and doesn't undo it on close", async () => {
+    await openModal()
+    const fromAccount = [{ id: "prompt", text: "From my laptop", updatedAt: 5 }]
+    await mergeArrives(fromAccount)
+    expect(promptBox().value).toBe("From my laptop")
+    await closeModal()
+    expect(saved()).toEqual(fromAccount)
+  })
+
+  it("doesn't replace a prompt being typed, but still takes the account's settings", async () => {
+    await openModal()
+    await typeInto(promptBox(), "Half a thought")
+    await mergeArrives([
+      { id: "prompt", text: "From my laptop", updatedAt: 5 },
+      { id: "settings", topN: 7, updatedAt: 5 },
+    ])
+    expect(promptBox().value).toBe("Half a thought")
+    expect((document.querySelector('[data-testid="response-ai-top-n"]') as HTMLSelectElement).value).toBe("7")
+  })
+
+  it("removes the saved copy on reset", async () => {
+    saveResponseAiPrompt("Mine")
+    await openModal()
+    expect(promptBox().value).toBe("Mine")
+    await click([...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Reset prompt")) ?? null)
+    expect(promptBox().value).toBe(DEFAULT_RESPONSE_AI_PROMPT)
+    expect(saved()).toEqual([])
+  })
+
   it("always renders a Response AI button, even for a clean speech", async () => {
     await mount(<SpeechFallacyHintsButton speechName="1AC" speechText="The study found a 12% drop." />)
     expect(document.querySelector('[data-testid="speech-fallacy-button"]')).not.toBeNull()
