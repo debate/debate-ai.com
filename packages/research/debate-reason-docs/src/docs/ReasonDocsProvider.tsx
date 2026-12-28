@@ -90,6 +90,7 @@ import {
   upsertCachedItem,
 } from "../lib/topic-starters/local-cache"
 import {
+  MY_FILES_ANONYMOUS_OWNER,
   buildMyFilesIndex,
   canPaintMyFilesIndex,
   clearStoredMyFilesIndex,
@@ -113,6 +114,13 @@ import {
   putCachedDocuments,
   removeCachedDocuments,
 } from "../lib/my-files/local-cache"
+import {
+  getUnsentSaves,
+  putUnsentSave,
+  removeUnsentSave,
+  withUnsentSaves,
+  type UnsentSave,
+} from "../lib/my-files/unsent-saves"
 import { findImportedFolder, IMPORTED_FOLDER_TITLE } from "../lib/my-files/docx-handoff"
 import { useReasonSession } from "../session"
 
@@ -405,11 +413,32 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
   // Set below, once the refs it clears exist; the queue's `onRejected` calls
   // it for a file the server says is gone.
   const dropGoneDocumentsRef = useRef<(ids: readonly number[]) => void>(() => {})
+  // Texts an earlier visit couldn't save, for the account on screen, until the
+  // account has them (`lib/my-files/unsent-saves.ts`).
+  const unsentRef = useRef<ReadonlyMap<number, UnsentSave>>(new Map())
+  const forgetUnsent = useCallback((id: number) => {
+    if (unsentRef.current.has(id)) {
+      const next = new Map(unsentRef.current)
+      next.delete(id)
+      unsentRef.current = next
+    }
+    void removeUnsentSave(id)
+  }, [])
   const saveQueueRef = useRef<DocumentSaveQueue | null>(null)
   if (!saveQueueRef.current) {
     saveQueueRef.current = new DocumentSaveQueue({
       onStateChange: setSaveState,
+      onUnsent: (id, content, baseVersions, closing) => {
+        // Signed-out files belong to no one, so there is no account to wait for.
+        const owner = sessionOwnerRef.current
+        const row = documentsRef.current.find((d) => d.id === id)
+        if (!owner || owner === MY_FILES_ANONYMOUS_OWNER || !row) return
+        const { title, format } = row
+        const save = { id, owner, title, content, baseVersions: [...baseVersions], ...(format ? { format } : {}) }
+        void putUnsentSave(save, closing)
+      },
       onSaved: (id, patch, otherVersion) => {
+        if (patch.content !== undefined) forgetUnsent(id)
         if ("parentId" in patch) confirmedParentRef.current.set(id, patch.parentId ?? null)
         // Changed on another device too: that text is now a file of its own.
         // Skipped once the saved file has left the tree (another account
@@ -425,14 +454,28 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
           // Deleted on another device or tab: take it (and anything filed
           // under it) out of the tree and its tabs now, not on the next
           // reload. The cache effect then drops this device's copies.
-          const known = documentsRef.current
+          const unsent = unsentRef.current.get(rejection.id)
+          const inTree = documentsRef.current
+          const known =
+            unsent && !inTree.some((d) => d.id === unsent.id) ? [...inTree, { id: unsent.id, title: unsent.title }] : inTree
           const title = known.find((d) => d.id === rejection.id)?.title
           const gone = goneDocumentIds(known, rejection.id)
           // Keep what this tab typed into them before their live HTML is
           // dropped, so the refused edit can still be downloaded.
-          const copies = collectUnsavedCopies(known, gone, openHtmlRef.current)
+          const live = new Map(openHtmlRef.current)
+          const report = () =>
+            setSaveRefusal(saveRefusalMessage(rejection, title), collectUnsavedCopies(known, gone, live))
+          const needsUnsentHtml = unsent && !live.has(unsent.id)
           dropGoneDocumentsRef.current(gone)
-          setSaveRefusal(saveRefusalMessage(rejection, title), copies)
+          if (!needsUnsentHtml) return report()
+          // Typed on an earlier visit, so the editor never reported it here.
+          void loadStoredCmir()
+            .then(({ storedContentToHtml }) => live.set(unsent.id, storedContentToHtml(unsent)))
+            .catch((error) => {
+              console.error("[reason-docs] could not read an unsent edit", error)
+              if (!isCmirContent(unsent)) live.set(unsent.id, unsent.content)
+            })
+            .then(report)
           return
         }
         if (isRefusedMove(rejection) && confirmedParentRef.current.has(rejection.id)) {
@@ -506,6 +549,34 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     void loadAll()
   }, [])
 
+  // Reads `owner`'s unsent texts (every account's while the session is loading;
+  // only files listed in the tree show theirs) and tells the queue what they are based on.
+  // Done before the tree gets its rows, so a file opens with its unsent text
+  // and not with the account's older one.
+  const unsentReadyRef = useRef<Promise<void>>(Promise.resolve())
+  const loadUnsent = (owner: string | null): Promise<void> => {
+    const gen = myFilesGenRef.current
+    unsentRef.current = new Map()
+    unsentReadyRef.current =
+      owner === MY_FILES_ANONYMOUS_OWNER
+        ? Promise.resolve()
+        : getUnsentSaves(owner).then((saves) => {
+            if (gen !== myFilesGenRef.current) return
+            unsentRef.current = saves
+            for (const save of saves.values()) saveQueue.startFromVersions(save.id, save.baseVersions)
+          })
+    return unsentReadyRef.current
+  }
+
+  // Sends them, once the files are loaded and the session says whose they are.
+  const filesSyncedRef = useRef(false)
+  const sendUnsent = () => {
+    if (!filesSyncedRef.current) return
+    for (const save of unsentRef.current.values()) {
+      if (save.owner === sessionOwnerRef.current) void saveQueue.resume(save.id, save.content)
+    }
+  }
+
   /**
    * Checks your files for updates, the way the Topic Starters index is
    * refreshed: fetch the server's names-only index (small), store it, and
@@ -533,8 +604,9 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     const index = fetchedIndex && withOwner(fetchedIndex, ownerRef.current ?? sessionOwnerRef.current)
     if (index) writeStoredMyFilesIndex(index)
     if (index) {
-      const { rows, stale, removed } = reconcileMyFilesIndex(index, cachedDocs)
-      setDocuments(rows)
+      const { rows, stale: outdated, removed } = reconcileMyFilesIndex(index, cachedDocs)
+      const stale = outdated.filter((id) => !unsentRef.current.has(id))
+      setDocuments(withUnsentSaves(rows, unsentRef.current))
       setFilesLoading(false)
       void removeCachedDocuments(removed)
       if (stale.length === 0) return
@@ -559,7 +631,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       const res = await fetch("/api/doc/documents")
       const rows = res.ok ? ((await res.json()) as ReasonDocument[]) : null
       if (!Array.isArray(rows) || !current()) return
-      setDocuments(rows)
+      setDocuments(withUnsentSaves(rows, unsentRef.current))
       const live = new Set(rows.map((doc) => doc.id))
       void removeCachedDocuments(cachedDocs.filter((doc) => !live.has(doc.id)).map((doc) => doc.id))
     } catch {
@@ -593,11 +665,12 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     // the Topic Starters catalogue, which can be tens of MB) has been read —
     // so the check for updates overlaps the local reads.
     const indexRequest = fetchMyFilesIndex({ storage: null })
+    const unsentReady = loadUnsent(ownerRef.current)
 
     // Your files and the Topic Starters load side by side: neither waits for
     // the other's local read or network answer.
     const myFiles = (async () => {
-      const cachedDocs = await getCachedDocuments()
+      const [cachedDocs] = await Promise.all([getCachedDocuments(), unsentReady])
       if (gen !== myFilesGenRef.current) {
         // The account changed while IndexedDB answered; the switch reloads.
         return
@@ -605,10 +678,13 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       if (cachedDocs.length > 0 && (storedFiles || sessionOwnerRef.current === null)) {
         const listed = storedFiles ? new Set(storedFiles.items.map((entry) => entry.id)) : null
         const known = listed ? cachedDocs.filter((doc) => listed.has(doc.id)) : cachedDocs
-        setDocuments(mergeMyFilesIndex(known, storedFiles))
+        setDocuments(withUnsentSaves(mergeMyFilesIndex(known, storedFiles), unsentRef.current))
         setFilesLoading(false)
       }
       await syncMyFiles(cachedDocs, indexRequest)
+      if (gen !== myFilesGenRef.current) return
+      filesSyncedRef.current = true
+      sendUnsent()
     })().finally(() => setFilesLoading(false))
 
     const topicStarters = (async () => {
@@ -664,7 +740,9 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
    */
   const loadDocumentContentOrGone = useCallback(async (doc: ReasonDocument): Promise<ReasonDocument | "gone" | null> => {
     if (!isIndexOnlyDocument(doc) || doc.isFolder) return doc
-    let full = await getCachedDocument(doc.id)
+    await unsentReadyRef.current
+    const unsent = unsentRef.current.get(doc.id)
+    let full = unsent ? withUnsentSaves([doc], unsentRef.current)[0]! : await getCachedDocument(doc.id)
     if (!full) {
       try {
         const res = await fetch(`/api/doc/documents/${doc.id}`)
@@ -757,8 +835,10 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     if (sessionOwner === null) return
     const previous = ownerRef.current
     ownerRef.current = sessionOwner
-    if (previous === null || previous === sessionOwner) return
+    if (previous === null || previous === sessionOwner) return sendUnsent()
     myFilesGenRef.current += 1
+    filesSyncedRef.current = false
+    unsentRef.current = new Map()
     clearStoredMyFilesIndex()
     writtenDocsRef.current = new Map()
     openHtmlRef.current.clear()
@@ -771,7 +851,14 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       void clearCachedDocuments()
       return
     }
-    void clearCachedDocuments().then(() => syncMyFiles([]))
+    const gen = myFilesGenRef.current
+    void Promise.all([clearCachedDocuments(), loadUnsent(sessionOwner)])
+      .then(() => syncMyFiles([]))
+      .then(() => {
+        if (gen !== myFilesGenRef.current) return
+        filesSyncedRef.current = true
+        sendUnsent()
+      })
   }, [sessionOwner])
 
   const selectTab = useCallback((id: number) => {
@@ -1116,6 +1203,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       openHtmlRef.current.delete(docId)
       confirmedParentRef.current.delete(docId)
       saveQueue.forgetBase(docId)
+      forgetUnsent(docId)
     }
     setDocuments((prev) => prev.filter((d) => !gone.has(d.id)))
     setOpenTabs((prev) => prev.filter((tabId) => !gone.has(tabId)))
@@ -1201,9 +1289,13 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     const onVisibility = () => {
       if (document.visibilityState === "hidden") flush()
     }
+    // The queue stops retrying after a few failures; the connection is back.
+    const onOnline = () => void saveQueue.flushAll()
+    window.addEventListener("online", onOnline)
     window.addEventListener("pagehide", flush)
     document.addEventListener("visibilitychange", onVisibility)
     return () => {
+      window.removeEventListener("online", onOnline)
       window.removeEventListener("pagehide", flush)
       document.removeEventListener("visibilitychange", onVisibility)
       flush()
