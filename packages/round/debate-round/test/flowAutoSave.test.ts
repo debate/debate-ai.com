@@ -8,6 +8,7 @@ import { SavedFlowRequestError } from "../src/round/saved-flows-client";
 import {
   getFlowAccountStatus,
   getFlowAccountUpdatedAt,
+  noteFlowAccount,
   recordFlowRemovedFromAccount,
   recordFlowSavedToAccount,
   resetFlowAccountStatus,
@@ -205,6 +206,18 @@ describe("createFlowAutoSaver: removed from the account", () => {
     saver.schedule([makeFlow({ content: "edited" }), makeFlow({ id: 2 })]);
     expect(await saver.flush()).toEqual([2]);
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("in 'all' mode, still saves a flow another account on this browser removed", async () => {
+    noteFlowAccount("alex");
+    recordFlowRemovedFromAccount({ id: 1 });
+    const save = vi.fn().mockResolvedValue({ conflict: false, summary: summary("t2") });
+    const saver = createFlowAutoSaver({ save, getMode: () => "all" });
+    saver.schedule([makeFlow()]);
+    expect(await saver.flush()).toEqual([]);
+    noteFlowAccount("sam");
+    expect(await saver.flush()).toEqual([1]);
+    expect(save).toHaveBeenCalledWith(makeFlow(), { baseUpdatedAt: null, requireExisting: false });
   });
 
   it("keeps saving the other flows", async () => {

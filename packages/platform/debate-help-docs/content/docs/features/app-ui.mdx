@@ -362,9 +362,11 @@ browser extension. **Sign out of QwkSearch** unlinks it.
 ==Settings follow your account across devices when you're signed in==. A
 change to the editor's or the flow grid's settings is saved even if you leave
 right after making it; one that couldn't be saved is sent again with your next
-settings change, when you're back online, or when you leave the page. If your
-account can't be reached when the page opens, it is tried again by itself, and
-what you changed meanwhile is kept. The sidebar has:
+settings change, when you're back online, or when you leave the page. If that
+fails too, it stays in this browser and is sent the next time you open those
+settings, unless you have changed it on another device since. If your account
+can't be reached when the page opens, it is tried again by itself, and what you
+changed meanwhile is kept. The sidebar has:
 
 - **Interfaces**: plan, font, theme, sound effects, and where tools save.
   ==Custom themes you make in the Appearance menu follow your account==: they
@@ -456,6 +458,8 @@ your account is never uploaded by itself. ==After you remove a flow or round fro
 your account, editing the copy in this browser doesn't put it back==, even if you
 removed it on another device. The cloud icon then says it was removed, ==also after
 you reload the page==; to keep that copy, save it again from Flow History.
+==If you share a browser, this counts only for the account that removed it==: someone
+else who signs in there can still auto-save the same flow to their own account.
 
 ==If a save fails because the connection dropped or the server was busy, it is
 tried again by itself==, and as soon as you are back online. Keep the tab open

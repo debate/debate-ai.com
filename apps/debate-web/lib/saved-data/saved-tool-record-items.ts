@@ -25,6 +25,7 @@ import {
   buildSpeechJudgeVerdictOpenHref,
   parseSpeechJudgeVerdictLinkId,
 } from "@debate-ai/practice-rounds/src/state/speechJudgeVerdictLinks";
+import { buildSavedRoundOpenHref, parseSavedRoundLinkId } from "@debate-ai/flow2/saved-round-links";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { buildFlowEditOpenHref, parseFlowEditLinkId } from "@debate-ai/round/src/state/flowEditLinks";
 import {
@@ -903,6 +904,10 @@ function summaryRoundId(value: unknown): string | null {
  *   (`buildTeamCalendarItemOpenHref` in `@debate-ai/team-collaboration`). The
  *   id is the record's `id`, else the row's client id; blank, over 200
  *   characters or with control characters → the tool page.
+ * - A saved flow2 round (`flow2SavedRounds`, `{ id, title, round, … }`) opens
+ *   flow2 with that round outlined under Saved rounds, `/flow2?saved=<id>`
+ *   (`buildSavedRoundOpenHref` in `@debate-ai/flow2`). It doesn't replace the
+ *   round on screen. Same id checks and client-id fallback.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -922,6 +927,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     if (flowId !== null) return `/debate?flowId=${flowId}`;
     const editId = parseFlowEditLinkId(data.id) ?? parseFlowEditLinkId(clientId);
     return editId === null ? null : buildFlowEditOpenHref(editId);
+  },
+  flow2SavedRounds: (data, clientId) => {
+    const id = parseSavedRoundLinkId(data.id) ?? parseSavedRoundLinkId(clientId);
+    return id === null ? null : buildSavedRoundOpenHref(id);
   },
   flowSummaries: (data, clientId) => {
     const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);

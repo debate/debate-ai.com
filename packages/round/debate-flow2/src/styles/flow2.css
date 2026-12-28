@@ -71,6 +71,15 @@
 .f2-key { width: 16rem; max-width: 100%; }
 .f2-link { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--f2-pro-deep); }
 
+/* Saved rounds */
+.f2-saved-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.f2-saved-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  border: 1.5px solid var(--f2-border); border-radius: 12px; padding: 0.5rem 0.75rem;
+}
+.f2-saved-row.is-linked { border-color: var(--f2-sun-deep); background: var(--f2-sun); }
+.f2-saved-text { flex: 1 1 8rem; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+
 /* Buttons */
 .f2-btn {
   border: 1px solid var(--f2-border);
