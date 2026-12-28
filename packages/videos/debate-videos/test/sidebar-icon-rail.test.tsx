@@ -142,7 +142,7 @@ describe("SidebarIconRail", () => {
     const container = await render();
     const links = [...container.querySelectorAll<HTMLAnchorElement>("nav[data-sidebar-rail] a[data-rail-hit]")];
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(apps.map((app) => app.title));
-    expect(links).toHaveLength(13);
+    expect(links).toHaveLength(14);
     for (const app of apps) {
       const link = appLink(container, app.title);
       const squircle = appSquircle(container, app.title);
