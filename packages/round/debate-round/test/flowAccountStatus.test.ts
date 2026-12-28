@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  forgetFlowAccountStatus,
   getFlowAccountStatus,
-  forgetRoundAccountStatus,
   getFlowAccountStatusVersion,
   getRoundAccountStatus,
   getRoundAccountUpdatedAt,
@@ -82,13 +80,14 @@ describe("flowAccountStatus", () => {
     expect(getFlowAccountStatus(makeFlow({ id: 2 }))).toBe("unknown");
   });
 
-  it("forgets a single flow or everything", () => {
+  it("marks a single flow removed, or forgets everything", () => {
     recordFlowSavedToAccount(makeFlow({ id: 1 }));
     recordFlowSavedToAccount(makeFlow({ id: 2 }));
-    forgetFlowAccountStatus(1);
-    expect(getFlowAccountStatus(makeFlow({ id: 1 }))).toBe("unknown");
+    recordFlowRemovedFromAccount({ id: 1 });
+    expect(getFlowAccountStatus(makeFlow({ id: 1 }))).toBe("removed");
     expect(getFlowAccountStatus(makeFlow({ id: 2 }))).toBe("saved");
     resetFlowAccountStatus();
+    expect(getFlowAccountStatus(makeFlow({ id: 1 }))).toBe("unknown");
     expect(getFlowAccountStatus(makeFlow({ id: 2 }))).toBe("unknown");
   });
 
@@ -99,7 +98,7 @@ describe("flowAccountStatus", () => {
     recordFlowSavedToAccount(makeFlow());
     expect(listener).toHaveBeenCalledTimes(1);
     expect(getFlowAccountStatusVersion()).toBe(before + 1);
-    forgetFlowAccountStatus(999);
+    restoreFlowAccountBaselines([{ clientId: 999, updatedAt: "2026-01-01T00:00:00.000Z" }]);
     expect(listener).toHaveBeenCalledTimes(1);
     unsubscribe();
     resetFlowAccountStatus();
@@ -119,18 +118,19 @@ describe("flowAccountStatus", () => {
       expect(getFlowAccountStatus(makeFlow({ id: 1 }))).toBe("unknown");
     });
 
-    it("forgets one round, and reset clears rounds too", () => {
+    it("marks one round removed, and reset clears rounds too", () => {
       recordRoundSavedToAccount(makeRound({ id: 1 }));
       recordRoundSavedToAccount(makeRound({ id: 2 }));
-      forgetRoundAccountStatus(1);
-      expect(getRoundAccountStatus(makeRound({ id: 1 }))).toBe("unknown");
+      recordRoundRemovedFromAccount({ id: 1 });
+      expect(getRoundAccountStatus(makeRound({ id: 1 }))).toBe("removed");
+      expect(getRoundAccountStatus(makeRound({ id: 2 }))).toBe("saved");
       resetFlowAccountStatus();
       expect(getRoundAccountStatus(makeRound({ id: 2 }))).toBe("unknown");
     });
   });
 
-  describe("removed on another device", () => {
-    it("is removed, for flows and rounds apart, until saved, forgotten or reset", () => {
+  describe("removed from the account", () => {
+    it("is removed, for flows and rounds apart, until saved or reset", () => {
       recordFlowSavedToAccount(makeFlow());
       recordFlowRemovedFromAccount(makeFlow());
       expect(getFlowAccountStatus(makeFlow({ content: "edited" }))).toBe("removed");
@@ -144,13 +144,6 @@ describe("flowAccountStatus", () => {
       expect(getRoundAccountStatus(makeRound())).toBe("saved");
 
       recordFlowRemovedFromAccount(makeFlow());
-      recordRoundRemovedFromAccount(makeRound());
-      forgetFlowAccountStatus(1);
-      forgetRoundAccountStatus(1);
-      expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
-      expect(getRoundAccountStatus(makeRound())).toBe("unknown");
-
-      recordFlowRemovedFromAccount(makeFlow());
       resetFlowAccountStatus();
       expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
     });
@@ -161,6 +154,58 @@ describe("flowAccountStatus", () => {
       expect(getFlowAccountStatus(makeFlow())).toBe("removed");
       restoreFlowAccountBaselines([{ clientId: 1, updatedAt: "2026-01-01T00:00:00.000Z" }]);
       expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
+    });
+
+    const REMOVED_KEY = "debate:account-removed-items";
+
+    /** What a reload does: a fresh copy of the module over the same localStorage. */
+    async function reloadedModule() {
+      vi.resetModules();
+      return import("../src/state/flowAccountStatus");
+    }
+
+    it("is still removed after a reload, until the item is saved again", async () => {
+      stubLocalStorage();
+      recordFlowSavedToAccount(makeFlow(), "2026-01-01T00:00:00.000Z");
+      recordFlowRemovedFromAccount({ id: 1 });
+      recordRoundRemovedFromAccount({ id: 7 });
+
+      const reloaded = await reloadedModule();
+      expect(reloaded.getFlowAccountStatus(makeFlow({ content: "edited" }))).toBe("removed");
+      expect(reloaded.getFlowAccountStatus(makeFlow({ id: 7 }))).toBe("unknown");
+      expect(reloaded.getRoundAccountStatus(makeRound({ id: 7 }))).toBe("removed");
+
+      reloaded.recordFlowSavedToAccount(makeFlow());
+      const again = await reloadedModule();
+      expect(again.getFlowAccountStatus(makeFlow())).toBe("unknown");
+      expect(again.getRoundAccountStatus(makeRound({ id: 7 }))).toBe("removed");
+    });
+
+    it("follows a removal, and a new save, made in another tab", async () => {
+      stubLocalStorage();
+      recordFlowSavedToAccount(makeFlow());
+      const otherTab = await reloadedModule();
+      otherTab.recordFlowRemovedFromAccount({ id: 1 });
+      expect(getFlowAccountStatus(makeFlow())).toBe("removed");
+      otherTab.recordFlowSavedToAccount(makeFlow());
+      expect(getFlowAccountStatus(makeFlow())).toBe("saved");
+    });
+
+    it("holds for the session when storage refuses the write, and ignores corrupt storage", () => {
+      const store = stubLocalStorage();
+      for (const raw of ["{not json", "null", JSON.stringify({ flows: "1", rounds: ["1", 1.5] })]) {
+        store.set(REMOVED_KEY, raw);
+        expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
+        expect(getRoundAccountStatus(makeRound())).toBe("unknown");
+      }
+      vi.stubGlobal("localStorage", {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: () => {
+          throw new Error("quota");
+        },
+      });
+      recordFlowRemovedFromAccount(makeFlow());
+      expect(getFlowAccountStatus(makeFlow())).toBe("removed");
     });
   });
 
@@ -176,11 +221,11 @@ describe("flowAccountStatus", () => {
   describe("persisted baselines", () => {
     const savedAt = "2026-10-05T10:00:00.000Z";
 
-    it("answers a round's confirmed version until the round is forgotten", () => {
+    it("answers a round's confirmed version until the round is removed", () => {
       stubLocalStorage();
       recordRoundSavedToAccount(makeRound(), savedAt);
       expect(getRoundAccountUpdatedAt(makeRound({ status: "completed" }))).toBe(savedAt);
-      forgetRoundAccountStatus(makeRound().id);
+      recordRoundRemovedFromAccount(makeRound());
       expect(getRoundAccountUpdatedAt(makeRound())).toBeNull();
     });
 
@@ -223,19 +268,19 @@ describe("flowAccountStatus", () => {
     });
 
     it("never overrides a baseline recorded this session", () => {
-      const store = stubLocalStorage();
+      stubLocalStorage();
       recordFlowSavedToAccount(makeFlow(), savedAt);
       recordFlowSavedToAccount(makeFlow({ content: "newer" }));
       restoreFlowAccountBaselines([{ clientId: 1, updatedAt: savedAt }]);
       expect(getFlowAccountStatus(makeFlow({ content: "newer" }))).toBe("saved");
-      expect(store.size).toBe(1);
+      expect(getFlowAccountStatus(makeFlow())).toBe("unsaved");
     });
 
-    it("forget and reset drop the persisted entries", () => {
+    it("removing and reset drop the persisted entries", () => {
       const store = stubLocalStorage();
       recordFlowSavedToAccount(makeFlow({ id: 1 }), savedAt);
       recordFlowSavedToAccount(makeFlow({ id: 2 }), savedAt);
-      forgetFlowAccountStatus(1);
+      recordFlowRemovedFromAccount({ id: 1 });
       reload(store);
       restoreFlowAccountBaselines([
         { clientId: 1, updatedAt: savedAt },
