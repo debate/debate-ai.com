@@ -147,6 +147,16 @@ describe("AppSidebarShell defaults to the icon rail", () => {
     await render()
     expect(layout()!.dataset.autoCollapse).toBe("false")
     expect(sidebar.props.teamworkNav).toBe(true)
+    expect(sidebar.props.practiceNav).toBe(false)
+    expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
+  })
+
+  it("keeps a secondary Practice column beside the rail on /practice/debates", async () => {
+    nav.pathname = "/practice/debates"
+    await render()
+    expect(layout()!.dataset.autoCollapse).toBe("false")
+    expect(sidebar.props.practiceNav).toBe(true)
+    expect(sidebar.props.teamworkNav).toBe(false)
     expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
   })
 
@@ -212,6 +222,16 @@ describe("AppSidebarShell defaults to the icon rail", () => {
     expect(sidebar.props.onCollapseToRail).toBeTypeOf("function")
   })
 
+  it("swaps Practice's section list for the library tree when the rail expands", async () => {
+    nav.pathname = "/practice/debates"
+    await render()
+    expect(sidebar.props.practiceNav).toBe(true)
+
+    await expandRail()
+    expect(sidebar.props.practiceNav).toBe(false)
+    expect(sidebar.props.onCollapseToRail).toBeTypeOf("function")
+  })
+
   it("keeps the expand choice across ordinary navigations", async () => {
     await render()
     await expandRail()
@@ -272,6 +292,13 @@ describe("AppSidebarShell keeps the account row on screen", () => {
 
   it("pins the full account row under Teamwork's secondary column", async () => {
     nav.pathname = "/research"
+    await render()
+    expect(account()).not.toBeNull()
+    expect(container.querySelector('[data-testid="rail-footer"]')).toBeNull()
+  })
+
+  it("pins the full account row under Practice's secondary column", async () => {
+    nav.pathname = "/practice/debates"
     await render()
     expect(account()).not.toBeNull()
     expect(container.querySelector('[data-testid="rail-footer"]')).toBeNull()

@@ -62,6 +62,26 @@ describe("Prep Workspace redirects", () => {
     expect(redirectFor("/docs/features/prep-workspace")?.destination).toBe("/docs/features/research#prep-workspace")
   })
 
+  it("sends legacy Teamwork Practice links to the Practice sidebar and keeps /practice/challenges on challenges", () => {
+    expect(redirectFor("/research?section=practice")).toEqual({
+      status: 308,
+      destination: "/practice/debates?section=practice",
+    })
+    expect(redirectFor("/research?section=workspace&stage=practice")).toEqual({
+      status: 308,
+      destination: "/practice/debates?section=practice",
+    })
+    expect(redirectFor("/research?stage=practice")).toEqual({
+      status: 308,
+      destination: "/practice/debates?section=practice",
+    })
+    expect(redirectFor("/research?section=ai-coach&stage=practice")).toBeNull()
+    expect(redirectFor("/practice/challenges")).toEqual({
+      status: 308,
+      destination: "/practice/debates?section=challenges",
+    })
+  })
+
   it("serves the research workspace and research agents directly", () => {
     expect(redirectFor("/research")).toBeNull()
     expect(redirectFor("/research/agents")).toBeNull()
