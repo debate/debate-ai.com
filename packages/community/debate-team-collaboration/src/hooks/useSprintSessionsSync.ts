@@ -17,7 +17,7 @@
  * sides already have — a session is scheduled once and only ever cancelled,
  * so there's nothing to reconcile beyond filling gaps.
  *
- * Two guards keep the merge honest:
+ * Three guards keep the merge honest:
  * - A cancelled session is remembered in `localStorage`
  *   (`state/pendingSprintSessionDeletes.ts`) until the account confirms the
  *   `DELETE`. The merge never adopts a remembered id back, and sends its
@@ -27,6 +27,10 @@
  * - Account rows that fail `isValidSprintSession` are skipped, and a body that
  *   isn't a list counts as a failed merge, so one bad row no longer throws the
  *   whole merge away (or gets adopted and renders as "Invalid Date").
+ * - The ids the account held at this browser's last merge are remembered per
+ *   account (`account-sync/synced-id-baseline.ts`). A local session that was in
+ *   the account then and is gone now was cancelled on another device: it is
+ *   dropped here. It used to be pushed back up, undoing the cancel everywhere.
  *
  * A `DELETE` that fails is also reported (`failedDeleteCount`) until a retry
  * gets it through or the user dismisses the notice. Dismissing only hides it:
@@ -37,6 +41,11 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createFailedAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/failed-account-deletes";
+import {
+  readSyncedIdBaseline,
+  SYNCED_ID_BASELINE_KEY,
+  writeSyncedIdBaseline,
+} from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
 import {
   adoptSprintSession,
   deleteSprintSession,
@@ -62,7 +71,35 @@ import type { SprintSession } from "../lib/team-collaboration-mode";
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
 let knownSignedOut = false;
+// The account this page load merged with, or null when the answer didn't name one.
+let mergedAccountId: string | null = null;
 const failedDeletes = createFailedAccountDeletes();
+
+/** This tool's entry in the shared per-account baseline of ids the account holds. */
+const BASELINE_COLLECTION = "sprintSessions";
+
+/** The stored baseline as it is right now, or null when there is none or storage is out of reach. */
+function snapshotBaseline(): string | null {
+  try {
+    return localStorage.getItem(SYNCED_ID_BASELINE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Saves a session to the account and, once it's there, remembers that the account holds it. Best-effort: on failure the session stays local-only and the next page load pushes it again. */
+function sendAccountSave(session: SprintSession): void {
+  const accountId = mergedAccountId;
+  saveSprintSessionToAccount(session).then(
+    () => {
+      if (!accountId) return;
+      // Null when another tab has since merged a different account: leave that one alone.
+      const held = readSyncedIdBaseline(accountId, BASELINE_COLLECTION);
+      if (held) writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.add(session.id));
+    },
+    () => {},
+  );
+}
 
 /** Deletes a session from the account. A failure is reported, and the id stays pending for a retry or the next page load's merge. */
 function sendAccountDelete(id: string): void {
@@ -91,6 +128,10 @@ function dismissFailedDeletes(): void {
 /** Merges the account's synced sessions into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
+    // Read before asking: a session another tab saves while the account is
+    // answering is in the later baseline but not in the answer, and would look
+    // cancelled elsewhere.
+    const baselineBefore = snapshotBaseline();
     remoteMergePromise = listSavedSprintSessions()
       .then((answer) => {
         if (answer === null) {
@@ -98,9 +139,11 @@ function ensureRemoteMerged(): Promise<boolean> {
           knownSignedOut = true;
           return false;
         }
-        if (!Array.isArray(answer)) throw new Error("Unexpected sprint sessions response.");
-        const remoteSessions = answer.filter(isValidSprintSession);
+        const { sessions: rows, accountId } = answer;
+        if (!Array.isArray(rows)) throw new Error("Unexpected sprint sessions response.");
+        const remoteSessions = rows.filter(isValidSprintSession);
         remoteAvailable = true;
+        mergedAccountId = accountId;
 
         const localSessions = listSprintSessions();
         const localIds = new Set(localSessions.map((session) => session.id));
@@ -119,12 +162,20 @@ function ensureRemoteMerged(): Promise<boolean> {
             changed = true;
           }
         }
+        const heldBefore = accountId
+          ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION, { getItem: () => baselineBefore })
+          : null;
+        // Before the pushes below, which add to it as they land.
+        if (accountId) writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, remoteIds);
+        // A malformed row is still a row: its session wasn't cancelled.
+        const rowIds = new Set(rows.map((row) => (row as Partial<SprintSession> | null)?.id));
         for (const local of localSessions) {
-          if (!remoteIds.has(local.id)) {
-            saveSprintSessionToAccount(local).catch(() => {
-              // Best-effort — this session stays local-only until a later
-              // successful sync (e.g. the next schedule/mount).
-            });
+          if (remoteIds.has(local.id)) continue;
+          if (heldBefore?.has(local.id) && !rowIds.has(local.id)) {
+            deleteSprintSession(local.id);
+            changed = true;
+          } else {
+            sendAccountSave(local);
           }
         }
         return changed;
@@ -176,13 +227,10 @@ export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
   const scheduleSession = useCallback((session: SprintSession) => {
     saveSprintSession(session);
     setSessions(listSprintSessions());
-    if (remoteAvailable) {
-      saveSprintSessionToAccount(session).catch(() => {
-        // Best-effort — the session is already saved locally above, matching
-        // useDailyBestCardComments's "local apply is never blocked by a sync
-        // failure" convention.
-      });
-    }
+    // Best-effort — the session is already saved locally above, matching
+    // useDailyBestCardComments's "local apply is never blocked by a sync
+    // failure" convention.
+    if (remoteAvailable) sendAccountSave(session);
   }, []);
 
   const cancelSession = useCallback((id: string) => {

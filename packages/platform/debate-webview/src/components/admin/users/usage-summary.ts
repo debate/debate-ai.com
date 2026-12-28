@@ -60,6 +60,14 @@ export const USAGE_SUMMARY_COLUMNS = [
   },
 ] as const;
 
+export interface UsageSummaryTile {
+  key: string;
+  label: string;
+  description: string;
+  /** Shown in the tooltip footer; defaults to "All-time site total". */
+  period?: string;
+}
+
 export const USAGE_SUMMARY_TILES = [
   {
     key: "users",
@@ -67,16 +75,39 @@ export const USAGE_SUMMARY_TILES = [
     description: "Registered accounts (including anonymous guests that have a row).",
   },
   {
-    key: "sessions",
-    label: "Sessions",
-    description: "Auth sessions currently stored for all accounts.",
+    key: "monthlyActiveUsers",
+    label: "Monthly active",
+    description: "Distinct accounts that signed in or refreshed a session in the last 30 days.",
+    period: "Last 30 days",
   },
   {
     key: "activity",
     label: "Saved items",
     description: "Sum of saved user-owned records across product surfaces.",
   },
-  ...USAGE_SUMMARY_COLUMNS.map(({ key, label, description }) => ({ key, label, description })),
-] as const;
+  ...USAGE_SUMMARY_COLUMNS.filter(
+    (col): col is Exclude<(typeof USAGE_SUMMARY_COLUMNS)[number], { key: "practiceRounds" }> =>
+      col.key !== "practiceRounds",
+  ).map(({ key, label, description }) => ({
+    key,
+    label,
+    description,
+  })),
+  {
+    key: "practiceRoundsVsAi",
+    label: "Practice vs AI",
+    description: "Practice rounds against the AI (Practice vs AI debates and AI online challenges).",
+  },
+  {
+    key: "practiceRoundsVsHumans",
+    label: "Practice vs humans",
+    description: "Accepted human-vs-human practice rounds (Practice Partners and player online challenges).",
+  },
+  {
+    key: "videoRebuttalRedos",
+    label: "Video rebuttal redos",
+    description: "Active and completed rebuttal redo drills on recorded round videos.",
+  },
+] as const satisfies readonly UsageSummaryTile[];
 
 export type UsageSummaryTileKey = (typeof USAGE_SUMMARY_TILES)[number]["key"];

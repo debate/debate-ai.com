@@ -1,7 +1,8 @@
 /**
  * @fileoverview Create/edit dialog for a user-defined colour theme: a name
  * plus the semantic token colours presets use (background, primary, accent…).
- * Saves into `localStorage` via `@debate-ai/round`'s custom-theme helpers.
+ * Saves into `localStorage` via `@debate-ai/round`'s custom-theme helpers;
+ * signed in, the tool-record sync (`customThemes`) carries it to the account.
  */
 
 "use client"
@@ -11,7 +12,6 @@ import {
   CUSTOM_THEME_COLOR_KEYS,
   CUSTOM_THEME_COLOR_LABELS,
   createDefaultCustomTheme,
-  readCustomThemes,
   upsertCustomTheme,
   type CustomTheme,
   type CustomThemeColorKey,
@@ -29,6 +29,10 @@ import {
 import { Input } from "../../ui/primitives/input"
 import { Label } from "../../ui/primitives/label"
 import { cn } from "../../ui/lib/utils"
+import { describeToolStorage } from "../../lib/tools/tool-storage"
+
+/** The same "where it's saved" line the other synced settings print. */
+const SYNC_NOTE = describeToolStorage({ kind: "synced", collections: ["customThemes"] })
 
 type ModeTab = "light" | "dark"
 
@@ -94,10 +98,7 @@ export function CustomThemeEditorDialog({ open, onOpenChange, theme, onSaved }: 
       setDark({ ...theme.dark })
       setThemeId(theme.id)
     } else {
-      const draft = createDefaultCustomTheme(
-        "My theme",
-        readCustomThemes().map((entry) => entry.id),
-      )
+      const draft = createDefaultCustomTheme()
       setName(draft.name)
       setLight(draft.light)
       setDark(draft.dark)
@@ -130,6 +131,7 @@ export function CustomThemeEditorDialog({ open, onOpenChange, theme, onSaved }: 
     try {
       const saved = upsertCustomTheme({
         id: themeId,
+        syncId: themeId,
         name: trimmed,
         light,
         dark,
@@ -147,8 +149,7 @@ export function CustomThemeEditorDialog({ open, onOpenChange, theme, onSaved }: 
         <DialogHeader>
           <DialogTitle>{creating ? "Create custom theme" : "Edit custom theme"}</DialogTitle>
           <DialogDescription>
-            Name your theme and set the same colour tokens the built-in presets use. Changes stay on this
-            browser.
+            Name your theme and set the same colour tokens the built-in presets use. {SYNC_NOTE}
           </DialogDescription>
         </DialogHeader>
 

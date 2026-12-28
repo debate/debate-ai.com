@@ -17,6 +17,8 @@ const client = vi.hoisted(() => ({
   saveWordCountRoundToAccount: vi.fn<(record: WordCountRoundRecord) => Promise<void>>(),
   deleteSavedWordCountRoundFromAccount: vi.fn<(roundId: string) => Promise<void>>(),
 }));
+/** Whose account answers; `null` for an answer that doesn't say. */
+const account = vi.hoisted(() => ({ id: "alex" as string | null }));
 const listOverride = vi.hoisted(() => ({
   current: null as null | (() => Promise<WordCountRoundRecord[] | null>),
 }));
@@ -24,8 +26,10 @@ vi.mock("../src/round/word-count-rounds-client", () => ({
   ...client,
   // A plain rejecting function rather than a rejecting `vi.fn` result,
   // which Vitest reports as a test error even once the hook has caught it.
-  listSavedWordCountRounds: () =>
-    listOverride.current ? listOverride.current() : client.listSavedWordCountRounds(),
+  loadSavedWordCountRounds: async () => {
+    const records = await (listOverride.current ? listOverride.current() : client.listSavedWordCountRounds());
+    return records && { records, accountId: account.id };
+  },
 }));
 
 function round(overrides: Partial<WordCountRoundRecord> = {}): WordCountRoundRecord {
@@ -48,6 +52,7 @@ beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
   listOverride.current = null;
+  account.id = "alex";
   client.saveWordCountRoundToAccount.mockResolvedValue(undefined);
   client.deleteSavedWordCountRoundFromAccount.mockResolvedValue(undefined);
   vi.resetModules();
@@ -512,5 +517,99 @@ describe("useWordCountRounds failed account deletes", () => {
     await flush(() => result.current.deleteRound("a"));
     expect(client.deleteSavedWordCountRoundFromAccount).not.toHaveBeenCalled();
     expect(result.current.accountDeleteError).toBe("");
+  });
+});
+
+describe("useWordCountRounds rounds deleted on another device", () => {
+  const localIds = () => state.listWordCountRounds().map((record) => record.roundId).sort();
+  const pushedIds = () => client.saveWordCountRoundToAccount.mock.calls.map(([saved]) => saved.roundId);
+
+  /** An in-memory account that keeps what is saved to it. */
+  function mockAccount(...rows: WordCountRoundRecord[]) {
+    const held = { rows };
+    client.listSavedWordCountRounds.mockImplementation(async () => held.rows);
+    client.saveWordCountRoundToAccount.mockImplementation(async (saved) => {
+      held.rows = [...held.rows.filter((row) => row.roundId !== saved.roundId), saved];
+    });
+    return held;
+  }
+
+  /** A page load in the same browser: fresh modules, same `localStorage`. */
+  async function visit() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useWordCountRounds");
+    state = await import("@debate-ai/round/src/state/wordCountRounds");
+    client.saveWordCountRoundToAccount.mockClear();
+    return render();
+  }
+
+  it("drops it here instead of pushing it back up", async () => {
+    const held = mockAccount(round({ roundId: "gone", updatedAt: 1 }), round({ roundId: "kept", updatedAt: 1 }));
+    await visit();
+    held.rows = held.rows.filter((row) => row.roundId === "kept");
+    const result = await visit();
+    expect(result.current.rounds?.map((record) => record.roundId)).toEqual(["kept"]);
+    expect(localIds()).toEqual(["kept"]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("also drops one this browser made or pushed itself", async () => {
+    const held = mockAccount();
+    state.adoptWordCountRound(round({ roundId: "pushed", updatedAt: 1 }));
+    const result = await visit();
+    await flush(() => {
+      result.current.saveRound(round({ roundId: "made" }));
+    });
+    expect(held.rows).toHaveLength(2);
+
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual([]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("pushes one edited here since, when the edit never reached the account", async () => {
+    const held = mockAccount(round({ roundId: "edited", updatedAt: 1 }));
+    const result = await visit();
+    client.saveWordCountRoundToAccount.mockImplementationOnce(() => Promise.reject(new Error("503")));
+    await flush(() => {
+      result.current.saveRound(round({ roundId: "edited" }));
+    });
+
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual(["edited"]);
+    expect(pushedIds()).toEqual(["edited"]);
+  });
+
+  it.each([
+    ["a different account signs in", "sam"],
+    ["the answer doesn't name the account", null],
+  ])("keeps and pushes it when %s", async (_when, next) => {
+    const held = mockAccount(round({ roundId: "one", updatedAt: 1 }));
+    await visit();
+    account.id = next;
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual(["one"]);
+    expect(pushedIds()).toEqual(["one"]);
+  });
+
+  it("goes away in an open tab once it is refocused past the TTL", async () => {
+    const held = mockAccount(round({ roundId: "gone", updatedAt: 1 }));
+    const result = await visit();
+    expect(result.current.rounds).toHaveLength(1);
+
+    held.rows = [];
+    const later = Date.now() + hookModule.WORD_COUNT_REMERGE_TTL_MS;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(later);
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    await flush(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    clock.mockRestore();
+    expect(result.current.rounds).toEqual([]);
+    expect(pushedIds()).toEqual([]);
   });
 });

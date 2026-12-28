@@ -64,12 +64,14 @@ import {
   type ThemeMode,
 } from "../state/themeSettings"
 import {
+  CUSTOM_THEMES_STORAGE_KEY,
   applyCustomThemeVars,
   clearCustomThemeVars,
   getCustomTheme,
   isCustomColorThemeId,
   readCustomThemes,
   resolveThemeMode,
+  upgradeCustomThemesForSync,
   type CustomTheme,
 } from "../state/customThemes"
 import {
@@ -211,6 +213,7 @@ export function UserSettingsPanel({
   // it lives outside `form`; when signed in it is pushed to the account on change
   // (see handleFontFamilyChange).
   const [fontFamily, setFontFamily] = useState(DEFAULT_FONT_FAMILY)
+  const [customThemes, setCustomThemes] = useState<CustomTheme[]>([])
   // The last values `form` was loaded/saved from — i.e. what's actually
   // persisted right now, as far as this tab knows. The cross-tab
   // `storage`-event handler below only refreshes a field whose current
@@ -226,6 +229,21 @@ export function UserSettingsPanel({
     const syncFont = () => setFontFamily(readLocalFontFamily())
     window.addEventListener("client-config-changed", syncFont)
     return () => window.removeEventListener("client-config-changed", syncFont)
+  }, [])
+
+  // Lists a theme created in a theme menu, or arriving from the account, without a reload.
+  useEffect(() => {
+    const syncCustomThemes = () => setCustomThemes(readCustomThemes())
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === CUSTOM_THEMES_STORAGE_KEY) syncCustomThemes()
+    }
+    syncCustomThemes()
+    window.addEventListener("custom-themes-changed", syncCustomThemes)
+    window.addEventListener("storage", handleStorage)
+    return () => {
+      window.removeEventListener("custom-themes-changed", syncCustomThemes)
+      window.removeEventListener("storage", handleStorage)
+    }
   }, [])
 
   const handleFontFamilyChange = (value: string) => {
@@ -244,6 +262,8 @@ export function UserSettingsPanel({
   useEffect(() => {
     let cancelled = false
 
+    // Before `color-theme` is read: it may rename the selected custom theme.
+    upgradeCustomThemesForSync()
     const localColorTheme = localStorage.getItem("color-theme")
     const localThemeMode = resolvedTheme || theme
     const initialForm: FormState = {
@@ -260,7 +280,7 @@ export function UserSettingsPanel({
         if (remote) {
           setRemoteAvailable(true)
           const { debateStyle, fontSize, colorTheme, themeMode } = remote
-          // Keep an active local custom theme — account sync only stores presets.
+          // Keep an active custom theme — the account's `color_theme` only stores presets.
           const keepCustom =
             localColorTheme && isCustomColorThemeId(localColorTheme) && getCustomTheme(localColorTheme)
           const resolvedColorTheme = keepCustom ? localColorTheme : colorTheme
@@ -401,7 +421,7 @@ export function UserSettingsPanel({
       return
     }
 
-    // Custom colour themes are browser-local; `/api/settings` only accepts THEME_NAMES.
+    // Selecting a custom colour theme is browser-local; `/api/settings` only accepts THEME_NAMES.
     const accountPatch: Partial<FormState> = { ...localPatch }
     if (accountPatch.colorTheme && isCustomColorThemeId(accountPatch.colorTheme)) {
       delete accountPatch.colorTheme
@@ -410,7 +430,7 @@ export function UserSettingsPanel({
     if (Object.keys(accountPatch).length === 0) {
       setStatus({
         kind: "saved-local",
-        message: "Saved on this device. Custom themes stay on this browser.",
+        message: "Saved on this device. Pick your custom theme again on other devices.",
       })
       return
     }
@@ -430,7 +450,7 @@ export function UserSettingsPanel({
       setStatus({
         kind: "saved-account",
         message: isCustomColorThemeId(form.colorTheme)
-          ? "Saved to your account (custom theme stays on this browser)."
+          ? "Saved to your account. Pick your custom theme again on other devices."
           : "Saved to your account.",
       })
     } catch (err) {
@@ -549,7 +569,7 @@ export function UserSettingsPanel({
                     {formatThemeName(name)}
                   </SelectItem>
                 ))}
-                {readCustomThemes().map((custom) => (
+                {customThemes.map((custom) => (
                   <SelectItem key={custom.id} value={custom.id}>
                     {custom.name}
                   </SelectItem>
@@ -558,7 +578,7 @@ export function UserSettingsPanel({
             </Select>
             <p className="text-xs text-muted-foreground">
               The same picker as the dock&apos;s palette icon — create or edit a custom theme from
-              Appearance / Themes. Custom themes stay on this browser.
+              Appearance / Themes. Signed in, your custom themes are listed on every device; pick one on each.
             </p>
           </div>
         ) : null}

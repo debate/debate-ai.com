@@ -62,9 +62,12 @@ const USAGE_COLUMNS = [
 
 const SUMMARY_TILES = [
   { key: "users", label: "Users" },
-  { key: "sessions", label: "Sessions" },
+  { key: "monthlyActiveUsers", label: "Monthly active" },
   { key: "activity", label: "Saved items" },
-  ...USAGE_COLUMNS.map(({ key, label }) => ({ key, label })),
+  ...USAGE_COLUMNS.filter(({ key }) => key !== "practiceRounds").map(({ key, label }) => ({ key, label })),
+  { key: "practiceRoundsVsAi", label: "Practice vs AI" },
+  { key: "practiceRoundsVsHumans", label: "Practice vs humans" },
+  { key: "videoRebuttalRedos", label: "Video rebuttal redos" },
 ] as const;
 
 const PAGE_SIZE = 25;

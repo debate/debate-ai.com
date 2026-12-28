@@ -21,6 +21,7 @@ export const RESULTS_LABEL_STYLE_BY_ID: Readonly<Record<string, DebateStyle>> = 
   parli: 8,
   congress: 9,
   mock_trial: 10,
+  extemp: 11,
 }
 
 /**

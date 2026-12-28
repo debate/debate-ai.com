@@ -27,6 +27,11 @@
  * `accountDeleteError`, with `retryAccountDeletes` to try again. Saving a
  * round under a pending id cancels its delete.
  *
+ * A round deleted on another device is dropped here instead of being pushed back
+ * up: `accountBaseline` remembers which copies the account held, so the same
+ * copy missing from it now was deleted elsewhere. One edited since, or never
+ * saved to the account, is still pushed.
+ *
  * The merge runs again when a signed-in tab returns to the foreground
  * (`visibilitychange`) more than `WORD_COUNT_REMERGE_TTL_MS` after the last
  * one settled — the same 10-minute rule as the generic tool-record sync
@@ -42,6 +47,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createSyncedRecordBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import {
   adoptWordCountRound,
   buildWordCountRoundsPanelView,
@@ -56,15 +62,29 @@ import {
 } from "@debate-ai/round/src/state/wordCountRounds";
 import {
   deleteSavedWordCountRoundFromAccount,
-  listSavedWordCountRounds,
+  loadSavedWordCountRounds,
   saveWordCountRoundToAccount,
 } from "../round/word-count-rounds-client";
 import { isWordCountRoundsLiveUpdateStorageEvent } from "../state/live-update";
 import { createPendingWordCountDeletes } from "../state/pendingWordCountDeletes";
 import { buildWordCountDeleteFailureMessage } from "../state/savedWordCountRounds";
 
-/** `attemptedDeleteIds`: the pending deletes this merge sent; `failedDeleteIds`: the ones the account refused. */
-type MergeResult = { adoptedRoundIds: string[]; attemptedDeleteIds: string[]; failedDeleteIds: string[] };
+type MergeResult = {
+  adoptedRoundIds: string[];
+  /** Whether rounds deleted on another device were dropped here. */
+  droppedRounds: boolean;
+  /** The pending deletes this merge sent. */
+  attemptedDeleteIds: string[];
+  /** The ones the account refused. */
+  failedDeleteIds: string[];
+};
+
+const NOTHING_MERGED: MergeResult = {
+  adoptedRoundIds: [],
+  droppedRounds: false,
+  attemptedDeleteIds: [],
+  failedDeleteIds: [],
+};
 
 /** How long after a merge settles before refocusing the tab merges again (matches `useToolRecordSync`). */
 export const WORD_COUNT_REMERGE_TTL_MS = 10 * 60 * 1000;
@@ -84,6 +104,18 @@ let mergeSettledAt = 0;
  * load's merge instead of the round being adopted back.
  */
 const pendingAccountDeletes = createPendingWordCountDeletes();
+/** Which copies the account is known to hold, so a merge can spot rounds deleted on another device. */
+const accountBaseline = createSyncedRecordBaseline("wordCountRounds");
+const versionOf = ({ roundId, updatedAt }: WordCountRoundRecord) => ({ id: roundId, updatedAt });
+
+/**
+ * Saves one round to the account, best-effort: it is already saved locally,
+ * and the next merge (a refocus past the TTL, or the next page load) pushes
+ * it again.
+ */
+function sendToAccount(record: WordCountRoundRecord): void {
+  saveWordCountRoundToAccount(record).then(accountBaseline.trackSave(versionOf(record)), () => {});
+}
 
 /**
  * Deletes `roundIds` from the account and resolves with the ones that failed.
@@ -109,38 +141,41 @@ async function sendAccountDeletes(roundIds: readonly string[]): Promise<string[]
 function ensureRemoteMerged(): Promise<MergeResult> {
   if (!remoteMergePromise) {
     mergeOutcome = "pending";
-    remoteMergePromise = listSavedWordCountRounds()
-      .then((remoteRecords): MergeResult | Promise<MergeResult> => {
-        if (remoteRecords === null) {
+    const merge = accountBaseline.startMerge();
+    remoteMergePromise = loadSavedWordCountRounds()
+      .then((answer): MergeResult | Promise<MergeResult> => {
+        if (answer === null) {
           remoteAvailable = false;
           mergeOutcome = "signed-out";
           // Signed out there is no account copy to remove.
           pendingAccountDeletes.clear();
-          return { adoptedRoundIds: [], attemptedDeleteIds: [], failedDeleteIds: [] };
+          return NOTHING_MERGED;
         }
         remoteAvailable = true;
 
         // A round deleted here is never adopted back; it is deleted from the account instead.
         const deleting = pendingAccountDeletes.values();
-        const kept = remoteRecords.filter((record) => !deleting.includes(record.roundId));
+        const kept = answer.records.filter((record) => !deleting.includes(record.roundId));
+        const deletedElsewhere = merge.settle(
+          answer.accountId,
+          listWordCountRounds().map(versionOf),
+          kept.map(versionOf),
+        );
+        for (const roundId of deletedElsewhere) deleteWordCountRound(roundId);
         const { adopt, pushLocal } = planWordCountRoundMerge(listWordCountRounds(), kept);
         for (const remote of adopt) adoptWordCountRound(remote);
-        for (const local of pushLocal) {
-          saveWordCountRoundToAccount(local).catch(() => {
-            // Best-effort: the round stays local and is pushed again by the
-            // next merge (a refocus past the TTL, or the next page load).
-          });
-        }
+        for (const local of pushLocal) sendToAccount(local);
         mergeOutcome = "synced";
         return sendAccountDeletes(deleting).then((failedDeleteIds) => ({
           adoptedRoundIds: adopt.map((record) => record.roundId),
+          droppedRounds: deletedElsewhere.size > 0,
           attemptedDeleteIds: deleting,
           failedDeleteIds,
         }));
       })
       .catch((): MergeResult => {
         mergeOutcome = "failed";
-        return { adoptedRoundIds: [], attemptedDeleteIds: [], failedDeleteIds: [] };
+        return NOTHING_MERGED;
       })
       .finally(() => {
         mergeSettledAt = Date.now();
@@ -169,10 +204,7 @@ function pushToAccount(roundId: string): void {
   pendingAccountDeletes.delete(roundId);
   if (!remoteAvailable) return;
   const stamped = getWordCountRound(roundId);
-  if (!stamped) return;
-  saveWordCountRoundToAccount(stamped).catch(() => {
-    // Best-effort: the round is already saved locally.
-  });
+  if (stamped) sendToAccount(stamped);
 }
 
 /**
@@ -241,13 +273,13 @@ export function useWordCountRounds(): UseWordCountRoundsResult {
   useEffect(() => {
     let active = true;
     const applyMerge = (merge: Promise<MergeResult>) => {
-      merge.then(({ adoptedRoundIds, attemptedDeleteIds, failedDeleteIds: failed }) => {
+      merge.then(({ adoptedRoundIds, droppedRounds, attemptedDeleteIds, failedDeleteIds: failed }) => {
         if (!active) return;
         setSynced(remoteAvailable);
         setSettled(true);
         settleDeletes(attemptedDeleteIds, failed);
+        if (adoptedRoundIds.length > 0 || droppedRounds) setRounds(buildWordCountRoundsPanelView());
         if (adoptedRoundIds.length > 0) {
-          setRounds(buildWordCountRoundsPanelView());
           setSyncNotice(buildWordCountSyncNoticeMessage(adoptedRoundIds));
         }
       });

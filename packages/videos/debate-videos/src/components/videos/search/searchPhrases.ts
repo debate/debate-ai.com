@@ -21,6 +21,7 @@ const STYLE_PHRASES: Record<DebateStyle, string[]> = {
   8: ["NPDA finals", "NPTE elims", "parli round", "parliamentary debate", "APDA final round"],
   9: ["Congress final session", "Congress legislation", "Congress speech", "Congress prelims", "Congress chambers"],
   10: ["AMTA finals", "mock trial courtroom", "One Last Time round", "opening statement round", "mock trial nationals"],
+  11: ["extemp finals", "USX semis", "IX finals", "extemp round robin", "NSDA extemp finals"],
   7: ["exhibition debate", "showcase round", "town hall debate", "public debate", "debate final"],
 }
 
@@ -36,7 +37,7 @@ const LECTURE_PHRASES: Record<string, string[]> = {
   [normalizeCategoryKey("Policy Topic Lectures")]: ["policy topic lecture", "Arctic topic", "healthcare topic", "NATO topic overview", "IP rights topic"],
   [normalizeCategoryKey("Big Questions")]: ["Big Questions debate", "BQ finals", "Big Questions overview", "BQ topic", "Big Questions tips"],
   [normalizeCategoryKey("Original Oratory")]: ["original oratory", "OO finals", "oratory topic", "OO crash course", "what is OO"],
-  [normalizeCategoryKey("Extemporaneous")]: ["extemp tips", "US Extemp", "international extemp", "extemp outline", "extemp finals"],
+  [normalizeCategoryKey("Extemporaneous")]: ["extemp tips", "US Extemp", "international extemp", "extemp outline", "extemp speech breakdown"],
   [normalizeCategoryKey("Interpretation")]: ["humorous interp", "dramatic interp", "duo interp", "program oral interp", "storytelling finals"],
   [normalizeCategoryKey("Informative Speaking")]: ["informative speaking", "informative finals", "original advocacy", "expository speaking", "info topic"],
   [normalizeCategoryKey("NSDA Speech")]: ["NSDA tips", "NSDA judge training", "speech and debate tips", "NSDA webinar", "NSDA nationals promo"],

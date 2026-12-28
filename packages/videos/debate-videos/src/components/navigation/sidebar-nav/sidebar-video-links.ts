@@ -38,6 +38,7 @@ import {
   Star,
   Users,
   Vote,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -105,11 +106,11 @@ export const VIDEO_LIBRARY_LINKS: SidebarVideoLink[] = [
   { id: "history", href: "/videos/history", title: "Watch History", glyph: History },
 ];
 
-/** The World Schools, Congressional, Speech and Mock Trial collections. They
- *  are not sidebar destinations: they show only as the row of cards above the
- *  search box on the All Videos page, so they stay out of
- *  {@link SIDEBAR_VIDEO_LINKS} (and with it the mobile tiles and the dock's
- *  menu, which both derive from that list). */
+/** The World Schools, Congressional, Speech, Mock Trial and Extemp round
+ *  collections. They are not sidebar destinations: they show only in the
+ *  Formats section / collection bar on Watch Debates and All Videos, so they
+ *  stay out of {@link SIDEBAR_VIDEO_LINKS} (and with it the mobile tiles and
+ *  the dock's menu, which both derive from that list). */
 export const VIDEO_ALL_VIDEOS_FILTER_LINKS: SidebarVideoLink[] = [
   { id: "wsd", href: "/videos/wsd", title: "Worlds", glyph: Globe },
   { id: "acc", href: "/videos/acc", title: "Atlantic", glyph: Users },
@@ -117,6 +118,7 @@ export const VIDEO_ALL_VIDEOS_FILTER_LINKS: SidebarVideoLink[] = [
   { id: "congress", href: "/videos/congress", title: "Congress", glyph: Vote },
   { id: "speech", href: "/videos/speech", title: "Speech", glyph: Mic },
   { id: "mock_trial", href: "/videos/mock_trial", title: "Mock Trial", glyph: Scale },
+  { id: "extemp", href: "/videos/extemp", title: "Extemp rounds", glyph: Zap },
 ];
 
 /** The collections shown as cards above the search box on College Team
