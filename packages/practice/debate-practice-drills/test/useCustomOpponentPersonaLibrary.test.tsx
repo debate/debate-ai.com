@@ -19,9 +19,15 @@ const client = vi.hoisted(() => ({
   saveCustomOpponentPersonaToAccount: vi.fn<(entry: SavedCustomOpponentPersona) => Promise<void>>(),
   deleteCustomOpponentPersonaFromAccount: vi.fn<(id: string) => Promise<void>>(),
 }));
+/** Whose account answers; `null` for an answer that doesn't say. */
+const account = vi.hoisted(() => ({ id: "alex" as string | null }));
 const sharedOverride = vi.hoisted(() => ({ current: null as null | (() => Promise<SavedCustomOpponentPersona[]>) }));
 vi.mock("../src/round/custom-opponent-persona-library-client", () => ({
   ...client,
+  loadMyCustomOpponentPersonas: async () => {
+    const records = await client.listMyCustomOpponentPersonas();
+    return records && { records, accountId: account.id };
+  },
   // A plain rejecting function rather than a rejecting `vi.fn` result,
   // which Vitest reports as a test error even once the hook has caught it.
   listSharedCustomOpponentPersonas: () =>
@@ -50,6 +56,7 @@ beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
   sharedOverride.current = null;
+  account.id = "alex";
   client.listSharedCustomOpponentPersonas.mockResolvedValue([]);
   client.saveCustomOpponentPersonaToAccount.mockResolvedValue(undefined);
   client.deleteCustomOpponentPersonaFromAccount.mockResolvedValue(undefined);
@@ -206,5 +213,82 @@ describe("useCustomOpponentPersonaLibrary deletes the account hasn't confirmed",
     await reload();
     expect(state.getCustomOpponentPersonaLibraryEntry("gone")?.notes).toBe("Kept after all.");
     expect(client.deleteCustomOpponentPersonaFromAccount).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useCustomOpponentPersonaLibrary personas deleted on another device", () => {
+  const localIds = () => state.listCustomOpponentPersonaLibrary().map((entry) => entry.id).sort();
+  const pushedIds = () => client.saveCustomOpponentPersonaToAccount.mock.calls.map(([saved]) => saved.id);
+
+  /** An in-memory account that keeps what is saved to it. */
+  function mockAccount(...rows: SavedCustomOpponentPersona[]) {
+    const held = { rows };
+    client.listMyCustomOpponentPersonas.mockImplementation(async () => held.rows);
+    client.saveCustomOpponentPersonaToAccount.mockImplementation(async (saved) => {
+      held.rows = [...held.rows.filter((row) => row.id !== saved.id), saved];
+    });
+    return held;
+  }
+
+  /** A page load in the same browser: fresh modules, same `localStorage`. */
+  async function visit() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useCustomOpponentPersonaLibrary");
+    state = await import("../src/state/customOpponentPersonaLibrary");
+    client.saveCustomOpponentPersonaToAccount.mockClear();
+    return render();
+  }
+
+  it("drops it here instead of pushing it back up", async () => {
+    const held = mockAccount(persona({ id: "gone", updatedAt: 1 }), persona({ id: "kept", updatedAt: 1 }));
+    await visit();
+    held.rows = held.rows.filter((row) => row.id === "kept");
+    const result = await visit();
+    expect(result.current.library?.map((entry) => entry.id)).toEqual(["kept"]);
+    expect(localIds()).toEqual(["kept"]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("also drops one this browser made or pushed itself", async () => {
+    const held = mockAccount();
+    state.saveCustomOpponentPersonaLibraryEntry(persona({ id: "pushed", updatedAt: 1 }));
+    const result = await visit();
+    await flush(() => {
+      result.current.saveEntry({ name: "Made", notes: "Here." });
+    });
+    expect(held.rows).toHaveLength(2);
+
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual([]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("pushes one edited here since, when the edit never reached the account", async () => {
+    const held = mockAccount(persona({ id: "edited", updatedAt: 1 }));
+    const result = await visit();
+    client.saveCustomOpponentPersonaToAccount.mockImplementationOnce(() => Promise.reject(new Error("503")));
+    await flush(() => {
+      result.current.saveEntry({ id: "edited", name: "Spreader", notes: "New notes." });
+    });
+
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual(["edited"]);
+    expect(pushedIds()).toEqual(["edited"]);
+  });
+
+  it.each([
+    ["a different account signs in", "sam"],
+    ["the answer doesn't name the account", null],
+  ])("keeps and pushes it when %s", async (_when, next) => {
+    const held = mockAccount(persona({ id: "one", updatedAt: 1 }));
+    await visit();
+    account.id = next;
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual(["one"]);
+    expect(pushedIds()).toEqual(["one"]);
   });
 });

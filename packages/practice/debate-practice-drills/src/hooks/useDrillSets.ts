@@ -30,6 +30,11 @@
  * isn't undone by this or a later page load.
  * Saving the round's drills again cancels it.
  *
+ * A drill set deleted on another device is dropped here instead of being pushed back
+ * up: `accountBaseline` remembers which copies the account held, so the same
+ * copy missing from it now was deleted elsewhere. One edited since, or never
+ * saved to the account, is still pushed.
+ *
  * Also subscribes to the browser's `storage` event via
  * `state/live-update.ts`'s `isDrillSetsPanelLiveUpdateStorageEvent`,
  * mirroring `useWordCountRounds`'s own `storage`-event subscription — a
@@ -42,6 +47,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createSyncedRecordBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import { recordDebaterActivity } from "@debate-ai/community";
 import {
   adoptDrillSet,
@@ -59,7 +65,7 @@ import {
 } from "../state/drillSets";
 import {
   deleteSavedDrillSetFromAccount,
-  listSavedDrillSets,
+  loadSavedDrillSets,
   saveDrillSetToAccount,
 } from "../round/drill-sets-client";
 import { isDrillSetsPanelLiveUpdateStorageEvent } from "../state/live-update";
@@ -76,31 +82,42 @@ let remoteMergePromise: Promise<boolean> | null = null;
 const accountDeletes = createAccountDeleteQueue(PENDING_DRILL_SET_DELETES_KEY, (id) =>
   deleteSavedDrillSetFromAccount(id),
 );
+/** Which copies the account is known to hold, so the merge can spot drill sets deleted on another device. */
+const accountBaseline = createSyncedRecordBaseline("drillSets");
+const versionOf = ({ roundId, updatedAt }: DrillSetRecord) => ({ id: roundId, updatedAt });
+
+/** Saves one drill set to the account, best-effort: it is already saved locally, and a later merge pushes it again. */
+function sendToAccount(record: DrillSetRecord): void {
+  saveDrillSetToAccount(record).then(accountBaseline.trackSave(versionOf(record)), () => {});
+}
 
 /** Merges the account's synced drill sets into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
-    remoteMergePromise = listSavedDrillSets()
-      .then((accountRecords) => {
-        if (accountRecords === null) {
+    const merge = accountBaseline.startMerge();
+    remoteMergePromise = loadSavedDrillSets()
+      .then((answer) => {
+        if (answer === null) {
           accountDeletes.markSignedOut();
           return false;
         }
         remoteAvailable = true;
         // One deleted here is never adopted back; it is deleted from the account instead.
-        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.roundId);
+        const remoteRecords = accountDeletes.applyToMerge(answer.records, (record) => record.roundId);
+
+        const deletedElsewhere = merge.settle(
+          answer.accountId,
+          listDrillSets().map(versionOf),
+          remoteRecords.map(versionOf),
+        );
+        for (const roundId of deletedElsewhere) deleteDrillSetLocal(roundId);
 
         const localRecords = listDrillSets();
         const { adopt, pushLocal } = planDrillSetMerge(localRecords, remoteRecords);
 
         for (const remote of adopt) adoptDrillSet(remote);
-        for (const local of pushLocal) {
-          saveDrillSetToAccount(local).catch(() => {
-            // Best-effort — this drill set stays queued to sync again on a
-            // later successful attempt (e.g. the next mutation/mount).
-          });
-        }
-        return adopt.length > 0;
+        for (const local of pushLocal) sendToAccount(local);
+        return adopt.length > 0 || deletedElsewhere.size > 0;
       })
       .catch(() => false);
   }
@@ -113,12 +130,7 @@ function pushToAccount(roundId: string): void {
   if (getDrillSet(roundId)) accountDeletes.cancel(roundId);
   if (!remoteAvailable) return;
   const stamped = getDrillSet(roundId);
-  if (!stamped) return;
-  saveDrillSetToAccount(stamped).catch(() => {
-    // Best-effort — the drill set is already saved locally, matching
-    // useWordCountRounds's "local apply is never blocked by a sync failure"
-    // convention.
-  });
+  if (stamped) sendToAccount(stamped);
 }
 
 export type UseDrillSetsResult = {
