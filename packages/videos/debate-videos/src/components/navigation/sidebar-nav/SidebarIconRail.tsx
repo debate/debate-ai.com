@@ -229,13 +229,13 @@ function SidebarIconRailInner({
           >
             <div
               data-sidebar-rail-scroll
-              className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden overscroll-y-contain [scrollbar-width:thin]"
+              className="flex min-h-0 w-full flex-1 flex-col items-center gap-px overflow-y-auto overflow-x-hidden overscroll-y-contain [scrollbar-width:thin]"
             >
               {groups.map((group) => (
                 <ul
                   key={group.id}
                   data-rail-group={group.id}
-                  className="flex w-full flex-col items-center gap-0.5"
+                  className="flex w-full flex-col items-center gap-px"
                 >
                   {group.apps.map((app) => (
                     <li key={app.href} className="w-full" data-rail-app={app.href}>
