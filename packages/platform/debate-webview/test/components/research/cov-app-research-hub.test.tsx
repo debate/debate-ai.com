@@ -19,7 +19,10 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.search }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => mocks.search,
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => mocks.session }));
 vi.mock("../../../src/lib/hooks/useFavoriteTools", () => ({
   useFavoriteTools: () => ({
@@ -51,9 +54,6 @@ vi.mock("../../../src/components/research/PrepPanels", async (importOriginal) =>
 }));
 vi.mock("../../../src/components/research/CoachPanels", () => ({
   CoachingSectionPanels: ({ section }: { section: string }) => <div data-stub={`Coach:${section}`} />,
-}));
-vi.mock("../../../src/components/research/PracticePanels", () => ({
-  PracticeSectionPanels: ({ section }: { section: string }) => <div data-stub={`Practice:${section}`} />,
 }));
 vi.mock("../../../src/components/research/identity/TaskInboxWithIdentity", async () =>
   (await import("../../helpers/cov-app-panel-stubs")).stubModule(["TaskInboxWithIdentity"]),

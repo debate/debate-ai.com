@@ -352,11 +352,12 @@ star. The same lookup feeds `useRecordToolVisit(sectionTool?.href)`, so a
 section tool opened from the Teamwork sidebar, a link or `?section=` is recorded
 under Recent too (and again whenever its section is reopened); `/research`
 itself is recorded first by the page's earlier-sibling `RecordToolVisit`,
-leaving the section's tool at the front. Section navigation is
-`TeamworkSidebarNav` in the shell (and a `md:hidden` copy on the page for
-phones), not an in-page `HubSectionNav` strip. While that list is the
-secondary column (`teamworkNav` on `AppSidebar`), `CategoryDock` is not
-mounted in the column: the icon rail is the app nav, and a dock above the
+leaving the section's tool at the front. Section navigation is `TeamworkSidebarNav` on `/research` and
+`PracticeSidebarNav` on `/practice/debates` in the shell (each with a
+`md:hidden` copy on the page for phones), not an in-page `HubSectionNav`
+strip. While either list is the secondary column (`teamworkNav` / `practiceNav`
+on `AppSidebar`), `CategoryDock` is not mounted in the column: the icon rail
+is the app nav, and a dock above the section list would be a second app bar.
 section list would be a second app bar. Expanding the rail swaps the list
 for the library tree and mounts the embedded dock again. The phone bottom
 bar stays the shell's own `CategoryDock`. Tests:

@@ -1,9 +1,9 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview Practice Debates chrome: Online Challenges, Practice Drills,
+ * @fileoverview Practice chrome: Practice, Online Challenges, Practice Drills,
  * Practice Partners, Topic Sign-ups and Judge Sign-ups skip the section intro
  * card. Topics still shows it. The page itself drops Back / Download / Docs /
- * star so the tab strip and the active board are first.
+ * star and delegates desktop section navigation to `PracticeSidebarNav`.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -21,6 +21,10 @@ vi.mock("next/link", () => ({
 vi.mock("@debate-ai/practice-rounds", () => {
   const stub = (name: string) => () => <i data-panel={name} />
   return {
+    AiVersusRoundPanel: stub("vs-ai"),
+    JudgeDecisionPanel: stub("judge-decision"),
+    PracticeRoundSimulatorPanel: stub("simulator"),
+    WordCountRoundsPanel: stub("word-count"),
     RoundToolsCrossLinks: stub("cross-links"),
     ChallengesPanel: stub("challenges"),
     DrillSetsPanel: stub("drills"),
@@ -31,6 +35,12 @@ vi.mock("@debate-ai/practice-rounds", () => {
     TopicSignupsPanel: stub("topic-signups"),
   }
 })
+vi.mock("@debate-ai/community", () => ({
+  NewsStreamPanel: () => <i data-panel="forums" />,
+}))
+vi.mock("@debate-ai/team-collaboration", () => ({
+  GroupLessonsPanel: () => <i data-panel="group-lessons" />,
+}))
 vi.mock("@debate-ai/videos", () => ({
   TopicsExperience: () => <i data-panel="topics-catalog">Topics catalog</i>,
 }))
@@ -43,6 +53,7 @@ import { PracticeDebatesPage } from "../../../src/routes/practice-debates/page"
 import type { PracticeDebatesSectionId } from "../../../src/components/practice/practice-debates-sections"
 
 const INTRO_SKIPPED: readonly PracticeDebatesSectionId[] = [
+  "practice",
   "challenges",
   "drills",
   "partners",
@@ -74,8 +85,10 @@ describe("Practice Debates section chrome", () => {
     const section = PRACTICE_DEBATES_SECTIONS.find((entry) => entry.id === id)!
     expect(page.querySelector(`nav[aria-label="Panels in ${section.label}"]`)).toBeNull()
     expect(page.textContent).not.toContain(section.description)
-    expect(page.querySelector('[role="tablist"]')).not.toBeNull()
-    expect(page.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain(section.label)
+    // In-page horizontal tab strip is gone; sidebar nav owns desktop and mobile.
+    expect(page.querySelector('[role="tablist"]')).toBeNull()
+    expect(page.querySelector('[data-practice-sidebar]')).not.toBeNull()
+    expect(page.querySelector(`[data-practice-section="${id}"]`)?.getAttribute("aria-current")).toBe("page")
     expect(page.querySelector("[data-panel]")).not.toBeNull()
   })
 
@@ -95,7 +108,8 @@ describe("Practice Debates page chrome", () => {
     expect(html).not.toContain("Download")
     expect(html).not.toContain('aria-label="Docs"')
     expect(html).not.toContain("to favorites")
-    expect(html).toContain('aria-label="Practice debates"')
+    expect(html).toContain('aria-label="Practice sections"')
     expect(html).toContain("Online Challenges")
+    expect(html).toContain("Practice")
   })
 })

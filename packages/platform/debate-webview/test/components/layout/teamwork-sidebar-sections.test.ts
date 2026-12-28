@@ -13,14 +13,14 @@ import {
 } from "../../../src/components/layout/app-sidebar/teamwork-sidebar-sections"
 
 describe("TEAMWORK_SIDEBAR_SECTIONS", () => {
-  it("lists the five Teamwork groups in hub order", () => {
+  it("lists the four Teamwork groups in hub order without Practice", () => {
     expect([...TEAMWORK_SIDEBAR_GROUPS]).toEqual([
       "Team & Research",
       "Round Prep",
       "Coaching",
-      "Practice",
       "Progress & Rewards",
     ])
+    expect(TEAMWORK_SIDEBAR_SECTIONS.some((section) => section.id === "practice")).toBe(false)
   })
 
   it("mirrors every Research Workspace tab (id, label, group, href)", () => {

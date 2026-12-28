@@ -12,6 +12,7 @@ describe("mobileSidebarKind", () => {
     expect(mobileSidebarKind("/research/cards")).toBe("cards")
     expect(mobileSidebarKind("/research/cards/library")).toBe("cards")
     expect(mobileSidebarKind("/research")).toBe("teamwork")
+    expect(mobileSidebarKind("/practice/debates")).toBe("practice")
     expect(mobileSidebarKind("/research/agents")).toBe("tools")
     expect(mobileSidebarKind("/reason-editor")).toBe("editor")
     expect(mobileSidebarKind("/videos")).toBe("videos")
