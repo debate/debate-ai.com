@@ -525,8 +525,8 @@ and `StrategyPanel` show `AccountDeleteFailuresNotice` with **Try again** and
 
 Known gaps:
 
-- A delete made after the page's account merge itself failed isn't sent until the
-  next page load, and the panel doesn't say so.
+- A delete made after a failed account load isn't reported in a browser that has
+  never synced with an account, only sent on the next page load.
 - A pairing deleted elsewhere goes away here on the next page load, not live.
   One deleted before this browser's first merge with a baseline, or whose copy
   here differed from the account's at that merge, is still pushed back up.

@@ -6,6 +6,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createAccountDeleteQueue } from "../../src/account-sync/account-delete-queue"
+import { SYNCED_ID_BASELINE_KEY } from "../../src/account-sync/synced-id-baseline"
 
 const KEY = "test:pending"
 const stored = () => JSON.parse(localStorage.getItem(KEY) ?? "[]")
@@ -263,5 +264,129 @@ describe("createAccountDeleteQueue failures", () => {
     queue.failures.retry()
     await settle()
     expect(stored()).toEqual([{ id: "a", accountId: "sam" }])
+  })
+})
+
+describe("createAccountDeleteQueue when the account can't be loaded", () => {
+  const syncedWith = (accountId: string) =>
+    localStorage.setItem(SYNCED_ID_BASELINE_KEY, JSON.stringify({ accountId, collections: {} }))
+
+  function failedLoad(send: (id: string) => Promise<void>, lastAccountId?: () => string | null) {
+    const queue = createAccountDeleteQueue(KEY, send, lastAccountId)
+    const reload = vi.fn()
+    queue.onReload(reload)
+    return { queue, reload }
+  }
+
+  it("reports deletes made before and after, and a retry reloads instead of sending them", async () => {
+    syncedWith("alex")
+    const send = vi.fn(async (_id: string) => {})
+    const { queue, reload } = failedLoad(send)
+    queue.request(["before"])
+    expect(queue.failures.count()).toBe(0)
+    queue.markLoadFailed()
+    queue.request(["after"])
+    expect(queue.failures.count()).toBe(2)
+
+    queue.failures.retry()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(queue.failures.count()).toBe(0)
+    expect(send).not.toHaveBeenCalled()
+
+    queue.markLoadFailed()
+    expect(queue.failures.count()).toBe(2)
+
+    queue.failures.retry()
+    expect(queue.applyToMerge(rows("before", "after", "other"), idOf)).toEqual(rows("other"))
+    await settle()
+    expect(send.mock.calls).toEqual([["before"], ["after"]])
+    expect(queue.failures.count()).toBe(0)
+    expect(stored()).toEqual([])
+  })
+
+  it("sends a delete that fails after the reload straight to the account on the next retry", async () => {
+    syncedWith("alex")
+    const send = vi.fn(async (_id: string) => {}).mockRejectedValueOnce(new Error("503"))
+    const { queue, reload } = failedLoad(send)
+    queue.markLoadFailed()
+    queue.request(["a"])
+    queue.failures.retry()
+    queue.applyToMerge(rows("a"), idOf)
+    await settle()
+    expect(queue.failures.count()).toBe(1)
+    queue.failures.retry()
+    await settle()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(send.mock.calls).toEqual([["a"], ["a"]])
+    expect(stored()).toEqual([])
+  })
+
+  it("keeps reporting them when the reload finds the login expired", () => {
+    syncedWith("alex")
+    const { queue, reload } = failedLoad(async () => {})
+    queue.markLoadFailed()
+    queue.request(["a"])
+    queue.failures.retry()
+    queue.markSignedOut()
+    expect(queue.failures.count()).toBe(1)
+    queue.failures.retry()
+    expect(reload).toHaveBeenCalledTimes(2)
+    expect(stored()).toEqual(["a"])
+  })
+
+  it("doesn't bring back dismissed or saved-again ones when a later retry fails too", () => {
+    syncedWith("alex")
+    const { queue } = failedLoad(async () => {})
+    queue.markLoadFailed()
+    queue.request(["dismissed"])
+    queue.failures.dismiss()
+    queue.request(["saved", "deleted"])
+    queue.cancel("saved")
+    expect(queue.failures.count()).toBe(1)
+    queue.failures.retry()
+    queue.markLoadFailed()
+    expect(queue.failures.count()).toBe(1)
+    expect(stored()).toEqual(["dismissed", "deleted"])
+  })
+
+  it("reports nothing in a browser that never synced, but keeps the delete", () => {
+    const { queue } = failedLoad(async () => {})
+    queue.request(["before"])
+    queue.markLoadFailed()
+    queue.request(["after"])
+    expect(queue.failures.count()).toBe(0)
+    expect(stored()).toEqual(["before", "after"])
+  })
+
+  it("doesn't delete the record of someone who signed in before the retry", async () => {
+    syncedWith("alex")
+    const send = vi.fn(async (_id: string) => {})
+    const { queue } = failedLoad(send, () => "alex")
+    queue.request(["before"])
+    queue.markLoadFailed()
+    queue.request(["after"])
+    queue.failures.retry()
+    expect(queue.applyToMerge(rows("before", "after"), idOf, { accountId: "blair" })).toEqual(rows("before", "after"))
+    await settle()
+    expect(send).not.toHaveBeenCalled()
+    expect(stored()).toEqual([
+      { id: "before", accountId: "alex" },
+      { id: "after", accountId: "alex" },
+    ])
+  })
+
+  it("stops calling a listener that unsubscribed, and ignores a merge that broke after the load", () => {
+    syncedWith("alex")
+    const { queue, reload } = failedLoad(async () => {})
+    const gone = vi.fn()
+    queue.onReload(gone)()
+    queue.markLoadFailed()
+    queue.request(["a"])
+    queue.failures.retry()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(gone).not.toHaveBeenCalled()
+    queue.applyToMerge([], idOf)
+    queue.markLoadFailed()
+    expect(queue.failures.count()).toBe(0)
   })
 })
