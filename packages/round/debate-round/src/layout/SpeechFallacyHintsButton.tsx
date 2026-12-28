@@ -6,11 +6,14 @@
  * and offcase options argument by argument. Offline phrasing flags from
  * `detectFallacies` appear only inside the open modal as optional starting
  * points — never as automatic tooltips or inline verdicts.
+ *
+ * The prompt and settings are remembered through `state/responseAiPreferences`,
+ * which syncs to a signed-in user's account.
  */
 
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Loader2, Sparkles, Wand2 } from "lucide-react"
 import {
   detectFallacies,
@@ -40,58 +43,20 @@ import {
   fetchResponseAiCaselistEvidence,
   requestResponseAiAnalysis,
 } from "../round/response-ai-client"
+import {
+  RESPONSE_AI_TOP_N_CHOICES,
+  getResponseAiPrompt,
+  getResponseAiSettings,
+  isResponseAiPreferencesStorageEvent,
+  migrateLegacyResponseAiPreferences,
+  saveResponseAiPrompt,
+  saveResponseAiSettings,
+} from "../state/responseAiPreferences"
 
 const KIND_LABELS: Record<FallacyKind, string> = {
   "ad-hominem": "Ad hominem",
   "straw-man": "Straw man",
   "false-dichotomy": "False dichotomy",
-}
-
-const PROMPT_STORAGE_KEY = "debate-ai:response-ai:prompt"
-const SETTINGS_STORAGE_KEY = "debate-ai:response-ai:settings"
-/** Migrate the older fallacy-prompt key once. */
-const LEGACY_PROMPT_STORAGE_KEY = "debate-ai:speech-fallacy:prompt"
-
-function readStoredPrompt(): string | null {
-  try {
-    const current = window.localStorage.getItem(PROMPT_STORAGE_KEY)
-    if (current?.trim()) return current
-    const legacy = window.localStorage.getItem(LEGACY_PROMPT_STORAGE_KEY)
-    if (legacy?.trim()) {
-      window.localStorage.setItem(PROMPT_STORAGE_KEY, legacy)
-      return legacy
-    }
-    return null
-  } catch {
-    return null
-  }
-}
-
-function writeStoredPrompt(value: string): void {
-  try {
-    window.localStorage.setItem(PROMPT_STORAGE_KEY, value)
-  } catch {
-    // Private mode or full storage: keep the session edit only.
-  }
-}
-
-function readStoredSettings(): Partial<ResponseAiSettings> | null {
-  try {
-    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<ResponseAiSettings>
-    return parsed && typeof parsed === "object" ? parsed : null
-  } catch {
-    return null
-  }
-}
-
-function writeStoredSettings(value: ResponseAiSettings): void {
-  try {
-    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(value))
-  } catch {
-    // Private mode or full storage: keep the session edit only.
-  }
 }
 
 function SettingRow({
@@ -138,14 +103,32 @@ export function SpeechFallacyHintsButton({
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ResponseAiResult | null>(null)
   const [evidence, setEvidence] = useState<ResponseAiCaselistEvidence | null>(null)
+  const promptEditedRef = useRef(false)
 
   useEffect(() => {
     if (!open) return
-    const saved = readStoredPrompt()
-    if (saved?.trim()) setPrompt(saved)
-    const savedSettings = readStoredSettings()
-    if (savedSettings) setSettings({ ...DEFAULT_RESPONSE_AI_SETTINGS, ...savedSettings })
+    migrateLegacyResponseAiPreferences()
+    promptEditedRef.current = false
+    const load = () => {
+      setSettings(getResponseAiSettings())
+      // A prompt being typed here is never replaced under the user.
+      if (!promptEditedRef.current) setPrompt(getResponseAiPrompt())
+    }
+    load()
+    // Another tab, or the account merge finishing while the modal is open.
+    const onStorage = (event: StorageEvent) => {
+      if (isResponseAiPreferencesStorageEvent(event)) load()
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
   }, [open])
+
+  /** Saves the prompt if it was edited here, so an untouched one can't overwrite the account's. */
+  const savePromptEdit = () => {
+    if (!promptEditedRef.current) return
+    promptEditedRef.current = false
+    saveResponseAiPrompt(prompt)
+  }
 
   const suggestions = useMemo((): readonly FallacyFinding[] => {
     if (!open) return []
@@ -153,18 +136,15 @@ export function SpeechFallacyHintsButton({
   }, [open, speechText])
 
   const patchSettings = (patch: Partial<ResponseAiSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch }
-      writeStoredSettings(next)
-      return next
-    })
+    const next = { ...settings, ...patch }
+    setSettings(next)
+    saveResponseAiSettings(next)
   }
 
   const analyze = async () => {
     setLoading(true)
     setError(null)
-    writeStoredPrompt(prompt)
-    writeStoredSettings(settings)
+    savePromptEdit()
     try {
       const nextEvidence = await fetchResponseAiCaselistEvidence({ speechText, settings })
       setEvidence(nextEvidence)
@@ -202,6 +182,7 @@ export function SpeechFallacyHintsButton({
         onOpenChange={(next) => {
           setOpen(next)
           if (!next) {
+            savePromptEdit()
             setError(null)
             setLoading(false)
           }
@@ -296,7 +277,7 @@ export function SpeechFallacyHintsButton({
                     aria-label="Top options per argument"
                     onChange={(e) => patchSettings({ topN: Number.parseInt(e.target.value, 10) || 5 })}
                   >
-                    {[3, 5, 7, 10].map((n) => (
+                    {RESPONSE_AI_TOP_N_CHOICES.map((n) => (
                       <option key={n} value={n}>
                         {n}
                       </option>
@@ -309,7 +290,10 @@ export function SpeechFallacyHintsButton({
                 <span className="text-muted-foreground">LLM prompt</span>
                 <Textarea
                   value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
+                  onChange={(e) => {
+                    promptEditedRef.current = true
+                    setPrompt(e.target.value)
+                  }}
                   rows={12}
                   className="min-h-48 font-mono text-xs"
                   aria-label={`${speechName} Response AI prompt`}
@@ -338,13 +322,19 @@ export function SpeechFallacyHintsButton({
                 size="sm"
                 variant="outline"
                 onClick={() => {
+                  promptEditedRef.current = false
                   setPrompt(DEFAULT_RESPONSE_AI_PROMPT)
+                  saveResponseAiPrompt(DEFAULT_RESPONSE_AI_PROMPT)
                   patchSettings(DEFAULT_RESPONSE_AI_SETTINGS)
                 }}
                 disabled={loading}
               >
                 Reset prompt & settings
               </Button>
+              <p className="text-xs text-muted-foreground" data-testid="response-ai-storage-note">
+                Your prompt and settings are saved to your account when you&apos;re signed in, and
+                kept on this device otherwise.
+              </p>
             </div>
 
             {error && (

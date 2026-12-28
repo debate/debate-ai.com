@@ -58,6 +58,7 @@ import { decodeDebaterLevel, encodeDebaterLevel, mergeDebaterLevel } from "./deb
 import { decodeSoundEffectLevel, encodeSoundEffectLevel } from "./sound-effect-level-codec";
 import { decodePlaybackSpeed, encodePlaybackSpeed, preferPlaybackSpeed } from "./playback-speed-codec";
 import { decodeRecorderCaptions, encodeRecorderCaptions, preferRecorderCaptions } from "./recorder-captions-codec";
+import { preferNewerRecord } from "./prefer-newer-record";
 import { decodeWatchPreferences, encodeWatchPreferences, mergeWatchPreferences } from "./watch-preferences-codec";
 import {
   decodeVideoResultsPreferences,
@@ -279,6 +280,20 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     label: "AI Outcome Responses",
     href: "/debate",
     section: "Flowing and writing",
+  },
+  {
+    key: "responseAiPreferences",
+    storageKey: "responseAiPreferences",
+    idField: "id",
+    // The prompt and settings chosen in a speech's Response AI modal
+    // (`@debate-ai/round/src/state/responseAiPreferences.ts`): a `prompt` and a
+    // `settings` record, each present only when it differs from the default.
+    label: "Response AI Preferences",
+    href: "/debate",
+    section: "Flowing and writing",
+    prefer: preferNewerRecord,
+    // Resetting to the defaults removes the record; it shouldn't come back.
+    propagateRemoteDeletes: true,
   },
   {
     key: "flowEditorDisplaySettings",
