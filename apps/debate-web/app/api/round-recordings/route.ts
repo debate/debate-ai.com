@@ -4,12 +4,16 @@ import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import {
   MAX_UPLOAD_BYTES,
   type RoundRecordingsBucket,
+  deleteUserRecording,
   getRoundRecordingsBucket,
   isAllowedContentType,
   isRoundId,
+  listFolder,
+  listUserRecordings,
   roundFileKey,
   roundFolder,
 } from "@/lib/round-recordings/storage"
+import { savedRoundTitles } from "@/lib/round-recordings/titles"
 
 /**
  * A round's joined recording in R2 (`lib/round-recordings/storage.ts`), for
@@ -19,8 +23,14 @@ import {
  *   Called only from the "Save to cloud" button of the round recording
  *   dialog; the recorder never uploads on its own.
  * GET ?roundId=… — the user's files for that round: `{ files: [{ key, name, size, uploaded }] }`.
+ * GET — every round the user has files for, newest first, each with the title
+ *   of the saved round it belongs to (null when that round isn't in the
+ *   account): `{ recordings: [{ roundId, title, savedAt, size, clips, audioKey, complete }] }`.
+ * DELETE ?roundId=… — deletes every file of that round; `{ deleted: <count> }`,
+ *   0 when there was nothing left to delete.
  *
- * A failed session lookup answers `503 busy` (not 401) and saves nothing.
+ * A failed session lookup answers `503 busy` (not 401) and saves
+ * or deletes nothing.
  */
 type Resolved =
   | { error: Response }
@@ -28,7 +38,7 @@ type Resolved =
 
 async function resolve(request: Request): Promise<Resolved> {
   const userId = await getUserIdOrUnavailable()
-  if (!userId) return { error: NextResponse.json({ error: "Sign in to save round recordings." }, { status: 401 }) }
+  if (!userId) return { error: NextResponse.json({ error: "Sign in to use your saved round recordings." }, { status: 401 }) }
   const bucket = getRoundRecordingsBucket()
   if (!bucket) {
     return {
@@ -70,17 +80,24 @@ export const GET = withRouteErrors("GET /api/round-recordings", async (request: 
   const resolved = await resolve(request)
   if ("error" in resolved) return resolved.error
   const { userId, bucket, roundId } = resolved
-  if (!isRoundId(roundId)) return NextResponse.json({ error: "Invalid round id." }, { status: 400 })
 
-  const prefix = roundFolder(userId, roundId)
-  const files: Array<{ key: string; name: string; size: number; uploaded: string }> = []
-  let cursor: string | undefined
-  do {
-    const page = await bucket.list({ prefix, cursor })
-    for (const object of page.objects) {
-      files.push({ key: object.key, name: object.key.slice(prefix.length), size: object.size, uploaded: object.uploaded.toISOString() })
-    }
-    cursor = page.truncated ? page.cursor : undefined
-  } while (cursor)
+  if (!new URL(request.url).searchParams.has("roundId")) {
+    const recordings = await listUserRecordings(bucket, userId)
+    const titles = await savedRoundTitles(userId, recordings.map((recording) => recording.roundId))
+    return NextResponse.json({
+      recordings: recordings.map((recording) => ({ ...recording, title: titles.get(recording.roundId) ?? null })),
+    })
+  }
+
+  if (!isRoundId(roundId)) return NextResponse.json({ error: "Invalid round id." }, { status: 400 })
+  const files = await listFolder(bucket, roundFolder(userId, roundId))
   return NextResponse.json({ files })
+})
+
+export const DELETE = withRouteErrors("DELETE /api/round-recordings", async (request: Request) => {
+  const resolved = await resolve(request)
+  if ("error" in resolved) return resolved.error
+  const { userId, bucket, roundId } = resolved
+  if (!isRoundId(roundId)) return NextResponse.json({ error: "Invalid round id." }, { status: 400 })
+  return NextResponse.json({ deleted: await deleteUserRecording(bucket, userId, roundId) })
 })

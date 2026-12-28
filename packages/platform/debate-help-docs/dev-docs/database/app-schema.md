@@ -48,10 +48,10 @@ Locally the same schema runs on SQLite through libSQL.
   the same way, so a failed lookup answers `503 busy` and saves no preference, files no
   deletion request, never signs in to Tabroom and forgets no saved login.
 - **Round recordings, shared playlists and own paradigm session failures:**
-  `/api/round-recordings` (`GET` / `PUT`), `/api/round-recordings/file` (`GET`),
+  `/api/round-recordings` (`GET` / `PUT` / `DELETE`), `/api/round-recordings/file` (`GET`),
   `/api/video-playlists/[id]` (`PUT` / `DELETE`) and `/api/judge-paradigms/me` (`GET` /
   `PUT`, `POST /verify`) read the caller the same way, inside `withRouteErrors`, so a
-  failed lookup answers `503 busy` and uploads, lists or streams no R2 object, shares
+  failed lookup answers `503 busy` and uploads, lists, streams or deletes no R2 object, shares
   or deletes no playlist, and saves or verifies no paradigm (no Tabroom fetch). The
   public playlist `GET` keeps `getUserId().catch(() => null)`: a failed lookup reads
   as a guest, so a private playlist answers 404 to its owner until the next try.
