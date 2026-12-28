@@ -50,12 +50,12 @@ import { Callout } from 'fumadocs-ui/components/callout';
     - **Contentions:** empirical and ethical claims
     - **Weighing:** compare evidence, implications, and principles
   </FormatCard>
-  <FormatCard eyebrow="Teams" title="World Schools" summary="A motion-based team format emphasizing fast analysis, direct refutation, teamwork, and persuasive comparative argument.">
+  <FormatCard eyebrow="Two teams of three" title="World Schools" summary="A motion debate with prepared and impromptu rounds, points of information, and reverse-order reply speeches.">
     - **Case:** define and defend the motion
     - **POIs:** brief questions during substantive speeches
-    - **Replies:** summarize clash and comparative reasons to win
+    - **Replies:** Opposition replies first; Proposition replies last
   </FormatCard>
-  <FormatCard eyebrow="Teams" title="Parliamentary / BP" summary="Motion-based formats emphasizing fast analysis, direct refutation, teamwork, and persuasive comparative argument.">
+  <FormatCard eyebrow="Teams" title="Parliamentary / BP" summary="Motion-based formats emphasizing fast analysis, direct refutation, teamwork, and persuasive comparative argument. British Parliamentary uses four teams of two.">
     - **Case:** define and defend the motion
     - **POIs:** brief questions in many variants
     - **Whips:** summarize clash and comparative reasons to win
@@ -148,6 +148,7 @@ import { Callout } from 'fumadocs-ui/components/callout';
       - Do not receive outside coaching or strategic help during the round.
     </RuleCard>
   </RuleGrid>
+  <FormatChamberDiagram format="policy" />
 </FormatRules>
 
 <FormatRules
@@ -169,6 +170,7 @@ import { Callout } from 'fumadocs-ui/components/callout';
       - Evidence and device rules follow the shared standards above.
     </RuleCard>
   </RuleGrid>
+  <FormatChamberDiagram format="lincoln-douglas" />
 </FormatRules>
 
 <FormatRules
@@ -190,6 +192,7 @@ import { Callout } from 'fumadocs-ui/components/callout';
       - Partners may consult when they do not have the floor and during grand crossfire.
     </RuleCard>
   </RuleGrid>
+  <FormatChamberDiagram format="public-forum" />
 </FormatRules>
 
 <FormatRules
@@ -211,6 +214,7 @@ import { Callout } from 'fumadocs-ui/components/callout';
       - Visual aids may be allowed, but cannot require electronic retrieval devices in the chamber.
     </RuleCard>
   </RuleGrid>
+  <FormatChamberDiagram format="congress" />
 </FormatRules>
 
 <FormatRules
@@ -232,29 +236,37 @@ import { Callout } from 'fumadocs-ui/components/callout';
       - Check the tournament invitation for the current topic, timing, and event-specific procedures.
     </RuleCard>
   </RuleGrid>
+  <FormatChamberDiagram format="big-questions" />
 </FormatRules>
 
 <FormatRules
   id="world-schools"
   title="World Schools"
-  badge="Teams"
-  summary="World Schools is a motion-based team format with a short preparation time, clear motion analysis, direct clash, and comparative persuasion. Confirm speaker order, times, and preparation time for your circuit."
+  badge="Two teams of three"
+  summary="World Schools is a motion debate: Proposition supports the motion, Opposition challenges it. Six 8-minute speeches alternate sides, then Opposition and Proposition give 4-minute replies. Full rules, speaker roles, definitions, prep, judging, and scoring are on the World Schools page."
 >
   <RuleGrid cols={2}>
-    <RuleCard title="Key round sections">
-      - Proposition defines and defends the motion.
-      - Opposition directly refutes and offers a competing account of the motion.
-      - Later speeches extend the team case rather than merely repeat it.
-      - Reply speeches compare the central clashes and explain the winning side.
+    <RuleCard title="Speech order">
+      - First Prop, first Opp, second Prop, second Opp, third Prop, third Opp.
+      - Opposition reply, then Proposition reply. Only the first or second speaker may reply.
+      - About 56 minutes of speaking. Confirm local times if the invitation differs.
     </RuleCard>
     <RuleCard title="Points of information">
       - In World Schools, points of information are brief questions offered during substantive speeches.
+      - POIs may be offered between minutes 1 and 7 of a substantive speech.
+      - No POIs in the first minute, the last minute, or either reply.
+      - A POI should last about 15 seconds. The speaker may accept, decline, or ask the offerer to wait.
     </RuleCard>
-    <RuleCard title="Core rules to confirm locally">
-      - Speaker times, preparation time, points of information, and new-matter limits vary by circuit.
-      - Always check the invitation for evidence, electronic-device, and source-citation expectations.
+    <RuleCard title="Definitions, prep, and judging">
+      - Define for an ordinary intelligent person. Squirrelling, place-setting, and time-setting are not allowed.
+      - WSDC impromptu prep is one hour; many adapted tournaments use 30 minutes. No coaches and no internet.
+      - An odd-numbered panel decides by majority of ballots. See the full guide for scoring.
     </RuleCard>
   </RuleGrid>
+  <p className="not-prose mt-4 text-sm">
+    <a href="/docs/debate-basics/world-schools" className="font-medium text-primary underline-offset-4 hover:underline">Read the full World Schools rules</a>
+  </p>
+  <FormatChamberDiagram format="world-schools" />
 </FormatRules>
 
 <FormatRules
@@ -281,6 +293,11 @@ import { Callout } from 'fumadocs-ui/components/callout';
       - Always check the invitation for evidence, electronic-device, and source-citation expectations.
     </RuleCard>
   </RuleGrid>
+  <p className="not-prose mt-4 text-sm text-muted-foreground">
+    The diagram below is British Parliamentary: four teams of two, eight 7-minute speeches, no reply speeches.
+    World Schools is a different format — two teams of three, with reverse-order replies.
+  </p>
+  <FormatChamberDiagram format="british-parliamentary" />
 
   <h4 className="mt-5 text-sm font-semibold text-foreground">The three common styles</h4>
   <RuleGrid className="!mt-3">

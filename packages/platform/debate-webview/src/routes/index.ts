@@ -79,6 +79,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/contacts", load: () => import("./contacts/page") },
   { pattern: "/debate", load: () => import("./debate/page") },
   { pattern: "/debate/[tournament]/[teams]", load: () => import("./debate/[tournament]/[teams]/page") },
+  { pattern: "/flow2", load: () => import("./flow2/page") },
   { pattern: "/research/agents", load: () => import("./research/agents/page") },
   { pattern: "/research/docs", load: () => import("./doc/page") },
   { pattern: "/research/docs/[slug]", load: () => import("./doc/[slug]/page") },

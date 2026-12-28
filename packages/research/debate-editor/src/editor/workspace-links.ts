@@ -23,6 +23,7 @@ export interface WorkspaceLink {
 
 export const WORKSPACE_LINKS: WorkspaceLink[] = [
   // ── Workspaces ──────────────────────────────────────────────────────────
+  { href: '/flow2', label: 'Flow2', description: 'Guided Public Forum flow sheet for judges and debaters', category: 'Workspaces' },
   { href: '/research/docs', label: 'Debate Docs', description: 'Annotated summaries and case outlines', category: 'Workspaces' },
   { href: '/research/market', label: 'File Market', description: 'Buy research files or sell your own; tables of contents are free previews', category: 'Workspaces' },
   { href: '/research/agents', label: 'Research Agents', description: 'Quick-search research agents opened beside the main sidebar', category: 'Workspaces' },

@@ -47,6 +47,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { lastSyncedAccountId } from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
 import { createSyncedRecordBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import { recordDebaterActivity } from "@debate-ai/community";
 import {
@@ -79,8 +80,10 @@ export const PENDING_DRILL_SET_DELETES_KEY = "drillSets:pendingAccountDeletes";
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
-const accountDeletes = createAccountDeleteQueue(PENDING_DRILL_SET_DELETES_KEY, (id) =>
-  deleteSavedDrillSetFromAccount(id),
+const accountDeletes = createAccountDeleteQueue(
+  PENDING_DRILL_SET_DELETES_KEY,
+  (id) => deleteSavedDrillSetFromAccount(id),
+  lastSyncedAccountId,
 );
 /** Which copies the account is known to hold, so the merge can spot drill sets deleted on another device. */
 const accountBaseline = createSyncedRecordBaseline("drillSets");
@@ -103,7 +106,9 @@ function ensureRemoteMerged(): Promise<boolean> {
         }
         remoteAvailable = true;
         // One deleted here is never adopted back; it is deleted from the account instead.
-        const remoteRecords = accountDeletes.applyToMerge(answer.records, (record) => record.roundId);
+        const remoteRecords = accountDeletes.applyToMerge(answer.records, (record) => record.roundId, {
+          accountId: answer.accountId,
+        });
 
         const deletedElsewhere = merge.settle(
           answer.accountId,

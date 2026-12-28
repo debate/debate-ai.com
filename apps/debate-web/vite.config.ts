@@ -878,6 +878,7 @@ export default defineConfig({
       "debate-card-search",
       "@debate-ai/editor",
       "@debate-ai/flow-ebb",
+      "@debate-ai/flow2",
       "@debate-ai/round",
       "@debate-ai/timer",
       "@debate-ai/tournaments",
