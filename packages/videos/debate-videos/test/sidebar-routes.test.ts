@@ -341,6 +341,17 @@ describe("video library routes and the category-path redirects", () => {
     expect(canonicalCategoryPathname("/lectures/mock_trial")).toBeNull();
     expect(lectureCategoryHref("mock_trial")).toBe("/lectures/mock_trial");
   });
+
+  it("keeps Extemp rounds under /videos/extemp and Extemp lectures under /lectures/extemporaneous", async () => {
+    const { lectureCategoryHref } = await import("../src/panels/lectureRouteConfig");
+    const { canonicalCategoryPathname } = await import(
+      "@debate-ai/research-evidence/src/routes/category-paths"
+    );
+    expect(canonicalCategoryPathname("/videos/extemp")).toBeNull();
+    expect(canonicalCategoryPathname("/videos/extemp_rounds")).toBeNull();
+    expect(canonicalCategoryPathname("/lectures/extemporaneous")).toBeNull();
+    expect(lectureCategoryHref("extemporaneous")).toBe("/lectures/extemporaneous");
+  });
 });
 
 describe("the REASON docs workspace", () => {

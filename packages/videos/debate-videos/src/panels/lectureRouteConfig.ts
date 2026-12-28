@@ -13,7 +13,7 @@ import { STYLE_FOR_CATEGORY_KEY } from "../data/video-query"
  * `/videos/<slug>`.1
  */
 export interface SlugState {
-  /** DebateStyle filter to apply (1=Policy, 2=PF, 3=LD, 4=College, 5=WSD, 6=ACC, 7=Misc, 8=Parli, 9=Congress, 10=Mock Trial). */
+  /** DebateStyle filter to apply (1=Policy, 2=PF, 3=LD, 4=College, 5=WSD, 6=ACC, 7=Misc, 8=Parli, 9=Congress, 10=Mock Trial, 11=Extemp rounds). */
   style?: DebateStyle
   /** Active category view override. */
   view?: CategoryType
@@ -166,6 +166,21 @@ export function isMockTrialRoundsPath(
   if (slug?.toLowerCase() !== "mock_trial") return false
   const path = pathname?.replace(/\/+$/, "") ?? ""
   return path === "/videos/mock_trial" || path.startsWith("/videos/mock_trial/")
+}
+
+/**
+ * Whether `/videos/extemp` (or `/videos/extemp_rounds`) should list
+ * competitive Extemp rounds (style 11) rather than a lecture category.
+ * Extemp lectures stay on `/lectures/extemporaneous`.
+ */
+export function isExtempRoundsPath(
+  slug: string | undefined,
+  pathname: string | null | undefined,
+): boolean {
+  const normalized = slug?.toLowerCase()
+  if (normalized !== "extemp" && normalized !== "extemp_rounds") return false
+  const path = pathname?.replace(/\/+$/, "") ?? ""
+  return path === `/videos/${normalized}` || path.startsWith(`/videos/${normalized}/`)
 }
 
 /**

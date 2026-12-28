@@ -106,6 +106,8 @@ export const ROUND_VIDEO_SLUGS: ReadonlySet<string> = new Set([
   "pf",
   "college",
   "mock_trial",
+  "extemp",
+  "extemp_rounds",
   "rounds",
   "goat",
   "toppicks",
