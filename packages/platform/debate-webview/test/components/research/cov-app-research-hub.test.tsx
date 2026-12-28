@@ -19,7 +19,11 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/research", useSearchParams: () => mocks.search }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/research",
+  useSearchParams: () => mocks.search,
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => mocks.session }));
 vi.mock("../../../src/lib/hooks/useFavoriteTools", () => ({
   useFavoriteTools: () => ({
