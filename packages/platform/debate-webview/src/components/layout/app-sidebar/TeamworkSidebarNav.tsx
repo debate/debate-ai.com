@@ -16,10 +16,14 @@
 "use client"
 
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 import { cn } from "../../../ui/lib/utils"
-import { teamworkSidebarGroups, type TeamworkSidebarSection } from "./teamwork-sidebar-sections"
+import {
+  activeTeamworkSidebarSectionId,
+  teamworkSidebarGroups,
+  type TeamworkSidebarSection,
+} from "./teamwork-sidebar-sections"
 import { preferredPracticeSection } from "../../research/practice-preferred-section"
 
 export interface TeamworkSidebarNavProps {
@@ -39,9 +43,15 @@ export function TeamworkSidebarNav({ className }: TeamworkSidebarNavProps) {
 }
 
 function TeamworkSidebarNavInner({ className }: TeamworkSidebarNavProps) {
+  const pathname = usePathname()
   const params = useSearchParams()
   const section = preferredPracticeSection(params) ?? params.get("section")
-  return <TeamworkSidebarNavChrome className={className} activeId={section} />
+  return (
+    <TeamworkSidebarNavChrome
+      className={className}
+      activeId={activeTeamworkSidebarSectionId(pathname, section)}
+    />
+  )
 }
 
 function TeamworkSidebarNavChrome({

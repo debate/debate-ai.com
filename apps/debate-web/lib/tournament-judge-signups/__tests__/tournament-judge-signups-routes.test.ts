@@ -3,7 +3,7 @@
  */
 
 import { drizzle } from "drizzle-orm/libsql";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
@@ -52,6 +52,9 @@ describe("tournament judge signup DDL", () => {
 
 describe("/api/tournament-judge-signups", () => {
   beforeEach(async () => {
+    // The signup below names a weekend, and one already past isn't listed in
+    // the Judge Pool, so the clock stays before it.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-20T12:00:00Z") });
     resetEnsuredTournamentJudgeSignupTables();
     db = drizzle(await freshSchemaClient(), { schema });
     const now = new Date();
@@ -65,6 +68,10 @@ describe("/api/tournament-judge-signups", () => {
         updatedAt: now,
       })),
     );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("lets a signed-out visitor read the board and refuses writes", async () => {

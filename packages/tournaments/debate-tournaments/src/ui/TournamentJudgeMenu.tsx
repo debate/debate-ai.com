@@ -31,12 +31,14 @@ export function splitJudgeSearchName(raw: string): { first: string; last: string
  */
 export function TournamentJudgeMenu({
   lookupJudgeProfile: lookupProp,
+  size = "xs",
 }: {
   /**
    * Optional profile lookup (tests). Defaults to the tournaments context's
    * `lookupJudgeProfile`, then to `/api/judge-paradigms`.
    */
   lookupJudgeProfile?: (query: { personId: number | null; first: string; last: string }) => Promise<JudgeProfile | null>;
+  size?: "xs" | "sm";
 } = {}) {
   const ctx = useOptionalTournaments();
   const fallbackLookup = useMemo(() => createJudgeProfileLookup(), []);
@@ -166,7 +168,7 @@ export function TournamentJudgeMenu({
     <div ref={root} className="relative shrink-0">
       <button
         type="button"
-        className={buttonVariants({ variant: "outline", size: "sm", className: "h-9 shrink-0" })}
+        className={buttonVariants({ variant: "outline", size, className: "shrink-0" })}
         title="Judges — look up paradigms"
         aria-label="Judges"
         aria-expanded={open}
@@ -176,7 +178,7 @@ export function TournamentJudgeMenu({
       >
         <Gavel aria-hidden />
         Judges
-        <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden />
+        <ChevronDown className={cn(size === "xs" ? "size-3" : "size-4", "transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {typeof document !== "undefined" && panel ? createPortal(panel, document.body) : null}
       {searchedName ? (
