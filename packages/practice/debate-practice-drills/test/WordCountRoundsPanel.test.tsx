@@ -14,7 +14,7 @@ import { FakeRecognition, installSpeechRecognition } from "./helpers/speech-reco
 
 // Signed out: the account sync is covered in `WordCountRoundsPanel.sync.test.tsx`.
 vi.mock("../src/round/word-count-rounds-client", () => ({
-  listSavedWordCountRounds: async () => null,
+  loadSavedWordCountRounds: async () => null,
   saveWordCountRoundToAccount: async () => {},
   deleteSavedWordCountRoundFromAccount: async () => {},
 }));

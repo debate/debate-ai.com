@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseSavedRows } from "@/lib/api/saved-rows"
+import { savedRecordsResponse } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedDrillSets } from "@/lib/database/schema"
@@ -38,6 +38,6 @@ export const GET = withRouteErrors(
       .where(eq(savedDrillSets.userId, userId))
       .orderBy(asc(savedDrillSets.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    return savedRecordsResponse(rows, userId)
   },
 )
