@@ -170,8 +170,9 @@ describe("toolRecordsDeletedRemotely", () => {
 });
 
 describe("hydrateToolRecords with propagateRemoteDeletes", () => {
-  it("is set for pinned debates and custom themes only", () => {
+  it("is set for pinned debates, custom themes and Response AI preferences only", () => {
     expect(TOOL_RECORD_COLLECTIONS.filter((c) => c.propagateRemoteDeletes).map((c) => c.key)).toEqual([
+      "responseAiPreferences",
       "customThemes",
       "pinnedDebates",
     ]);
