@@ -4,7 +4,8 @@ import { getDBFromContext } from "@/lib/database/context"
 import { ensureTableColumns } from "@/lib/database/ensure-columns"
 import { userSettings } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
-import { withRouteErrors } from "@/lib/api/route-errors"
+import { busyResponse, withRouteErrors } from "@/lib/api/route-errors"
+import { writeUserSettings, type UserSettingsKey } from "@/lib/api/user-settings-write"
 import {
   normalizeRegisteredTeamNamePatch,
   parseRegisteredTeamName,
@@ -260,6 +261,12 @@ import type { QualificationPointsTable } from "@debate-ai/rankings/src/sync/ndca
  *   `questStreakSync` itself is still accepted for a caller that
  *   genuinely needs a whole-value replace, but `useQuestStreakSync.ts` no
  *   longer sends one.
+ *
+ *   Every op and merge above is written with `writeUserSettings`: the write
+ *   only applies while the stored values it was worked out from are unchanged,
+ *   and is worked out again when they aren't, so two devices saving at the
+ *   same moment both keep their change. If other saves keep landing first it
+ *   answers `503 busy` and writes nothing.
  */
 
 type SettingsRow = {
@@ -508,319 +515,269 @@ async function putSettings(req: NextRequest) {
 
   const db = await getDBFromContext()
   await ensureTableColumns(db, userSettings)
-  const now = new Date()
 
-  // `favoriteTools`/`newsRead`/`newsLiked` are stored as JSON-serialized
-  // columns, so they're kept out of `valid` (the picker-style fields written
-  // as-is) and merged in here.
-  const dbPatch: typeof valid & {
-    favoriteTools?: string | null
-    recentTools?: string | null
-    editorPreferences?: string | null
-    flowEditorSettings?: string | null
-    flowAutoSave?: string | null
-    newsRead?: string | null
-    newsLiked?: string | null
-    wordLimitPresets?: string | null
-    outlineFilterPresets?: string | null
-    savedArgumentCollections?: string | null
-    researchProgressGoal?: string | null
-    brainstormSessionTimer?: string | null
-    questStreakSync?: string | null
-    qualificationPointsTable?: string | null
-    qualificationCutoff?: string | null
-    myTeamProfile?: string | null
-    myRankedTeams?: string | null
-    registeredTeamName?: string | null
-  } = { ...valid }
-  if (
-    favoriteToolOpResult.valid.addFavoriteTool !== undefined ||
-    favoriteToolOpResult.valid.removeFavoriteTool !== undefined ||
-    favoriteToolOpResult.valid.removeFavoriteTools !== undefined
-  ) {
-    // A single star/unstar op, or a batch prune, is resolved against the
-    // row's *current* stored list rather than the caller's own copy — see
-    // this route's docstring and `state/favoriteTools.ts#applyFavoriteToolOp`.
-    // This is what closes the lost-update race two tabs editing favorites at
-    // once used to hit with a plain `favoriteTools` whole-list replace —
-    // `removeFavoriteTools` is the batch form `pruneUnknown`'s bulk cleanup
-    // now uses instead of that whole-list replace.
-    const [existing] = await db
-      .select({ favoriteTools: userSettings.favoriteTools })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.favoriteTools
-      ? parseFavoriteTools(existing.favoriteTools)
-      : DEFAULT_FAVORITE_TOOLS.favoriteTools
-    dbPatch.favoriteTools = serializeFavoriteTools(applyFavoriteToolOp(current, favoriteToolOpResult.valid))
-  } else if (favoriteToolsResult.valid.favoriteTools !== undefined) {
-    dbPatch.favoriteTools = serializeFavoriteTools(favoriteToolsResult.valid.favoriteTools)
-  }
-  if (recentToolOpResult.valid.recordRecentTool !== undefined) {
-    // Same read-then-write shape as the favoriteTools op above, resolved
-    // against the row's current `recentTools` value rather than the
-    // caller's own (possibly stale) copy.
-    const [existing] = await db
-      .select({ recentTools: userSettings.recentTools })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.recentTools ? parseRecentTools(existing.recentTools) : []
-    dbPatch.recentTools = serializeRecentTools(
-      applyRecentToolOp(current, { recordRecentTool: recentToolOpResult.valid.recordRecentTool }),
-    )
-  }
-  if (
-    outlineFilterPresetOpResult.valid.addOutlineFilterPreset !== undefined ||
-    outlineFilterPresetOpResult.valid.removeOutlineFilterPreset !== undefined
-  ) {
-    // An add/remove op is resolved against the row's *current* stored list
-    // rather than the caller's own copy — see this route's docstring and
-    // `state/outlineFilterPresets.ts#applyOutlineFilterPresetOp`. This
-    // closes the same lost-update race a plain `outlineFilterPresets`
-    // whole-list replace is exposed to that `wordLimitPresets`'s op-based
-    // patch above already fixed.
-    const [existing] = await db
-      .select({ outlineFilterPresets: userSettings.outlineFilterPresets })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.outlineFilterPresets
-      ? parseOutlineFilterPresets(existing.outlineFilterPresets)
-      : DEFAULT_OUTLINE_FILTER_PRESETS.outlineFilterPresets
-    const opName =
-      outlineFilterPresetOpResult.valid.addOutlineFilterPreset?.name ??
-      outlineFilterPresetOpResult.valid.removeOutlineFilterPreset ??
-      ""
-    const result = applyOutlineFilterPresetOp(current, outlineFilterPresetOpResult.valid)
-    if (result.failure) {
-      return NextResponse.json({ error: buildOutlineFilterPresetFailureMessage(result.failure, opName) }, { status: 400 })
+  const result = await writeUserSettings<string>(db, userId, (stored) => {
+    // `favoriteTools`/`newsRead`/`newsLiked` are stored as JSON-serialized
+    // columns, so they're kept out of `valid` (the picker-style fields written
+    // as-is) and merged in here.
+    const dbPatch: typeof valid & {
+      favoriteTools?: string | null
+      recentTools?: string | null
+      editorPreferences?: string | null
+      flowEditorSettings?: string | null
+      flowAutoSave?: string | null
+      newsRead?: string | null
+      newsLiked?: string | null
+      wordLimitPresets?: string | null
+      outlineFilterPresets?: string | null
+      savedArgumentCollections?: string | null
+      researchProgressGoal?: string | null
+      brainstormSessionTimer?: string | null
+      questStreakSync?: string | null
+      qualificationPointsTable?: string | null
+      qualificationCutoff?: string | null
+      myTeamProfile?: string | null
+      myRankedTeams?: string | null
+      registeredTeamName?: string | null
+    } = { ...valid }
+    // The columns whose new value is worked out from the stored one. The write
+    // only applies while they are unchanged — see `writeUserSettings`.
+    const basedOn: UserSettingsKey[] = []
+    if (
+      favoriteToolOpResult.valid.addFavoriteTool !== undefined ||
+      favoriteToolOpResult.valid.removeFavoriteTool !== undefined ||
+      favoriteToolOpResult.valid.removeFavoriteTools !== undefined
+    ) {
+      // A single star/unstar op, or a batch prune, is resolved against the
+      // row's *current* stored list rather than the caller's own copy — see
+      // this route's docstring and `state/favoriteTools.ts#applyFavoriteToolOp`.
+      // This is what closes the lost-update race two tabs editing favorites at
+      // once used to hit with a plain `favoriteTools` whole-list replace —
+      // `removeFavoriteTools` is the batch form `pruneUnknown`'s bulk cleanup
+      // now uses instead of that whole-list replace.
+      basedOn.push("favoriteTools")
+      const current = stored?.favoriteTools
+        ? parseFavoriteTools(stored.favoriteTools)
+        : DEFAULT_FAVORITE_TOOLS.favoriteTools
+      dbPatch.favoriteTools = serializeFavoriteTools(applyFavoriteToolOp(current, favoriteToolOpResult.valid))
+    } else if (favoriteToolsResult.valid.favoriteTools !== undefined) {
+      dbPatch.favoriteTools = serializeFavoriteTools(favoriteToolsResult.valid.favoriteTools)
     }
-    dbPatch.outlineFilterPresets = serializeOutlineFilterPresets(result.next)
-  } else if (outlineFilterPresetsResult.valid.outlineFilterPresets !== undefined) {
-    dbPatch.outlineFilterPresets = serializeOutlineFilterPresets(outlineFilterPresetsResult.valid.outlineFilterPresets)
-  }
-  if (
-    savedArgumentCollectionOpResult.valid.addSavedArgumentCollection !== undefined ||
-    savedArgumentCollectionOpResult.valid.removeSavedArgumentCollection !== undefined ||
-    savedArgumentCollectionOpResult.valid.renameSavedArgumentCollection !== undefined ||
-    savedArgumentCollectionOpResult.valid.updateSavedArgumentCollectionTags !== undefined
-  ) {
-    // An add/remove/rename/tags-update op is resolved against the row's
-    // *current* stored list rather than the caller's own copy — see this
-    // route's docstring and
-    // `argument-library-collections.ts#applySavedArgumentCollectionOp`. This
-    // closes the same lost-update race a plain `savedArgumentCollections`
-    // whole-list replace is exposed to that `favoriteTools`'s op-based patch
-    // above already fixed.
-    const [existing] = await db
-      .select({ savedArgumentCollections: userSettings.savedArgumentCollections })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.savedArgumentCollections
-      ? parseSavedArgumentCollections(existing.savedArgumentCollections)
-      : DEFAULT_SAVED_ARGUMENT_COLLECTIONS.savedArgumentCollections
-    const opName =
-      savedArgumentCollectionOpResult.valid.addSavedArgumentCollection?.name ??
-      savedArgumentCollectionOpResult.valid.removeSavedArgumentCollection ??
-      savedArgumentCollectionOpResult.valid.renameSavedArgumentCollection?.newName ??
-      savedArgumentCollectionOpResult.valid.updateSavedArgumentCollectionTags?.name ??
-      ""
-    const result = applySavedArgumentCollectionOp(current, savedArgumentCollectionOpResult.valid)
-    if (result.failure) {
-      return NextResponse.json(
-        { error: buildSavedArgumentCollectionFailureMessage(result.failure, opName) },
-        { status: 400 },
+    if (recentToolOpResult.valid.recordRecentTool !== undefined) {
+      // Same read-then-write shape as the favoriteTools op above, resolved
+      // against the row's current `recentTools` value rather than the
+      // caller's own (possibly stale) copy.
+      basedOn.push("recentTools")
+      const current = stored?.recentTools ? parseRecentTools(stored.recentTools) : []
+      dbPatch.recentTools = serializeRecentTools(
+        applyRecentToolOp(current, { recordRecentTool: recentToolOpResult.valid.recordRecentTool }),
       )
     }
-    dbPatch.savedArgumentCollections = serializeSavedArgumentCollections(result.next)
-  } else if (savedArgumentCollectionsResult.valid.savedArgumentCollections !== undefined) {
-    dbPatch.savedArgumentCollections = serializeSavedArgumentCollections(
-      savedArgumentCollectionsResult.valid.savedArgumentCollections,
-    )
-  }
-  if (
-    wordLimitPresetOpResult.valid.addWordLimitPreset !== undefined ||
-    wordLimitPresetOpResult.valid.updateWordLimitPreset !== undefined ||
-    wordLimitPresetOpResult.valid.removeWordLimitPreset !== undefined
-  ) {
-    // An add/update/remove op is resolved against the row's *current* stored
-    // list rather than the caller's own copy — see this route's docstring
-    // and `state/wordLimitPresets.ts#applyWordLimitPresetOp`. This closes
-    // the same lost-update race a plain `wordLimitPresets` whole-list
-    // replace is exposed to that `favoriteTools`'s op-based patch above
-    // already fixed.
-    const [existing] = await db
-      .select({ wordLimitPresets: userSettings.wordLimitPresets })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.wordLimitPresets
-      ? parseWordLimitPresets(existing.wordLimitPresets)
-      : DEFAULT_WORD_LIMIT_PRESETS.wordLimitPresets
-    const opName =
-      wordLimitPresetOpResult.valid.addWordLimitPreset?.name ??
-      wordLimitPresetOpResult.valid.updateWordLimitPreset?.name ??
-      wordLimitPresetOpResult.valid.removeWordLimitPreset ??
-      ""
-    const result = applyWordLimitPresetOp(current, wordLimitPresetOpResult.valid)
-    if (result.failure) {
-      return NextResponse.json({ error: buildWordLimitPresetFailureMessage(result.failure, opName) }, { status: 400 })
+    if (
+      outlineFilterPresetOpResult.valid.addOutlineFilterPreset !== undefined ||
+      outlineFilterPresetOpResult.valid.removeOutlineFilterPreset !== undefined
+    ) {
+      // An add/remove op is resolved against the row's *current* stored list
+      // rather than the caller's own copy — see this route's docstring and
+      // `state/outlineFilterPresets.ts#applyOutlineFilterPresetOp`. This
+      // closes the same lost-update race a plain `outlineFilterPresets`
+      // whole-list replace is exposed to that `wordLimitPresets`'s op-based
+      // patch above already fixed.
+      basedOn.push("outlineFilterPresets")
+      const current = stored?.outlineFilterPresets
+        ? parseOutlineFilterPresets(stored.outlineFilterPresets)
+        : DEFAULT_OUTLINE_FILTER_PRESETS.outlineFilterPresets
+      const opName =
+        outlineFilterPresetOpResult.valid.addOutlineFilterPreset?.name ??
+        outlineFilterPresetOpResult.valid.removeOutlineFilterPreset ??
+        ""
+      const result = applyOutlineFilterPresetOp(current, outlineFilterPresetOpResult.valid)
+      if (result.failure) {
+        return { refusal: buildOutlineFilterPresetFailureMessage(result.failure, opName) }
+      }
+      dbPatch.outlineFilterPresets = serializeOutlineFilterPresets(result.next)
+    } else if (outlineFilterPresetsResult.valid.outlineFilterPresets !== undefined) {
+      dbPatch.outlineFilterPresets = serializeOutlineFilterPresets(outlineFilterPresetsResult.valid.outlineFilterPresets)
     }
-    dbPatch.wordLimitPresets = serializeWordLimitPresets(result.next)
-  } else if (wordLimitPresetsResult.valid.wordLimitPresets !== undefined) {
-    dbPatch.wordLimitPresets = serializeWordLimitPresets(wordLimitPresetsResult.valid.wordLimitPresets)
-  }
-  if (researchProgressGoalResult.valid.researchProgressGoal !== undefined) {
-    dbPatch.researchProgressGoal = serializeResearchProgressGoal(researchProgressGoalResult.valid.researchProgressGoal)
-  }
-  if (brainstormSessionTimerResult.valid.brainstormSessionTimer !== undefined) {
-    dbPatch.brainstormSessionTimer = serializeBrainstormSessionTimer(
-      brainstormSessionTimerResult.valid.brainstormSessionTimer,
-    )
-  }
-  if (questStreakFreezeOpResult.valid.recordStreakFreezeDayKey !== undefined) {
-    // A single "spend a freeze on this day" op is resolved against the row's
-    // *current* stored `questStreakSync` value rather than the caller's own
-    // copy — see this route's docstring and
-    // `quest-streak-sync.ts#applyQuestStreakFreezeOp`. This closes the same
-    // lost-update race a plain `questStreakSync` whole-value replace is
-    // exposed to that `favoriteTools`'s op-based patch above already fixed.
-    const [existing] = await db
-      .select({ questStreakSync: userSettings.questStreakSync })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.questStreakSync
-      ? parseQuestStreakSync(existing.questStreakSync)
-      : DEFAULT_QUEST_STREAK_SYNC.questStreakSync
-    dbPatch.questStreakSync = serializeQuestStreakSync(
-      applyQuestStreakFreezeOp(current, {
-        recordStreakFreezeDayKey: questStreakFreezeOpResult.valid.recordStreakFreezeDayKey,
-      }),
-    )
-  } else if (questStreakReminderOpResult.valid.setLapseReminderEnabled !== undefined) {
-    // Same read-then-write shape as the freeze op above, resolved against
-    // the row's current `questStreakSync` value rather than the caller's own
-    // (possibly stale) copy, so a reminder toggle can never revert a freeze
-    // spent moments earlier on another device.
-    const [existing] = await db
-      .select({ questStreakSync: userSettings.questStreakSync })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.questStreakSync
-      ? parseQuestStreakSync(existing.questStreakSync)
-      : DEFAULT_QUEST_STREAK_SYNC.questStreakSync
-    dbPatch.questStreakSync = serializeQuestStreakSync(
-      applyQuestStreakReminderOp(current, {
-        setLapseReminderEnabled: questStreakReminderOpResult.valid.setLapseReminderEnabled,
-      }),
-    )
-  } else if (questStreakMissionResultOpResult.valid.recordMissionResultDay !== undefined) {
-    // Same read-then-write shape as the freeze/reminder ops above, resolved
-    // against the row's current `questStreakSync` value so a mission-result
-    // push never drops a freeze or reminder change made from another device.
-    const [existing] = await db
-      .select({ questStreakSync: userSettings.questStreakSync })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.questStreakSync
-      ? parseQuestStreakSync(existing.questStreakSync)
-      : DEFAULT_QUEST_STREAK_SYNC.questStreakSync
-    dbPatch.questStreakSync = serializeQuestStreakSync(
-      applyQuestStreakMissionResultOp(current, {
-        recordMissionResultDay: questStreakMissionResultOpResult.valid.recordMissionResultDay,
-      }),
-    )
-  } else if (questStreakSyncResult.valid.questStreakSync !== undefined) {
-    dbPatch.questStreakSync = serializeQuestStreakSync(questStreakSyncResult.valid.questStreakSync)
-  }
-  if (qualificationPointsTableResult.valid.qualificationPointsTable !== undefined) {
-    dbPatch.qualificationPointsTable = serializeQualificationPointsTable(
-      qualificationPointsTableResult.valid.qualificationPointsTable,
-    )
-  }
-  if (qualificationCutoffResult.valid.qualificationCutoff !== undefined) {
-    dbPatch.qualificationCutoff = serializeQualificationCutoff(qualificationCutoffResult.valid.qualificationCutoff)
-  }
-  if (myTeamProfileResult.valid.myTeamProfile !== undefined) {
-    dbPatch.myTeamProfile = serializeMyTeamProfile(myTeamProfileResult.valid.myTeamProfile)
-  }
-  if (myRankedTeamsResult.valid.myRankedTeams !== undefined) {
-    dbPatch.myRankedTeams = serializeMyRankedTeams(myRankedTeamsResult.valid.myRankedTeams)
-  }
-  if (registeredTeamNameResult.valid.registeredTeamName !== undefined) {
-    dbPatch.registeredTeamName = registeredTeamNameResult.valid.registeredTeamName
-  }
-  if (newsReadOpResult.valid.recordNewsRead !== undefined) {
-    // A single mark-read op is resolved against the row's *current* stored
-    // list rather than the caller's own copy — see this route's docstring
-    // and `news-stream-sync.ts#applyNewsReadOp`. This closes the same
-    // lost-update race a plain `newsRead` whole-list replace is exposed to
-    // that `favoriteTools`'s op-based patch above already fixed.
-    const [existing] = await db
-      .select({ newsRead: userSettings.newsRead })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.newsRead ? parseNewsIdList(existing.newsRead) : DEFAULT_NEWS_SYNC.newsRead
-    dbPatch.newsRead = serializeNewsIdList(
-      applyNewsReadOp(current, { recordNewsRead: newsReadOpResult.valid.recordNewsRead }),
-    )
-  } else if (newsSyncResult.valid.newsRead !== undefined) {
-    dbPatch.newsRead = serializeNewsIdList(newsSyncResult.valid.newsRead)
-  }
-  if (newsLikedOpResult.valid.addNewsLiked !== undefined || newsLikedOpResult.valid.removeNewsLiked !== undefined) {
-    // Same read-then-write shape as the newsRead op above, resolved against
-    // the row's current `newsLiked` value rather than the caller's own
-    // (possibly stale) copy.
-    const [existing] = await db
-      .select({ newsLiked: userSettings.newsLiked })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const current = existing?.newsLiked ? parseNewsIdList(existing.newsLiked) : DEFAULT_NEWS_SYNC.newsLiked
-    dbPatch.newsLiked = serializeNewsIdList(applyNewsLikedOp(current, newsLikedOpResult.valid))
-  } else if (newsSyncResult.valid.newsLiked !== undefined) {
-    dbPatch.newsLiked = serializeNewsIdList(newsSyncResult.valid.newsLiked)
-  }
-  // `editorPreferences` is a key→value map updated one control at a time, so
-  // a PUT merges onto the existing stored map rather than replacing it.
-  if (Object.keys(editorPreferencesResult.valid).length > 0) {
-    const [existing] = await db
-      .select({ editorPreferences: userSettings.editorPreferences })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    const merged = mergeEditorPreferences(parseEditorPreferences(existing?.editorPreferences), editorPreferencesResult.valid)
-    dbPatch.editorPreferences = serializeEditorPreferences(merged)
-  }
-  // Same read-merge-write for the flow editor's settings, so two devices
-  // changing different controls do not overwrite each other.
-  if (Object.keys(flowEditorSettingsResult.valid).length > 0) {
-    const [existing] = await db
-      .select({ flowEditorSettings: userSettings.flowEditorSettings })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1)
-    dbPatch.flowEditorSettings = serializeFlowEditorSettings(
-      mergeFlowEditorSettings(parseFlowEditorSettings(existing?.flowEditorSettings), flowEditorSettingsResult.valid),
-    )
-  }
-  if (flowAutoSaveResult.valid.flowAutoSave !== undefined) {
-    dbPatch.flowAutoSave = flowAutoSaveResult.valid.flowAutoSave
-  }
+    if (
+      savedArgumentCollectionOpResult.valid.addSavedArgumentCollection !== undefined ||
+      savedArgumentCollectionOpResult.valid.removeSavedArgumentCollection !== undefined ||
+      savedArgumentCollectionOpResult.valid.renameSavedArgumentCollection !== undefined ||
+      savedArgumentCollectionOpResult.valid.updateSavedArgumentCollectionTags !== undefined
+    ) {
+      // An add/remove/rename/tags-update op is resolved against the row's
+      // *current* stored list rather than the caller's own copy — see this
+      // route's docstring and
+      // `argument-library-collections.ts#applySavedArgumentCollectionOp`. This
+      // closes the same lost-update race a plain `savedArgumentCollections`
+      // whole-list replace is exposed to that `favoriteTools`'s op-based patch
+      // above already fixed.
+      basedOn.push("savedArgumentCollections")
+      const current = stored?.savedArgumentCollections
+        ? parseSavedArgumentCollections(stored.savedArgumentCollections)
+        : DEFAULT_SAVED_ARGUMENT_COLLECTIONS.savedArgumentCollections
+      const opName =
+        savedArgumentCollectionOpResult.valid.addSavedArgumentCollection?.name ??
+        savedArgumentCollectionOpResult.valid.removeSavedArgumentCollection ??
+        savedArgumentCollectionOpResult.valid.renameSavedArgumentCollection?.newName ??
+        savedArgumentCollectionOpResult.valid.updateSavedArgumentCollectionTags?.name ??
+        ""
+      const result = applySavedArgumentCollectionOp(current, savedArgumentCollectionOpResult.valid)
+      if (result.failure) {
+        return { refusal: buildSavedArgumentCollectionFailureMessage(result.failure, opName) }
+      }
+      dbPatch.savedArgumentCollections = serializeSavedArgumentCollections(result.next)
+    } else if (savedArgumentCollectionsResult.valid.savedArgumentCollections !== undefined) {
+      dbPatch.savedArgumentCollections = serializeSavedArgumentCollections(
+        savedArgumentCollectionsResult.valid.savedArgumentCollections,
+      )
+    }
+    if (
+      wordLimitPresetOpResult.valid.addWordLimitPreset !== undefined ||
+      wordLimitPresetOpResult.valid.updateWordLimitPreset !== undefined ||
+      wordLimitPresetOpResult.valid.removeWordLimitPreset !== undefined
+    ) {
+      // An add/update/remove op is resolved against the row's *current* stored
+      // list rather than the caller's own copy — see this route's docstring
+      // and `state/wordLimitPresets.ts#applyWordLimitPresetOp`. This closes
+      // the same lost-update race a plain `wordLimitPresets` whole-list
+      // replace is exposed to that `favoriteTools`'s op-based patch above
+      // already fixed.
+      basedOn.push("wordLimitPresets")
+      const current = stored?.wordLimitPresets
+        ? parseWordLimitPresets(stored.wordLimitPresets)
+        : DEFAULT_WORD_LIMIT_PRESETS.wordLimitPresets
+      const opName =
+        wordLimitPresetOpResult.valid.addWordLimitPreset?.name ??
+        wordLimitPresetOpResult.valid.updateWordLimitPreset?.name ??
+        wordLimitPresetOpResult.valid.removeWordLimitPreset ??
+        ""
+      const result = applyWordLimitPresetOp(current, wordLimitPresetOpResult.valid)
+      if (result.failure) {
+        return { refusal: buildWordLimitPresetFailureMessage(result.failure, opName) }
+      }
+      dbPatch.wordLimitPresets = serializeWordLimitPresets(result.next)
+    } else if (wordLimitPresetsResult.valid.wordLimitPresets !== undefined) {
+      dbPatch.wordLimitPresets = serializeWordLimitPresets(wordLimitPresetsResult.valid.wordLimitPresets)
+    }
+    if (researchProgressGoalResult.valid.researchProgressGoal !== undefined) {
+      dbPatch.researchProgressGoal = serializeResearchProgressGoal(researchProgressGoalResult.valid.researchProgressGoal)
+    }
+    if (brainstormSessionTimerResult.valid.brainstormSessionTimer !== undefined) {
+      dbPatch.brainstormSessionTimer = serializeBrainstormSessionTimer(
+        brainstormSessionTimerResult.valid.brainstormSessionTimer,
+      )
+    }
+    if (questStreakFreezeOpResult.valid.recordStreakFreezeDayKey !== undefined) {
+      // A single "spend a freeze on this day" op is resolved against the row's
+      // *current* stored `questStreakSync` value rather than the caller's own
+      // copy — see this route's docstring and
+      // `quest-streak-sync.ts#applyQuestStreakFreezeOp`. This closes the same
+      // lost-update race a plain `questStreakSync` whole-value replace is
+      // exposed to that `favoriteTools`'s op-based patch above already fixed.
+      basedOn.push("questStreakSync")
+      const current = stored?.questStreakSync
+        ? parseQuestStreakSync(stored.questStreakSync)
+        : DEFAULT_QUEST_STREAK_SYNC.questStreakSync
+      dbPatch.questStreakSync = serializeQuestStreakSync(
+        applyQuestStreakFreezeOp(current, {
+          recordStreakFreezeDayKey: questStreakFreezeOpResult.valid.recordStreakFreezeDayKey,
+        }),
+      )
+    } else if (questStreakReminderOpResult.valid.setLapseReminderEnabled !== undefined) {
+      // Same read-then-write shape as the freeze op above, resolved against
+      // the row's current `questStreakSync` value rather than the caller's own
+      // (possibly stale) copy, so a reminder toggle can never revert a freeze
+      // spent moments earlier on another device.
+      basedOn.push("questStreakSync")
+      const current = stored?.questStreakSync
+        ? parseQuestStreakSync(stored.questStreakSync)
+        : DEFAULT_QUEST_STREAK_SYNC.questStreakSync
+      dbPatch.questStreakSync = serializeQuestStreakSync(
+        applyQuestStreakReminderOp(current, {
+          setLapseReminderEnabled: questStreakReminderOpResult.valid.setLapseReminderEnabled,
+        }),
+      )
+    } else if (questStreakMissionResultOpResult.valid.recordMissionResultDay !== undefined) {
+      // Same read-then-write shape as the freeze/reminder ops above, resolved
+      // against the row's current `questStreakSync` value so a mission-result
+      // push never drops a freeze or reminder change made from another device.
+      basedOn.push("questStreakSync")
+      const current = stored?.questStreakSync
+        ? parseQuestStreakSync(stored.questStreakSync)
+        : DEFAULT_QUEST_STREAK_SYNC.questStreakSync
+      dbPatch.questStreakSync = serializeQuestStreakSync(
+        applyQuestStreakMissionResultOp(current, {
+          recordMissionResultDay: questStreakMissionResultOpResult.valid.recordMissionResultDay,
+        }),
+      )
+    } else if (questStreakSyncResult.valid.questStreakSync !== undefined) {
+      dbPatch.questStreakSync = serializeQuestStreakSync(questStreakSyncResult.valid.questStreakSync)
+    }
+    if (qualificationPointsTableResult.valid.qualificationPointsTable !== undefined) {
+      dbPatch.qualificationPointsTable = serializeQualificationPointsTable(
+        qualificationPointsTableResult.valid.qualificationPointsTable,
+      )
+    }
+    if (qualificationCutoffResult.valid.qualificationCutoff !== undefined) {
+      dbPatch.qualificationCutoff = serializeQualificationCutoff(qualificationCutoffResult.valid.qualificationCutoff)
+    }
+    if (myTeamProfileResult.valid.myTeamProfile !== undefined) {
+      dbPatch.myTeamProfile = serializeMyTeamProfile(myTeamProfileResult.valid.myTeamProfile)
+    }
+    if (myRankedTeamsResult.valid.myRankedTeams !== undefined) {
+      dbPatch.myRankedTeams = serializeMyRankedTeams(myRankedTeamsResult.valid.myRankedTeams)
+    }
+    if (registeredTeamNameResult.valid.registeredTeamName !== undefined) {
+      dbPatch.registeredTeamName = registeredTeamNameResult.valid.registeredTeamName
+    }
+    if (newsReadOpResult.valid.recordNewsRead !== undefined) {
+      // A single mark-read op is resolved against the row's *current* stored
+      // list rather than the caller's own copy — see this route's docstring
+      // and `news-stream-sync.ts#applyNewsReadOp`. This closes the same
+      // lost-update race a plain `newsRead` whole-list replace is exposed to
+      // that `favoriteTools`'s op-based patch above already fixed.
+      basedOn.push("newsRead")
+      const current = stored?.newsRead ? parseNewsIdList(stored.newsRead) : DEFAULT_NEWS_SYNC.newsRead
+      dbPatch.newsRead = serializeNewsIdList(
+        applyNewsReadOp(current, { recordNewsRead: newsReadOpResult.valid.recordNewsRead }),
+      )
+    } else if (newsSyncResult.valid.newsRead !== undefined) {
+      dbPatch.newsRead = serializeNewsIdList(newsSyncResult.valid.newsRead)
+    }
+    if (newsLikedOpResult.valid.addNewsLiked !== undefined || newsLikedOpResult.valid.removeNewsLiked !== undefined) {
+      // Same read-then-write shape as the newsRead op above, resolved against
+      // the row's current `newsLiked` value rather than the caller's own
+      // (possibly stale) copy.
+      basedOn.push("newsLiked")
+      const current = stored?.newsLiked ? parseNewsIdList(stored.newsLiked) : DEFAULT_NEWS_SYNC.newsLiked
+      dbPatch.newsLiked = serializeNewsIdList(applyNewsLikedOp(current, newsLikedOpResult.valid))
+    } else if (newsSyncResult.valid.newsLiked !== undefined) {
+      dbPatch.newsLiked = serializeNewsIdList(newsSyncResult.valid.newsLiked)
+    }
+    // `editorPreferences` is a key→value map updated one control at a time, so
+    // a PUT merges onto the existing stored map rather than replacing it.
+    if (Object.keys(editorPreferencesResult.valid).length > 0) {
+      basedOn.push("editorPreferences")
+      const merged = mergeEditorPreferences(parseEditorPreferences(stored?.editorPreferences), editorPreferencesResult.valid)
+      dbPatch.editorPreferences = serializeEditorPreferences(merged)
+    }
+    // Same read-merge-write for the flow editor's settings, so two devices
+    // changing different controls do not overwrite each other.
+    if (Object.keys(flowEditorSettingsResult.valid).length > 0) {
+      basedOn.push("flowEditorSettings")
+      dbPatch.flowEditorSettings = serializeFlowEditorSettings(
+        mergeFlowEditorSettings(parseFlowEditorSettings(stored?.flowEditorSettings), flowEditorSettingsResult.valid),
+      )
+    }
+    if (flowAutoSaveResult.valid.flowAutoSave !== undefined) {
+      dbPatch.flowAutoSave = flowAutoSaveResult.valid.flowAutoSave
+    }
 
-  await db
-    .insert(userSettings)
-    .values({ userId, ...dbPatch, createdAt: now, updatedAt: now })
-    .onConflictDoUpdate({ target: userSettings.userId, set: { ...dbPatch, updatedAt: now } })
+    return { patch: dbPatch, basedOn }
+  })
 
-  const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1)
-
-  return NextResponse.json(toPayload(row))
+  if (result.status === "refused") return NextResponse.json({ error: result.refusal }, { status: 400 })
+  if (result.status === "busy") return busyResponse()
+  return NextResponse.json(toPayload(result.row))
 }
