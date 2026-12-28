@@ -18,6 +18,7 @@
 
 import type { Flow } from "../types/flow";
 import type { SavedFlowSummary } from "../state/savedFlows";
+import { noteFlowAccount } from "../state/flowAccountStatus";
 
 /** Result of a `saveFlowToAccount` call: either it saved, or it hit a conflict (see `hasFlowSaveConflict`). */
 export type SaveFlowResult =
@@ -44,13 +45,17 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists the current user's saved flows (summaries only). Returns `null` when signed out (a `401` response). */
+/**
+ * Lists the current user's saved flows (summaries only). Returns `null` when signed out (a `401` response).
+ * Notes the account that answered (`noteFlowAccount`), which decides whose removals the saved markers use.
+ */
 export async function listSavedFlows(endpoint = "/api/flows"): Promise<SavedFlowSummary[] | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new SavedFlowRequestError(await readErrorMessage(res, "Failed to load your saved flows."), res.status);
   }
+  noteFlowAccount(res.headers.get("X-Account-Id"));
   return (await res.json()) as SavedFlowSummary[];
 }
 
