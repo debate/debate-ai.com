@@ -172,7 +172,7 @@ describe("the surfaces that render them", () => {
   });
 });
 
-describe("the WSD, ACC, Parli, Congress, Speech and Mock Trial collections", () => {
+describe("the WSD, ACC, Parli, Congress, Speech, Mock Trial and Extemp round collections", () => {
   it("offer ACC and Parli on College Team Debate", () => {
     expect(VIDEO_COLLEGE_FILTER_LINKS.map((link) => link.href)).toEqual(["/videos/acc", "/videos/parli"]);
   });
@@ -186,6 +186,7 @@ describe("the WSD, ACC, Parli, Congress, Speech and Mock Trial collections", () 
       "congress",
       "speech",
       "mock_trial",
+      "extemp",
     ]);
     for (const link of VIDEO_ALL_VIDEOS_FILTER_LINKS) {
       expect(sidebarHrefs).not.toContain(link.href);
