@@ -19,9 +19,9 @@ const account = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useSearchParams: () => nav.params }));
 vi.mock("../src/round/judge-decision-client", () => ({ requestJudgeDecision: vi.fn() }));
 vi.mock("../src/round/judge-decisions-client", () => ({
-  listSavedJudgeDecisions: () =>
-    new Promise<JudgeDecisionRecord[] | null>((resolve, reject) => {
-      account.resolve = resolve;
+  loadSavedJudgeDecisions: () =>
+    new Promise<{ decisions: JudgeDecisionRecord[]; accountId: string } | null>((resolve, reject) => {
+      account.resolve = (records) => resolve(records && { decisions: records, accountId: "alex" });
       account.reject = reject;
     }),
   saveJudgeDecisionToAccount: async () => ({ trimmedIds: [] }),

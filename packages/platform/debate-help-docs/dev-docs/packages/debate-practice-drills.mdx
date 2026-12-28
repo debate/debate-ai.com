@@ -111,6 +111,17 @@ in the storage-key coverage guard: `drillSets:`, `judgeDecisions:`, `counselPane
 block in each hook's test file, and `debate-search-evidence`'s
 `test/account-sync/account-delete-queue.test.ts`.
 
+A judge decision or counsel-panel assessment deleted on another device is dropped here instead of
+being pushed back up. `GET /api/judge-decisions` and `GET /api/counsel-panel-assessments` name
+their account in `X-Account-Id`, and `createSyncedHistoryBaseline`
+(`account-sync/synced-history-baseline.ts` in the same package) keeps the ids that account held at
+this browser's last merge. A local record in that list but not in the answer was deleted
+elsewhere; any other is pushed. The list is read before the request, so a record another tab saves
+meanwhile doesn't look deleted. A route leaves the header out when it can't read one of the
+account's rows; with no header, no list yet, or another account's, the merge only fills gaps, as
+before. This works because these records are never edited. Tests: the "deleted on another device"
+block in each hook's test file, and `test/account-sync/synced-history-baseline.test.ts`.
+
 Known gaps: the panels don't say when a delete failed, and it is retried only on the next page
 load. A second device that still has a judge decision or counsel-panel assessment locally pushes it
 back up; and a drill set or persona saved again on another device while this one's delete is still

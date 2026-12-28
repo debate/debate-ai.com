@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseSavedRows } from "@/lib/api/saved-rows"
+import { savedRecordsResponse } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedCounselPanelAssessments } from "@/lib/database/schema"
@@ -24,6 +24,11 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  *   `useCounselPanelAssessments`'s merge and `VulnerabilityChartsPanel`'s
  *   history log can both use this one call directly without a
  *   per-assessment follow-up fetch.
+ *
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   merge can keep its record of what the account held per account. It is left
+ *   out when a stored row couldn't be read: the merge would take the missing
+ *   assessment for one deleted on another device and drop its good local copy.
  */
 
 export const GET = withRouteErrors(
@@ -41,6 +46,6 @@ export const GET = withRouteErrors(
       .where(eq(savedCounselPanelAssessments.userId, userId))
       .orderBy(asc(savedCounselPanelAssessments.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    return savedRecordsResponse(rows, userId)
   },
 )

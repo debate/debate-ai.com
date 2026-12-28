@@ -7,7 +7,7 @@
  * `round/judge-decisions-client.ts`'s split.
  *
  * Talks to `apps/debate-ai.com`'s `/api/counsel-panel-assessments` routes,
- * which require an authenticated session — `listSavedCounselPanelAssessments`
+ * which require an authenticated session — `loadSavedCounselPanelAssessments`
  * resolves to `null` (rather than throwing) on a `401`, letting the caller
  * (`hooks/useCounselPanelAssessments.ts`) fall back to
  * local-storage-only history instead of showing an error. The write calls
@@ -30,16 +30,33 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every counsel-panel assessment synced to the current user's account. Returns `null` when signed out (a `401` response). */
-export async function listSavedCounselPanelAssessments(
+/** The account's counsel-panel assessments, and whose account it is. */
+export interface SavedCounselPanelAssessmentsAnswer {
+  assessments: CounselPanelAssessmentRecord[];
+  /** The account that answered, or `null` when the response didn't say (it leaves the id out of an incomplete list). */
+  accountId: string | null;
+}
+
+/** Loads every counsel-panel assessment synced to the current user's account, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadSavedCounselPanelAssessments(
   endpoint = "/api/counsel-panel-assessments",
-): Promise<CounselPanelAssessmentRecord[] | null> {
+): Promise<SavedCounselPanelAssessmentsAnswer | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced counsel-panel assessments."));
   }
-  return (await res.json()) as CounselPanelAssessmentRecord[];
+  return {
+    assessments: (await res.json()) as CounselPanelAssessmentRecord[],
+    accountId: res.headers.get("X-Account-Id"),
+  };
+}
+
+/** Lists every counsel-panel assessment synced to the current user's account. Returns `null` when signed out (a `401` response). */
+export async function listSavedCounselPanelAssessments(
+  endpoint = "/api/counsel-panel-assessments",
+): Promise<CounselPanelAssessmentRecord[] | null> {
+  return (await loadSavedCounselPanelAssessments(endpoint))?.assessments ?? null;
 }
 
 /** Saves (upserts, keyed by `record.id`) a counsel-panel assessment to the current user's account. Throws on failure, `401` included. */

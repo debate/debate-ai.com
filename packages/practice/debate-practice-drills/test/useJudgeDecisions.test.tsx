@@ -16,10 +16,15 @@ const client = vi.hoisted(() => ({
   saveJudgeDecisionToAccount: vi.fn<(record: JudgeDecisionRecord) => Promise<{ trimmedIds: string[] }>>(),
   deleteSavedJudgeDecisionFromAccount: vi.fn<(id: string) => Promise<void>>(),
 }));
+/** Whose account answers; `null` for an answer that doesn't say. */
+const account = vi.hoisted(() => ({ id: "alex" as string | null }));
 const listOverride = vi.hoisted(() => ({ current: null as null | (() => Promise<JudgeDecisionRecord[] | null>) }));
 vi.mock("../src/round/judge-decisions-client", () => ({
   ...client,
-  listSavedJudgeDecisions: () => (listOverride.current ? listOverride.current() : client.listSavedJudgeDecisions()),
+  loadSavedJudgeDecisions: async () => {
+    const decisions = await (listOverride.current ? listOverride.current() : client.listSavedJudgeDecisions());
+    return decisions && { decisions, accountId: account.id };
+  },
 }));
 
 const INPUT: Omit<JudgeDecisionRecord, "id"> = {
@@ -41,6 +46,7 @@ beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
   listOverride.current = null;
+  account.id = "alex";
   client.saveJudgeDecisionToAccount.mockResolvedValue({ trimmedIds: [] });
   client.deleteSavedJudgeDecisionFromAccount.mockResolvedValue(undefined);
   // The merge promise and "signed in" flag are module-level; a fresh module
@@ -349,5 +355,105 @@ describe("useJudgeDecisions deletes the account hasn't confirmed", () => {
 
     await reload();
     expect(state.listJudgeDecisions()).toEqual([]);
+  });
+});
+
+describe("useJudgeDecisions decisions deleted on another device", () => {
+  const record = (id: string, generatedAt = 1): JudgeDecisionRecord => ({ ...INPUT, id, generatedAt });
+  const localIds = () => state.listJudgeDecisions().map(({ id }) => id).sort();
+  const pushedIds = () => client.saveJudgeDecisionToAccount.mock.calls.map(([saved]) => saved.id);
+
+  /** An in-memory account that keeps what is saved to it. */
+  function mockAccount(...rows: JudgeDecisionRecord[]) {
+    const held = { rows };
+    client.listSavedJudgeDecisions.mockImplementation(async () => held.rows);
+    client.saveJudgeDecisionToAccount.mockImplementation(async (saved) => {
+      held.rows = [...held.rows, saved];
+      return { trimmedIds: [] };
+    });
+    return held;
+  }
+
+  /** A page load in the same browser: fresh modules, same `localStorage`. */
+  async function visit() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useJudgeDecisions");
+    state = await import("../src/state/judgeDecisions");
+    client.saveJudgeDecisionToAccount.mockClear();
+    return render();
+  }
+
+  it("drops it here instead of pushing it back up", async () => {
+    const held = mockAccount(record("gone"), record("kept"));
+    await visit();
+    held.rows = [record("kept")];
+    const result = await visit();
+    expect(localIds()).toEqual(["kept"]);
+    expect(result.current.groups?.flatMap((group) => group.decisions.map(({ id }) => id))).toEqual(["kept"]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("also drops ones this browser made or pushed itself", async () => {
+    const held = mockAccount();
+    state.adoptJudgeDecision(record("pushed"));
+    const result = await visit();
+    await flush(() => {
+      result.current.appendDecision(INPUT);
+    });
+    expect(held.rows).toHaveLength(2);
+
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual([]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("still pushes one whose save never reached the account", async () => {
+    const held = mockAccount();
+    const result = await visit();
+    client.saveJudgeDecisionToAccount.mockImplementationOnce(() => Promise.reject(new Error("503")));
+    await flush(() => {
+      result.current.appendDecision(INPUT);
+    });
+    const ids = localIds();
+    expect(held.rows).toEqual([]);
+
+    await visit();
+    expect(localIds()).toEqual(ids);
+    expect(held.rows.map(({ id }) => id)).toEqual(ids);
+  });
+
+  it("drops them before applying the per-round cap, so they don't crowd out others", async () => {
+    const cap = state.MAX_JUDGE_DECISIONS_PER_ROUND;
+    const newer = Array.from({ length: cap }, (_, i) => record(`newer-${i}`, 100 + i));
+    const held = mockAccount(...newer);
+    await visit();
+    held.rows = [];
+    state.adoptJudgeDecision(record("older-unsaved", 1));
+    await visit();
+    expect(localIds()).toEqual(["older-unsaved"]);
+    expect(pushedIds()).toEqual(["older-unsaved"]);
+  });
+
+  it.each([
+    ["a different account signs in", "sam"],
+    ["the answer doesn't name the account", null],
+  ])("keeps and pushes them when %s", async (_when, next) => {
+    const held = mockAccount(record("d1"));
+    await visit();
+    account.id = next;
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual(["d1"]);
+    expect(pushedIds()).toEqual(["d1"]);
+  });
+
+  it("keeps them when the account can't be read", async () => {
+    mockAccount(record("d1"));
+    await visit();
+    listOverride.current = () => Promise.reject(new Error("503"));
+    await visit();
+    expect(localIds()).toEqual(["d1"]);
   });
 });

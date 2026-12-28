@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   deleteSavedCounselPanelAssessmentFromAccount,
   listSavedCounselPanelAssessments,
+  loadSavedCounselPanelAssessments,
   saveCounselPanelAssessmentToAccount,
 } from "../src/flow/counsel-panel-assessments-client";
 import type { CounselPanelAssessmentRecord } from "../src/state/counselPanelAssessments";
@@ -32,6 +33,7 @@ describe("listSavedCounselPanelAssessments", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
+      headers: new Headers(),
       json: async () => [RECORD],
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
@@ -58,6 +60,16 @@ describe("listSavedCounselPanelAssessments", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(listSavedCounselPanelAssessments()).rejects.toThrow("Something broke.");
+  });
+});
+
+describe("loadSavedCounselPanelAssessments", () => {
+  it.each([
+    ["names the account that answered", { "X-Account-Id": "alex" }, "alex"],
+    ["says null when the response doesn't name it", {}, null],
+  ])("%s", async (_what, headers, accountId) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([RECORD], { headers })));
+    expect(await loadSavedCounselPanelAssessments()).toEqual({ assessments: [RECORD], accountId });
   });
 });
 

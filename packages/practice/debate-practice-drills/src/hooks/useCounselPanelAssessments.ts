@@ -29,6 +29,11 @@
  * delete made while the merge is in flight, or one whose request failed,
  * isn't undone by this or a later page load.
  *
+ * An assessment deleted on another device is dropped here instead of being
+ * pushed back up: `accountBaseline` remembers which ids the account held at
+ * this browser's last merge, so one it held then and lacks now was deleted
+ * elsewhere, while one it never held is still pushed.
+ *
  * Also subscribes to the browser's `storage` event via `state/live-update.ts`'s
  * `isCounselPanelAssessmentsLiveUpdateStorageEvent`, mirroring
  * `useStrategyRecommendations`'s own `storage`-event subscription — an
@@ -40,6 +45,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createSyncedHistoryBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-history-baseline";
 import {
   adoptCounselPanelAssessment,
   appendCounselPanelAssessment,
@@ -52,7 +58,7 @@ import {
 } from "../state/counselPanelAssessments";
 import {
   deleteSavedCounselPanelAssessmentFromAccount,
-  listSavedCounselPanelAssessments,
+  loadSavedCounselPanelAssessments,
   saveCounselPanelAssessmentToAccount,
 } from "../flow/counsel-panel-assessments-client";
 import type { CounselPanelAiResult } from "../flow/response-outcome-ai";
@@ -70,15 +76,28 @@ const accountDeletes = createAccountDeleteQueue(PENDING_COUNSEL_PANEL_ASSESSMENT
   deleteSavedCounselPanelAssessmentFromAccount(id),
 );
 
+/** Which assessments the account is known to hold, so the merge can spot ones deleted on another device. */
+const accountBaseline = createSyncedHistoryBaseline("counselPanelAssessments");
+
+/** Saves one assessment to the account, best-effort: on failure it stays local-only until a later merge pushes it. */
+function pushAssessment(record: CounselPanelAssessmentRecord): void {
+  saveCounselPanelAssessmentToAccount(record).then(
+    () => accountBaseline.saved(record.id),
+    () => {},
+  );
+}
+
 /** Merges the account's synced assessments into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
-    remoteMergePromise = listSavedCounselPanelAssessments()
-      .then((accountRecords) => {
-        if (accountRecords === null) {
+    const merge = accountBaseline.startMerge();
+    remoteMergePromise = loadSavedCounselPanelAssessments()
+      .then((answer) => {
+        if (answer === null) {
           accountDeletes.markSignedOut();
           return false;
         }
+        const { assessments: accountRecords, accountId } = answer;
         remoteAvailable = true;
         // One deleted here is never adopted back; it is deleted from the account instead.
         const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id);
@@ -87,7 +106,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         const localIds = new Set(localRecords.map((record) => record.id));
         const remoteIds = new Set(remoteRecords.map((record) => record.id));
 
-        let changed = false;
+        const deletedElsewhere = merge.settle(accountId, localIds, remoteIds);
+        for (const id of deletedElsewhere) deleteCounselPanelAssessment(id);
+
+        let changed = deletedElsewhere.size > 0;
         for (const remote of remoteRecords) {
           if (!localIds.has(remote.id)) {
             adoptCounselPanelAssessment(remote);
@@ -95,12 +117,7 @@ function ensureRemoteMerged(): Promise<boolean> {
           }
         }
         for (const local of localRecords) {
-          if (!remoteIds.has(local.id)) {
-            saveCounselPanelAssessmentToAccount(local).catch(() => {
-              // Best-effort — this assessment stays local-only until a
-              // later successful sync (e.g. the next append/mount).
-            });
-          }
+          if (!remoteIds.has(local.id) && !deletedElsewhere.has(local.id)) pushAssessment(local);
         }
         return changed;
       })
@@ -154,11 +171,7 @@ export function useCounselPanelAssessments(): UseCounselPanelAssessmentsResult {
   const appendAssessment = useCallback((roundId: string, result: CounselPanelAiResult) => {
     const { record, trimmedIds } = appendCounselPanelAssessment({ roundId, result, generatedAt: Date.now() });
     setGroups(buildCounselPanelAssessmentsPanelView());
-    if (remoteAvailable) {
-      saveCounselPanelAssessmentToAccount(record).catch(() => {
-        // Best-effort — the assessment is already saved locally above.
-      });
-    }
+    if (remoteAvailable) pushAssessment(record);
     accountDeletes.request(trimmedIds);
     return record;
   }, []);
