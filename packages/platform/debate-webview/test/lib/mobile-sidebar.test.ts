@@ -14,6 +14,7 @@ describe("mobileSidebarKind", () => {
     expect(mobileSidebarKind("/research")).toBe("teamwork")
     expect(mobileSidebarKind("/research/market")).toBe("teamwork")
     expect(mobileSidebarKind("/research/market/listing-1")).toBe("teamwork")
+    expect(mobileSidebarKind("/practice/debates")).toBe("practice")
     expect(mobileSidebarKind("/research/agents")).toBe("tools")
     expect(mobileSidebarKind("/reason-editor")).toBe("editor")
     expect(mobileSidebarKind("/videos")).toBe("videos")
