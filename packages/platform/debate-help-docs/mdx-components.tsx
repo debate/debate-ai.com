@@ -11,6 +11,7 @@ import {
   RuleCard,
   RuleGrid,
 } from './components/guides/debate-rules';
+import { FormatChamberDiagram } from './components/guides/format-chamber-diagram';
 import { ExpandAllDetails } from './components/guides/expand-all-details';
 import { MovedAnchors } from './components/guides/moved-anchors';
 import { CitationCard } from './components/guides/citation-card';
@@ -42,6 +43,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     Folder,
     Files,
     FormatCard,
+    FormatChamberDiagram,
     FormatRules,
     NsdaRulebookCard,
     RuleCard,

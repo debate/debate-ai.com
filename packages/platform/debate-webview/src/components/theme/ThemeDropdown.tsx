@@ -7,8 +7,8 @@
  * the user to another device, falling back to the local-only behavior below
  * when signed out. Custom themes (`custom-*`) are stored beside the presets in
  * localStorage and applied as inline CSS variables. Their palettes reach the
- * account through the tool-record sync (`customThemes`); which one is selected
- * stays local, because `/api/settings` only accepts registered `THEME_NAMES`.
+ * account through the tool-record sync (`customThemes`), apart from which one is
+ * selected, so a selection can arrive first: it is applied once its palette does.
  * A custom theme deleted on another device stops being the selected one here
  * (`handleCustomThemesChanged`). `CategoryDock`
  * is the only consumer of this hook's state — it renders its own theme-picker
@@ -22,7 +22,6 @@ import { useTheme } from "next-themes"
 import {
   THEME_NAMES,
   DEFAULT_THEME_SETTINGS,
-  canonicalizeColorTheme,
   isValidThemeMode,
   fetchUserSettings,
   saveUserSettings,
@@ -35,6 +34,9 @@ import {
   resolveThemeMode,
   deleteCustomTheme,
   upgradeCustomThemesForSync,
+  usableColorTheme,
+  chooseAccountColorTheme,
+  markColorThemeOnAccount,
   type ThemeMode,
   type CustomTheme,
 } from "@debate-ai/round"
@@ -105,14 +107,6 @@ function removeThemeClasses(root: HTMLElement) {
   for (const className of toRemove) root.classList.remove(className)
 }
 
-function resolveStoredColorTheme(raw: string | null): string | null {
-  if (!raw) return null
-  const preset = canonicalizeColorTheme(raw)
-  if (preset) return preset
-  if (isCustomColorThemeId(raw) && getCustomTheme(raw)) return raw
-  return null
-}
-
 /**
  * Hook that provides theme state and handlers for use in custom UI.
  */
@@ -131,9 +125,12 @@ export function useThemeState() {
   // 401ing, so change handlers below know whether a sync push is worth
   // attempting instead of firing a doomed request on every theme change.
   const remoteAvailable = useRef(false)
-  // The account's preset theme, once known: what this device falls back to
-  // when its selected custom theme is deleted on another one.
+  // The account's theme, once known: what this device falls back to when its
+  // selected custom theme is deleted on another one.
   const remoteThemeRef = useRef<string | null>(null)
+  // The account's custom theme while its palette hasn't synced here yet, and
+  // the theme showing meanwhile. A pick made since then cancels the wait.
+  const waitingRef = useRef<{ id: string; showing: string } | null>(null)
 
   const refreshCustomThemes = useCallback(() => {
     setCustomThemes(readCustomThemes())
@@ -158,36 +155,60 @@ export function useThemeState() {
     applyCustomThemeVars(custom, resolveThemeMode(document.documentElement), document.documentElement)
   }, [])
 
+  /** Switches this device to a theme the user didn't just pick here, so nothing is sent to the account. */
+  const adoptColorTheme = useCallback((next: string) => {
+    setColorTheme(next)
+    colorThemeRef.current = next
+    localStorage.setItem("color-theme", next)
+    document.cookie = `color-theme=${next}; path=/; max-age=31536000`
+    applyColorTheme(next)
+  }, [applyColorTheme])
+
   /**
    * Follows a change to the saved custom themes made elsewhere on the page, in
-   * another tab, or by the account sync. When the selected one is gone, adopts
-   * what `color-theme` now names, else the account's preset, else the default,
+   * another tab, or by the account sync. Adopts the account's custom theme when
+   * this is its palette arriving. When the selected one is gone, adopts what
+   * `color-theme` now names, else the account's theme, else the default,
    * without saving that to the account: the user didn't pick it.
    */
   const handleCustomThemesChanged = useCallback(() => {
     refreshCustomThemes()
+    // Browsers fire `storage` only in other tabs; tell this page's settings form too.
+    const announce = (next: string) =>
+      window.dispatchEvent(new StorageEvent("storage", { key: "color-theme", newValue: next }))
+    const waiting = waitingRef.current
+    if (waiting) {
+      // Another theme menu on the page, or another tab, may have picked or adopted one since.
+      const stored = usableColorTheme(localStorage.getItem("color-theme")) ?? DEFAULT_COLOR_THEME
+      if (stored !== waiting.showing && stored !== waiting.id) {
+        waitingRef.current = null
+      } else if (getCustomTheme(waiting.id)) {
+        waitingRef.current = null
+        markColorThemeOnAccount(waiting.id)
+        adoptColorTheme(waiting.id)
+        announce(waiting.id)
+        return
+      }
+    }
     const active = colorThemeRef.current
     if (!isCustomColorThemeId(active) || getCustomTheme(active)) {
       reapplyActiveCustomVars()
       return
     }
     const next =
-      resolveStoredColorTheme(localStorage.getItem("color-theme")) ?? remoteThemeRef.current ?? DEFAULT_COLOR_THEME
-    setColorTheme(next)
-    colorThemeRef.current = next
-    localStorage.setItem("color-theme", next)
-    document.cookie = `color-theme=${next}; path=/; max-age=31536000`
-    applyColorTheme(next)
-    // Browsers fire `storage` only in other tabs; tell this page's settings form too.
-    window.dispatchEvent(new StorageEvent("storage", { key: "color-theme", newValue: next }))
-  }, [applyColorTheme, reapplyActiveCustomVars, refreshCustomThemes])
+      usableColorTheme(localStorage.getItem("color-theme")) ??
+      usableColorTheme(remoteThemeRef.current) ??
+      DEFAULT_COLOR_THEME
+    adoptColorTheme(next)
+    announce(next)
+  }, [adoptColorTheme, reapplyActiveCustomVars, refreshCustomThemes])
 
   useEffect(() => {
     setMounted(true)
     upgradeCustomThemesForSync()
     refreshCustomThemes()
     const savedRaw = localStorage.getItem("color-theme")
-    const saved = resolveStoredColorTheme(savedRaw)
+    const saved = usableColorTheme(savedRaw)
     if (saved) {
       setColorTheme(saved)
       colorThemeRef.current = saved
@@ -208,19 +229,17 @@ export function useThemeState() {
         remoteAvailable.current = true
         // Account theme wins when present; guests (401 → null) keep the local
         // / default above. Never overwrite a signed-in user's saved theme with
-        // the guest default. A custom selection is local-only — do not let a
-        // remote preset clobber it on this device, but still adopt the
-        // account's light/dark mode.
-        const remoteTheme = canonicalizeColorTheme(remote.colorTheme)
-        remoteThemeRef.current = remoteTheme
-        if (!isCustomColorThemeId(colorThemeRef.current)) {
-          if (remoteTheme && remoteTheme !== (saved ?? DEFAULT_COLOR_THEME)) {
-            setColorTheme(remoteTheme)
-            colorThemeRef.current = remoteTheme
-            localStorage.setItem("color-theme", remoteTheme)
-            document.cookie = `color-theme=${remoteTheme}; path=/; max-age=31536000`
-            applyColorTheme(remoteTheme)
-          }
+        // the guest default, nor a custom theme here the account was never
+        // sent, but still adopt the account's light/dark mode.
+        remoteThemeRef.current = remote.colorTheme
+        // From storage, not this hook's state: another menu on the page may have
+        // already switched to the account's theme.
+        const showing = usableColorTheme(localStorage.getItem("color-theme")) ?? colorThemeRef.current
+        const { colorTheme: next, waitingFor } = chooseAccountColorTheme(remote.colorTheme, showing)
+        waitingRef.current = waitingFor ? { id: waitingFor, showing } : null
+        if (next) {
+          markColorThemeOnAccount(next)
+          if (next !== colorThemeRef.current) adoptColorTheme(next)
         }
         if (isValidThemeMode(remote.themeMode)) {
           setTheme(remote.themeMode)
@@ -239,7 +258,7 @@ export function useThemeState() {
       window.removeEventListener("custom-themes-changed", handleCustomThemesChanged)
       window.removeEventListener("storage", handleCustomThemesChanged)
     }
-  }, [applyColorTheme, refreshCustomThemes, handleCustomThemesChanged, setTheme])
+  }, [adoptColorTheme, applyColorTheme, refreshCustomThemes, handleCustomThemesChanged, setTheme])
 
   // When light/dark/system flips, refresh custom CSS vars for the new mode.
   useEffect(() => {
@@ -250,23 +269,22 @@ export function useThemeState() {
   /** Best-effort account sync — never blocks or surfaces an error to the caller, matching `UserSettingsPanel`'s local-first behavior. */
   const syncToAccount = (patch: { colorTheme?: string; themeMode?: ThemeMode; fontFamily?: string }) => {
     if (!remoteAvailable.current) return
-    // Custom theme ids are not in THEME_NAMES — `/api/settings` would 400.
-    if (patch.colorTheme && isCustomColorThemeId(patch.colorTheme)) {
-      const { colorTheme: _ignored, ...rest } = patch
-      if (Object.keys(rest).length === 0) return
-      saveUserSettings(rest).catch(() => {})
-      return
-    }
-    if (patch.colorTheme) remoteThemeRef.current = patch.colorTheme
-    saveUserSettings(patch).catch(() => {
-      // Best-effort — the change already applied locally above.
-    })
+    const picked = patch.colorTheme
+    if (picked) remoteThemeRef.current = picked
+    saveUserSettings(patch)
+      .then(() => {
+        if (picked && colorThemeRef.current === picked) markColorThemeOnAccount(picked)
+      })
+      .catch(() => {
+        // Best-effort — the change already applied locally above.
+      })
   }
 
   const handleThemeChange = (newTheme: string) => {
     setColorTheme(newTheme)
     colorThemeRef.current = newTheme
     previewRef.current = null
+    waitingRef.current = null
     localStorage.setItem("color-theme", newTheme)
     document.cookie = `color-theme=${newTheme}; path=/; max-age=31536000`
     applyColorTheme(newTheme)

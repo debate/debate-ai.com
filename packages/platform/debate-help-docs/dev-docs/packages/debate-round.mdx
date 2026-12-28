@@ -135,7 +135,24 @@ cards), then `requestResponseAiAnalysis` → `/api/reason-ai`, and renders top
 responses and offcases **argument by argument**. Offline `detectFallacies`
 phrasing flags appear only inside the open modal.
 `useSpeechWordStats` exposes `plainText` for that path and no longer runs the
-heuristic on every speech render. Tests:
+heuristic on every speech render.
+
+The edited prompt and the settings live in `state/responseAiPreferences.ts`
+(`localStorage` key `responseAiPreferences`), synced to `saved_tool_records` by
+the `responseAiPreferences` entry of `TOOL_RECORD_COLLECTIONS`. It holds a
+`prompt` and a `settings` record, each only when it differs from the default, so
+Reset deletes them and the delete reaches other devices
+(`propagateRemoteDeletes`). `preferNewerRecord` settles two copies by
+`updatedAt`. The prompt is saved on submit and on close, only if it was edited
+there. The older `debate-ai:response-ai:*` and `debate-ai:speech-fallacy:prompt`
+keys are moved in the first time the modal opens. An open modal follows `storage` events,
+except for a prompt being typed.
+
+Known gaps: `updatedAt` is the device's clock, so one running ahead can win over
+a later change. A prompt edited after another device reset it, but before this
+one synced, is dropped with the reset. Results of a run are not saved.
+
+Tests: `test/responseAiPreferences.test.ts`,
 `test/SpeechFallacyHintsButton.test.tsx`, `test/response-ai.test.ts`,
 `test/response-ai-client.test.ts`, plus web
 `lib/caselist/__tests__/similar-aff-responses.test.ts`.
@@ -468,9 +485,13 @@ Known gaps:
 - Account pairings saved before this change have no `updatedAt`, so a pending
   delete removes them whenever they were saved. The comparison also trusts each
   device's clock.
-- Pending ids aren't tied to an account: if someone else signs in on this
-  browser first, a pairing of theirs with the same round id, saved before the
-  delete, is deleted.
+- A pairing's pending delete belongs to one account (see "Drill sets, judge
+  decisions…" in `debate-practice-drills.mdx`), so it doesn't delete the next
+  person's pairing for the same round. One made when the merge failed is filed
+  under the browser's last synced account, which can be the wrong one.
+- Strategy recommendations' pending ids aren't tied to an account: if someone
+  else signs in on this browser first, the retry goes to their account and is
+  forgotten, so the first person's recommendation comes back.
 
 ## Flow Edit Log deep links
 

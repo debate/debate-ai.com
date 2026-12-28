@@ -9,7 +9,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 let search = ""
-vi.mock("next/navigation", () => ({ usePathname: () => "/research", useSearchParams: () => new URLSearchParams(search) }))
+vi.mock("next/navigation", () => ({ usePathname: () => "/research", useRouter: () => ({ replace: vi.fn() }), useSearchParams: () => new URLSearchParams(search) }))
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
