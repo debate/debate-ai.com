@@ -17,6 +17,8 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * GET — list the current user's saved flows as summaries (`clientId`,
  *   `label`, `updatedAt`), newest first. Omits the full `data` blob so
  *   listing doesn't require parsing every row.
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   client keeps one account's removals from applying to another.
  */
 
 async function handleGet(_req: NextRequest) {
@@ -32,7 +34,7 @@ async function handleGet(_req: NextRequest) {
     .where(eq(savedFlows.userId, userId))
     .orderBy(desc(savedFlows.updatedAt))
 
-  return NextResponse.json(rows)
+  return NextResponse.json(rows, { headers: { "X-Account-Id": userId } })
 }
 
 // A failed session lookup (usually D1 overloaded) answers 503 busy with

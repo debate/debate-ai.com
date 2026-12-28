@@ -5,6 +5,7 @@ import {
   getRoundAccountStatus,
   getRoundAccountUpdatedAt,
   newerAccountVersion,
+  noteFlowAccount,
   recordFlowRemovedFromAccount,
   recordFlowSavedToAccount,
   recordRoundRemovedFromAccount,
@@ -206,6 +207,108 @@ describe("flowAccountStatus", () => {
       });
       recordFlowRemovedFromAccount(makeFlow());
       expect(getFlowAccountStatus(makeFlow())).toBe("removed");
+    });
+  });
+
+  describe("removals per account", () => {
+    const REMOVED_KEY = "debate:account-removed-items";
+
+    /** What a reload does: a fresh copy of the module over the same localStorage. */
+    async function reloadedModule() {
+      vi.resetModules();
+      return import("../src/state/flowAccountStatus");
+    }
+
+    it("doesn't apply one account's removals to the next, and still has them when it returns", async () => {
+      stubLocalStorage();
+      noteFlowAccount("alex");
+      recordFlowRemovedFromAccount({ id: 1 });
+      recordRoundRemovedFromAccount({ id: 7 });
+
+      const asSam = await reloadedModule();
+      asSam.noteFlowAccount("sam");
+      expect(asSam.getFlowAccountStatus(makeFlow())).toBe("unknown");
+      expect(asSam.getRoundAccountStatus(makeRound({ id: 7 }))).toBe("unknown");
+      // Sam saving, then removing, the same ids leaves Alex's removals alone.
+      asSam.recordFlowSavedToAccount(makeFlow());
+      asSam.recordFlowRemovedFromAccount({ id: 2 });
+
+      const asAlex = await reloadedModule();
+      asAlex.noteFlowAccount("alex");
+      expect(asAlex.getFlowAccountStatus(makeFlow())).toBe("removed");
+      expect(asAlex.getFlowAccountStatus(makeFlow({ id: 2 }))).toBe("unknown");
+      expect(asAlex.getRoundAccountStatus(makeRound({ id: 7 }))).toBe("removed");
+    });
+
+    it("counts any account's removal until the account is known, then tells subscribers", async () => {
+      stubLocalStorage();
+      noteFlowAccount("alex");
+      recordFlowRemovedFromAccount({ id: 1 });
+
+      const reloaded = await reloadedModule();
+      expect(reloaded.getFlowAccountStatus(makeFlow())).toBe("removed");
+      const listener = vi.fn();
+      reloaded.subscribeFlowAccountStatus(listener);
+      reloaded.noteFlowAccount(null);
+      expect(reloaded.getFlowAccountStatus(makeFlow())).toBe("removed");
+      expect(listener).not.toHaveBeenCalled();
+      reloaded.noteFlowAccount("sam");
+      reloaded.noteFlowAccount("sam");
+      expect(reloaded.getFlowAccountStatus(makeFlow())).toBe("unknown");
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it("gives removals stored without an account to the first account that answers", async () => {
+      const store = stubLocalStorage();
+      store.set(REMOVED_KEY, JSON.stringify({ flows: [1], rounds: [7] }));
+      noteFlowAccount("alex");
+      expect(getFlowAccountStatus(makeFlow())).toBe("removed");
+      expect(getRoundAccountStatus(makeRound({ id: 7 }))).toBe("removed");
+
+      const asSam = await reloadedModule();
+      asSam.noteFlowAccount("sam");
+      expect(asSam.getFlowAccountStatus(makeFlow())).toBe("unknown");
+      expect(asSam.getRoundAccountStatus(makeRound({ id: 7 }))).toBe("unknown");
+    });
+
+    it("records a removal made before the account is known, even if another account removed the item too", async () => {
+      stubLocalStorage();
+      noteFlowAccount("alex");
+      recordFlowRemovedFromAccount({ id: 1 });
+      const asSam = await reloadedModule();
+      asSam.recordFlowRemovedFromAccount({ id: 1 });
+      asSam.noteFlowAccount("sam");
+      expect(asSam.getFlowAccountStatus(makeFlow())).toBe("removed");
+    });
+
+    it("a save made before the account is known clears the removal", async () => {
+      stubLocalStorage();
+      noteFlowAccount("alex");
+      recordFlowRemovedFromAccount({ id: 1 });
+      const reloaded = await reloadedModule();
+      reloaded.recordFlowSavedToAccount(makeFlow());
+      expect(reloaded.getFlowAccountStatus(makeFlow())).toBe("saved");
+      reloaded.noteFlowAccount("alex");
+      expect(reloaded.getFlowAccountStatus(makeFlow())).toBe("saved");
+    });
+
+    it("drops the session's baselines when another account answers", () => {
+      noteFlowAccount("alex");
+      recordFlowSavedToAccount(makeFlow());
+      recordRoundSavedToAccount(makeRound());
+      noteFlowAccount("alex");
+      expect(getFlowAccountStatus(makeFlow())).toBe("saved");
+      noteFlowAccount("sam");
+      expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
+      expect(getRoundAccountStatus(makeRound())).toBe("unknown");
+    });
+
+    it("ignores an accounts entry of the wrong shape", () => {
+      const store = stubLocalStorage();
+      for (const accounts of ["x", 5, null, { alex: null }, { alex: { flows: "1" } }]) {
+        store.set(REMOVED_KEY, JSON.stringify({ accounts }));
+        expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
+      }
     });
   });
 
