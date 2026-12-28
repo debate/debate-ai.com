@@ -179,6 +179,8 @@ const DEVICE_LOCAL = new Set([
   "argumentTreeViewMode",
   "cardShares:lastSeenUpdatedAt",
   "caselist-sync-log",
+  // Sync bookkeeping: the custom theme this browser knows the account has selected (`accountColorTheme.ts`).
+  "color-theme-account",
   // next-themes light/dark/system preference, read by custom-theme bootstrap / resolveThemeMode.
   "theme",
   "debate-ai.ownAiKey",

@@ -996,7 +996,7 @@ _Drizzle export `userSettings`, `schema.ts:311`._
 | `user_id` | text | no |  | Owning account (`user.id`). _(PK, → `user.id` (on delete cascade))_ |
 | `debate_style` | integer | yes |  | Preferred debate format (numeric style id). |
 | `font_size` | integer | yes |  | Preferred flow font size. |
-| `color_theme` | text | yes |  | Color theme name. |
+| `color_theme` | text | yes |  | Color theme: a `THEME_NAMES` id, or a custom theme's id (`custom-…`), whose colours are a `customThemes` tool record. |
 | `theme_mode` | text | yes |  | Light/dark mode preference. |
 | `favorite_tools` | text | yes |  | Starred `/tools` catalog entries, JSON array of route paths (a section tool keeps its single `?section=<slug>` query). Shown in the command palette, which prunes entries no longer in the catalog (batch `removeFavoriteTools` op). |
 | `recent_tools` | text | yes |  | Recently opened tools, JSON array, most recent first. Shown in the command palette. |
