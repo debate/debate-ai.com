@@ -1,7 +1,7 @@
 /**
  * @fileoverview Discord-style secondary column for Teamwork (`/research`):
- * channel-like groups under Team & Research, Round Prep, Coaching, Practice,
- * and Progress & Rewards, beside the app icon rail — the page's section nav
+ * channel-like groups under Team & Research, Round Prep, Coaching, and
+ * Progress & Rewards, beside the app icon rail — the page's section nav
  * (Videos-style: no in-page tab strip on desktop).
  *
  * Visual language matches the forum channel list and the tool tree: muted
