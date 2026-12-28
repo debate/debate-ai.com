@@ -57,6 +57,11 @@ function readStored(storage: ReadableStorage): StoredBaseline | null {
   }
 }
 
+/** The account this browser last merged with, or `null` when there is no usable baseline. */
+export function lastSyncedAccountId(storage: ReadableStorage | null = defaultStorage()): string | null {
+  return (storage && readStored(storage)?.accountId) ?? null;
+}
+
 /**
  * The ids the account held for `collectionKey` at this browser's last merge
  * under `accountId`.

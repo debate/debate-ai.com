@@ -19,6 +19,7 @@ import {
   MAX_BASELINE_IDS,
   SYNCED_ID_BASELINE_KEY,
   forgetSyncedId,
+  lastSyncedAccountId,
   readSyncedIdBaseline,
   toolRecordsDeletedRemotely,
   writeSyncedIdBaseline,
@@ -115,6 +116,20 @@ describe("the stored baseline", () => {
   it("survives a storage that refuses writes", () => {
     const refusing = { getItem: () => null, setItem: () => { throw new Error("quota"); } };
     expect(() => writeSyncedIdBaseline("user-1", "pinnedDebates", ["1"], refusing)).not.toThrow();
+  });
+});
+
+describe("lastSyncedAccountId", () => {
+  it("names the account of the newest baseline, and nobody without a usable one", () => {
+    let raw: string | null = null;
+    const storage = { getItem: () => raw, setItem: (_key: string, value: string) => void (raw = value) };
+    expect(lastSyncedAccountId(storage)).toBeNull();
+    writeSyncedIdBaseline("user-1", "pinnedDebates", ["1"], storage);
+    writeSyncedIdBaseline("user-2", "drillSets", [], storage);
+    expect(lastSyncedAccountId(storage)).toBe("user-2");
+    raw = "{not json";
+    expect(lastSyncedAccountId(storage)).toBeNull();
+    expect(lastSyncedAccountId(null)).toBeNull();
   });
 });
 
