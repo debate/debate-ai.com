@@ -127,6 +127,32 @@ Known gaps:
 - Hours watched only accrue while the browser emits watch-progress events
   (player must be on this origin).
 
+## Custom colour themes and the account
+
+Themes made in the Appearance menu live in `custom-themes`
+(`@debate-ai/round`'s `state/customThemes.ts`) and sync as the `customThemes`
+tool-record collection, with `propagateRemoteDeletes`.
+
+- **Ids.** `createCustomThemeId` ends every id in random hex, because ids used
+  to come from the name alone and two devices could each hold a different
+  `custom-my-theme`. The collection is keyed by `syncId` (equal to `id`), which
+  older themes lack, so the sync skips them until `upgradeCustomThemesForSync`
+  gives them a unique id and moves `color-theme` to it. `useThemeState` and
+  `UserSettingsPanel` call it on mount.
+- **Live changes.** The merge's `storage` event refreshes the open menus and
+  repaints an edited theme. If the selected theme was deleted on another
+  device, `useThemeState` falls back to the account's preset, else the default,
+  without saving that to the account.
+
+Known gaps:
+
+- Which custom theme is selected isn't synced: `user_settings.color_theme` only
+  takes `THEME_NAMES`, so each device picks its own.
+- Two devices that already held copies of the same theme before this keep both,
+  as two entries with one name.
+- A tab still on an older build drops `syncId` when it saves a theme, so the
+  themes get new ids on the next page load.
+
 ## Tool storage map
 
 `lib/tools/tool-storage.ts` answers, for every `/tools` entry, where it keeps
@@ -356,15 +382,16 @@ star. The same lookup feeds `useRecordToolVisit(sectionTool?.href)`, so a
 section tool opened from the Teamwork sidebar, a link or `?section=` is recorded
 under Recent too (and again whenever its section is reopened); `/research`
 itself is recorded first by the page's earlier-sibling `RecordToolVisit`,
-leaving the section's tool at the front. Section navigation is `TeamworkSidebarNav` on `/research` and
-`PracticeSidebarNav` on `/practice/debates` in the shell (each with a
-`md:hidden` copy on the page for phones), not an in-page `HubSectionNav`
-strip. While either list is the secondary column (`teamworkNav` / `practiceNav`
-on `AppSidebar`), `CategoryDock` is not mounted in the column: the icon rail
-is the app nav, and a dock above the section list would be a second app bar.
-section list would be a second app bar. Expanding the rail swaps the list
-for the library tree and mounts the embedded dock again. The phone bottom
-bar stays the shell's own `CategoryDock`. Tests:
+leaving the section's tool at the front. Section navigation is
+`TeamworkSidebarNav` in the shell (and a `md:hidden` copy on the page for
+phones), not an in-page `HubSectionNav` strip; it stays mounted on
+`/research/market` (Outlines Market) as well so navigating between Teamwork
+tabs and File Market preserves the secondary column and highlights the active
+route. While that list is the secondary column (`teamworkNav` on `AppSidebar`),
+`CategoryDock` is not mounted in the column: the icon rail is the app nav, and
+a dock above the section list would be a second app bar. Expanding the rail
+swaps the list for the library tree and mounts the embedded dock again. The
+phone bottom bar stays the shell's own `CategoryDock`. Tests:
 `test/components/research/research-section-tool.test.ts` (every catalog section
 href maps to a real, starrable section), `cov-app-research-hub.test.tsx`
 (star follows the active section; catalog sections are recorded, others are
@@ -580,16 +607,31 @@ A `DELETE` that fails, from a click or from the merge, also counts in the hook's
 (`dismissFailedDeletes`, which hides the alert but leaves the ids pending). The
 count is module-level, so it survives leaving the page and coming back.
 
-Tests: `useSpeechSendLogSync keeps removed entries removed` in the hook's test
-file, `test/routes/speech-documents/speech-send-log-panel-branches.test.tsx` and `debate-search-evidence`'s
+An entry removed on another device is dropped here instead of being pushed back
+up. `GET /api/speech-send-log` names its account in `X-Account-Id`, and the merge
+keeps the ids that account held under `speechSendLog` in the shared baseline
+(`debate-search-evidence`'s `account-sync/synced-id-baseline.ts`). A local entry
+in the last baseline but not in the answer was removed elsewhere; any other is
+pushed.
+
+- The route leaves the header out when it can't read one of the account's rows,
+  so the gap isn't taken for a removal. With no header, no baseline or another
+  account, the merge only fills gaps.
+- The baseline is read before the request, so an entry another tab syncs
+  meanwhile isn't taken for a removal.
+- Dropped ids stay in the baseline until the next merge. The store doesn't wait
+  for its IndexedDB write, so a drop that didn't persist is made again.
+
+Tests: `useSpeechSendLogSync keeps removed entries removed` and `… entries
+removed on another device` in the hook's test file, `test/routes/speech-documents/speech-send-log-panel-branches.test.tsx` and `debate-search-evidence`'s
 `test/account-sync/pending-account-deletes.test.ts`.
 
 Known gaps:
 
 - An entry removed after the page's account merge itself failed isn't sent until
   the next page load, and the page doesn't say so.
-- Another device that still holds the entry locally pushes it back up on its
-  next merge. The account keeps no record of deleted ids.
+- A removal made on another device shows here on the next page load, not live. One
+  made before this browser's first merge with a baseline is still pushed back up.
 - An entry removed after the login expired and the page was reloaded counts as
   a signed-out removal, so signing back in adopts the account's copy again.
 

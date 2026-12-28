@@ -19,10 +19,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => mocks.search,
-  useRouter: () => ({ replace: vi.fn() }),
-}));
+vi.mock("next/navigation", () => ({ usePathname: () => "/research", useSearchParams: () => mocks.search }));
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => mocks.session }));
 vi.mock("../../../src/lib/hooks/useFavoriteTools", () => ({
   useFavoriteTools: () => ({
@@ -120,7 +117,11 @@ vi.mock("@debate-ai/team-collaboration", async (importOriginal) => {
 
 import { RESEARCH_WORKSPACE_SECTIONS, ResearchHub } from "../../../src/components/research/ResearchHub";
 import { RESEARCH_SECTIONS } from "../../../src/components/research/ResearchPanels";
-import { TEAMWORK_SIDEBAR_GROUPS, TEAMWORK_SIDEBAR_SECTIONS } from "../../../src/components/layout/app-sidebar/teamwork-sidebar-sections";
+import {
+  TEAMWORK_SIDEBAR_GROUPS,
+  TEAMWORK_SIDEBAR_SECTIONS,
+  isTeamworkHubSection,
+} from "../../../src/components/layout/app-sidebar/teamwork-sidebar-sections";
 import { change, click, cleanup, installDomShims, mount, type Mounted } from "../../helpers/dom";
 
 const stubs = () => [...document.querySelectorAll("[data-stub]")].map((el) => el.getAttribute("data-stub"));
@@ -170,9 +171,12 @@ describe("ResearchHub", () => {
     expect(
       [...document.querySelectorAll("[data-teamwork-section]")].map((el) => el.getAttribute("data-teamwork-section")),
     ).toEqual(TEAMWORK_SIDEBAR_SECTIONS.map((section) => section.id));
-    expect(TEAMWORK_SIDEBAR_SECTIONS.map((section) => section.id)).toEqual(
+    expect(TEAMWORK_SIDEBAR_SECTIONS.filter(isTeamworkHubSection).map((section) => section.id)).toEqual(
       RESEARCH_WORKSPACE_SECTIONS.map((section) => section.id),
     );
+    expect(
+      document.querySelector('[data-teamwork-group="Team & Research"] [data-teamwork-section="market"]')?.getAttribute("href"),
+    ).toBe("/research/market");
   });
 
   it("opens a round-prep section from the URL and hides the research sample bar there", () => {

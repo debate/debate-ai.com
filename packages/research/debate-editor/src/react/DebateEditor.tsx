@@ -110,8 +110,15 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
     const [claimed, setClaimed] = useState(false);
     const [menuHost, setMenuHost] = useState<HTMLElement | null>(null);
     const [bootError, setBootError] = useState<string | null>(null);
-    const onChangeRef = useRef(onChange);
-    onChangeRef.current = onChange;
+    // Each document keeps its own handler. The last edit can still be inside
+    // the change debounce when `key` changes, and it is flushed by the claim
+    // effect's cleanup, which runs after this render: through one shared
+    // "latest `onChange`" ref it would be reported to the NEXT document, and
+    // the host would save this one's text over that one.
+    const reporterRef = useRef({ key, onChange });
+    if (reporterRef.current.key === key) reporterRef.current.onChange = onChange;
+    else reporterRef.current = { key, onChange };
+    const reporter = reporterRef.current;
 
     useEffect(() => {
       if (!live) return;
@@ -119,7 +126,7 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
       setClaimed(false);
       setBootError(null);
       void singleton
-        .claim({ key, onChange: (html) => onChangeRef.current?.(html) }, content, { readMode: defaultReadMode })
+        .claim({ key, onChange: (html) => reporter.onChange?.(html) }, content, { readMode: defaultReadMode })
         .then(
           () => {
             if (cancelled) return;
@@ -189,7 +196,7 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
     // overwriting `content` while this key is still the live doc).
     useEffect(() => {
       if (!live || !claimed) return;
-      void singleton.claim({ key, onChange: (html) => onChangeRef.current?.(html) }, content);
+      void singleton.claim({ key, onChange: (html) => reporter.onChange?.(html) }, content);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [live, claimed, content]);
 
@@ -206,7 +213,7 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
           null,
         setHTML: (html: string) => {
           void singleton.claim(
-            { key, onChange: (h) => onChangeRef.current?.(h) },
+            { key, onChange: (h) => reporter.onChange?.(h) },
             html,
             { report: true },
           );
@@ -219,7 +226,7 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
           const doc = await engineApi.fromDocx(bytes);
           const bridge = await import("./html-bridge.js");
           await singleton.claim(
-            { key, onChange: (h) => onChangeRef.current?.(h) },
+            { key, onChange: (h) => reporter.onChange?.(h) },
             bridge.docToHtml(doc),
             { report: true },
           );
@@ -235,7 +242,7 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
           const { doc } = engineApi.parseNative(bytes);
           const bridge = await import("./html-bridge.js");
           await singleton.claim(
-            { key, onChange: (h) => onChangeRef.current?.(h) },
+            { key, onChange: (h) => reporter.onChange?.(h) },
             bridge.docToHtml(doc),
             { report: true, readMode: true },
           );

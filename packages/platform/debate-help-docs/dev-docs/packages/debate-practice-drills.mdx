@@ -52,8 +52,31 @@ page-reload cases), `test/pendingWordCountDeletes.test.ts`,
 
 Known gaps: a page load that finds the browser signed out clears the pending deletes (round
 ids are typed freely, so they could name another account's rounds), so a delete still failing
-when the session ends is forgotten. There are no tombstones, so a second device that still has the round locally
-pushes it back up on its own merge.
+when the session ends is forgotten.
+
+## Drill sets, personas and word-count rounds: deleted on another device
+
+These three can be edited, so the merge has to tell a record deleted on another device from an
+edit that never reached the account. `createSyncedRecordBaseline`
+(`@debate-ai/research-evidence/src/account-sync/synced-record-baseline`) remembers, per account,
+which copy of each record the account held: its id and `updatedAt`. When a merge finds a local
+record missing from the account:
+
+- the same copy was in the account last time: it was deleted elsewhere, so it is dropped here;
+- it was edited since (a new `updatedAt`), or never known to be saved: it is pushed.
+
+A copy joins the list when a merge sees it in the account or its own save goes through. The list
+is read before the request, so a record another tab saves meanwhile doesn't look deleted.
+`GET /api/drill-sets`, `/api/custom-opponent-personas` and `/api/word-count-rounds` name their
+account in `X-Account-Id` (`savedRecordsResponse` in `apps/debate-web/lib/api/saved-rows.ts`), and
+leave it out when a stored row can't be read. With no header, no list yet, or another account's
+list, nothing is dropped. Tests: the "deleted on another device" block in each hook's test file,
+and `debate-search-evidence`'s `test/account-sync/synced-record-baseline.test.ts`.
+
+Known gaps: a drill set or persona goes away on the next page load, not live (word-count rounds
+also check when the tab is refocused after 10 minutes). One deleted before this browser's first
+merge with a list can still come back once, as can one with no `updatedAt`. An edit that never
+reached the account beats a delete made elsewhere, so that record comes back.
 
 ## Drill sets, judge decisions, counsel-panel assessments and personas: deleting from the account
 
@@ -78,8 +101,8 @@ block in each hook's test file, and `debate-search-evidence`'s
 `test/account-sync/account-delete-queue.test.ts`.
 
 Known gaps: the panels don't say when a delete failed, and it is retried only on the next page
-load. There are no tombstones, so a second device that still has the record locally pushes it back
-up; and a drill set or persona saved again on another device while this one's delete is still
+load. A second device that still has a judge decision or counsel-panel assessment locally pushes it
+back up; and a drill set or persona saved again on another device while this one's delete is still
 pending is deleted when it goes through. Pending ids aren't tied to an account, so if someone else
 signs in on this browser first, a drill set of theirs with the same round id is deleted.
 

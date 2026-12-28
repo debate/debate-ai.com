@@ -1,10 +1,10 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
-const nav = vi.hoisted(() => ({ section: null as string | null, query: "" }))
+const nav = vi.hoisted(() => ({ pathname: "/research", section: null as string | null, query: "" }))
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/research",
+  usePathname: () => nav.pathname,
   useSearchParams: () => new URLSearchParams(nav.query || (nav.section ? `section=${nav.section}` : "")),
 }))
 
@@ -14,6 +14,7 @@ import { cleanup, installDomShims, mount } from "../../helpers/dom"
 
 beforeAll(installDomShims)
 beforeEach(() => {
+  nav.pathname = "/research"
   nav.section = null
   nav.query = ""
 })
@@ -51,5 +52,24 @@ describe("TeamworkSidebarNav", () => {
     expect(document.querySelector('[data-teamwork-section="sprint"]')?.getAttribute("aria-current")).toBe(
       "page",
     )
+  })
+
+  it("highlights Practice for an old Coach Workspace Practice-stage link", () => {
+    nav.query = "section=workspace&stage=practice"
+    mount(<TeamworkSidebarNav />)
+    expect(document.querySelector('[data-teamwork-section="practice"]')?.getAttribute("aria-current")).toBe("page")
+    expect(document.querySelector('[data-teamwork-section="workspace"]')?.getAttribute("aria-current")).toBeNull()
+  })
+
+  it("renders Outlines Market under Team & Research and highlights it on /research/market routes", () => {
+    nav.pathname = "/research/market"
+    mount(<TeamworkSidebarNav />)
+    const group = document.querySelector('[data-teamwork-group="Team & Research"]')
+    const link = group?.querySelector<HTMLAnchorElement>('[data-teamwork-section="market"]')
+    expect(link).not.toBeNull()
+    expect(link?.getAttribute("href")).toBe("/research/market")
+    expect(link?.textContent).toContain("Outlines Market")
+    expect(link?.getAttribute("aria-current")).toBe("page")
+    expect(document.querySelector('[data-teamwork-section="sprint"]')?.getAttribute("aria-current")).toBeNull()
   })
 })

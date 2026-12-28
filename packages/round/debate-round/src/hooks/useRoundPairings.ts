@@ -23,11 +23,24 @@
  * failed, isn't undone by this or a later page load. Saving the round's
  * pairing again cancels it, on this device or, going by `updatedAt`, another.
  *
+ * A pairing deleted on another device is dropped here instead of being pushed
+ * back up. The ids the account held at this browser's last merge are remembered
+ * per account (`account-sync/synced-id-baseline.ts`); a local pairing that was
+ * in the account then and is gone now was deleted elsewhere. An id is
+ * remembered only while this browser's copy is known to have reached the
+ * account, so an edit that never got there is pushed, not dropped.
+ *
  * @module hooks/useRoundPairings
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import {
+  forgetSyncedId,
+  readSyncedIdBaseline,
+  SYNCED_ID_BASELINE_KEY,
+  writeSyncedIdBaseline,
+} from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
 import {
   adoptRoundPairing,
   buildRoundPairingsPanelView,
@@ -38,7 +51,7 @@ import {
 } from "../state/roundPairings";
 import {
   deleteSavedRoundPairingFromAccount,
-  listSavedRoundPairings,
+  loadSavedRoundPairings,
   saveRoundPairingToAccount,
 } from "../round/round-pairings-client";
 import { isPreRoundBriefingsPanelLiveUpdateStorageEvent } from "../flow/live-update";
@@ -55,16 +68,62 @@ const accountDeletes = createAccountDeleteQueue(PENDING_ROUND_PAIRING_DELETES_KE
   deleteSavedRoundPairingFromAccount(roundId),
 );
 
+/** The account this page load merged with, or null when the answer didn't name one. */
+let mergedAccountId: string | null = null;
+/** This tool's entry in the shared per-account baseline of ids the account holds. */
+const BASELINE_COLLECTION = "roundPairings";
+
+/** The stored baseline as it is right now, or null when there is none or storage is out of reach. */
+function snapshotBaseline(): string | null {
+  try {
+    return localStorage.getItem(SYNCED_ID_BASELINE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether two copies of a pairing are the same save. */
+function samePairing(a: RoundPairingRecord, b: RoundPairingRecord): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Saves a pairing to the account and, once it's there, remembers that the
+ * account holds it. Best-effort: on failure the pairing stays local-only until
+ * a later successful sync (e.g. the next save or page load).
+ */
+function sendPairingSave(record: RoundPairingRecord): void {
+  const accountId = mergedAccountId;
+  saveRoundPairingToAccount(record).then(
+    () => {
+      if (!accountId) return;
+      // Edited or deleted here since: that change's own request settles it.
+      const local = getRoundPairing(record.roundId);
+      if (!local || !samePairing(local, record)) return;
+      // Null when another tab has since merged a different account: leave that one alone.
+      const held = readSyncedIdBaseline(accountId, BASELINE_COLLECTION);
+      if (held) writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.add(record.roundId));
+    },
+    () => {},
+  );
+}
+
 /** Merges the account's synced pairings into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
-    remoteMergePromise = listSavedRoundPairings()
-      .then((accountRecords) => {
-        if (accountRecords === null) {
+    // Read before asking: a pairing another tab saves while the account is
+    // answering is in the later baseline but not in the answer, and would look
+    // deleted elsewhere.
+    const baselineBefore = snapshotBaseline();
+    remoteMergePromise = loadSavedRoundPairings()
+      .then((answer) => {
+        if (answer === null) {
           accountDeletes.markSignedOut();
           return false;
         }
+        const { pairings: accountRecords, accountId } = answer;
         remoteAvailable = true;
+        mergedAccountId = accountId;
         // One deleted here is never adopted back; it is deleted from the account instead.
         const remoteRecords = accountDeletes.applyToMerge(
           accountRecords,
@@ -73,24 +132,45 @@ function ensureRemoteMerged(): Promise<boolean> {
         );
 
         const localRecords = buildRoundPairingsPanelView();
-        const localIds = new Set(localRecords.map((record) => record.roundId));
+        const localById = new Map(localRecords.map((record) => [record.roundId, record]));
         const remoteIds = new Set(remoteRecords.map((record) => record.roundId));
+
+        // In the baseline before the request and still in it: an edit made
+        // while the account was answering takes its id out.
+        const heldBefore = accountId
+          ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION, { getItem: () => baselineBefore })
+          : null;
+        const heldNow = accountId ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION) : null;
+        const wasHeld = (id: string) => Boolean(heldBefore?.has(id) && heldNow?.has(id));
 
         let changed = false;
         for (const remote of remoteRecords) {
-          if (!localIds.has(remote.roundId)) {
+          if (!localById.has(remote.roundId)) {
             adoptRoundPairing(remote);
             changed = true;
           }
         }
+        const unsaved: RoundPairingRecord[] = [];
         for (const local of localRecords) {
-          if (!remoteIds.has(local.roundId)) {
-            saveRoundPairingToAccount(local).catch(() => {
-              // Best-effort — this pairing stays local-only until a later
-              // successful sync (e.g. the next save/mount).
-            });
+          if (remoteIds.has(local.roundId)) continue;
+          if (wasHeld(local.roundId)) {
+            deleteRoundPairing(local.roundId);
+            changed = true;
+          } else {
+            unsaved.push(local);
           }
         }
+        if (accountId) {
+          // Leaves out a pairing whose copy here differs and wasn't known to be
+          // in the account: it may be an edit that never got there.
+          const held = remoteRecords.filter((remote) => {
+            const local = localById.get(remote.roundId);
+            return !local || wasHeld(remote.roundId) || samePairing(local, remote);
+          });
+          writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.map((record) => record.roundId));
+        }
+        // After the baseline is written, which they add to as they land.
+        for (const local of unsaved) sendPairingSave(local);
         return changed;
       })
       .catch(() => false);
@@ -153,12 +233,11 @@ export function useRoundPairings(): UseRoundPairingsResult {
     saveRoundPairing(record);
     // Saving a pairing for a round whose delete was pending keeps it after all.
     accountDeletes.cancel(record.roundId);
+    forgetSyncedId(BASELINE_COLLECTION, record.roundId);
     setPairings(buildRoundPairingsPanelView());
     if (remoteAvailable) {
       // The stamped copy: another device compares its `updatedAt` with a pending delete.
-      saveRoundPairingToAccount(getRoundPairing(record.roundId) ?? record).catch(() => {
-        // Best-effort — the pairing is already saved locally above.
-      });
+      sendPairingSave(getRoundPairing(record.roundId) ?? record);
     }
   }, []);
 

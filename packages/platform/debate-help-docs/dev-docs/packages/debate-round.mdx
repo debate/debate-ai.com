@@ -224,8 +224,10 @@ shared rules:
 
 `FlowHistoryDialog` keeps the baselines in `state/flowAccountStatus.ts` in step:
 
-- **Removing** a flow or round from the account forgets its baseline. Otherwise
-  the next edit would read as "unsaved" and auto-save would put it back.
+- **Removing** a flow or round from the account drops its baseline and records
+  status `"removed"`, so no auto-save mode puts it back. The ids are stored in
+  this browser (`debate:account-removed-items`), so this holds after a reload and
+  in other tabs. A save, or the account listing the item again, clears it.
 - **Loading** a round records the listed `updatedAt` as its baseline, so edits
   on a second device auto-save too. If the list was older than the copy
   fetched, the next save conflicts rather than overwriting.
@@ -239,13 +241,14 @@ Tests: `test/flowAutoSave.test.ts`, `test/roundAutoSave.test.ts`,
 `test/DebateRoundPanel.test.tsx` (round auto-save), and in `apps/debate-web/lib/api/__tests__`
 `saved-flows-rounds-routes.test.ts`, `saved-row-write.test.ts` and `save-stamp.test.ts`.
 
-Known gaps: in mode `"all"` a flow removed from the account is uploaded again,
-like any flow that isn't on it. Loading a saved flow records no baseline (opening it rewrites
+Known gaps: in mode `"all"` a flow removed on another device is uploaded again if this
+browser hasn't tried to save it since: after a reload it can't tell "removed elsewhere"
+from "never on this account". The stored removed ids aren't tied to an account, so for
+someone else signing in on the same browser those flows also read as removed and aren't
+auto-saved. Loading a saved flow records no baseline (opening it rewrites
 `archived`, so it would be saved again at once), so it auto-saves only after a
 manual save on that device. Baselines are restored once, when the app opens; if
-the account can't be reached then, edits wait for a later visit. The `"removed"`
-status is kept in memory, so after a reload mode `"all"` uploads that flow again
-too. Unanswered attempts are kept in
+the account can't be reached then, edits wait for a later visit. Unanswered attempts are kept in
 memory, so after a reload a save whose answer was lost shows no account marker
 until the item is saved from Flow History. Closing the tab doesn't flush the last 5 seconds of edits: a request
 cut off by the close could land unconfirmed the same way. They stay on the
@@ -435,12 +438,33 @@ form's draft has no `updatedAt`. Tests: `test/useRoundPairings.hook.test.ts` and
 the "deletes the account hasn't confirmed" block in
 `test/useStrategyRecommendations.hook.test.ts`.
 
+A pairing deleted on another device is dropped here instead of being pushed back
+up. `GET /api/round-pairings` names its account in `X-Account-Id`, and the merge
+keeps the ids that account held under `roundPairings` in the shared baseline
+(`account-sync/synced-id-baseline.ts` in the same package). A local pairing in
+the baseline but not in the answer was deleted elsewhere; any other is pushed.
+Three rules keep unsaved work from being dropped:
+
+- `savePairing` takes the id out of the baseline (`forgetSyncedId`) until that
+  exact copy reaches the account.
+- The baseline is read both before the request and after the answer, so neither
+  another tab's new pairing nor an edit made meanwhile looks deleted.
+- The route leaves the header out when it can't read one of the account's rows.
+  With no header, no baseline yet, or another account's, the merge only fills
+  gaps, as before.
+
+Tests: the "pairings deleted on another device" block in
+`test/useRoundPairings.hook.test.ts`.
+
 Known gaps:
 
 - The panels don't say when an account delete failed, and it is retried only on
   the next page load.
-- There are no tombstones, so a second device that still has the record pushes
-  it back up on its next merge.
+- A strategy recommendation deleted on one device is still pushed back up by a
+  second device that has it: only pairings use the baseline.
+- A pairing deleted elsewhere goes away here on the next page load, not live.
+  One deleted before this browser's first merge with a baseline, or whose copy
+  here differed from the account's at that merge, is still pushed back up.
 - Account pairings saved before this change have no `updatedAt`, so a pending
   delete removes them whenever they were saved. The comparison also trusts each
   device's clock.

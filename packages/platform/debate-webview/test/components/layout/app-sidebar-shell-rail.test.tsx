@@ -160,6 +160,14 @@ describe("AppSidebarShell defaults to the icon rail", () => {
     expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
   })
 
+  it("keeps the secondary Teamwork column beside the rail on /research/market", async () => {
+    nav.pathname = "/research/market"
+    await render()
+    expect(layout()!.dataset.autoCollapse).toBe("false")
+    expect(sidebar.props.teamworkNav).toBe(true)
+    expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
+  })
+
   it("hides the wide column beside the rail on cite search", async () => {
     nav.pathname = "/research/cards"
     await render()

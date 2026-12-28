@@ -218,7 +218,8 @@ export function buildLibraryUpdate(
   // Promoting a video into Rounds (setting a numeric style) must drop leftover
   // lecture shelf keys — otherwise `/lectures/novice___introductory` keeps
   // showing Harvard/Wake octofinals that already have style 4. Dual-shelf
-  // format collections (WSD/ACC/Parli/Congress) keep their category on purpose.
+  // format collections (WSD/ACC/Congress) keep their category on purpose;
+  // Parli and Mock Trial stay split between rounds and lectures.
   // Skip when the patch also sets category: an admin may be filing a dual-shelf
   // round in one save.
   if (has("style") && update.style != null && !has("category") && !has("categoryKey")) {

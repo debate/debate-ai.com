@@ -90,6 +90,17 @@ export function isLectureCategory(value: unknown): value is LectureCategory {
 }
 
 /**
+ * The lecture category for Parliamentary Debate *lectures* (prep, lay debate,
+ * speech structure, strategy, NPDA/APDA/NPDL coaching), the "Parli" shelf at
+ * `/lectures/parli`. Recorded parliamentary rounds use style 8 on
+ * `/videos/parli` instead — separate shelves, not a dual shelf.
+ */
+export const PARLI_LECTURE_CATEGORY = "Parli" satisfies LectureCategory;
+
+/** Numeric debate style for recorded Parliamentary Debate rounds. */
+export const PARLI_STYLE = 8;
+
+/**
  * Whether a title names parliamentary debate: "parli"/"parliamentary", or one
  * of its leagues and tournaments (NPDA, NPTE, APDA, NPDL, NPDI). Matched as
  * whole words so "parlay" or "parliament" (a British Parliament debate) stay
@@ -98,29 +109,65 @@ export function isLectureCategory(value: unknown): value is LectureCategory {
 export const PARLI_TITLE = /\b(?:parli|parliamentary|NPDA|NPTE|APDA|NPDL|NPDI|WUDC)\b/i;
 
 /**
+ * Whether a YouTube channel is Outreach Debate (whose Parliamentary camp
+ * playlists include lectures titled without "Parliamentary", e.g.
+ * "Lay Debate Lecture | Aarav Motivala").
+ */
+export function isOutreachDebateChannel(channel: string | null | undefined): boolean {
+  if (!channel) return false;
+  return /^@?outreach\s*debate$/i.test(channel.trim());
+}
+
+/**
+ * Instructional / lecture phrasing in a title that marks a video as a lecture
+ * rather than a recorded debate round — even when it mentions a debate format
+ * or round word (e.g. "Prepping in Parliamentary Debate | Siona Belawat",
+ * "Introduction to Speeches in Parliamentary Debate | Siona Belawat",
+ * "Structure of Parliamentary Debate | Siona Belawat",
+ * "Lay Debate Lecture | Aarav Motivala", "Lay Debate Lecture | Sudeep Vattikuti").
+ */
+export const INSTRUCTIONAL_LECTURE_TITLE =
+  /\b(?:lectures?|webinars?|tutorials?|how\s+to|guides?|tips?|advice|discusses|discussing|instructional|lessons?|workshops?|seminars?|crash\s+course|explainer|explained|coaching|drills?|prepping\s+(?:in|for)|prep\s+(?:in|for)\s+(?:parli|parliamentary)|intro(?:duction)?\s+to\b|structure\s+of\b|overview\s+of\b|basics\s+of\b|fundamentals\s+of\b|lay\s+debate\b)\b|^(?:giving|teaching|learning|understanding|mastering|explaining|how|weighing|prepping|preparing|introducing|introduction|intro|structure|overview|basics|fundamentals|what\s+is|speeches\s+in|speaking\s+in|flowing\s+in|refutation\s+in|rebuttals?\s+in)\b/i;
+
+/**
+ * Outreach Debate Parliamentary lecture titles that omit "Parliamentary" /
+ * "Parli" (e.g. "Lay Debate Lecture | Aarav Motivala",
+ * "Lay Debate Lecture | Sudeep Vattikuti").
+ */
+const PARLI_LAY_DEBATE_LECTURE_TITLE =
+  /\blay\s+debate\s+lecture\b[^|｜-]*[|｜-]\s*(?:aarav\s+motivala|sudeep\s+vattikuti)\b/i;
+
+/** Non-Parli debate or speech formats explicitly named in a title. */
+const NON_PARLI_FORMAT_TITLE =
+  /\b(?:public\s+forum|\bpf\b|lincoln[-\s]?douglas|\bld\b|policy\s+debate|\bcx\b|\bndt\b|\bceda\b|\bwsd\b|world\s*schools?|congressional\s+debate|student\s+congress|\bacc\b|mock\s+trial|big\s+questions|original\s+oratory|extemp(?:oraneous)?|informative\s+speaking|humorous\s+interp|dramatic\s+interp|duo\s+interp)\b/i;
+
+/** Description phrases that unambiguously identify a Parliamentary Debate lecture. */
+const PARLI_LECTURE_DESCRIPTION =
+  /\b(?:parliamentary\s+debate|parli\s+(?:debate|lecture|camp|curriculum|workshop|prep|round\s+structure)|npda|npte|apda|npdl|npdi)\b/i;
+
+/**
  * The collection a debate *round* is filed under on top of its style, or
  * `null` for none. Rounds otherwise carry no category, but the ACC (Atlantic
  * Coast Conference) tournament's rounds belong on the `/videos/acc` shelf
  * beside the ACC lectures, so a title naming "ACC Debate Tournament" files
- * the round there while it keeps its style. Parliamentary rounds (see
- * {@link PARLI_TITLE}) file under the Parli shelf, `/videos/parli`, the same
- * way; congressional-debate rounds file under the Congress shelf,
- * `/videos/congress`. Competitive mock-trial rounds use style 10 on
- * `/videos/mock_trial` and do **not** take a lecture category — practice
- * lectures alone own `/lectures/mock_trial`.
+ * the round there while it keeps its style. Congressional-debate rounds file
+ * under the Congress shelf, `/videos/congress`. Parliamentary debate rounds
+ * use style 8 on `/videos/parli` and do **not** take a lecture category —
+ * Parli lectures alone own `/lectures/parli`. Competitive mock-trial rounds
+ * use style 10 on `/videos/mock_trial` and do **not** take a lecture category
+ * — practice lectures alone own `/lectures/mock_trial`.
  *
  * Open Super Debates ({@link isSuperDebateVideo}) win over every other
  * collection, rounds included.
  *
  * @param title - The video's title.
  * @param channel - The video's YouTube channel, when known.
- * @returns `"Open Super Debates"`, `"ACC"`, `"Congress"`, `"Parli"`, or `null` when the round belongs to no collection.
+ * @returns `"Open Super Debates"`, `"ACC"`, `"Congress"`, or `null` when the round belongs to no collection.
  */
 export function classifyRoundCollection(title: string, channel?: string | null): LectureCategory | null {
   if (isSuperDebateVideo(title, channel)) return OPEN_SUPER_DEBATES_CATEGORY;
   if (/\bACC\s+Debate\s+Tournament\b/i.test(title)) return "ACC";
   if (/\bcongress\b/i.test(title)) return "Congress";
-  if (PARLI_TITLE.test(title)) return "Parli";
   return null;
 }
 
@@ -510,11 +557,77 @@ const ROUND_VS = /\b(?:vs\.?|v\.?)\b/i;
 
 /**
  * Commentary / lesson titles that name a round without *being* the round.
- * Matched before the round heuristics so "Round Analysis … Finals A vs B"
- * stays on a lecture shelf.
+ * Matched before the round heuristics so "Round Analysis … Finals A vs B" or
+ * instructional lectures naming a round stay on a lecture shelf.
  */
 const NOT_THE_ROUND =
-  /\b(?:round analysis|analysis fridays|analysis request|infographic|lesson\b|presentation\b)\b/i;
+  /\b(?:round analysis|analysis fridays|analysis request|infographic|lessons?\b|presentation\b)\b/i;
+
+/**
+ * Whether a title looks like a recorded Parliamentary Debate *round* (team
+ * matchup or tournament elimination/prelim round without instructional/lecture
+ * markers), rather than a Parli lecture.
+ */
+export function isParliRoundTitle(title: string | null | undefined, description = ""): boolean {
+  if (!title) return false;
+  const t = title.trim();
+  if (!t || !PARLI_TITLE.test(t)) return false;
+  if (INSTRUCTIONAL_LECTURE_TITLE.test(t) || NOT_THE_ROUND.test(t)) return false;
+  if (/\b(?:practice|demo|demonstration|analysis|review|breakdown|recap)\b/i.test(t)) return false;
+  const hasVs = ROUND_VS.test(t);
+  const hasStage = ROUND_STAGE.test(t);
+  if (hasVs && hasStage) return true;
+  if (hasStage && /\b(?:npda|npte|apda|npdl|npdi|wudc)\b/i.test(t)) return true;
+  if (
+    hasVs &&
+    /\b(?:pmc|loc|mg|mo|lor|pmr|(?:aff(?:irmative)?|neg(?:ative)?)\s+win|\d+-\d+\s+for\s+the\s+(?:affirmative|negative))\b/i.test(
+      description,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a video is a Parliamentary Debate *lecture* rather than a recorded
+ * debate round:
+ * - explicit Outreach Debate Parli Lay Debate lectures (even when their title
+ *   omits "Parliamentary", e.g. "Lay Debate Lecture | Aarav Motivala" and
+ *   "Lay Debate Lecture | Sudeep Vattikuti");
+ * - any non-round video whose title names Parliamentary Debate / Parli /
+ *   NPDA / NPTE / APDA / NPDL / NPDI / WUDC;
+ * - an Outreach Debate "Lay Debate" lecture when no other format is named;
+ * - an instructional/lecture title naming no other format whose description
+ *   explicitly names Parliamentary Debate.
+ */
+export function isParliLecture(
+  title: string | null | undefined,
+  description = "",
+  channel?: string | null,
+): boolean {
+  if (!title) return false;
+  const t = title.trim();
+  if (!t) return false;
+  if (isParliRoundTitle(t, description)) return false;
+  if (PARLI_LAY_DEBATE_LECTURE_TITLE.test(t)) return true;
+  if (
+    isOutreachDebateChannel(channel) &&
+    /\blay\s+debate\b/i.test(t) &&
+    !NON_PARLI_FORMAT_TITLE.test(t)
+  ) {
+    return true;
+  }
+  if (PARLI_TITLE.test(t)) return true;
+  if (
+    INSTRUCTIONAL_LECTURE_TITLE.test(t) &&
+    !NON_PARLI_FORMAT_TITLE.test(t) &&
+    PARLI_LECTURE_DESCRIPTION.test(description || "")
+  ) {
+    return true;
+  }
+  return false;
+}
 
 /**
  * Tournament round recordings that were filed as lectures: two teams with a
@@ -622,7 +735,7 @@ export function classifyLecture(title: string, description: string, channel?: st
   // whose channel description mentions Congressional Debate stays on Extemp lectures.
   if (isExtempTitle(title)) return EXTEMPORANEOUS_CATEGORY;
   if (isCongressDebateLecture(title, description, channel)) return "Congress";
-  if (PARLI_TITLE.test(title)) return "Parli";
+  if (PARLI_TITLE.test(title) || isParliLecture(title, description, channel)) return PARLI_LECTURE_CATEGORY;
   if (isMockTrialTitle(title)) return MOCK_TRIAL_LECTURE_CATEGORY;
   if (BIG_QUESTIONS_TITLE.test(title) || BIG_QUESTIONS_TITLE.test(both)) return BIG_QUESTIONS_CATEGORY;
 

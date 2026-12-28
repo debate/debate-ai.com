@@ -387,9 +387,10 @@ describe("Researchers and Teamwork", () => {
     expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outlines");
   });
 
-  it("keeps the old prep and coaching addresses under the Teamwork row", () => {
+  it("keeps the old prep, coaching, and Outlines Market addresses under the Teamwork row", () => {
     const row = research?.tools.find((tool) => tool.href === "/research");
     for (const alias of [
+      "/research/market",
       "/practice/prep",
       "/practice/briefings",
       "/practice/strategy",

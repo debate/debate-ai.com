@@ -36,6 +36,7 @@ import {
   isExtempRoundsPath,
   isLecturesOnlyListing,
   isMockTrialRoundsPath,
+  isParliRoundsPath,
   isRoundsListing,
   librarySlug,
 } from "./lectureRouteConfig"
@@ -421,10 +422,11 @@ export function LecturesPage({ dockSlot, accountSlot, railAccountSlot, headerAct
         history: watchHistory.size,
         statistics: counts.total,
          dictionary: DICTIONARY_ENTRY_COUNT,
-         // Add lecture category counts for WSD, ACC, Parli, Congress and Speech
+         // Add lecture category counts for WSD, ACC, Congress and Speech
          wsd: lectureCategories.find((cat) => cat.label === "WSD")?.count ?? 0,
          acc: lectureCategories.find((cat) => cat.label === "ACC")?.count ?? 0,
-         parli: lectureCategories.find((cat) => cat.label === "Parli")?.count ?? 0,
+         // Formats card → `/videos/parli` (style 8 rounds only).
+         parli: counts.byStyle[8] ?? 0,
          // Congress rounds (style 9) and Congress lectures share the one shelf.
          congress: (lectureCategories.find((cat) => cat.label === "Congress")?.count ?? 0) + (counts.byStyle[9] ?? 0),
          speech: lectureCategories.find((cat) => cat.label === "Speech")?.count ?? 0,
@@ -447,7 +449,7 @@ export function LecturesPage({ dockSlot, accountSlot, railAccountSlot, headerAct
         topPicks: counts.newTopPicks,
         wsd: lectureCategories.find((cat) => cat.label === "WSD")?.newCount ?? 0,
         acc: lectureCategories.find((cat) => cat.label === "ACC")?.newCount ?? 0,
-        parli: lectureCategories.find((cat) => cat.label === "Parli")?.newCount ?? 0,
+        parli: counts.newByStyle[8] ?? 0,
         congress:
           (lectureCategories.find((cat) => cat.label === "Congress")?.newCount ?? 0) +
           (counts.newByStyle[9] ?? 0),

@@ -129,6 +129,8 @@ you've loaded==.
 - The header shows **Saving…**, **Unsaved changes** or **Couldn't save —
   retrying…**; failed saves keep retrying on their own.
 - Closing the tab saves anything still waiting.
+- ==Switching files right after typing keeps the edit with the file you typed
+  it in==. It never lands in the file you open next.
 - If a stored document can't be read, ==the editor stops saving it and offers
   a Download== so you can rescue what's on screen. The server copy is
   untouched.
@@ -147,6 +149,11 @@ you've loaded==.
   dropped: if the site can't check that you're signed in for a moment, your
   edit waits and goes through once it can, and a new file isn't created until
   then (it never lands outside your account).
+- ==Editing one file on two devices, or in two tabs, no longer loses either
+  version.== Your latest save goes through, the text it would have replaced is
+  kept in the same folder as `<name> (other version)`, and a line under
+  your files says so. Renaming or moving the file elsewhere doesn't make a
+  second file. This needs an account; signed-out files aren't covered.
 - ==A file deleted on another device or in another tab leaves My Files the
   next time this tab tries to save it==: it (and anything filed under it)
   comes out of the tree and its tab closes, and the line under your files
@@ -308,6 +315,7 @@ moved to the **Practice** sidebar (`/practice/debates?section=practice`).
 | 5. Review | [Review Queue](/docs/features/team-collaboration#review-queue): draft to published |
 | 6. Scoring | [LLM Card Scoring](/docs/features/ai-coach#llm-card-scoring) |
 | References | [Favorite References](#favorite-references): the sources you starred on docs pages |
+| Outlines Market | [File Market](#file-market): buy research files or sell your own at `/research/market` |
 | 7. Progress | [Research Progress](#research-progress-tracking), [Progress Unlocks](#progress-unlocks) |
 | 8. Rewards | [Leaderboard](/docs/features/team-collaboration#contribution-leaderboard), [Awards](/docs/features/team-collaboration#contributor-awards), [Contributions Feed](/docs/features/team-collaboration#contributions-feed), [Daily Best Card](#daily-best-card), [Revision Incentives](#revision-incentives) |
 
@@ -518,11 +526,12 @@ account. **Reset** returns to 100%.
 
 ## File Market [#file-market]
 
-==Sell your research files, or buy others'==, at **/research/market**. Anyone
-can read a file's table of contents for free; ==buying unlocks the full file
-and saves it to your files==. An impact file's preview keeps only the short
-cite on a cite line (`Ratner 84`), not the qualifications or the parenthetical
-citation.
+==Sell your research files, or buy others'==, at **/research/market** (also
+listed as **Outlines Market** under **Team & Research** in the Teamwork
+sidebar). Anyone can read a file's table of contents for free; ==buying unlocks
+the full file and saves it to your files==. An impact file's preview keeps only
+the short cite on a cite line (`Ratner 84`), not the qualifications or the
+parenthetical citation.
 
 - **Wallet:** **Add $10** pays through Stripe. Sales go into the same wallet
   and can't be withdrawn yet.

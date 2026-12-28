@@ -8,6 +8,7 @@ import { SavedFlowRequestError } from "../src/round/saved-flows-client";
 import {
   getFlowAccountStatus,
   getFlowAccountUpdatedAt,
+  recordFlowRemovedFromAccount,
   recordFlowSavedToAccount,
   resetFlowAccountStatus,
 } from "../src/state/flowAccountStatus";
@@ -168,7 +169,7 @@ describe("createFlowAutoSaver", () => {
   });
 });
 
-describe("createFlowAutoSaver: removed on another device", () => {
+describe("createFlowAutoSaver: removed from the account", () => {
   const gone = () => new SavedFlowRequestError("This flow was removed from your account.", 410);
 
   it.each(["saved", "all"] as const)("stops saving the flow in '%s' mode until the user saves it again", async (mode) => {
@@ -192,6 +193,18 @@ describe("createFlowAutoSaver: removed on another device", () => {
     saver.schedule([resumed]);
     expect(await saver.flush()).toEqual([1]);
     expect(save).toHaveBeenLastCalledWith(resumed, { baseUpdatedAt: "t2", requireExisting: true });
+  });
+
+  it("doesn't upload a flow removed in Flow History again in 'all' mode, even after a reload", async () => {
+    recordFlowSavedToAccount(makeFlow(), "t1");
+    recordFlowRemovedFromAccount({ id: 1 });
+    vi.resetModules();
+    const reloaded = await import("../src/state/flowAutoSave");
+    const save = vi.fn().mockResolvedValue({ conflict: false, summary: summary("t2") });
+    const saver = reloaded.createFlowAutoSaver({ save, getMode: () => "all" });
+    saver.schedule([makeFlow({ content: "edited" }), makeFlow({ id: 2 })]);
+    expect(await saver.flush()).toEqual([2]);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it("keeps saving the other flows", async () => {

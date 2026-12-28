@@ -15,10 +15,12 @@ import {
   isExtempRound,
   isLectureCategory,
   isMockTrialRound,
+  isParliLecture,
   LECTURE_CATEGORIES,
   LECTURE_CATEGORY_GUIDANCE,
   MISCELLANEOUS_CATEGORY,
   MOCK_TRIAL_STYLE,
+  PARLI_LECTURE_CATEGORY,
   ruleLectureCategory,
 } from "@debate-ai/videos/src/data/lecture-classifier";
 import type { ProviderKey } from "@/lib/ai/provider-key";

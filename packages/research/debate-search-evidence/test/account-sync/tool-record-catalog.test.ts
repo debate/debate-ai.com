@@ -16,6 +16,8 @@ import {
   toolRecordProblem,
   findToolRecordCollection,
   isSyncedToolCollection,
+  mergeToolRecords,
+  toolRecordsMissingRemotely,
 } from "../../src/account-sync/toolRecordCollections";
 
 /**
@@ -64,6 +66,7 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   coachingSessions: "id",
   coachPersonaPreferences: "id",
   soundEffectLevel: "id",
+  customThemes: "syncId",
   recorderPlaybackSpeed: "id",
   recorderCaptions: "id",
   flowEdits: "id",
@@ -477,5 +480,20 @@ describe("the synced collection catalog", () => {
       expect(collection.maxRecords).toBeUndefined();
       expect(toolRecordProblem(collection, { [collection.idField]: "x" })).toBeNull();
     }
+  });
+
+  it("syncs custom themes by syncId, so a theme saved before themes synced is never overwritten", () => {
+    const collection = findToolRecordCollection("customThemes")!;
+    expect(collection).toMatchObject({ storageKey: "custom-themes", idField: "syncId", propagateRemoteDeletes: true });
+
+    // Both named "My theme" before ids were unique: this device's copy has no syncId yet.
+    const local = { id: "custom-my-theme", name: "My theme" };
+    const remote = { id: "custom-my-theme-1a", syncId: "custom-my-theme-1a", name: "My theme" };
+    expect(mergeToolRecords(collection, [local], [remote])).toEqual([local, remote]);
+    expect(toolRecordsMissingRemotely(collection, [local], [remote])).toEqual([]);
+
+    // Once upgraded it is pushed beside the other one.
+    const upgraded = { id: "custom-my-theme-2b", syncId: "custom-my-theme-2b", name: "My theme" };
+    expect(toolRecordsMissingRemotely(collection, [upgraded], [remote])).toEqual([upgraded]);
   });
 });
