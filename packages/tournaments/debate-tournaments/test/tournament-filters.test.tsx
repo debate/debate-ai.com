@@ -206,7 +206,7 @@ describe("past tournaments and circuits", () => {
 });
 
 describe("Tournaments top bar", () => {
-  it("server-renders a sticky one-row toolbar with filters and no page title", () => {
+  it("server-renders a sticky one-row compact toolbar with States inline and no page title", () => {
     const html = renderToString(<TournamentsApp segments={[]} />);
     expect(html).toContain('data-tournaments-toolbar=""');
     expect(html).toContain('data-tournaments-controls=""');
@@ -214,6 +214,8 @@ describe("Tournaments top bar", () => {
     expect(html).toContain("flex-nowrap");
     expect(html).toContain("All");
     expect(html).toContain('aria-label="Filter by circuit"');
+    expect(html).toContain('data-size="xs"');
+    expect(html).toContain("States");
     expect(html).toContain("Results");
     // Prediction Markets lives inside the closed "More Tools" dropdown.
     expect(html).not.toContain('href="/practice/predictions"');
@@ -226,5 +228,19 @@ describe("Tournaments top bar", () => {
     expect(html).toContain(">Judges<");
     expect(html).not.toContain(">Tournaments</h1>");
     expect(html).not.toContain("Invitations, pairings and results from Tabroom");
+    // States toggle sits inside the single controls row, not on a second row below it.
+    const controlsMatch = html.match(/<div data-tournaments-controls=""[^>]*>([\s\S]*?)<\/div><\/div>/);
+    expect(controlsMatch).not.toBeNull();
+    const controlsHtml = controlsMatch![1];
+    expect(controlsHtml).toContain("More Tools");
+    expect(controlsHtml).toContain(">Host<");
+    expect(controlsHtml).toContain(">Judges<");
+    expect(controlsHtml).toContain('aria-label="Filter by circuit"');
+    expect(controlsHtml).toContain(">States<");
+    expect(controlsHtml).toContain("Results");
+    expect(controlsHtml).toContain('aria-label="Search tournaments"');
+    // Compact h-7 sizing applies uniformly without bare h-9 classes on controls.
+    expect(controlsHtml).toContain("h-7");
+    expect(controlsHtml).not.toContain(" h-9");
   });
 });
