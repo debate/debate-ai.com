@@ -19,6 +19,7 @@ import {
   MAX_BASELINE_IDS,
   SYNCED_ID_BASELINE_KEY,
   forgetSyncedId,
+  lastSyncedAccountId,
   readSyncedIdBaseline,
   toolRecordsDeletedRemotely,
   writeSyncedIdBaseline,
@@ -118,6 +119,20 @@ describe("the stored baseline", () => {
   });
 });
 
+describe("lastSyncedAccountId", () => {
+  it("names the account of the newest baseline, and nobody without a usable one", () => {
+    let raw: string | null = null;
+    const storage = { getItem: () => raw, setItem: (_key: string, value: string) => void (raw = value) };
+    expect(lastSyncedAccountId(storage)).toBeNull();
+    writeSyncedIdBaseline("user-1", "pinnedDebates", ["1"], storage);
+    writeSyncedIdBaseline("user-2", "drillSets", [], storage);
+    expect(lastSyncedAccountId(storage)).toBe("user-2");
+    raw = "{not json";
+    expect(lastSyncedAccountId(storage)).toBeNull();
+    expect(lastSyncedAccountId(null)).toBeNull();
+  });
+});
+
 describe("forgetSyncedId", () => {
   it("drops one id, whichever account the baseline is for, and leaves the rest", () => {
     writeSyncedIdBaseline("user-1", "pinnedDebates", ["1", "2"]);
@@ -155,8 +170,9 @@ describe("toolRecordsDeletedRemotely", () => {
 });
 
 describe("hydrateToolRecords with propagateRemoteDeletes", () => {
-  it("is set for pinned debates and custom themes only", () => {
+  it("is set for pinned debates, custom themes and Response AI preferences only", () => {
     expect(TOOL_RECORD_COLLECTIONS.filter((c) => c.propagateRemoteDeletes).map((c) => c.key)).toEqual([
+      "responseAiPreferences",
       "customThemes",
       "pinnedDebates",
     ]);

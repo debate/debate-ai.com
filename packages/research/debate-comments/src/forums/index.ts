@@ -13,3 +13,6 @@ export * from "./validation";
 export * from "./format";
 export * from "./text";
 export * from "./client";
+export * from "./news-types";
+export * from "./news-validation";
+export * from "./news-client";

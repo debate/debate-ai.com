@@ -74,6 +74,7 @@ import {
   upgradeCustomThemesForSync,
   type CustomTheme,
 } from "../state/customThemes"
+import { chooseAccountColorTheme, markColorThemeOnAccount } from "../state/accountColorTheme"
 import {
   DEFAULT_FLOW_AUTO_SAVE_MODE,
   isFlowAutoSaveMode,
@@ -221,6 +222,9 @@ export function UserSettingsPanel({
   // hasn't started editing it since); a field that differs is an
   // in-progress edit and is left alone.
   const baselineRef = useRef<FormState | null>(null)
+  // The account's custom theme while its colours haven't reached this device:
+  // Save must not replace it with the theme shown meanwhile.
+  const waitingForThemeRef = useRef<string | null>(null)
 
   useEffect(() => {
     setFontFamily(readLocalFontFamily())
@@ -280,10 +284,14 @@ export function UserSettingsPanel({
         if (remote) {
           setRemoteAvailable(true)
           const { debateStyle, fontSize, colorTheme, themeMode } = remote
-          // Keep an active custom theme — the account's `color_theme` only stores presets.
-          const keepCustom =
-            localColorTheme && isCustomColorThemeId(localColorTheme) && getCustomTheme(localColorTheme)
-          const resolvedColorTheme = keepCustom ? localColorTheme : colorTheme
+          // Read again: a theme may have been picked in a menu while this loaded.
+          const storedColorTheme = localStorage.getItem("color-theme")
+          const shownColorTheme =
+            storedColorTheme && isSelectableColorTheme(storedColorTheme) ? storedColorTheme : initialForm.colorTheme
+          const choice = chooseAccountColorTheme(colorTheme, shownColorTheme)
+          const resolvedColorTheme = choice.colorTheme ?? shownColorTheme
+          waitingForThemeRef.current = choice.waitingFor
+          if (choice.colorTheme) markColorThemeOnAccount(choice.colorTheme)
           const remoteForm: FormState = { debateStyle, fontSize, colorTheme: resolvedColorTheme, themeMode }
           setForm(remoteForm)
           baselineRef.current = remoteForm
@@ -408,6 +416,7 @@ export function UserSettingsPanel({
     if (show("colorTheme") || show("themeMode")) {
       applyThemeLocally(form.colorTheme, form.themeMode, setTheme)
     }
+    const loadedColorTheme = baselineRef.current?.colorTheme
     // These values are now what's actually persisted locally, so a later
     // cross-tab refresh should treat them as the new baseline rather than
     // as an unsaved edit relative to whatever was loaded before this Save.
@@ -421,17 +430,16 @@ export function UserSettingsPanel({
       return
     }
 
-    // Selecting a custom colour theme is browser-local; `/api/settings` only accepts THEME_NAMES.
     const accountPatch: Partial<FormState> = { ...localPatch }
-    if (accountPatch.colorTheme && isCustomColorThemeId(accountPatch.colorTheme)) {
+    // The account's theme can't be shown here yet and the user didn't pick another: leave it.
+    const waitingFor = waitingForThemeRef.current
+    if (waitingFor && !getCustomTheme(waitingFor) && form.colorTheme === loadedColorTheme) {
       delete accountPatch.colorTheme
+    } else if (accountPatch.colorTheme) {
+      waitingForThemeRef.current = null
     }
-
     if (Object.keys(accountPatch).length === 0) {
-      setStatus({
-        kind: "saved-local",
-        message: "Saved on this device. Pick your custom theme again on other devices.",
-      })
+      setStatus({ kind: "saved-local", message: "Nothing to save. Your account's theme is still loading here." })
       return
     }
 
@@ -441,18 +449,14 @@ export function UserSettingsPanel({
       const savedForm: FormState = {
         debateStyle,
         fontSize,
-        // Keep the local custom id when the account patch omitted it.
-        colorTheme: localPatch.colorTheme && isCustomColorThemeId(localPatch.colorTheme) ? localPatch.colorTheme : colorTheme,
+        // The account's answer may name a theme this patch left alone.
+        colorTheme: accountPatch.colorTheme ? colorTheme : form.colorTheme,
         themeMode,
       }
+      if (accountPatch.colorTheme) markColorThemeOnAccount(colorTheme)
       setForm(savedForm)
       baselineRef.current = savedForm
-      setStatus({
-        kind: "saved-account",
-        message: isCustomColorThemeId(form.colorTheme)
-          ? "Saved to your account. Pick your custom theme again on other devices."
-          : "Saved to your account.",
-      })
+      setStatus({ kind: "saved-account", message: "Saved to your account." })
     } catch (err) {
       setStatus({
         kind: "error",
@@ -462,6 +466,8 @@ export function UserSettingsPanel({
   }
 
   const handleResetToDefaults = () => {
+    // An explicit choice of the default theme, even if it is the one showing.
+    if (show("colorTheme")) waitingForThemeRef.current = null
     setForm((prev) => {
       if (!prev) return prev
       return {
@@ -578,7 +584,7 @@ export function UserSettingsPanel({
             </Select>
             <p className="text-xs text-muted-foreground">
               The same picker as the dock&apos;s palette icon — create or edit a custom theme from
-              Appearance / Themes. Signed in, your custom themes are listed on every device; pick one on each.
+              Appearance / Themes. Signed in, your custom themes and the one you pick follow your account.
             </p>
           </div>
         ) : null}

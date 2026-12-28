@@ -10,11 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { FLOW_TOOL_LINKS } from "@debate-ai/round/src/round/flow-tool-links"
 
 let search = ""
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/research",
-  useSearchParams: () => new URLSearchParams(search),
-  useRouter: () => ({ replace: vi.fn() }),
-}))
+vi.mock("next/navigation", () => ({ usePathname: () => "/research", useRouter: () => ({ replace: vi.fn() }), useSearchParams: () => new URLSearchParams(search) }))
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
