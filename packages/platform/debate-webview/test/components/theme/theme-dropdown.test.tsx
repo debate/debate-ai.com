@@ -198,7 +198,7 @@ describe("useThemeState", () => {
     expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ themeMode: "system" });
   });
 
-  it("applies a custom theme's CSS variables and skips account colorTheme sync", async () => {
+  it("applies a custom theme's CSS variables and saves the pick to the account", async () => {
     const { upsertCustomTheme, createDefaultCustomTheme, clearCustomThemeVars } = await import(
       "@debate-ai/round"
     );
@@ -216,12 +216,21 @@ describe("useThemeState", () => {
     expect(localStorage.getItem("color-theme")).toBe(custom.id);
     expect(document.documentElement.classList.contains(`theme-${custom.id}`)).toBe(true);
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#abcdef");
-    expect(mocks.saveUserSettings).not.toHaveBeenCalledWith(
-      expect.objectContaining({ colorTheme: custom.id }),
-    );
+    expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ colorTheme: custom.id });
+    expect(localStorage.getItem("color-theme-account")).toBe(custom.id);
   });
 
-  it("keeps a local custom theme instead of adopting a remote preset", async () => {
+  it("doesn't record a custom pick the account failed to save", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
+    const custom = upsertCustomTheme(createDefaultCustomTheme("Unsaved"));
+    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "nature", themeMode: "light" });
+    mocks.saveUserSettings.mockRejectedValue(new Error("500"));
+    const { result } = await mountHook();
+    await flush(() => result.current.handleThemeChange(custom.id));
+    expect(localStorage.getItem("color-theme-account")).toBeNull();
+  });
+
+  it("keeps a custom theme the account was never sent instead of adopting a remote preset", async () => {
     const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
     const custom = upsertCustomTheme(createDefaultCustomTheme("Keep Me"));
     localStorage.setItem("color-theme", custom.id);
@@ -229,6 +238,31 @@ describe("useThemeState", () => {
     const { result } = await mountHook();
     expect(result.current.colorTheme).toBe(custom.id);
     expect(document.documentElement.classList.contains(`theme-${custom.id}`)).toBe(true);
+  });
+
+  it("follows a theme picked on another device after this one's custom theme was saved", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
+    const custom = upsertCustomTheme(createDefaultCustomTheme("Old pick"));
+    localStorage.setItem("color-theme", custom.id);
+    localStorage.setItem("color-theme-account", custom.id);
+    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
+    const { result } = await mountHook();
+    expect(result.current.colorTheme).toBe("cyberpunk");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("");
+  });
+
+  it("moves every theme menu on the page from one saved custom theme to another", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
+    const old = upsertCustomTheme(createDefaultCustomTheme("Old"));
+    const next = upsertCustomTheme(createDefaultCustomTheme("Next"));
+    localStorage.setItem("color-theme", old.id);
+    localStorage.setItem("color-theme-account", old.id);
+    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: next.id, themeMode: "light" });
+    const both = await renderHook(() => [useThemeState(), useThemeState()]);
+    await flush();
+    expect(both.result.current.map((menu) => menu.colorTheme)).toEqual([next.id, next.id]);
+    expect(document.documentElement.classList.contains(`theme-${next.id}`)).toBe(true);
+    await both.unmount();
   });
 
   describe("when the account sync changes the saved custom themes", () => {
@@ -250,6 +284,50 @@ describe("useThemeState", () => {
       await flush(() => result.current.handleThemeChange(theme.id));
       await flush(() => adopt([{ ...theme, light: { ...theme.light, primary: "#fedcba" } }]));
       expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#fedcba");
+    });
+
+    it("switches to the account's custom theme once its colours arrive", async () => {
+      const { createDefaultCustomTheme } = await import("@debate-ai/round");
+      const base = createDefaultCustomTheme("From laptop");
+      const theme = { ...base, light: { ...base.light, primary: "#123456" } };
+      mocks.fetchUserSettings.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
+      const { result } = await mountHook();
+      expect(result.current.colorTheme).toBe("nature");
+
+      await flush(() => adopt([theme]));
+      expect(result.current.colorTheme).toBe(theme.id);
+      expect(localStorage.getItem("color-theme")).toBe(theme.id);
+      expect(localStorage.getItem("color-theme-account")).toBe(theme.id);
+      expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#123456");
+      expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+    });
+
+    it("keeps a theme picked while waiting, in this menu or another", async () => {
+      const { createDefaultCustomTheme } = await import("@debate-ai/round");
+      const theme = createDefaultCustomTheme("From laptop");
+      mocks.fetchUserSettings.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
+      const first = await mountHook();
+      await flush(() => first.result.current.handleThemeChange("twitter"));
+      await flush(() => adopt([theme]));
+      expect(first.result.current.colorTheme).toBe("twitter");
+      await first.unmount();
+
+      localStorage.clear();
+      await mountHook();
+      localStorage.setItem("color-theme", "bubblegum");
+      await flush(() => adopt([theme]));
+      expect(localStorage.getItem("color-theme")).toBe("bubblegum");
+    });
+
+    it("uses the default when the account's own custom theme was deleted", async () => {
+      const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
+      const theme = upsertCustomTheme(createDefaultCustomTheme("Deleted"));
+      mocks.fetchUserSettings.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
+      const { result } = await mountHook();
+      expect(result.current.colorTheme).toBe(theme.id);
+      await flush(() => adopt([]));
+      expect(result.current.colorTheme).toBe("nature");
+      expect(localStorage.getItem("color-theme")).toBe("nature");
     });
 
     it("falls back to the account's theme when the selected one was deleted elsewhere", async () => {
