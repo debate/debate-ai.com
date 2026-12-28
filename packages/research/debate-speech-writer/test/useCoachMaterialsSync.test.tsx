@@ -411,3 +411,178 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
     expect(calls("DELETE")).toEqual([]);
   });
 });
+
+describe("useCoachMaterialsSync drops materials deleted on another device", () => {
+  const ids = (list: { id: string }[]) => list.map((item) => item.id);
+  const listed = (record: CoachMaterial) => ({ ...record, updatedAt: "2026-01-01T00:00:00.000Z" });
+
+  /** In-memory account that names itself, as the route does. */
+  function stubAccount() {
+    const account = {
+      id: "alex" as string | null,
+      materials: [material("shared"), material("kept")],
+      versions: [{ ...REMOTE_VERSION, id: "shared-v1-0", materialId: "shared" }],
+      putStatus: 200,
+      listStatus: 200,
+      gate: null as Promise<void> | null,
+      /** What the other device does: a material and its versions go. */
+      deleteElsewhere(id: string) {
+        account.materials = account.materials.filter((m) => m.id !== id);
+        account.versions = account.versions.filter((v) => v.materialId !== id);
+      },
+    };
+    fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const [, , collection, rawId] = String(input).split("/");
+      const id = decodeURIComponent(rawId ?? "");
+      if (init?.method === "PUT") {
+        if (account.putStatus !== 200) return new Response("{}", { status: account.putStatus });
+        const { record } = JSON.parse(String(init.body));
+        if (collection === "coach-materials") {
+          account.materials = [...account.materials.filter((m) => m.id !== id), record];
+        } else {
+          account.versions = [...account.versions.filter((v) => v.id !== id), record];
+        }
+        return new Response("{}");
+      }
+      if (init?.method === "DELETE") return new Response("{}");
+      const body = JSON.stringify(
+        collection === "coach-materials" ? account.materials.map(listed) : account.versions,
+      );
+      const headers: Record<string, string> = account.id ? { "X-Account-Id": account.id } : {};
+      if (account.gate) await account.gate;
+      return new Response(account.listStatus === 200 ? body : "{}", { status: account.listStatus, headers });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return account;
+  }
+
+  async function openPage() {
+    await view?.unmount();
+    fetchMock.mockClear();
+    const page = await load();
+    view = await mount(createElement(page.Harness));
+    await flush();
+    await flush();
+    return page;
+  }
+
+  it("drops the material and its versions instead of pushing them back up", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteElsewhere("shared");
+
+    const { materials, versions } = await openPage();
+    expect(ids(materials.listCoachMaterials())).toEqual(["kept"]);
+    expect(versions.listAllCoachMaterialVersions()).toEqual([]);
+    expect(ids(account.materials)).toEqual(["kept"]);
+    expect(calls("PUT")).toEqual([]);
+  });
+
+  it("drops one saved here, and one the merge pushed", async () => {
+    const account = stubAccount();
+    account.materials = [];
+    account.versions = [];
+    (await load()).materials.saveCoachMaterial(material("offline"));
+    await openPage();
+    await flush(() => latest.saveMaterial(material("new")));
+    await flush();
+    expect(ids(account.materials)).toEqual(["offline", "new"]);
+
+    account.materials = [];
+    const { materials } = await openPage();
+    expect(materials.listCoachMaterials()).toEqual([]);
+    expect(account.materials).toEqual([]);
+  });
+
+  it("drops one that was edited on the other device before it was deleted", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.materials = [material("shared", { title: "Edited elsewhere" }), material("kept")];
+    await openPage();
+    account.deleteElsewhere("shared");
+    const { materials } = await openPage();
+    expect(ids(materials.listCoachMaterials())).toEqual(["kept"]);
+  });
+
+  it("keeps and pushes an edit that never reached the account", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.putStatus = 500;
+    await flush(() => latest.saveMaterial(material("shared", { title: "Edited here" })));
+    await flush(() => latest.reviewMaterial("kept", "approved", "coach"));
+    await flush();
+    await openPage(); // A merge in between must not mark the edits as saved.
+    account.putStatus = 200;
+    account.deleteElsewhere("shared");
+    account.deleteElsewhere("kept");
+
+    const { materials } = await openPage();
+    expect(ids(materials.listCoachMaterials())).toEqual(["shared", "kept"]);
+    expect(account.materials).toMatchObject([
+      { id: "shared", title: "Edited here" },
+      { id: "kept", status: "approved" },
+    ]);
+  });
+
+  it("keeps an edit whose save failed after an earlier save of it landed late", async () => {
+    const account = stubAccount();
+    await openPage();
+    await flush(() => {
+      latest.saveMaterial(material("shared", { title: "First" }));
+      account.putStatus = 500;
+      latest.saveMaterial(material("shared", { title: "Second" }));
+      account.putStatus = 200;
+    });
+    await flush();
+    // The stub reads the status as each request is made, so only "First" landed.
+    expect(account.materials.find((m) => m.id === "shared")?.title).toBe("First");
+    account.deleteElsewhere("shared");
+    const { materials } = await openPage();
+    expect(materials.getCoachMaterial("shared")?.title).toBe("Second");
+  });
+
+  it("keeps an edit made while the account is answering", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteElsewhere("shared");
+    let open = () => {};
+    account.gate = new Promise((resolve) => (open = resolve));
+    const { materials } = await openPage();
+    latest.saveMaterial(material("shared", { title: "Edited here" }));
+    await flush(() => open());
+    await flush();
+    expect(materials.getCoachMaterial("shared")?.title).toBe("Edited here");
+    expect(ids(account.materials)).toEqual(["kept", "shared"]);
+  });
+
+  it("keeps a material another tab saved while the account was answering", async () => {
+    const account = stubAccount();
+    account.materials = [];
+    account.versions = [];
+    await openPage();
+    let open = () => {};
+    account.gate = new Promise((resolve) => (open = resolve));
+    const { materials } = await openPage();
+    localStorage.setItem("coachMaterials", JSON.stringify([material("tab")]));
+    localStorage.setItem(
+      "toolRecordSyncedIds",
+      JSON.stringify({ accountId: "alex", collections: { coachMaterials: ["tab"] } }),
+    );
+    await flush(() => open());
+    await flush();
+    expect(ids(materials.listCoachMaterials())).toEqual(["tab"]);
+  });
+
+  it.each([
+    ["a different account signs in", { id: "sam" }],
+    ["the answer doesn't name the account", { id: null }],
+    ["the account can't be read", { listStatus: 503 }],
+    ["the browser is signed out", { listStatus: 401 }],
+  ])("keeps materials when %s", async (_why, change) => {
+    const account = stubAccount();
+    await openPage();
+    Object.assign(account, change, { materials: [], versions: [] });
+    const { materials } = await openPage();
+    expect(ids(materials.listCoachMaterials())).toEqual(["shared", "kept"]);
+  });
+});
