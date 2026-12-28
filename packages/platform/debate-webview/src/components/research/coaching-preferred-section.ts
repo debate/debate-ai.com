@@ -24,8 +24,8 @@ const COACH_STAGE_IDS = new Set(["flow", "coaching", "prep", "scouting"])
  * coaching deep links, ahead of the remembered one.
  *
  * - A pre-tabs stage link (`?section=scouting`) or a `?stage=` link names a
- *   Coach Workspace stage, so it opens the hub. `practice` is a Teamwork
- *   tab of its own now, not a hub stage.
+ *   Coach Workspace stage, so it opens the hub. `practice` moved to the
+ *   Practice sidebar (`/practice/debates?section=practice`), not a hub stage.
  * - A coach material deep link (`?material=<id>`) with neither opens Coach
  *   Materials.
  * - Otherwise the route's own tab (`initialSection`), if any.

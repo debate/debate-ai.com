@@ -39,7 +39,7 @@ describe("Research Workspace renders without ReferenceErrors", () => {
     expect(document.body.textContent).not.toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
   });
 
-  it.each(["notes", "stats"])("renders the first section when storage remembers the removed '%s' section", (id) => {
+  it.each(["notes", "stats", "practice"])("renders the first section when storage remembers the removed '%s' section", (id) => {
     localStorage.setItem("researchHubSection", id);
     expect(() => mount(<ResearchHub />)).not.toThrow();
     expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].label);

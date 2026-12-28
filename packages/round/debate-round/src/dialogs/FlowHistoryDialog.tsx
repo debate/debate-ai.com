@@ -27,12 +27,12 @@ import { FlowHistoryList } from "./FlowHistoryList"
 import { JudgeGradeRow } from "../layout/JudgeGradeRow"
 import { listedJudges } from "../round/judge-rubric"
 import {
-  forgetFlowAccountStatus,
-  forgetRoundAccountStatus,
   getFlowAccountUpdatedAt,
   getRoundAccountUpdatedAt,
   newerAccountVersion,
+  recordFlowRemovedFromAccount,
   recordFlowSavedToAccount,
+  recordRoundRemovedFromAccount,
   recordRoundSavedToAccount,
   restoreFlowAccountBaselines,
 } from "../state/flowAccountStatus"
@@ -375,17 +375,17 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
   }
 
   /**
-   * Forgets what the account held for flows just removed from it, so their
-   * next edit isn't auto-saved back and "Save all" doesn't skip them as clean.
+   * Marks flows just removed from the account, so their next edit isn't
+   * auto-saved back and "Save all" doesn't skip them as clean.
    */
-  const forgetRemovedFlows = (ids: readonly number[]) => {
-    ids.forEach(forgetFlowAccountStatus)
+  const markFlowsRemoved = (ids: readonly number[]) => {
+    ids.forEach((id) => recordFlowRemovedFromAccount({ id }))
     setLastSavedFlowHashes((prev) => omitIds(prev, ids))
   }
 
-  /** The round half of `forgetRemovedFlows`. */
-  const forgetRemovedRound = (id: number) => {
-    forgetRoundAccountStatus(id)
+  /** The round half of `markFlowsRemoved`. */
+  const markRoundRemoved = (id: number) => {
+    recordRoundRemovedFromAccount({ id })
     setLastSavedRoundHashes((prev) => omitIds(prev, [id]))
   }
 
@@ -431,7 +431,7 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
     setCloudActions((prev) => ({ ...prev, [clientId]: "removing" }))
     try {
       await deleteSavedFlow(clientId)
-      forgetRemovedFlows([clientId])
+      markFlowsRemoved([clientId])
       setCloudList((prev) =>
         prev.kind === "loaded" ? { kind: "loaded", flows: prev.flows.filter((f) => f.clientId !== clientId) } : prev,
       )
@@ -678,8 +678,8 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
         keptFlowIds: [],
         flowsUnreadable: false,
       }
-      forgetRemovedRound(clientId)
-      forgetRemovedFlows(outcome.removedFlowIds)
+      markRoundRemoved(clientId)
+      markFlowsRemoved(outcome.removedFlowIds)
       setCloudRoundList((prev) =>
         prev.kind === "loaded"
           ? { kind: "loaded", rounds: prev.rounds.filter((r) => r.clientId !== clientId) }
