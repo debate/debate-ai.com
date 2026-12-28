@@ -309,6 +309,20 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     redact: redactFlowDisplaySettings,
     codec: { decode: decodeFlowEditorSettings, encode: encodeFlowEditorSettings },
   },
+  {
+    key: "flow2SavedRounds",
+    storageKey: "flow2SavedRounds",
+    idField: "id",
+    // The rounds a judge pressed Save round on (`@debate-ai/flow2`'s
+    // `lib/saved-rounds.ts`). The round being written has its own key
+    // (`debate-ai:flow2:round-v1`), which the page promises stays on the device.
+    label: "Flow2 Saved Rounds",
+    href: "/flow2",
+    section: "Flowing and writing",
+    prefer: preferNewerRecord,
+    // A round the judge deleted shouldn't come back from another device.
+    propagateRemoteDeletes: true,
+  },
   // — Practice —
   {
     key: "soundEffectLevel",

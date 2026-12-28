@@ -508,8 +508,13 @@ describe("changedAccountSettings", () => {
 });
 
 describe("useAccountFlowSettingsSync", () => {
-    const json = (body: unknown, ok = true) =>
-        ({ ok, status: ok ? 200 : 401, json: async () => body }) as unknown as Response;
+    const json = (body: unknown, ok = true, accountId = "user-a") =>
+        ({
+            ok,
+            status: ok ? 200 : 401,
+            headers: new Headers({ "X-Account-Id": accountId }),
+            json: async () => body,
+        }) as unknown as Response;
     let fetchMock: ReturnType<typeof vi.fn>;
     const puts = () => fetchMock.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === "PUT");
 
@@ -817,6 +822,139 @@ describe("useAccountFlowSettingsSync", () => {
         await mounted!.unmount();
         mounted = undefined;
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    const PENDING_KEY = "ebb-account-settings-pending";
+    const leave = async () => {
+        await mounted!.unmount();
+        mounted = undefined;
+        await flush();
+    };
+    /** Closes the page: the next visit starts from what this browser stored, without the old one's memory. */
+    const visitAgain = async () => {
+        if (mounted) await leave();
+        await run(useAccountFlowSettingsSync);
+        await flush();
+    };
+
+    it("keeps a change whose last save failed, and sends it on the next visit", async () => {
+        const server = account({ tooltips: true, rfdVim: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        server.status = 503;
+        await flush(() => state().setTooltips(false));
+        await leave();
+        expect(server.saved.tooltips).toBe(true);
+
+        server.status = 200;
+        await visitAgain();
+        expect(state().tooltips).toBe(false);
+        expect(server.saved).toEqual({ tooltips: false, rfdVim: true });
+        expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+
+    it("lets a newer choice from another device stand over an unsent one", async () => {
+        const server = account({ theme: "light", rfdVim: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        server.status = 0;
+        await flush(() => state().setTheme("dark"));
+        await leave();
+
+        server.status = 200;
+        server.saved.theme = "system";
+        const before = puts().length;
+        await visitAgain();
+        expect(state().theme).toBe("system");
+        expect(puts()).toHaveLength(before);
+        expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+
+    it("keeps a change when the editor is reopened before its save has landed", async () => {
+        let land!: () => void;
+        fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
+            init?.method === "PUT"
+                ? new Promise<Response>((r) => (land = () => r(json({}))))
+                : Promise.resolve(json({ flowEditorSettings: { tooltips: true } })),
+        );
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        await flush(() => state().setTooltips(false));
+        await visitAgain();
+        expect(state().tooltips).toBe(false);
+        await flush(() => land());
+        expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+
+    it("keeps a change confirmed while an older answer to the next visit is on its way", async () => {
+        const answers: (() => void)[] = [];
+        let slow = false;
+        fetchMock.mockImplementation((_url: string, init?: RequestInit) => {
+            const answer = json({ flowEditorSettings: { tooltips: true } });
+            if (init?.method !== "PUT" && !slow) return Promise.resolve(answer);
+            return new Promise<Response>((r) => answers.push(() => r(answer)));
+        });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        await flush(() => state().setTooltips(false));
+        slow = true;
+        await visitAgain();
+        // The save is confirmed first, then the read that was answered before it.
+        await flush(() => answers[0]!());
+        await flush(() => answers[1]!());
+        expect(state().tooltips).toBe(false);
+    });
+
+    it("doesn't send one account's unsent change to another, and still sends it to its own", async () => {
+        const saved: Record<string, Record<string, unknown>> = { "user-a": { tooltips: true }, "user-b": { tooltips: true } };
+        let who = "user-a";
+        let down = true;
+        fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+            if (init?.method !== "PUT") return json({ flowEditorSettings: { ...saved[who] } }, true, who);
+            if (down) throw new Error("offline");
+            Object.assign(saved[who]!, JSON.parse(init.body as string).flowEditorSettings);
+            return json({});
+        });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        await flush(() => state().setTooltips(false));
+        await leave();
+
+        down = false;
+        who = "user-b";
+        await visitAgain();
+        expect(state().tooltips).toBe(true);
+        expect(saved["user-b"]).toEqual({ tooltips: true });
+
+        who = "user-a";
+        await visitAgain();
+        expect(state().tooltips).toBe(false);
+        expect(saved["user-a"]).toEqual({ tooltips: false });
+    });
+
+    it("keeps a change made while the account was never read", async () => {
+        const server = flakyAccount({ tooltips: true, rfdVim: true }, 503);
+        const reach = fetchMock.getMockImplementation()!;
+        fetchMock.mockRejectedValue(new Error("offline"));
+        await run(useAccountFlowSettingsSync);
+        await flush(() => state().setTooltips(false));
+        await leave();
+
+        server.down = false;
+        fetchMock.mockImplementation(reach);
+        await visitAgain();
+        expect(state().tooltips).toBe(false);
+        expect(server.saved.tooltips).toBe(false);
+    });
+
+    it("forgets a change the server refused (400)", async () => {
+        const server = account({ rfdVim: true, tooltips: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        server.status = 400;
+        await flush(() => state().setTooltips(false));
+        await leave();
+        expect(localStorage.getItem(PENDING_KEY)).toBeNull();
     });
 
     it("ignores a response that arrives after unmount", async () => {

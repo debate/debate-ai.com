@@ -7,13 +7,16 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { deleteSavedFlow, fetchSavedFlow, listSavedFlows } from "../src/round/saved-flows-client"
 import { fetchSavedRound, listSavedRounds } from "../src/round/saved-rounds-client"
+import { getFlowAccountStatus, noteFlowAccount, recordFlowRemovedFromAccount, resetFlowAccountStatus } from "../src/state/flowAccountStatus"
+import type { Flow } from "../src/types/flow"
 
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 
-function stub(status: number, body?: unknown, unreadable = false) {
+function stub(status: number, body?: unknown, unreadable = false, headers: Record<string, string> = {}) {
   fetchMock.mockReset().mockResolvedValue({
     ok: status >= 200 && status < 300,
     status,
+    headers: new Headers(headers),
     json: async () => {
       if (unreadable) throw new SyntaxError("bad json")
       return body
@@ -42,6 +45,25 @@ describe("listSavedFlows", () => {
     await expect(listSavedFlows()).rejects.toThrow("boom")
     stub(500, undefined, true)
     await expect(listSavedFlows()).rejects.toThrow("Failed to load your saved flows.")
+  })
+})
+
+describe("the account a list names", () => {
+  afterEach(() => resetFlowAccountStatus())
+
+  it.each([
+    ["listSavedFlows", () => listSavedFlows()],
+    ["listSavedRounds", () => listSavedRounds()],
+  ])("%s keeps another account's removals from applying", async (_name, list) => {
+    const flow = { id: 1 } as Flow
+    noteFlowAccount("alex")
+    recordFlowRemovedFromAccount(flow)
+    stub(200, [])
+    await list()
+    expect(getFlowAccountStatus(flow)).toBe("removed")
+    stub(200, [], false, { "X-Account-Id": "sam" })
+    await list()
+    expect(getFlowAccountStatus(flow)).toBe("unknown")
   })
 })
 
