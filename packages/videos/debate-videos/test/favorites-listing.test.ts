@@ -43,7 +43,18 @@ describe("isLecturesOnlyListing", () => {
 
   it("keeps dual-shelf format collections listing rounds beside lectures", () => {
     expect(isLecturesOnlyListing("wsd", "lectures", "wsd", "")).toBe(false);
-    expect(isLecturesOnlyListing("parli", "lectures", "parli", "")).toBe(false);
+    expect(isLecturesOnlyListing("congress", "lectures", "congress", "")).toBe(false);
+  });
+});
+
+describe("isParliRoundsPath", () => {
+  it("recognises only the watch-videos Parli route", async () => {
+    const { isParliRoundsPath } = await import("../src/panels/lectureRouteConfig");
+    expect(isParliRoundsPath("parli", "/videos/parli")).toBe(true);
+    expect(isParliRoundsPath("parli", "/videos/parli/")).toBe(true);
+    expect(isParliRoundsPath("parli", "/lectures/parli")).toBe(false);
+    expect(isParliRoundsPath("congress", "/videos/congress")).toBe(false);
+    expect(isParliRoundsPath(undefined, "/videos/parli")).toBe(false);
   });
 });
 

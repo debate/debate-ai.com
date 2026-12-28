@@ -201,6 +201,43 @@ describe("filterVideoRows", () => {
     ).toEqual(["mt-lecture"]);
   });
 
+  it("keeps Parli lectures and style-8 rounds on separate shelves", () => {
+    const parliRound = row({
+      id: "parli-round",
+      date: "2025-09-01",
+      style: 8,
+      title: "2024 NPDA Parliamentary Final: UoP GG vs Saint Marys MP",
+    });
+    const parliLectures = [
+      row({ id: "parli-lec-1", date: "2025-08-20", category: "Parli", title: "Lay Debate Lecture | Aarav Motivala" }),
+      row({ id: "parli-lec-2", date: "2025-08-19", category: "Parli", title: "Prepping in Parliamentary Debate | Siona Belawat" }),
+      row({ id: "parli-lec-3", date: "2025-08-18", category: "Parli", title: "Lay Debate in Parliamentary Debate | Siona Belawat" }),
+      row({ id: "parli-lec-4", date: "2025-08-17", category: "Parli", title: "Introduction to Speeches in Parliamentary Debate | Siona Belawat" }),
+      row({ id: "parli-lec-5", date: "2025-08-16", category: "Parli", title: "Structure of Parliamentary Debate | Siona Belawat" }),
+      row({ id: "parli-lec-6", date: "2025-08-15", category: "Parli", title: "Lay Debate Lecture | Sudeep Vattikuti" }),
+    ];
+    const legacy = {
+      ...parliRound,
+      videoId: "parli-round-with-old-category",
+      category: "Parli",
+      categoryKey: "parli",
+    };
+    const rows = [parliRound, ...parliLectures, legacy];
+
+    // `/videos/parli` filters by style 8 only (no dual-shelf lecture OR).
+    expect(filterVideoRows(rows, { style: 8 }).map((r) => r.videoId)).toEqual([
+      "parli-round",
+      "parli-round-with-old-category",
+    ]);
+    // `/lectures/parli` forces lecturesOnly so style-8 rounds stay off it.
+    expect(
+      filterVideoRows(rows, { categoryKey: "parli", lecturesOnly: true }).map((r) => r.videoId),
+    ).toEqual(parliLectures.map((r) => r.videoId));
+    expect(filterVideoRows(rows, { categoryKey: "parli" }).map((r) => r.videoId)).not.toContain(
+      "parli-round",
+    );
+  });
+
   it("requires every search token to match", () => {
     expect(ids({ q: "pf" })).toEqual(["pf-new", "pf-old"]);
     expect(ids({ q: "pf classic" })).toEqual(["pf-old"]);

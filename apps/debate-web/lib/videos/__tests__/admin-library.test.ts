@@ -147,7 +147,23 @@ describe("buildLibraryUpdate", () => {
     expect(update.source).toBe("round");
   });
 
-  it("keeps dual-shelf format categories when promoting into Rounds", () => {
+  it("keeps dual-shelf format categories when promoting into Rounds, while clearing split Parli", () => {
+    const congress = {
+      ...current,
+      style: null,
+      category: "Congress",
+      categoryKey: "congress",
+      source: "lecture",
+    };
+    const congressUpdate = buildLibraryUpdate(congress, { style: 9 }) as any;
+
+    expect(congressUpdate.style).toBe(9);
+    expect(congressUpdate).not.toHaveProperty("category");
+    expect(congressUpdate).not.toHaveProperty("categoryKey");
+    expect(congressUpdate.source).toBe("round");
+
+    // Parli rounds and lectures are separate shelves, so promoting into style 8
+    // drops the Parli lecture category.
     const parli = {
       ...current,
       style: null,
@@ -155,12 +171,12 @@ describe("buildLibraryUpdate", () => {
       categoryKey: "parli",
       source: "lecture",
     };
-    const update = buildLibraryUpdate(parli, { style: 8 }) as any;
+    const parliUpdate = buildLibraryUpdate(parli, { style: 8 }) as any;
 
-    expect(update.style).toBe(8);
-    expect(update).not.toHaveProperty("category");
-    expect(update).not.toHaveProperty("categoryKey");
-    expect(update.source).toBe("round");
+    expect(parliUpdate.style).toBe(8);
+    expect(parliUpdate.category).toBeNull();
+    expect(parliUpdate.categoryKey).toBeNull();
+    expect(parliUpdate.source).toBe("round");
   });
 
   it("stores a demo debate's format, and clears it on a blank or unknown pick", () => {

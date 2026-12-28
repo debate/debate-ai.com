@@ -158,7 +158,6 @@ export function parseSeasonFilter(year?: string | null): number | null {
 export const STYLE_FOR_CATEGORY_KEY: Readonly<Record<string, number>> = {
   wsd: 5,
   acc: 6,
-  parli: 8,
   congress: 9,
 };
 

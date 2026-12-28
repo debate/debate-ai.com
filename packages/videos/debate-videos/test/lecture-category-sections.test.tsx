@@ -209,6 +209,34 @@ describe("lecture category sections", () => {
     expect(formats).toContain(">15<");
   });
 
+  it("lists Parli lectures under General on the lectures scope, separate from Formats rounds", () => {
+    const withParli = [...categories, { key: "parli", label: "Parli", count: 6, newCount: 0, maxViews: 1 }];
+    const lecturesHtml = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: withParli,
+        scope: "lectures",
+        formatCounts: { parli: 15 },
+      }),
+    );
+    expect(sectionOf(lecturesHtml, "General")).toContain('href="/lectures/parli"');
+    expect(sectionOf(lecturesHtml, "General")).toContain(">6<");
+    expect(lecturesHtml).not.toContain('href="/videos/parli"');
+    expect(lecturesHtml).not.toContain('<section aria-label="Formats"');
+
+    const roundsHtml = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: withParli,
+        scope: "rounds",
+        formatCounts: { parli: 15 },
+      }),
+    );
+    const formats = sectionOf(roundsHtml, "Formats");
+    expect(formats).toContain('href="/videos/parli"');
+    expect(formats).toContain(">15<");
+    expect(formats).not.toContain('href="/lectures/parli"');
+    expect(formats).not.toContain(">6<");
+  });
+
   it("files Public Forum as Forum Lectures under Topics & ideas", () => {
     const html = renderToStaticMarkup(
       createElement(LectureCategoryGridGallery, {

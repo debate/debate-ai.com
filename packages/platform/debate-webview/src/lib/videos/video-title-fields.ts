@@ -13,6 +13,7 @@
  * @module lib/videos/video-title-fields
  */
 
+import { INSTRUCTIONAL_LECTURE_TITLE } from "@debate-ai/videos/src/data/lecture-classifier";
 import {
   EXTEMP_STYLE,
   isExtempRound,
@@ -184,7 +185,10 @@ export function readTitleFields(input: {
 
   const reading = title ? readRoundTitle(title) : null;
   const readTeams = !!(reading?.affTeam && reading.negTeam);
-  const round = !!title && (isRound(title, description) || (readTeams && !LECTURE_TITLE.test(title)));
+  const round =
+    !!title &&
+    (isRound(title, description) ||
+      (readTeams && !LECTURE_TITLE.test(title) && !INSTRUCTIONAL_LECTURE_TITLE.test(title)));
   if (!round || !reading) {
     // Lectures and unclear videos: the category and format need the model.
     return { fields, isRound: false, needsModel: true };
