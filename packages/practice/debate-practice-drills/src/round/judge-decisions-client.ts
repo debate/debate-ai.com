@@ -7,7 +7,7 @@
  * `round/word-count-rounds-client.ts`'s split.
  *
  * Talks to `apps/debate-ai.com`'s `/api/judge-decisions` routes, which
- * require an authenticated session — `listSavedJudgeDecisions` resolves to
+ * require an authenticated session — `loadSavedJudgeDecisions` resolves to
  * `null` (rather than throwing) on a `401`, letting the caller
  * (`hooks/useJudgeDecisions.ts`) fall back to local-storage-only history
  * instead of showing an error. The write calls
@@ -30,16 +30,33 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every judge decision synced to the current user's account. Returns `null` when signed out (a `401` response). */
-export async function listSavedJudgeDecisions(
+/** The account's judge decisions, and whose account it is. */
+export interface SavedJudgeDecisionsAnswer {
+  decisions: JudgeDecisionRecord[];
+  /** The account that answered, or `null` when the response didn't say (it leaves the id out of an incomplete list). */
+  accountId: string | null;
+}
+
+/** Loads every judge decision synced to the current user's account, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadSavedJudgeDecisions(
   endpoint = "/api/judge-decisions",
-): Promise<JudgeDecisionRecord[] | null> {
+): Promise<SavedJudgeDecisionsAnswer | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced judge decisions."));
   }
-  return (await res.json()) as JudgeDecisionRecord[];
+  return {
+    decisions: (await res.json()) as JudgeDecisionRecord[],
+    accountId: res.headers.get("X-Account-Id"),
+  };
+}
+
+/** Lists every judge decision synced to the current user's account. Returns `null` when signed out (a `401` response). */
+export async function listSavedJudgeDecisions(
+  endpoint = "/api/judge-decisions",
+): Promise<JudgeDecisionRecord[] | null> {
+  return (await loadSavedJudgeDecisions(endpoint))?.decisions ?? null;
 }
 
 /** What a successful save answers. */
