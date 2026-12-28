@@ -122,8 +122,18 @@ account's rows; with no header, no list yet, or another account's, the merge onl
 before. This works because these records are never edited. Tests: the "deleted on another device"
 block in each hook's test file, and `test/account-sync/synced-history-baseline.test.ts`.
 
-Known gaps: the panels don't say when a delete failed, and it is retried only on the next page
-load. A second device that still has a judge decision or counsel-panel assessment locally pushes it
+A delete that fails, from a click or from the merge, is reported through the queue's `failures`
+(`count`, `subscribe`, `retry`, `dismiss`), which each hook but the personas' returns as
+`deleteFailures`. `DrillSetsPanel`, `JudgeDecisionPanel` and `VulnerabilityChartsPanel` pass it to
+`AccountDeleteFailuresNotice` (same `account-sync` folder), an alert with **Try again**, which sends
+only ids still pending, and **Dismiss**, which hides the alert but leaves them pending. The count is
+module-level, so it survives leaving the page and coming back. It includes ids trimmed by the
+per-round cap, so the wording doesn't say the user deleted them. Tests:
+`test/account-delete-failures.test.tsx`, and `debate-search-evidence`'s
+`test/account-sync/AccountDeleteFailuresNotice.test.tsx`.
+
+Known gaps: a delete made after the page's account merge itself failed isn't sent until the next page
+load, and the panel doesn't say so. No screen deletes a persona yet, so that hook reports nothing. A second device that still has a judge decision or counsel-panel assessment locally pushes it
 back up; and a drill set or persona saved again on another device while this one's delete is still
 pending is deleted when it goes through. Judge decisions' and counsel-panel assessments' pending ids
 aren't tied to an account: if someone else signs in on this browser first, the retry goes to their
@@ -209,6 +219,20 @@ account merge's same-tab `storage` event), and outlines its list card
 (`data-linked`, `aria-current`), scrolled into view once. The "not here"
 note waits on `useToolRecordPullStatus("aiVersusRounds")` like the outcome
 charts. Tests: `test/AiVersusRoundPanel.deep-link.test.tsx`.
+
+## Editing and deleting a saved persona
+
+`src/panels/PersonaLibraryRow.tsx` renders each "My persona library" entry in
+`PracticeRoundSimulatorPanel`. **Edit** swaps the row for a form and saves with
+`saveEntry({ id, ... })`, which keeps the entry's `id` and `createdAt`. **Delete**
+asks with `buildOpponentPersonaDeleteConfirm`, then calls `deleteEntry`. A blank
+name or style shows an alert and saves nothing. Saved rounds hold their own copy
+of the persona, so neither action changes them. Tests:
+`test/PracticeRoundSimulatorPanel.persona-library.test.tsx`.
+
+Known gaps: the panel doesn't say when a delete failed to reach the account (it
+is sent again on the next page load), and an edit made in another tab shows only
+after a reload.
 
 ## Opponent persona deep links
 

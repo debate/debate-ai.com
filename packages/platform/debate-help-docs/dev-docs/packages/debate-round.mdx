@@ -517,10 +517,16 @@ Three rules keep unsaved work from being dropped:
 Tests: the "pairings deleted on another device" block in
 `test/useRoundPairings.hook.test.ts`.
 
+When an account delete fails, `PreRoundBriefingsPanel` (above the pairing list)
+and `StrategyPanel` show `AccountDeleteFailuresNotice` with **Try again** and
+**Dismiss**, from the `deleteFailures` both hooks return (the queue's
+`failures`, described in `debate-practice-drills.mdx`). Tests:
+`test/account-delete-failures.test.tsx`.
+
 Known gaps:
 
-- The panels don't say when an account delete failed, and it is retried only on
-  the next page load.
+- A delete made after the page's account merge itself failed isn't sent until the
+  next page load, and the panel doesn't say so.
 - A pairing deleted elsewhere goes away here on the next page load, not live.
   One deleted before this browser's first merge with a baseline, or whose copy
   here differed from the account's at that merge, is still pushed back up.

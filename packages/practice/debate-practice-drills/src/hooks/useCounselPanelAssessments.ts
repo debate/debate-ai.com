@@ -44,7 +44,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createAccountDeleteQueue, type AccountDeleteFailures } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import { createSyncedHistoryBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-history-baseline";
 import {
   adoptCounselPanelAssessment,
@@ -135,6 +135,8 @@ export type UseCounselPanelAssessmentsResult = {
   deleteAssessment: (id: string) => void;
   /** Clears every assessment for one round at once ("Clear all history for this round"). */
   deleteRoundHistory: (roundId: string) => void;
+  /** Deletes the account hasn't taken, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures;
 };
 
 /**
@@ -189,5 +191,12 @@ export function useCounselPanelAssessments(): UseCounselPanelAssessmentsResult {
     accountDeletes.request(removedIds);
   }, []);
 
-  return { groups, synced, appendAssessment, deleteAssessment, deleteRoundHistory };
+  return {
+    groups,
+    synced,
+    appendAssessment,
+    deleteAssessment,
+    deleteRoundHistory,
+    deleteFailures: accountDeletes.failures,
+  };
 }

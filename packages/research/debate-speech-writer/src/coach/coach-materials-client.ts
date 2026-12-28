@@ -40,16 +40,33 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every coach material synced to the current user's account. Returns `null` when signed out (a `401` response). */
-export async function listSavedCoachMaterials(
+/** The account's coach materials, and whose account it is. */
+export interface SavedCoachMaterialsAnswer {
+  materials: SyncedCoachMaterial[];
+  /** The account that answered, or `null` when the response didn't say (or left out a row it couldn't read). */
+  accountId: string | null;
+}
+
+/** Loads every coach material synced to the current user's account, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadSavedCoachMaterials(
   endpoint = "/api/coach-materials",
-): Promise<SyncedCoachMaterial[] | null> {
+): Promise<SavedCoachMaterialsAnswer | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced coach materials."));
   }
-  return (await res.json()) as SyncedCoachMaterial[];
+  return {
+    materials: (await res.json()) as SyncedCoachMaterial[],
+    accountId: res.headers.get("X-Account-Id"),
+  };
+}
+
+/** Lists every coach material synced to the current user's account. Returns `null` when signed out (a `401` response). */
+export async function listSavedCoachMaterials(
+  endpoint = "/api/coach-materials",
+): Promise<SyncedCoachMaterial[] | null> {
+  return (await loadSavedCoachMaterials(endpoint))?.materials ?? null;
 }
 
 /** Saves (upserts, keyed by `material.id`) a coach material to the current user's account. Throws on failure, `401` included. */
