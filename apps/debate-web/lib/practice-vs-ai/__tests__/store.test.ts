@@ -987,6 +987,22 @@ describe("createPracticeVsAiStore writes that overlap", () => {
     expect(row.result).toBe("loss")
   })
 
+  it("calls only one of two overlapping finishes the round's first", async () => {
+    const { store, id } = await savedRound()
+    const landed: unknown[] = []
+    interleave(async () => landed.push(await store.setOutcome(id, "User conceded")))
+    await expect(store.setOutcome(id, "{}")).resolves.toBe(false)
+    expect(landed).toEqual([true])
+    await expect(store.setOutcome(id, "User conceded")).resolves.toBe(false)
+  })
+
+  it("doesn't call another user's or a missing round finished", async () => {
+    const { store, id } = await savedRound()
+    await expect(createPracticeVsAiStore("user-2").setOutcome(id, "User conceded")).resolves.toBeUndefined()
+    await expect(store.setOutcome("999", "User conceded")).resolves.toBeUndefined()
+    await expect(store.setOutcome(id, "User conceded")).resolves.toBe(true)
+  })
+
   it("checks again after a clash: a longer transcript and a later debrief still win", async () => {
     const { store, id } = await savedRound()
     interleave(() => store.saveHistory!(id, [user, bot, user]))
