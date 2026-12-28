@@ -50,7 +50,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createAccountDeleteQueue, type AccountDeleteFailures } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   forgetSyncedId,
   readSyncedIdBaseline,
@@ -212,6 +212,8 @@ export type UseStrategyRecommendationsResult = {
   deleteMatchupHistory: (matchupId: string) => void;
   /** Sets an already-persisted recommendation's `aiCaseChoice`, then re-syncs it to the account when signed in. */
   setAiCaseChoice: (id: string, aiCaseChoice: CaseChoiceAiResult) => void;
+  /** Deletes the account hasn't taken, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures;
 };
 
 /**
@@ -275,5 +277,14 @@ export function useStrategyRecommendations(): UseStrategyRecommendationsResult {
     if (remoteAvailable) sendRecommendationSave(updated);
   }, []);
 
-  return { groups, settled, synced, appendRecommendation, deleteRecommendation, deleteMatchupHistory, setAiCaseChoice };
+  return {
+    groups,
+    settled,
+    synced,
+    appendRecommendation,
+    deleteRecommendation,
+    deleteMatchupHistory,
+    setAiCaseChoice,
+    deleteFailures: accountDeletes.failures,
+  };
 }

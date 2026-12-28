@@ -106,6 +106,7 @@ import { buildDrillPracticeUnlockStatus, getTotalCompletedDrillCount } from "../
 import { filterDrillsByDifficulty, type DrillDifficulty, type DrillKind } from "@debate-ai/round/src/flow/drill-generator"
 import { requestDrillScript } from "../round/drill-script-client"
 import { useFlowStore } from "@debate-ai/round/src/state/store"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import { useDrillSets } from "../hooks/useDrillSets"
 import { useLinkedItem } from "../hooks/useLinkedItem"
 import { DRILL_SET_LINK_PARAM } from "../state/savedDrillSets"
@@ -168,6 +169,7 @@ export function DrillSetsPanel() {
     saveDrillAiScript,
     toggleDrillCompletion,
     scheduleDrillReview,
+    deleteFailures,
   } = useDrillSets()
   const [scriptLoadingKey, setScriptLoadingKey] = useState<string | null>(null)
   const [scriptErrorsByKey, setScriptErrorsByKey] = useState<Record<string, string>>({})
@@ -291,6 +293,8 @@ export function DrillSetsPanel() {
               : "The linked drill set isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
+
+      <AccountDeleteFailuresNotice failures={deleteFailures} singular="drill set" plural="drill sets" />
 
       {drillSets.length === 0 && (
         <EmptyState title="No practice drills yet." message="Drills fill in once a round's flow generates a drill set." />
