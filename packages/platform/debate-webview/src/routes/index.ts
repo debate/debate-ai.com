@@ -147,7 +147,6 @@ export const PAGE_ROUTES: AppRoute[] = [
   // first section of `/topics`; hosts without the 308 still render that page.
   { pattern: "/practice/statistics", load: () => import("./videos/page") },
   { pattern: "/research/topics", load: () => import("./videos/page") },
-  { pattern: "/flow2", load: () => import("./flow2/page") },
   { pattern: "/tournament/[[...slug]]", load: () => import("./tournament/[[...slug]]/page") },
   { pattern: "/videos", load: () => import("./videos/page") },
   { pattern: "/videos/[category]", load: () => import("./videos/[category]/page") },
