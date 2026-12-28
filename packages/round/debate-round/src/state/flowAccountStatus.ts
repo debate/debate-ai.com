@@ -20,6 +20,10 @@
  * Ids removed from the account are stored too, and need no such proof: they
  * hold from the first render after a reload. Auto-save in mode "all" uploads
  * `"unknown"` flows, so forgetting a removal would put the flow back.
+ * They are stored per account: a flow one user removed from their account says
+ * nothing about the account of someone else signing in on this browser. The
+ * account is learned from the list routes (`noteFlowAccount`). Until then, an
+ * item any account removed counts as removed, so nothing is put back early.
  *
  * @module state/flowAccountStatus
  */
@@ -45,23 +49,49 @@ const savedHashes = new Map<number, string>();
 // Rounds get their own map: flow and round ids come from separate counters.
 const savedRoundHashes = new Map<number, string>();
 
-/** Ids removed from the account and not saved to it since. */
+/** Ids removed from one account and not saved to it since. */
 type RemovedIds = { flows: ReadonlySet<number>; rounds: ReadonlySet<number> };
 
-const NONE_REMOVED: RemovedIds = { flows: new Set(), rounds: new Set() };
-let removedIds = NONE_REMOVED;
-/** The stored text `removedIds` was read from or written as. */
-let removedRaw: string | null = null;
+/** Every removal this browser knows of. */
+interface Removals {
+  /** Recorded before the account was known (or before removals were stored per account). */
+  unowned: RemovedIds;
+  byAccount: ReadonlyMap<string, RemovedIds>;
+}
 
-function parseRemovedIds(raw: string | null): RemovedIds {
-  if (!raw) return NONE_REMOVED;
-  const ids = (value: unknown) =>
-    new Set(Array.isArray(value) ? value.filter((id): id is number => Number.isInteger(id)) : []);
+const NO_IDS: RemovedIds = { flows: new Set(), rounds: new Set() };
+const NO_REMOVALS: Removals = { unowned: NO_IDS, byAccount: new Map() };
+
+let removals = NO_REMOVALS;
+/** The stored text `removals` was read from or written as. */
+let removedRaw: string | null = null;
+/** The account the list routes last answered for; `null` until one has. */
+let currentAccountId: string | null = null;
+
+function parseRemovedIds(value: unknown): RemovedIds {
+  const ids = (list: unknown) =>
+    new Set(Array.isArray(list) ? list.filter((id): id is number => Number.isInteger(id)) : []);
+  const stored = value as { flows?: unknown; rounds?: unknown } | null | undefined;
+  return { flows: ids(stored?.flows), rounds: ids(stored?.rounds) };
+}
+
+/**
+ * Stored as `{ flows, rounds, accounts: { [accountId]: { flows, rounds } } }`.
+ * The top-level ids are the unowned ones, which is also the shape used before
+ * removals were stored per account.
+ */
+function parseRemovals(raw: string | null): Removals {
+  if (!raw) return NO_REMOVALS;
   try {
-    const parsed = JSON.parse(raw) as { flows?: unknown; rounds?: unknown } | null;
-    return { flows: ids(parsed?.flows), rounds: ids(parsed?.rounds) };
+    const parsed = JSON.parse(raw) as { accounts?: unknown } | null;
+    const accounts = parsed?.accounts;
+    const entries = typeof accounts === "object" && accounts !== null ? Object.entries(accounts) : [];
+    return {
+      unowned: parseRemovedIds(parsed),
+      byAccount: new Map(entries.map(([accountId, ids]) => [accountId, parseRemovedIds(ids)])),
+    };
   } catch {
-    return NONE_REMOVED;
+    return NO_REMOVALS;
   }
 }
 
@@ -70,24 +100,26 @@ function parseRemovedIds(raw: string | null): RemovedIds {
  * counts here too; it is parsed only when the text changed. When a write was
  * refused, the text hasn't changed and the in-memory ids stay in force.
  */
-function readRemovedIds(): RemovedIds {
-  if (typeof localStorage === "undefined") return removedIds;
+function readRemovals(): Removals {
+  if (typeof localStorage === "undefined") return removals;
   try {
     const raw = localStorage.getItem(REMOVED_STORAGE_KEY);
     if (raw !== removedRaw) {
-      removedIds = parseRemovedIds(raw);
+      removals = parseRemovals(raw);
       removedRaw = raw;
     }
   } catch {
     // Storage blocked: keep what this session knows.
   }
-  return removedIds;
+  return removals;
 }
 
-function writeRemovedIds(next: RemovedIds): void {
-  removedIds = next;
+function writeRemovals(next: Removals): void {
+  removals = next;
   if (typeof localStorage === "undefined") return;
-  const raw = JSON.stringify({ flows: [...next.flows], rounds: [...next.rounds] });
+  const toStored = (ids: RemovedIds) => ({ flows: [...ids.flows], rounds: [...ids.rounds] });
+  const accounts = Object.fromEntries([...next.byAccount].map(([accountId, ids]) => [accountId, toStored(ids)]));
+  const raw = JSON.stringify({ ...toStored(next.unowned), accounts });
   try {
     localStorage.setItem(REMOVED_STORAGE_KEY, raw);
     removedRaw = raw;
@@ -96,14 +128,43 @@ function writeRemovedIds(next: RemovedIds): void {
   }
 }
 
+const hasIds = (ids: RemovedIds) => ids.flows.size > 0 || ids.rounds.size > 0;
+
+/** Whether the current account no longer has the item; before the account is known, whether any account removed it. */
+function isRemoved(kind: keyof RemovedIds, id: number): boolean {
+  const { unowned, byAccount } = readRemovals();
+  if (unowned[kind].has(id)) return true;
+  if (currentAccountId !== null) return byAccount.get(currentAccountId)?.[kind].has(id) ?? false;
+  return [...byAccount.values()].some((ids) => ids[kind].has(id));
+}
+
 /** Marks an item removed, or no longer removed. Returns whether that changed anything. */
 function setRemoved(kind: keyof RemovedIds, id: number, removed: boolean): boolean {
-  const current = readRemovedIds();
-  if (current[kind].has(id) === removed) return false;
-  const ids = new Set(current[kind]);
-  if (removed) ids.add(id);
-  else ids.delete(id);
-  writeRemovedIds({ ...current, [kind]: ids });
+  const current = readRemovals();
+  const added = (ids: RemovedIds): RemovedIds => ({ ...ids, [kind]: new Set([...ids[kind], id]) });
+  const dropped = (ids: RemovedIds): RemovedIds => ({
+    ...ids,
+    [kind]: new Set([...ids[kind]].filter((other) => other !== id)),
+  });
+  const byAccount = new Map(current.byAccount);
+  if (removed) {
+    // Checked in the list it belongs to: another account having removed it too doesn't count.
+    const own = currentAccountId === null ? current.unowned : (byAccount.get(currentAccountId) ?? NO_IDS);
+    if (own[kind].has(id)) return false;
+    if (currentAccountId === null) {
+      writeRemovals({ unowned: added(own), byAccount });
+    } else {
+      byAccount.set(currentAccountId, added(own));
+      writeRemovals({ unowned: current.unowned, byAccount });
+    }
+    return true;
+  }
+  if (!isRemoved(kind, id)) return false;
+  for (const [accountId, ids] of byAccount) {
+    // With no known account, any of them may be the one that has the item again.
+    if (currentAccountId === null || accountId === currentAccountId) byAccount.set(accountId, dropped(ids));
+  }
+  writeRemovals({ unowned: dropped(current.unowned), byAccount });
   return true;
 }
 
@@ -172,6 +233,37 @@ function notify(): void {
 }
 
 /**
+ * Notes which account the saved-flow and saved-round routes answer for, so
+ * removals count only for the account they were made in. Removals recorded
+ * before any account was known are taken to be this one's. When it differs from
+ * the account noted before, this session's baselines are dropped too: they
+ * describe what the other account holds.
+ *
+ * @param accountId - The list response's `X-Account-Id`; `null` (not sent) changes nothing.
+ */
+export function noteFlowAccount(accountId: string | null): void {
+  if (!accountId) return;
+  const switched = accountId !== currentAccountId;
+  if (switched && currentAccountId !== null) {
+    savedHashes.clear();
+    savedRoundHashes.clear();
+  }
+  currentAccountId = accountId;
+  const { unowned, byAccount } = readRemovals();
+  if (hasIds(unowned)) {
+    const own = byAccount.get(accountId) ?? NO_IDS;
+    writeRemovals({
+      unowned: NO_IDS,
+      byAccount: new Map(byAccount).set(accountId, {
+        flows: new Set([...own.flows, ...unowned.flows]),
+        rounds: new Set([...own.rounds, ...unowned.rounds]),
+      }),
+    });
+  }
+  if (switched) notify();
+}
+
+/**
  * Records that `flow`'s current content is what the account now holds.
  * Pass the save response's `updatedAt` so the baseline can be restored after a
  * reload (see `restoreFlowAccountBaselines`).
@@ -206,12 +298,13 @@ export function recordFlowRemovedFromAccount(flow: Pick<Flow, "id">): void {
 /** Forgets every baseline and removal, in memory and persisted — what a sign-out leaves behind. */
 export function resetFlowAccountStatus(): void {
   writePersisted(emptyPersisted());
-  const removed = readRemovedIds();
-  const stores = [savedHashes, savedRoundHashes, removed.flows, removed.rounds];
-  if (stores.every((store) => store.size === 0)) return;
+  currentAccountId = null;
+  const { unowned, byAccount } = readRemovals();
+  const anyRemoved = [unowned, ...byAccount.values()].some(hasIds);
+  if (savedHashes.size === 0 && savedRoundHashes.size === 0 && !anyRemoved) return;
   savedHashes.clear();
   savedRoundHashes.clear();
-  writeRemovedIds(NONE_REMOVED);
+  writeRemovals(NO_REMOVALS);
   notify();
 }
 
@@ -296,7 +389,7 @@ export function restoreFlowAccountBaselines(
 
 /** Whether `round`'s current content has reached the account. */
 export function getRoundAccountStatus(round: Round): FlowAccountStatus {
-  if (readRemovedIds().rounds.has(round.id)) return "removed";
+  if (isRemoved("rounds", round.id)) return "removed";
   const saved = savedRoundHashes.get(round.id);
   if (saved === undefined) return "unknown";
   return saved === hashRoundContent(round) ? "saved" : "unsaved";
@@ -304,7 +397,7 @@ export function getRoundAccountStatus(round: Round): FlowAccountStatus {
 
 /** Whether `flow`'s current content has reached the account. */
 export function getFlowAccountStatus(flow: Flow): FlowAccountStatus {
-  if (readRemovedIds().flows.has(flow.id)) return "removed";
+  if (isRemoved("flows", flow.id)) return "removed";
   const saved = savedHashes.get(flow.id);
   if (saved === undefined) return "unknown";
   return saved === hashFlowContent(flow) ? "saved" : "unsaved";

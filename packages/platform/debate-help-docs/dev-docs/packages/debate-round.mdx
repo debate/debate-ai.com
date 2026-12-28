@@ -228,6 +228,12 @@ shared rules:
   status `"removed"`, so no auto-save mode puts it back. The ids are stored in
   this browser (`debate:account-removed-items`), so this holds after a reload and
   in other tabs. A save, or the account listing the item again, clears it.
+  They are stored per account: `GET /api/flows` and `GET /api/rounds` name theirs
+  in `X-Account-Id`, which the list clients pass to `noteFlowAccount`. Someone else
+  signing in on the same browser keeps auto-save for those flows, and the first
+  account's removals still hold when it returns. Until a list has answered, an
+  item any account removed reads as removed, so nothing is put back early. Ids
+  stored before this, without an account, go to the first account that answers.
 - **Loading** a round records the listed `updatedAt` as its baseline, so edits
   on a second device auto-save too. If the list was older than the copy
   fetched, the next save conflicts rather than overwriting.
@@ -243,9 +249,10 @@ Tests: `test/flowAutoSave.test.ts`, `test/roundAutoSave.test.ts`,
 
 Known gaps: in mode `"all"` a flow removed on another device is uploaded again if this
 browser hasn't tried to save it since: after a reload it can't tell "removed elsewhere"
-from "never on this account". The stored removed ids aren't tied to an account, so for
-someone else signing in on the same browser those flows also read as removed and aren't
-auto-saved. Loading a saved flow records no baseline (opening it rewrites
+from "never on this account". Which account is signed in is learned only from the two
+lists: if they can't be reached, another account's removed flows keep reading as removed,
+and a tab left open while another tab signs in to a different account files a removal under
+the old one until it lists again. Loading a saved flow records no baseline (opening it rewrites
 `archived`, so it would be saved again at once), so it auto-saves only after a
 manual save on that device. Baselines are restored once, when the app opens; if
 the account can't be reached then, edits wait for a later visit. Unanswered attempts are kept in

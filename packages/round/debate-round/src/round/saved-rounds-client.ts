@@ -21,6 +21,7 @@
 
 import type { Round } from "../types/flow";
 import type { DeleteSavedRoundResult, SavedRoundSummary } from "../state/savedRounds";
+import { noteFlowAccount } from "../state/flowAccountStatus";
 
 /** Result of a `saveRoundToAccount` call: either it saved, or it hit a conflict (see `hasRoundSaveConflict`). */
 export type SaveRoundResult =
@@ -47,13 +48,17 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists the current user's saved rounds (summaries only). Returns `null` when signed out (a `401` response). */
+/**
+ * Lists the current user's saved rounds (summaries only). Returns `null` when signed out (a `401` response).
+ * Notes the account that answered (`noteFlowAccount`), which decides whose removals the saved markers use.
+ */
 export async function listSavedRounds(endpoint = "/api/rounds"): Promise<SavedRoundSummary[] | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new SavedRoundRequestError(await readErrorMessage(res, "Failed to load your saved rounds."), res.status);
   }
+  noteFlowAccount(res.headers.get("X-Account-Id"));
   return (await res.json()) as SavedRoundSummary[];
 }
 

@@ -15,6 +15,8 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * GET — list the current user's saved rounds as summaries (`clientId`,
  *   `label`, `updatedAt`), newest first. Omits the full `data` blob so
  *   listing doesn't require parsing every row.
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   client keeps one account's removals from applying to another.
  * GET ?usingFlow=<flowId> — only the saved rounds whose `flowIds` include
  *   that flow (same summary shape), so removing a single saved flow can say
  *   which saved rounds would lose it. A round whose `data` can't be parsed
@@ -72,7 +74,7 @@ async function handleGet(req: NextRequest) {
     .where(eq(savedRounds.userId, userId))
     .orderBy(desc(savedRounds.updatedAt))
 
-  return NextResponse.json(rows)
+  return NextResponse.json(rows, { headers: { "X-Account-Id": userId } })
 }
 
 // A failed session lookup (usually D1 overloaded) answers 503 busy with
