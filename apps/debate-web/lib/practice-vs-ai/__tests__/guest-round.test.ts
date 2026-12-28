@@ -49,6 +49,13 @@ describe("Practice vs AI for signed-out players", () => {
     expect(turn.status).toBe(200)
     expect((await turn.json()).response).toBeTruthy()
 
+    const kept = await withVsBotBackend(
+      post({ debateId, history: [{ sender: "User", text: "Regulation protects teens." }] }),
+      (b, a, body) => b.saveTranscript(a, body),
+    )
+    expect(kept.status).toBe(200)
+    expect(await kept.json()).toEqual({ saved: false })
+
     const conceded = await withVsBotBackend(post({ debateId, history: [] }), (b, a, body) => b.concedeDebate(a, body))
     expect(conceded.status).toBe(200)
     expect((await conceded.json()).gamification).toBeUndefined()

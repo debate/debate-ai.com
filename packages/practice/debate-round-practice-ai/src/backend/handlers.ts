@@ -3,7 +3,7 @@
  * `backend/controllers/debatevsbot_controller.go` and the route group in
  * `backend/routes/debatevsbot.go` (`/vsbot/create`, `/vsbot/debate`,
  * `/vsbot/judge`, `/vsbot/concede`), plus routes the port added: history,
- * prep and `/vsbot/debrief`.
+ * prep, `/vsbot/debrief` and `/vsbot/transcript`.
  *
  * Gin handlers took a `*gin.Context`, pulled a bearer token off the header
  * and wrote JSON straight to the socket. These take plain parsed bodies plus
@@ -52,6 +52,8 @@ import type {
   RoundDebriefRecord,
   SaveDebriefRequestBody,
   SaveDebriefResponse,
+  SaveTranscriptRequestBody,
+  SaveTranscriptResponse,
   StoredPhaseTiming,
 } from "./types"
 
@@ -225,6 +227,33 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
         stance: body.stance,
         response,
       },
+    }
+  }
+
+  /**
+   * POST /vsbot/transcript — keep a round's transcript as the user speaks. Not
+   * a Go-ported route. The other handlers only store a speech once the model
+   * has answered, so one given just before the user left was lost. Never
+   * replaces a longer stored transcript. A store without `saveHistory` (a
+   * signed-out player's) answers `{ saved: false }`.
+   */
+  async function saveTranscript(
+    _actor: DebateActor,
+    body: SaveTranscriptRequestBody,
+  ): Promise<HandlerResult<SaveTranscriptResponse>> {
+    if (typeof body?.debateId !== "string" || !body.debateId) {
+      return { status: 400, body: { error: "Invalid request payload: debateId is required" } }
+    }
+    const transcript = transcriptToStore(body.history)
+    if (!transcript) {
+      return { status: 400, body: { error: "Invalid request payload: history is empty, malformed or too long" } }
+    }
+    if (!store.saveHistory) return { status: 200, body: { saved: false } }
+    try {
+      return { status: 200, body: { saved: (await store.saveHistory(body.debateId, transcript)) !== false } }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      return { status: 500, body: { error: `Failed to save the transcript: ${message}` } }
     }
   }
 
@@ -597,7 +626,7 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
     return { status: 200, body: { saved: true, debrief } }
   }
 
-  return { createDebate, sendDebateMessage, judgeDebate: judge, concedeDebate, listDebates, getHistoryDebate, deleteDebate, linkDebateDoc, prepareCase, saveDebrief }
+  return { createDebate, sendDebateMessage, saveTranscript, judgeDebate: judge, concedeDebate, listDebates, getHistoryDebate, deleteDebate, linkDebateDoc, prepareCase, saveDebrief }
 }
 
 export type PracticeVsAiBackend = ReturnType<typeof createPracticeVsAiBackend>

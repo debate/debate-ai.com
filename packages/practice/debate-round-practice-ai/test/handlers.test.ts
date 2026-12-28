@@ -573,6 +573,62 @@ describe("deleteDebate", () => {
   })
 })
 
+describe("saveTranscript", () => {
+  const opening = { sender: "User", text: "Opening.", phase: "Opening Statements" }
+  const started = async () => {
+    const { backend, store } = setup("Reply.")
+    const created = await backend.createDebate(actor, validCreate)
+    return { backend, store, debateId: (created.body as { debateId: string }).debateId }
+  }
+
+  it("keeps a speech the bot hasn't answered, and the next turn builds on it", async () => {
+    const { backend, store, debateId } = await started()
+    const result = await backend.saveTranscript(actor, { debateId, history: [{ ...opening, extra: 1 } as never] })
+    expect(result).toEqual({ status: 200, body: { saved: true } })
+    expect((await store.getDebate(debateId))?.history).toEqual([opening])
+
+    await backend.sendDebateMessage(actor, { ...validCreate, debateId, history: [opening] })
+    expect((await store.getDebate(debateId))?.history).toEqual([opening, { sender: "Bot", text: "Reply." }])
+  })
+
+  it("changes nothing when it arrives after a longer transcript", async () => {
+    const { backend, store, debateId } = await started()
+    await backend.sendDebateMessage(actor, { ...validCreate, debateId, history: [opening] })
+    const result = await backend.saveTranscript(actor, { debateId, history: [opening] })
+    expect(result).toEqual({ status: 200, body: { saved: false } })
+    expect((await store.getDebate(debateId))?.history).toHaveLength(2)
+  })
+
+  it("answers saved: false for an unknown round and for a store that keeps nothing", async () => {
+    const { backend, store } = await started()
+    const unknown = await backend.saveTranscript(actor, { debateId: "missing", history: [opening] })
+    expect(unknown).toEqual({ status: 200, body: { saved: false } })
+    delete store.saveHistory
+    const guest = await backend.saveTranscript(actor, { debateId: "guest_1", history: [opening] })
+    expect(guest).toEqual({ status: 200, body: { saved: false } })
+  })
+
+  it.each([
+    ["no body", null],
+    ["no debateId", { history: [opening] }],
+    ["a numeric debateId", { debateId: 7, history: [opening] }],
+    ["an empty history", { debateId: "x", history: [] }],
+    ["a malformed line", { debateId: "x", history: [{ sender: "User" }] }],
+    ["a runaway transcript", { debateId: "x", history: [{ sender: "User", text: "x".repeat(MAX_LIVE_TRANSCRIPT_CHARS) }] }],
+  ])("rejects %s", async (_name, body) => {
+    const { backend } = await started()
+    expect((await backend.saveTranscript(actor, body as never)).status).toBe(400)
+  })
+
+  it("reports a failed write as a 500", async () => {
+    const { backend, store, debateId } = await started()
+    store.saveHistory = vi.fn().mockRejectedValue(new Error("db down"))
+    const result = await backend.saveTranscript(actor, { debateId, history: [opening] })
+    expect(result.status).toBe(500)
+    expect((result.body as { error: string }).error).toContain("db down")
+  })
+})
+
 describe("saveDebrief", () => {
   async function createRound(store: ReturnType<typeof createInMemoryDebateStore>) {
     return store.createDebate({

@@ -15,6 +15,7 @@ const client = vi.hoisted(() => ({
   sendDebateMessage: vi.fn(),
   judgeDebate: vi.fn(),
   concedeDebate: vi.fn(),
+  saveRoundTranscript: vi.fn(),
 }));
 const judgeOverride = vi.hoisted(() => ({ current: null as null | (() => Promise<unknown>) }));
 vi.mock("../src/client", () => ({
@@ -68,6 +69,7 @@ beforeEach(() => {
   client.sendDebateMessage.mockImplementation(async () => ({ response: `Bot line ${++botTurns}` }));
   client.judgeDebate.mockResolvedValue({ result: `\`\`\`json\n${JSON.stringify(SCORECARD)}\n\`\`\`` });
   client.concedeDebate.mockResolvedValue({ gamification: { points: 5 } });
+  client.saveRoundTranscript.mockResolvedValue({ saved: true });
 });
 
 afterEach(async () => {
@@ -164,6 +166,57 @@ describe("DebateRoom turn order", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const container = await render({ stance: "against" });
     expect(container.textContent).toContain("I encountered an error. Please continue.");
+  });
+});
+
+describe("DebateRoom saving speeches as they are given", () => {
+  const savedTexts = () =>
+    client.saveRoundTranscript.mock.calls.map(([, history]) => (history as { text: string }[]).map((line) => line.text));
+
+  it("saves a speech before the bot has answered it", async () => {
+    client.sendDebateMessage.mockImplementation(() => new Promise(() => {}));
+    const container = await render({ apiBaseUrl: "/host" });
+    await say(container, "My opening.");
+    expect(client.saveRoundTranscript).toHaveBeenCalledExactlyOnceWith(
+      "debate-1",
+      [{ sender: "User", text: "My opening.", phase: "Opening Statements" }],
+      { baseUrl: "/host" },
+    );
+  });
+
+  it("saves a speech no bot turn follows: the last cross-examination answer", async () => {
+    const container = await render();
+    await say(container, "My opening.");
+    await advance(4000);
+    await say(container, "Why pineapple?");
+    await say(container, "Because it is sweet.");
+    // The phase ends here and the user speaks next, so no bot request carries it.
+    expect(client.sendDebateMessage).toHaveBeenCalledTimes(3);
+    expect(savedTexts().at(-1)).toEqual([
+      "My opening.", "Bot line 1", "Why pineapple?", "Bot line 2", "Bot line 3", "Because it is sweet.",
+    ]);
+  });
+
+  it("plays on when the save fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    client.saveRoundTranscript.mockImplementation(() => {
+      const failure = Promise.reject(new Error("offline"));
+      failure.catch(() => {});
+      return failure;
+    });
+    const container = await render();
+    await say(container, "My opening.");
+    expect(container.textContent).toContain("Bot line 1");
+    await advance(4000);
+    await say(container, "Why pineapple?");
+    expect(savedTexts().at(-1)).toEqual(["My opening.", "Bot line 1", "Why pineapple?"]);
+  });
+
+  it("sends nothing for a turn the user let run out", async () => {
+    await render({ phaseTimings: [{ name: "Opening Statements", time: 1 }, ...PHASES.slice(1)] });
+    await advance(1000);
+    expect(client.sendDebateMessage).toHaveBeenCalledTimes(1);
+    expect(client.saveRoundTranscript).not.toHaveBeenCalled();
   });
 });
 

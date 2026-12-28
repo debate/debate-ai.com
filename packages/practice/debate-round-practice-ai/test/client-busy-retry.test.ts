@@ -4,7 +4,7 @@
  * again, and only a judge request asks to go ahead unsaved at the end.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
-import { concedeDebate, createDebate, judgeDebate, prepareCase } from "../src/client"
+import { concedeDebate, createDebate, judgeDebate, prepareCase, saveRoundTranscript } from "../src/client"
 
 const fetchMock = vi.fn()
 const busy = (retryAfter: string | null = "5") =>
@@ -87,5 +87,25 @@ describe("vs-bot client on 503 busy", () => {
     await prep
     await vi.advanceTimersByTimeAsync(60_000)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("saveRoundTranscript", () => {
+  const line = (text: string) => ({ sender: "User", text })
+
+  it("posts the round so far in a request that outlives the page", async () => {
+    fetchMock.mockResolvedValueOnce(ok({ saved: true }))
+    expect(await saveRoundTranscript("7", [line("Hi.")])).toEqual({ saved: true })
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe("/api/vsbot/transcript")
+    expect(init.keepalive).toBe(true)
+    expect(bodies()).toEqual([{ debateId: "7", history: [line("Hi.")] }])
+  })
+
+  it("drops keepalive for a transcript browsers would refuse, counted in bytes", async () => {
+    fetchMock.mockImplementation(async () => ok({ saved: true }))
+    await saveRoundTranscript("7", [line("x".repeat(20_000))])
+    await saveRoundTranscript("7", [line("字".repeat(20_000))])
+    expect(fetchMock.mock.calls.map(([, init]) => init.keepalive)).toEqual([true, undefined])
   })
 })
