@@ -5,6 +5,7 @@
 
 import type React from "react"
 import { LexicalEditorWrapper } from "./LazyDebateEditor"
+import { speechEditorKey } from "./speech-editor-key"
 import type { Flow } from "../types/flow"
 
 /** Props for the FlowMainContent component. */
@@ -97,9 +98,9 @@ export function FlowMainContent({
         <div className="flex flex-col h-full bg-[var(--background)] rounded-[var(--border-radius)]">
           <div className="flex-1 min-h-0 overflow-hidden">
             <LexicalEditorWrapper
-              key={`single-${leftSpeech}`}
+              key={speechEditorKey("single", currentFlow.id, leftSpeech)}
               content={leftContent}
-              contentKey={`single-${leftSpeech}`}
+              contentKey={speechEditorKey("single", currentFlow.id, leftSpeech)}
               onChange={onUpdateLeftSpeech || (() => {})}
               title={leftSpeech}
               onTitleChange={() => {}}
@@ -119,9 +120,9 @@ export function FlowMainContent({
         >
           <div className="flex-1 min-h-0 overflow-hidden">
             <LexicalEditorWrapper
-              key={`left-${leftSpeech}`}
+              key={speechEditorKey("left", currentFlow.id, leftSpeech)}
               content={leftContent}
-              contentKey={`left-${leftSpeech}`}
+              contentKey={speechEditorKey("left", currentFlow.id, leftSpeech)}
               onChange={onUpdateLeftSpeech || (() => {})}
               title={leftSpeech}
               onTitleChange={() => {}}
@@ -147,9 +148,9 @@ export function FlowMainContent({
         >
           <div className="flex-1 min-h-0 overflow-hidden">
             <LexicalEditorWrapper
-              key={`right-${rightSpeech}`}
+              key={speechEditorKey("right", currentFlow.id, rightSpeech)}
               content={rightContent}
-              contentKey={`right-${rightSpeech}`}
+              contentKey={speechEditorKey("right", currentFlow.id, rightSpeech)}
               onChange={onUpdateRightSpeech || (() => {})}
               title={rightSpeech}
               onTitleChange={() => {}}

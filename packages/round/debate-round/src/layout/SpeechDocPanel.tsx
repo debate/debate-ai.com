@@ -8,6 +8,7 @@ import { LexicalEditorWrapper } from "./LazyDebateEditor"
 import type { Flow } from "../types/flow"
 import type { ViewMode } from "../types/debate-flow"
 import { SpeechHeaderBar } from "./SpeechHeaderBar"
+import { speechEditorKey } from "./speech-editor-key"
 
 /** Props for the SpeechDocPanel component. */
 interface SpeechDocPanelProps {
@@ -48,6 +49,7 @@ export function SpeechDocPanel({
   onQuoteViewToggle,
   onShareSpeech,
 }: SpeechDocPanelProps) {
+  const editorKey = speechEditorKey("panel", currentFlow?.id, selectedSpeech)
   const isShared = currentFlow?.sharedSpeeches?.[selectedSpeech] || false
 
   return (
@@ -84,8 +86,9 @@ export function SpeechDocPanel({
       {/* Reason editor */}
       <div className="flex-1 min-h-0 overflow-hidden">
         <LexicalEditorWrapper
+          key={editorKey}
           content={content}
-          contentKey={selectedSpeech}
+          contentKey={editorKey}
           onChange={onUpdateContent}
           title={selectedSpeech}
           onTitleChange={() => {}}

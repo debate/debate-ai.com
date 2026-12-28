@@ -248,11 +248,10 @@ from the document's own id, and ignore documents that are gone:
 `test/debate-editor-switch-edit.test.tsx` (the real engine) and "ignores the
 editor's last edit" in `debate-reason-docs`' `ReasonDocsProvider.test.tsx`.
 
-Known gap: live-round speech docs use the speech name as `contentKey`
-(`single-1AC`), which two flows share. If the first flow's doc started empty and
-the second one's is empty, `claim` takes the empty content for its own echo
-(`isOwnEcho`) and leaves the first flow's text on screen, and the next edit is
-reported to the second flow. The key needs the flow's id in it.
+A host's `contentKey` must be unique per document: `claim` treats content it
+last loaded or reported for a key as its own echo (`isOwnEcho`). Live-round
+speech docs therefore include the flow's id (`speechEditorKey`, see
+`debate-round.mdx`).
 
 ## Account sync when the session lookup fails
 
