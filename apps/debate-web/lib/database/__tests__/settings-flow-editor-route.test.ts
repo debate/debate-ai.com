@@ -79,6 +79,12 @@ describe("/api/settings flowEditorSettings", () => {
     expect((await put("{not json")).status).toBe(400);
   });
 
+  it("names the caller's own account, and none when signed out", async () => {
+    expect((await get()).headers.get("X-Account-Id")).toBe("user-1");
+    signedInAs = null;
+    expect((await get()).headers.get("X-Account-Id")).toBeNull();
+  });
+
   it("keeps each user's settings separate", async () => {
     await put({ flowEditorSettings: { rfdVim: true } });
     signedInAs = "user-2";

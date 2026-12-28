@@ -4,13 +4,15 @@
  * @fileoverview flow2: a one-page Public Forum flow for first-time judges.
  * Step 1 sets up the round and coaches each speech with a timer, step 2 is the
  * flow (one sheet per team, one row per argument), step 3 helps write the
- * ballot. Everything saves in this browser; the optional AI summary goes to
- * OpenRouter under the judge's own account.
+ * ballot. The round being written saves in this browser; **Save round** keeps a
+ * copy that syncs to a signed-in judge's account; the optional AI summary goes
+ * to OpenRouter under the judge's own account.
  *
  * @module debate-flow2/Flow2App
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { SavedRoundsPanel } from "./SavedRounds"
 import { exampleRound } from "./lib/example-round"
 import {
   OPENROUTER_KEY_STORAGE,
@@ -38,6 +40,17 @@ import {
   removeRow,
   updateCell,
 } from "./lib/round-state"
+import { SAVED_ROUND_LINK_PARAM, parseSavedRoundLinkId } from "./lib/saved-round-links"
+import {
+  type SavedRound,
+  deleteSavedRound,
+  hasContent,
+  hasUnsavedWork,
+  isSavedRoundsStorageEvent,
+  listSavedRounds,
+  openSavedRound,
+  saveRound,
+} from "./lib/saved-rounds"
 import {
   PREP_SECONDS,
   type Side,
@@ -163,12 +176,64 @@ interface PageProps {
 }
 
 function Flow2Page({ round, setRound, saveFailed, orKey, setOrKey, orPanel, setOrPanel, orStatus, setOrStatus }: PageProps) {
+  const [saveStatus, setSaveStatus] = useState("")
   const update = useCallback(
-    (fn: (r: RoundState) => RoundState) => setRound((prev) => (prev ? fn(prev) : prev)),
+    (fn: (r: RoundState) => RoundState) => {
+      setRound((prev) => (prev ? fn(prev) : prev))
+      setSaveStatus("")
+    },
     [setRound],
   )
   const order = useMemo(() => speakingOrder(round.firstSide), [round.firstSide])
   const speech = currentSpeech(round)
+
+  const [savedRounds, setSavedRounds] = useState<SavedRound[]>(listSavedRounds)
+  const [linkedId] = useState(() =>
+    parseSavedRoundLinkId(new URLSearchParams(window.location.search).get(SAVED_ROUND_LINK_PARAM)),
+  )
+  const [showSaved, setShowSaved] = useState(linkedId !== null)
+  const unsaved = useMemo(() => hasUnsavedWork(round, savedRounds), [round, savedRounds])
+  const isSaved = !unsaved && hasContent(round)
+
+  // Another tab, or the account sync (which dispatches the same event here).
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (isSavedRoundsStorageEvent(event)) setSavedRounds(listSavedRounds())
+    }
+    window.addEventListener("storage", refresh)
+    return () => window.removeEventListener("storage", refresh)
+  }, [])
+
+  const save = () => {
+    const result = saveRound(round)
+    if (!result) {
+      setSaveStatus("This browser wouldn't save the round. Its storage may be full or blocked.")
+      return
+    }
+    setRound(() => result.round)
+    setSavedRounds(listSavedRounds())
+    setSaveStatus(
+      result.outcome === "copy"
+        ? "The saved round was changed somewhere else, so yours was saved beside it."
+        : "Round saved.",
+    )
+  }
+
+  /** Swaps the round on screen, asking first when that would lose work. */
+  const replaceRound = (next: () => RoundState, question: string) => {
+    if (unsaved && !window.confirm(`${question} The round on screen isn't saved and will be lost.`)) return false
+    setRound(next)
+    setSaveStatus("")
+    return true
+  }
+  const openSaved = (saved: SavedRound) => {
+    if (replaceRound(() => openSavedRound(saved), `Open "${saved.title}"?`)) setShowSaved(false)
+  }
+  const removeSaved = (saved: SavedRound) => {
+    if (!window.confirm(`Delete "${saved.title}" from your saved rounds? If you're signed in, this also deletes it from your account.`)) return
+    setSaveStatus(deleteSavedRound(saved.id) ? "Saved round deleted." : "This browser wouldn't delete the saved round.")
+    setSavedRounds(listSavedRounds())
+  }
 
   const goToSpeech = (index: number) =>
     update((r) => {
@@ -177,14 +242,8 @@ function Flow2Page({ round, setRound, saveFailed, orKey, setOrKey, orPanel, setO
       return { ...r, speechIndex: next, view: r.focus && target ? target : r.view }
     })
 
-  const startNew = () => {
-    if (!window.confirm("Start a new round? This clears the flow saved on this device.")) return
-    setRound(() => freshRound())
-  }
-  const loadExample = () => {
-    if (!window.confirm("Replace your saved round with the example round?")) return
-    setRound(() => exampleRound())
-  }
+  const startNew = () => void replaceRound(freshRound, "Start a new round?")
+  const loadExample = () => void replaceRound(exampleRound, "Open the example round?")
 
   return (
     <div className="flow2">
@@ -196,6 +255,18 @@ function Flow2Page({ round, setRound, saveFailed, orKey, setOrKey, orPanel, setO
           <p className="f2-tagline">Public Forum flowing, one speech at a time. Never judged before? Start here.</p>
         </div>
         <nav className="f2-actions no-print" aria-label="Round actions">
+          <button type="button" className="f2-btn f2-btn-strong" onClick={save} disabled={!unsaved}>
+            {isSaved ? "Saved ✓" : savedRounds.some((s) => s.id === round.savedId) ? "Save changes" : "Save round"}
+          </button>
+          <button
+            type="button"
+            className="f2-btn"
+            onClick={() => setShowSaved(!showSaved)}
+            aria-expanded={showSaved}
+            aria-controls="f2-saved"
+          >
+            Saved rounds{savedRounds.length ? ` (${savedRounds.length})` : ""}
+          </button>
           <button type="button" className="f2-btn" onClick={() => setOrPanel(!orPanel)} aria-expanded={orPanel}>
             {orKey ? "OpenRouter ✓" : "Connect to OpenRouter"}
           </button>
@@ -216,7 +287,22 @@ function Flow2Page({ round, setRound, saveFailed, orKey, setOrKey, orPanel, setO
             {orStatus}
           </p>
         ) : null}
+        {saveStatus ? (
+          <p className="f2-status no-print" role="status">
+            {saveStatus}
+          </p>
+        ) : null}
       </header>
+
+      {showSaved ? (
+        <SavedRoundsPanel
+          rounds={savedRounds}
+          openId={round.savedId}
+          linkedId={linkedId}
+          onOpen={openSaved}
+          onDelete={removeSaved}
+        />
+      ) : null}
 
       <section className="f2-card" aria-labelledby="f2-setup">
         <div className="f2-section-head">
@@ -387,8 +473,9 @@ function Flow2Page({ round, setRound, saveFailed, orKey, setOrKey, orPanel, setO
       <DecisionSection round={round} update={update} orKey={orKey} openConnect={() => setOrPanel(true)} />
 
       <footer className="f2-footer">
-        Your flow is saved only in this browser. Nothing leaves your device unless you ask for an AI summary, which
-        sends the flow to OpenRouter on your own account.
+        The round you're writing stays in this browser. It leaves your device only if you press Save round while signed
+        in, which keeps a copy in your Debate AI account, or ask for AI feedback, which sends the flow to OpenRouter on
+        your own account.
       </footer>
     </div>
   )

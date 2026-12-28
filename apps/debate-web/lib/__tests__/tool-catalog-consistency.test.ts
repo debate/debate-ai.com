@@ -178,8 +178,6 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  */
 const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/",
-  // flow2: a standalone, signed-out page for lay PF judges, shared by direct link.
-  "/flow2",
   "/about",
   "/admin",
   "/auth/extension-complete",

@@ -20,12 +20,26 @@
  * A load that failed for a passing reason (no answer, 408, 429, 5xx) is tried
  * again with a growing delay and on `online`. Settings changed meanwhile keep
  * their local value, and are sent on the way out even if no load succeeded.
+ *
+ * What was sent but not confirmed is also kept in `localStorage`
+ * (`pendingAccountSettings.ts`), so if the save on the way out fails too, the
+ * next visit keeps the change and sends it again.
  */
 
 import { useEffect } from "react";
 
 import { accountSettingsOf, useFlowStore } from "../store/useFlowStore";
-import { normalizeFlowEditorSettingsPatch, type FlowEditorAccountSettingsPayload } from "./accountSettings";
+import { FLOW_ACCOUNT_SETTING_KEYS, normalizeFlowEditorSettingsPatch, type FlowEditorAccountSettingsPayload } from "./accountSettings";
+import {
+    claimUnknownPendingSettings,
+    forgetUnknownPendingSettings,
+    notePendingSettings,
+    readPendingSettings,
+    resolvePendingSettings,
+    settingFingerprint,
+    settlePendingSettings,
+    UNKNOWN_ACCOUNT,
+} from "./pendingAccountSettings";
 
 export const ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS = 800;
 /** Wait before the first retry of a failed load; doubles after each failed retry. */
@@ -33,14 +47,18 @@ export const ACCOUNT_SETTINGS_LOAD_RETRY_MS = 15_000;
 export const ACCOUNT_SETTINGS_LOAD_MAX_RETRY_MS = 5 * 60_000;
 
 /**
- * The account's `/api/settings` payload; `"refused"` when asking again won't
- * help (signed out), `"failed"` when it may.
+ * The account's saved flow settings and its id; `"refused"` when asking again
+ * won't help (signed out), `"failed"` when it may.
  */
-async function loadAccountSettings(): Promise<{ flowEditorSettings?: unknown } | "refused" | "failed"> {
+async function loadAccountSettings(): Promise<{ settings: unknown; accountId: string } | "refused" | "failed"> {
     try {
         const res = await fetch("/api/settings");
         if (!res.ok) return res.status === 408 || res.status === 429 || res.status >= 500 ? "failed" : "refused";
-        return ((await res.json()) as { flowEditorSettings?: unknown } | null) ?? {};
+        const payload = (await res.json()) as { flowEditorSettings?: unknown } | null;
+        return {
+            settings: payload?.flowEditorSettings ?? {},
+            accountId: res.headers.get("X-Account-Id") ?? UNKNOWN_ACCOUNT,
+        };
     } catch {
         return "failed";
     }
@@ -73,6 +91,9 @@ export function useAccountFlowSettingsSync(): void {
          * so the account's value is unknown and the key is always sent again.
          */
         let synced: FlowEditorAccountSettingsPayload = initial;
+        let accountId = UNKNOWN_ACCOUNT;
+        /** What the account is known to hold, as fingerprints; empty until it has been read. */
+        const held: Record<string, string> = {};
 
         const push = (leaving = false) => {
             if (timer) clearTimeout(timer);
@@ -84,6 +105,7 @@ export function useAccountFlowSettingsSync(): void {
             ).valid;
             if (Object.keys(patch).length === 0) return;
             synced = { ...synced, ...patch };
+            notePendingSettings(accountId, patch, held);
             const failed = () => {
                 const next = { ...synced };
                 for (const key of Object.keys(patch) as (keyof FlowEditorAccountSettingsPayload)[]) {
@@ -100,7 +122,13 @@ export function useAccountFlowSettingsSync(): void {
                 ...(leaving ? { keepalive: true } : {}),
             }).then((res) => {
                 // A 400 would be refused again; anything else may pass later.
-                if (!res.ok && res.status !== 400) failed();
+                if (!res.ok && res.status !== 400) return failed();
+                settlePendingSettings(accountId, patch, res.ok);
+                if (!res.ok) return;
+                for (const key of Object.keys(patch) as (keyof FlowEditorAccountSettingsPayload)[]) {
+                    // An older save answering late says nothing about a newer one.
+                    if (synced[key] === patch[key]) held[key] = settingFingerprint(patch[key]);
+                }
             }, failed);
         };
         const onOnline = () => {
@@ -122,12 +150,16 @@ export function useAccountFlowSettingsSync(): void {
             loadState = "loading";
             if (retryTimer) clearTimeout(retryTimer);
             retryTimer = null;
+            // Read before asking too: a save from the editor's last visit can be
+            // confirmed while an answer from before it landed is on its way.
+            const pendingBefore = readPendingSettings();
             const payload = await loadAccountSettings();
             if (cancelled) return;
             if (payload === "refused") {
                 // Signed out - local settings stay authoritative.
                 cancelled = true;
                 removeListeners();
+                forgetUnknownPendingSettings();
                 return;
             }
             if (payload === "failed") {
@@ -137,22 +169,36 @@ export function useAccountFlowSettingsSync(): void {
                 return;
             }
             loadState = "loaded";
-            const saved = normalizeFlowEditorSettingsPatch(payload.flowEditorSettings ?? {}).valid;
-            if (Object.keys(saved).length > 0) {
-                const current = accountSettingsOf(useFlowStore.getState());
-                // Against `synced` too: a value sent while the page was hidden and
-                // then put back equals `initial`, but the account holds the other one.
-                const editedWhileLoading = Object.keys({
-                    ...changedAccountSettings(initial, current),
-                    ...changedAccountSettings(synced, current),
-                }) as (keyof FlowEditorAccountSettingsPayload)[];
-                const adopted = { ...saved };
-                for (const key of editedWhileLoading) delete adopted[key];
-                useFlowStore.getState().applyAccountSettings(adopted);
-                synced = accountSettingsOf(useFlowStore.getState());
-                for (const key of editedWhileLoading) delete synced[key];
-            } else {
-                synced = {};
+            accountId = payload.accountId;
+            claimUnknownPendingSettings(accountId);
+            const saved = normalizeFlowEditorSettingsPatch(payload.settings).valid;
+            for (const key of FLOW_ACCOUNT_SETTING_KEYS) {
+                held[key] = settingFingerprint(saved[key as keyof FlowEditorAccountSettingsPayload]);
+            }
+
+            const current = accountSettingsOf(useFlowStore.getState());
+            // Against `synced` too: a value sent while the page was hidden and
+            // then put back equals `initial`, but the account holds the other one.
+            const editedWhileLoading = Object.keys({
+                ...changedAccountSettings(initial, current),
+                ...changedAccountSettings(synced, current),
+            }) as (keyof FlowEditorAccountSettingsPayload)[];
+            const pending = {
+                ...pendingBefore[UNKNOWN_ACCOUNT],
+                ...pendingBefore[accountId],
+                ...readPendingSettings()[accountId],
+            };
+            for (const key of editedWhileLoading) delete pending[key];
+            const { keep, drop } = resolvePendingSettings(pending, saved);
+            settlePendingSettings(accountId, drop, false);
+
+            const adopted = { ...saved, ...keep };
+            for (const key of editedWhileLoading) delete adopted[key];
+            if (Object.keys(adopted).length > 0) useFlowStore.getState().applyAccountSettings(adopted);
+            // An account with nothing saved yet gets every local value.
+            synced = Object.keys(saved).length > 0 ? accountSettingsOf(useFlowStore.getState()) : {};
+            for (const key of [...editedWhileLoading, ...Object.keys(keep)]) {
+                delete synced[key as keyof FlowEditorAccountSettingsPayload];
             }
             push();
 

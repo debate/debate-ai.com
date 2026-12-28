@@ -21,6 +21,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./saved-round-links": "./src/lib/saved-round-links.ts",
     "./styles/flow2.css": "./src/styles/flow2.css"
   },
   "files": [

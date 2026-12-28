@@ -19,14 +19,45 @@ lives at [`/flow2`](https://debate-ai.com/flow2).
    un-extended arguments, the vote, the reason for decision, copy / print,
    and optional AI feedback.
 
-Everything is saved only in the browser (`localStorage` key
-`debate-ai:flow2:round-v1`). AI feedback runs on the judge's own OpenRouter
+The round being written is saved only in the browser (`localStorage` key
+`debate-ai:flow2:round-v1`), and the page says so. **Save round** copies it to a
+second store, described below. AI feedback runs on the judge's own OpenRouter
 account (OAuth PKCE sign-in or a pasted key) and always uses `openrouter/free`.
 
 ```tsx
 import { Flow2App } from "@debate-ai/flow2"
 import "@debate-ai/flow2/styles/flow2.css"
 ```
+
+## Saved rounds
+
+`src/lib/saved-rounds.ts` keeps the rounds the judge saved as an array under
+`flow2SavedRounds`: `{ id, title, updatedAt, round }`. The `flow2SavedRounds`
+entry of `TOOL_RECORD_COLLECTIONS` syncs it to `saved_tool_records`, so flow2
+itself makes no account requests.
+
+- **Two copies of one round:** the newer `updatedAt` wins (`preferNewerRecord`).
+- **Deletes** reach other devices (`propagateRemoteDeletes`).
+- **Saving again** updates the entry the round was saved to or opened from
+  (`RoundState.savedId`). If that entry's `updatedAt` is no longer the one the
+  round started from (`savedAt`), another tab or device changed it, and the
+  round is saved as a new entry beside it.
+- **Replacing the round on screen** (New round, Example round, Open) asks first
+  only when it holds work no saved round has (`hasUnsavedWork`).
+- **Settings → Saved data → Manage** links to `/flow2?saved=<id>`
+  (`src/lib/saved-round-links.ts`), which outlines the round in the list and
+  leaves the one on screen alone.
+
+Known gaps:
+
+- `updatedAt` is the device's clock, so one running ahead can win over a later
+  save made elsewhere.
+- The page doesn't know whether the judge is signed in, so it can't say if a
+  save has reached the account; Settings → Saved data can.
+- `src/components/`, `src/model.ts` and `src/storage.ts` are an unmounted second
+  version of the page and have no Saved rounds.
+
+Tests: `test/saved-rounds.test.ts`, `test/saved-rounds-panel.test.tsx`.
 
 flow2 is separate from `@debate-ai/flow-ebb` (`packages/round/debate-flow`), the
 keyboard-first flow editor used inside live rounds.

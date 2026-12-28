@@ -38,21 +38,47 @@ reached it would be undone there:
 - Values the route would refuse are left out, since one bad value fails the
   whole patch.
 
+What was sent but not confirmed is also kept in `localStorage`
+(`src/lib/config/pendingAccountSettings.ts`, key `ebb-account-settings-pending`,
+device-local), so a save that fails as the editor closes isn't undone on the next
+visit. Each entry holds the value and what the account held before it (`base`).
+When the editor next loads the account:
+
+- the account still holds the base, or has nothing saved: the change is kept and
+  sent again;
+- the account holds the new value: the save landed after all, so it is forgotten;
+- the account holds something else: another device has chosen since, so the
+  account wins.
+
+An entry has no base, and is always kept, when the account was never read or an
+earlier value of that setting went unanswered. Entries are filed by account: `GET
+/api/settings` names the caller's own in `X-Account-Id`. One made before the
+account was read goes to the account that loads next, and is dropped if the
+browser turns out to be signed out.
+
 `debate-webview`'s `useEditorPreferencesSync` follows the same rules for the
-Debate Editor's settings on `/settings`, except that it also sends a 400 again.
+Debate Editor's settings on `/settings`, except that it also sends a 400 again
+while the page is open. Its unconfirmed changes are kept by its own
+`src/lib/pending-editor-preferences.ts` (key `debate-editor-preferences-pending`).
 Its settings rows don't render until the first load has answered. They are plain
 DOM that never re-reads the store, so when a retried load changes a value the
 hook raises `revision` and `EditorSettingsPanel` rebuilds them.
 
 Known gaps:
 
-- Unsaved changes are remembered in memory only. If the save on the way out
-  fails too, the account's older value wins on the next visit.
-- Reopening the editor before the save on the way out has landed can read the
-  older value. The next load after that shows the saved one.
+- An unsaved Debate Editor setting is only sent again from `/settings`, not from
+  the editor itself. If it was changed again in the editor's own settings
+  meanwhile, the unsaved value replaces that change on the next visit.
+- A save that landed without its answer arriving, and was then put back to the
+  old value on another device, looks like one that never landed, so it is sent
+  again.
+- On a shared browser, a change made while the account couldn't be read goes to
+  whoever's account loads next.
 
-Tests: `useAccountFlowSettingsSync` in `test/cov-ui-hooks.test.tsx`, and
-`debate-webview`'s `test/lib/hooks/useEditorPreferencesSync.test.tsx`.
+Tests: `useAccountFlowSettingsSync` in `test/cov-ui-hooks.test.tsx`,
+`test/pending-account-settings.test.ts`, and
+`debate-webview`'s `test/lib/hooks/useEditorPreferencesSync.test.tsx` and
+`test/lib/pending-editor-preferences.test.ts`.
 
 ## Tests
 

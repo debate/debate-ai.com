@@ -36,11 +36,25 @@
  * `online`. Settings changed meanwhile keep their local value, and are sent on
  * the way out even if no read succeeded.
  *
+ * What was sent but not confirmed is also kept in `localStorage`
+ * (`pending-editor-preferences.ts`), so if the save on the way out fails too,
+ * the next visit keeps the change and sends it again, unless another device
+ * has changed that setting since.
+ *
  * @module lib/hooks/useEditorPreferencesSync
  */
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { EDITOR_PREFERENCE_KEYS } from "../editor-preferences"
+import {
+  claimUnknownPendingPreferences,
+  forgetUnknownPendingPreferences,
+  notePendingPreferences,
+  readPendingPreferences,
+  resolvePendingPreferences,
+  settlePendingPreferences,
+  UNKNOWN_ACCOUNT,
+} from "../pending-editor-preferences"
 
 const SAVE_DEBOUNCE_MS = 600
 /** Wait before the first retry of a failed read; doubles after each failed retry. */
@@ -48,15 +62,20 @@ export const LOAD_RETRY_MS = 15_000
 export const LOAD_MAX_RETRY_MS = 5 * 60_000
 
 /**
- * The account's editor preferences; `"refused"` when asking again won't help
+ * The account's editor preferences and its id; `"refused"` when asking again won't help
  * (signed out), `"failed"` when it may.
  */
-async function loadEditorPreferences(): Promise<Record<string, unknown> | "refused" | "failed"> {
+async function loadEditorPreferences(): Promise<
+  { preferences: Record<string, unknown>; accountId: string } | "refused" | "failed"
+> {
   try {
     const res = await fetch("/api/settings")
     if (!res.ok) return res.status === 408 || res.status === 429 || res.status >= 500 ? "failed" : "refused"
     const payload = (await res.json()) as { editorPreferences?: Record<string, unknown> } | null
-    return payload?.editorPreferences ?? {}
+    return {
+      preferences: payload?.editorPreferences ?? {},
+      accountId: res.headers.get("X-Account-Id") ?? UNKNOWN_ACCOUNT,
+    }
   } catch {
     return "failed"
   }
@@ -95,8 +114,11 @@ export function useEditorPreferencesSync(): {
   const mirroredKeysRef = useRef<Set<string>>(new Set())
   /** Key → JSON of the value the account holds once every PUT in flight lands, per this tab. */
   const syncedRef = useRef<Map<string, string>>(new Map())
-  /** Settings changed before the account could be read are waiting to be sent. */
-  const editedBeforeLoadRef = useRef(false)
+  const accountIdRef = useRef(UNKNOWN_ACCOUNT)
+  /** Key → JSON of the value the account is known to hold; `null` until it has been read. */
+  const heldRef = useRef<Map<string, string> | null>(null)
+  /** Settings the account doesn't have yet, from before it was read or from an earlier visit, are waiting to be sent. */
+  const unsentAtLoadRef = useRef(false)
 
   useEffect(() => {
     let stopped = false
@@ -124,27 +146,49 @@ export function useEditorPreferencesSync(): {
       if (loading || !settingsModule) return
       loading = true
       if (retryTimer) clearTimeout(retryTimer)
-      const preferences = await loadEditorPreferences()
+      // Read before asking too: a save from the last visit can be confirmed
+      // while an answer from before it landed is on its way.
+      const pendingBefore = readPendingPreferences()
+      const account = await loadEditorPreferences()
       loading = false
       if (stopped) return
-      if (preferences === "failed") {
+      if (account === "failed") {
         retryTimer = setTimeout(() => void load(), retryMs)
         retryMs = Math.min(retryMs * 2, LOAD_MAX_RETRY_MS)
       } else {
         // From here the effect below sends changes, or nothing does (signed out).
         stop()
-        if (preferences !== "refused") {
+        if (account === "refused") {
+          forgetUnknownPendingPreferences()
+        } else {
+          const { preferences, accountId } = account
+          accountIdRef.current = accountId
+          heldRef.current = new Map(Object.entries(preferences).map(([key, value]) => [key, JSON.stringify(value)]))
+          claimUnknownPendingPreferences(accountId)
+
           const edited = editedSinceOpen()
-          editedBeforeLoadRef.current = Object.keys(edited).length > 0
+          const pending = {
+            ...pendingBefore[UNKNOWN_ACCOUNT],
+            ...pendingBefore[accountId],
+            ...readPendingPreferences()[accountId],
+          }
+          for (const key of Object.keys(edited)) delete pending[key]
+          const { keep, drop } = resolvePendingPreferences(pending, preferences)
+          settlePendingPreferences(accountId, drop, false)
+          // Its row had rendered when it was changed, even if it isn't shown now.
+          for (const key of Object.keys(keep)) mirroredKeysRef.current.add(key)
+          unsentAtLoadRef.current = Object.keys({ ...edited, ...keep }).length > 0
+
           let changed = false
-          for (const [key, value] of Object.entries(preferences)) {
+          for (const [key, value] of Object.entries({ ...preferences, ...keep })) {
             if (key in edited) continue
             const json = JSON.stringify(value)
             if (JSON.stringify(settingsModule.settings.get(key as never)) !== json) {
               settingsModule.settings.set(key as never, value as never)
               changed = true
             }
-            syncedRef.current.set(key, json)
+            // Left out of the baseline, a kept change counts as unsent.
+            if (!(key in keep)) syncedRef.current.set(key, json)
           }
           if (changed) setRevision((n) => n + 1)
           setSignedIn(true)
@@ -156,10 +200,12 @@ export function useEditorPreferencesSync(): {
     const onLeave = () => {
       const edited = Object.entries(editedSinceOpen()).filter(([key]) => mirroredKeysRef.current.has(key))
       if (edited.length === 0) return
-      const body = JSON.stringify({ editorPreferences: Object.fromEntries(edited) })
+      const patch = Object.fromEntries(edited)
+      const body = JSON.stringify({ editorPreferences: patch })
       // Hiding, leaving and unmounting can all fire for one exit.
       if (body === sentOnLeave) return
       sentOnLeave = body
+      notePendingPreferences(accountIdRef.current, patch, heldRef.current)
       // The account may hold these now, so putting one back is a change too.
       for (const [key] of edited) initial.delete(key)
       const failed = () => {
@@ -171,6 +217,8 @@ export function useEditorPreferencesSync(): {
         body,
         keepalive: true,
       }).then((res) => {
+        // A 400 would be refused on the next visit too.
+        if (res.ok || res.status === 400) settlePendingPreferences(accountIdRef.current, patch, res.ok)
         if (!res.ok) failed()
       }, failed)
     }
@@ -206,8 +254,8 @@ export function useEditorPreferencesSync(): {
     let timer: ReturnType<typeof setTimeout> | null = null
     // Whether a change (or a failed PUT) is waiting to be sent. Without it,
     // just visiting the page would push every key the account doesn't hold.
-    let dirty = editedBeforeLoadRef.current
-    editedBeforeLoadRef.current = false
+    let dirty = unsentAtLoadRef.current
+    unsentAtLoadRef.current = false
     const push = (leaving = false) => {
       if (timer) clearTimeout(timer)
       timer = null
@@ -221,6 +269,7 @@ export function useEditorPreferencesSync(): {
       if (Object.keys(editorPreferences).length === 0) return
       const sent = Object.entries(editorPreferences).map(([key, value]) => [key, JSON.stringify(value)] as const)
       for (const [key, json] of sent) syncedRef.current.set(key, json)
+      notePendingPreferences(accountIdRef.current, editorPreferences, heldRef.current)
       const failed = () => {
         dirty = true
         for (const [key, json] of sent) {
@@ -235,7 +284,13 @@ export function useEditorPreferencesSync(): {
         // Lets the request outlive the page.
         ...(leaving ? { keepalive: true } : {}),
       }).then((res) => {
-        if (!res.ok) failed()
+        // A 400 would be refused on the next visit too.
+        if (res.ok || res.status === 400) settlePendingPreferences(accountIdRef.current, editorPreferences, res.ok)
+        if (!res.ok) return failed()
+        for (const [key, json] of sent) {
+          // An older save answering late says nothing about a newer one.
+          if (syncedRef.current.get(key) === json) heldRef.current?.set(key, json)
+        }
       }, failed)
     }
     const onOnline = () => push()
