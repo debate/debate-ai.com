@@ -47,6 +47,7 @@ let rendered: RenderedHook<ReturnType<typeof useEditorPreferencesSync>, undefine
 beforeEach(() => {
   store.values.clear()
   store.listeners.clear()
+  localStorage.clear()
   fetchMock.mockReset()
   vi.stubGlobal("fetch", fetchMock)
 })
@@ -385,6 +386,118 @@ describe("useEditorPreferencesSync when the account can't be read at first", () 
     await rendered!.unmount()
     rendered = null
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("useEditorPreferencesSync when a save never reached the account", () => {
+  /** Accounts by id; `user` is signed in, and saves fail with `putStatus` (0: no answer) unless it is 200. */
+  const server = { user: "alice", putStatus: 200, getStatus: 200, saved: {} as Record<string, Record<string, unknown>> }
+  const pending = () => JSON.parse(localStorage.getItem("debate-editor-preferences-pending") ?? "{}")
+  const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")
+
+  beforeEach(() => {
+    Object.assign(server, { user: "alice", putStatus: 200, getStatus: 200, saved: { alice: { fontSize: 14 }, bob: { fontSize: 11 } } })
+    fetchMock.mockImplementation(async (_url, init) => {
+      if (init?.method === "PUT") {
+        if (server.putStatus === 0) throw new TypeError("offline")
+        if (server.putStatus === 200) {
+          Object.assign(server.saved[server.user]!, JSON.parse(String(init.body)).editorPreferences)
+        }
+        return new Response("{}", { status: server.putStatus })
+      }
+      return new Response(JSON.stringify({ editorPreferences: server.saved[server.user] }), {
+        status: server.getStatus,
+        headers: { "X-Account-Id": server.user },
+      })
+    })
+  })
+
+  /** Opens the page, optionally changes the font size, and leaves. */
+  const visit = async (fontSize?: number) => {
+    const result = await render()
+    result.current.noteRenderedKeys(["fontSize"])
+    if (fontSize !== undefined) store.settings.set("fontSize", fontSize)
+    await rendered!.unmount()
+    rendered = null
+    await flush()
+  }
+
+  it.each([0, 401, 503])("keeps the change and sends it again on the next visit (%s)", async (status) => {
+    server.putStatus = status
+    await visit(18)
+    expect(pending()).toEqual({ alice: { fontSize: { value: 18, base: "14" } } })
+
+    server.putStatus = 200
+    await visit()
+    expect(store.values.get("fontSize")).toBe(18)
+    expect(server.saved.alice).toEqual({ fontSize: 18 })
+    expect(pending()).toEqual({})
+
+    // Confirmed, so a third visit has nothing to send.
+    const before = puts().length
+    await visit()
+    expect(puts()).toHaveLength(before)
+  })
+
+  it("sends a kept change even when its row isn't shown this time", async () => {
+    server.putStatus = 503
+    await visit(18)
+    server.putStatus = 200
+    await render()
+    expect(server.saved.alice).toEqual({ fontSize: 18 })
+  })
+
+  it("lets a newer choice made on another device win", async () => {
+    server.putStatus = 503
+    await visit(18)
+    server.putStatus = 200
+    server.saved.alice = { fontSize: 20 }
+    const before = puts().length
+    await visit()
+    expect(store.values.get("fontSize")).toBe(20)
+    expect(puts()).toHaveLength(before)
+    expect(pending()).toEqual({})
+  })
+
+  it("doesn't give one account's unsaved change to another", async () => {
+    server.putStatus = 503
+    await visit(18)
+    server.putStatus = 200
+    server.user = "bob"
+    await visit()
+    expect(store.values.get("fontSize")).toBe(11)
+    expect(server.saved.bob).toEqual({ fontSize: 11 })
+
+    server.user = "alice"
+    await visit()
+    expect(server.saved.alice).toEqual({ fontSize: 18 })
+  })
+
+  it("keeps a change made on a visit where the account was never read", async () => {
+    store.values.set("fontSize", 12)
+    Object.assign(server, { getStatus: 503, putStatus: 503 })
+    await visit(18)
+    expect(pending()).toEqual({ "": { fontSize: { value: 18 } } })
+
+    Object.assign(server, { getStatus: 200, putStatus: 200 })
+    await visit()
+    expect(server.saved.alice).toEqual({ fontSize: 18 })
+    expect(pending()).toEqual({})
+  })
+
+  it("forgets that change when the browser turns out to be signed out", async () => {
+    store.values.set("fontSize", 12)
+    Object.assign(server, { getStatus: 503, putStatus: 503 })
+    await visit(18)
+    server.getStatus = 401
+    await visit()
+    expect(pending()).toEqual({})
+  })
+
+  it("doesn't keep a change the server refused as invalid", async () => {
+    server.putStatus = 400
+    await visit(18)
+    expect(pending()).toEqual({})
   })
 })
 

@@ -381,7 +381,9 @@ async function getSettings(_req: NextRequest) {
   await ensureTableColumns(db, userSettings)
   const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1)
 
-  return NextResponse.json(toPayload(row))
+  // Names the caller's own account, so a client can file changes it couldn't
+  // save under the account they were made on (the flow editor's settings sync).
+  return NextResponse.json(toPayload(row), { headers: { "X-Account-Id": userId } })
 }
 
 async function putSettings(req: NextRequest) {

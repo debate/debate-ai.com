@@ -166,7 +166,7 @@ const DEVICE_LOCAL = new Set([
   "debaterLevelPaidVideoWatches",
   // Article URLs whose ≥20% scroll in extension reading mode already paid Debater Level XP on this device.
   "debaterLevelPaidArticleReads",
-  // flow2 (/flow2): the lay judge's round. It is promised to stay on this device only, and is never sent to the account.
+  // flow2 (/flow2): the round being written. The page promises it stays on this device; Save round copies it to the synced `flow2SavedRounds`.
   "debate-ai:flow2:round-v1",
 
   "accountNotifications:lastSeenId",
@@ -245,6 +245,10 @@ const DEVICE_LOCAL = new Set([
   "sprintSessions:pendingAccountDeletes",
   // Reminder opt-ins/outs this device made that the account hasn't confirmed yet (`pendingLapseReminderChanges.ts`).
   "streakLapseReminders:pendingAccountChanges",
+  // Flow editor settings changed here that the account hasn't confirmed yet, per account (`pendingAccountSettings.ts`).
+  "ebb-account-settings-pending",
+  // The same for the Debate Editor settings changed on `/settings` (`pending-editor-preferences.ts`).
+  "debate-editor-preferences-pending",
   // Research-goal edits this device made that the account hasn't confirmed yet (`pendingResearchGoalChanges.ts`).
   "researchProgressGoals:pendingAccountChanges",
   // Unsent setup drafts for a practice debate vs AI: restored on this device only.
