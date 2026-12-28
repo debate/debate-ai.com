@@ -82,7 +82,24 @@ which hides the alert but leaves the ids pending). The list is module-level, so
 it survives leaving the page and coming back; saving the material again takes
 it off.
 
-Tests: `useCoachMaterialsSync keeps deleted materials deleted` in
+A material deleted on another device is dropped here, with its versions, instead
+of being pushed back up. `GET /api/coach-materials` names its account in
+`X-Account-Id`, and the merge keeps the ids that account held under
+`coachMaterials` in the shared baseline (`debate-search-evidence`'s
+`account-sync/synced-id-baseline.ts`). A local material in the baseline but not
+in the answer was deleted elsewhere; any other is pushed. Three rules keep
+unsaved work from being dropped:
+
+- Saving or reviewing a material takes its id out of the baseline
+  (`forgetSyncedId`) until that exact content reaches the account.
+- The baseline is read both before the request and after the answer, so neither
+  another tab's new material nor an edit made meanwhile looks deleted.
+- The route leaves the header out when it can't read one of the account's rows.
+  With no header, no baseline yet, or another account's, the merge only fills
+  gaps, as before.
+
+Tests: `useCoachMaterialsSync keeps deleted materials deleted` and
+`useCoachMaterialsSync drops materials deleted on another device` in
 `test/useCoachMaterialsSync.test.tsx`, the sync cases in
 `test/CoachMaterialsPanel.test.tsx`, and `debate-search-evidence`'s
 `test/account-sync/failed-account-deletes.test.ts`.
@@ -91,8 +108,11 @@ Known gaps:
 
 - A material deleted after the page's account merge itself failed isn't sent
   until the next page load, and the panel doesn't say so.
-- Another device that still holds the material pushes it back up on its next
-  merge. The account keeps no record of deleted ids.
+- A delete from another device shows here on the next page load, not live. One
+  made before this browser's first merge with a baseline is still pushed back up.
+- A material whose copy here differs from the account's when the baseline starts
+  isn't remembered, because it may be an unsaved edit, so a delete of it
+  elsewhere is still pushed back up.
 - A material deleted after the login expired and the page was reloaded counts
   as a signed-out delete, so signing back in adopts the account's copy again.
 

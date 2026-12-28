@@ -46,7 +46,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import { createAccountDeleteQueue, type AccountDeleteFailures } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import { lastSyncedAccountId } from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
 import { createSyncedRecordBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import { recordDebaterActivity } from "@debate-ai/community";
@@ -160,6 +160,8 @@ export type UseDrillSetsResult = {
   saveDrillAiScript: (roundId: string, drillIndex: number, aiScript: string) => void;
   toggleDrillCompletion: (roundId: string, drillIndex: number) => void;
   scheduleDrillReview: (roundId: string, drillIndex: number, dayKey: string | null) => void;
+  /** Deletes the account hasn't taken, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures;
 };
 
 /**
@@ -255,5 +257,6 @@ export function useDrillSets(): UseDrillSetsResult {
     saveDrillAiScript,
     toggleDrillCompletion,
     scheduleDrillReview,
+    deleteFailures: accountDeletes.failures,
   };
 }

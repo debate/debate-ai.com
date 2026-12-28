@@ -47,13 +47,20 @@ itself makes no account requests.
 - **Settings → Saved data → Manage** links to `/flow2?saved=<id>`
   (`src/lib/saved-round-links.ts`), which outlines the round in the list and
   leaves the one on screen alone.
+- **Account status:** each row says "✓ in your account", "not in your account
+  yet" or "too big for your account". flow2 takes this from the optional
+  `readAccountStatuses` prop of `Flow2App`, re-read every 2 seconds while the
+  list is open. The `/flow2` route in `debate-webview` passes
+  `getAccountCopyStatuses("flow2SavedRounds")` from `debate-search-evidence`.
+  Signed out, or before the account has loaded, rows show no status.
 
 Known gaps:
 
 - `updatedAt` is the device's clock, so one running ahead can win over a later
   save made elsewhere.
-- The page doesn't know whether the judge is signed in, so it can't say if a
-  save has reached the account; Settings → Saved data can.
+- The account status covers rounds in the list only: a deletion that hasn't
+  reached the account isn't shown. After a failed account load, rounds that
+  aren't waiting to be sent show no status until the next successful load.
 - `src/components/`, `src/model.ts` and `src/storage.ts` are an unmounted second
   version of the page and have no Saved rounds.
 

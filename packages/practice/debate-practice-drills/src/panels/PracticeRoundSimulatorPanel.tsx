@@ -81,6 +81,9 @@
  * `round/practice-round-simulator.ts#resolvePracticeRoundOpponentPersonaChoice`
  * before handing it to the already-existing `buildPracticeRoundSetup`.
  *
+ * Each "My persona library" entry (`PersonaLibraryRow`) can also be edited in
+ * place or deleted. Rounds already saved keep their own copy of the persona.
+ *
  * A "Replay round" section (once at least one speech has been delivered)
  * closes this bullet's last remaining Next item — a round replay/playback
  * view: `debate-round`'s new
@@ -170,6 +173,7 @@ import {
   buildPracticeRoundSetup,
   resolvePracticeRoundOpponentPersonaChoice,
 } from "@debate-ai/round/src/round/practice-round-simulator"
+import { PersonaLibraryRow } from "./PersonaLibraryRow"
 import { useCustomOpponentPersonaLibrary } from "../hooks/useCustomOpponentPersonaLibrary"
 import { useLinkedItem } from "../hooks/useLinkedItem"
 import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
@@ -257,7 +261,7 @@ export function PracticeRoundSimulatorPanel() {
   const [feedbackSideKeyByRound, setFeedbackSideKeyByRound] = useState<Record<string, string>>({})
   const [replayStepByRound, setReplayStepByRound] = useState<Record<string, number>>({})
   const [mounted, setMounted] = useState(false)
-  const { library, settled: librarySettled, synced, sharedByTeam, saveEntry } = useCustomOpponentPersonaLibrary()
+  const { library, settled: librarySettled, synced, sharedByTeam, saveEntry, deleteEntry } = useCustomOpponentPersonaLibrary()
   const linkedPersona = useLinkedItem<HTMLDivElement>(
     OPPONENT_PERSONA_LINK_PARAM,
     library === null ? null : library.map((entry) => entry.id),
@@ -714,24 +718,16 @@ export function PracticeRoundSimulatorPanel() {
               {library.map((entry) => {
                 const isLinked = entry.id === linkedPersona.linkedId
                 return (
-                <div
-                  key={entry.id}
-                  ref={isLinked ? linkedPersona.ref : undefined}
-                  data-linked={isLinked || undefined}
-                  aria-current={isLinked ? "true" : undefined}
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground">{entry.name}</span>
-                      {entry.shared && <Badge variant="outline">Shared with team</Badge>}
-                    </div>
-                    <p className="truncate text-xs text-muted-foreground">{entry.notes}</p>
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => handleUseLibraryEntry(entry)}>
-                    Use for this round
-                  </Button>
-                </div>
+                  <PersonaLibraryRow
+                    key={entry.id}
+                    entry={entry}
+                    synced={synced}
+                    isLinked={isLinked}
+                    rowRef={isLinked ? linkedPersona.ref : undefined}
+                    onUse={handleUseLibraryEntry}
+                    onSave={saveEntry}
+                    onDelete={deleteEntry}
+                  />
                 )
               })}
             </div>
