@@ -22,7 +22,7 @@ vi.mock("../src/round/speech-judge-ai", async (importOriginal) => ({
   requestSpeechJudgeDecision: ai.requestSpeechJudgeDecision,
 }));
 vi.mock("../src/round/judge-decisions-client", () => ({
-  listSavedJudgeDecisions: async () => null,
+  loadSavedJudgeDecisions: async () => null,
   saveJudgeDecisionToAccount: async () => {},
   deleteSavedJudgeDecisionFromAccount: async () => {},
 }));

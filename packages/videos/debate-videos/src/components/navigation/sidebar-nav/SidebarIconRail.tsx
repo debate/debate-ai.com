@@ -103,7 +103,7 @@ function SidebarIconRailFallback({ className }: { className?: string }) {
       style={{ width: SIDEBAR_RAIL_WIDTH }}
       className={cn(
         "flex max-md:hidden sticky top-0 z-40 h-screen shrink-0 self-start flex-col items-center",
-        "border-r border-border bg-muted/50 py-1.5",
+        "border-r border-border bg-muted/50 py-1",
         className,
       )}
     />
@@ -220,19 +220,22 @@ function SidebarIconRailInner({
               // `flex max-md:hidden` (not `hidden md:flex`): same docs.css trap as
               // ResizableSidebarLayout — a late `.hidden` without `md:flex`.
               "flex max-md:hidden sticky top-0 z-40 h-screen shrink-0 self-start flex-col items-center",
-              "border-r border-border bg-muted/50 py-1.5 overflow-visible",
+              "border-r border-border bg-muted/50 py-1 overflow-visible",
               className,
             )}
             onMouseMove={handleMouseMove}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
           >
-            <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-visible">
+            <div
+              data-sidebar-rail-scroll
+              className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden overscroll-y-contain [scrollbar-width:thin]"
+            >
               {groups.map((group) => (
                 <ul
                   key={group.id}
                   data-rail-group={group.id}
-                  className="flex w-full flex-col items-center gap-1"
+                  className="flex w-full flex-col items-center gap-0.5"
                 >
                   {group.apps.map((app) => (
                     <li key={app.href} className="w-full" data-rail-app={app.href}>
@@ -251,7 +254,7 @@ function SidebarIconRailInner({
             {footer ? (
               <div
                 data-sidebar-rail-footer
-                className="mt-auto flex w-full shrink-0 flex-col items-center gap-1 border-t border-border/60 pt-1.5"
+                className="mt-auto flex w-full shrink-0 flex-col items-center gap-0.5 border-t border-border/60 pt-1"
               >
                 {footer}
               </div>
@@ -324,8 +327,8 @@ function RailAppLink({
       <span
         data-rail-count
         className={cn(
-          "pointer-events-none absolute -right-0.5 -top-0.5 z-10 rounded-full px-1 py-px",
-          "text-xs font-semibold leading-none tabular-nums",
+          "pointer-events-none absolute -right-2.5 -top-0.5 z-10 rounded-full px-1 py-px",
+          "text-[9px] font-semibold leading-none tabular-nums",
           active
             ? "bg-primary-foreground text-primary"
             : "bg-background text-muted-foreground ring-1 ring-border",
@@ -343,15 +346,15 @@ function RailAppLink({
   const squircleClass = cn(
     "pointer-events-none relative mx-auto flex flex-col items-center justify-center gap-0.5",
     // Tournament's longer label needs a wider pill; otherwise the active
-    // primary fill stops at 50px and the white "T" / final "t" sit on the rail.
+    // primary fill stops at 44px and the white "T" / final "t" sit on the rail.
     // The 77px rail is too narrow for the old 5.5rem pill; Tournament uses
-    // the full rail width so "Tournament" still fits at text-xs.
-    app.compactLabel ? "h-[50px] w-full" : "size-[50px]",
-    "rounded-2xl will-change-transform transition-[border-radius,background-color,color,box-shadow,transform] duration-150 ease-out",
+    // the full rail width so "Tournament" still fits without clipping.
+    app.compactLabel ? "h-[44px] w-full" : "size-[44px]",
+    "rounded-xl will-change-transform transition-[border-radius,background-color,color,box-shadow,transform] duration-150 ease-out",
     "origin-center motion-reduce:transition-[border-radius,background-color,color,box-shadow]",
     active
-      ? "rounded-[1.15rem] bg-primary text-primary-foreground shadow-sm"
-      : "bg-muted/80 text-muted-foreground group-hover/rail:rounded-[1.15rem] group-hover/rail:bg-accent group-hover/rail:text-foreground",
+      ? "rounded-[1rem] bg-primary text-primary-foreground shadow-sm"
+      : "bg-muted/80 text-muted-foreground group-hover/rail:rounded-[1rem] group-hover/rail:bg-accent group-hover/rail:text-foreground",
   );
 
   const content = (
@@ -361,24 +364,24 @@ function RailAppLink({
         <Image
           src={imageSrc}
           alt=""
-          width={25}
-          height={25}
-          className="size-[25px] shrink-0 object-contain"
+          width={22}
+          height={22}
+          className="size-[22px] shrink-0 object-contain"
           unoptimized
           data-rail-colored-icon
           aria-hidden="true"
         />
       ) : Glyph ? (
-        <Glyph className="size-[22px] shrink-0" aria-hidden="true" />
+        <Glyph className="size-[20px] shrink-0" aria-hidden="true" />
       ) : null}
       <span
         data-rail-label
         className={cn(
           "truncate font-medium leading-none tracking-tight opacity-90",
           // Tournament is longer than the other rail labels: drop a step below
-          // the default `text-sm`, drop the 2px label padding, and let the word
+          // the default `text-xs`, drop the 2px label padding, and let the word
           // use the 77px rail instead of the 4.5rem box that ellipsizes it.
-          app.compactLabel ? "max-w-full px-0 text-xs" : "max-w-[4.5rem] px-0.5 text-sm",
+          app.compactLabel ? "max-w-full px-0 text-[11px]" : "max-w-[4.5rem] px-0.5 text-xs",
         )}
       >
         {app.shortTitle}
@@ -392,7 +395,7 @@ function RailAppLink({
   // Compact Tournament uses a wider hit box so the full label stays clickable.
   const hitClass = cn(
     "relative mx-auto flex shrink-0 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring",
-    app.compactLabel ? "h-[50px] w-full" : "size-[50px]",
+    app.compactLabel ? "h-[44px] w-full" : "size-[44px]",
   );
 
   const trigger = app.reloadDocument ? (
@@ -442,7 +445,7 @@ function RailAppLink({
           "pointer-events-none absolute left-0 top-1/2 w-1 -translate-y-1/2 rounded-r-full bg-foreground",
           "transition-[height,opacity] duration-200 ease-out",
           active
-            ? "h-12 opacity-100"
+            ? "h-10 opacity-100"
             : "h-2 opacity-0 group-hover/rail:h-5 group-hover/rail:opacity-100 group-focus-within/rail:h-5 group-focus-within/rail:opacity-100",
         )}
       />

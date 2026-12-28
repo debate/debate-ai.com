@@ -32,6 +32,7 @@ const fetchThreads = vi.fn();
 const createThread = vi.fn();
 const markChannelRead = vi.fn();
 const fetchReports = vi.fn();
+const fetchNewsStories = vi.fn();
 vi.mock("../../../src/forums/client", () => ({
   fetchForumThreads: (...args: unknown[]) => fetchThreads(...args),
   createForumThread: (...args: unknown[]) => createThread(...args),
@@ -40,6 +41,13 @@ vi.mock("../../../src/forums/client", () => ({
   setForumReportStatus: vi.fn(),
   toggleForumThreadLike: vi.fn(),
 }));
+vi.mock("../../../src/forums/news-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../src/forums/news-client")>();
+  return {
+    ...actual,
+    fetchForumNewsStories: (...args: unknown[]) => fetchNewsStories(...args),
+  };
+});
 
 const VIEWER: ForumViewer = { id: "me", name: "Me", imageUrl: null, canModerate: false };
 const MODERATOR: ForumViewer = { ...VIEWER, canModerate: true };
@@ -100,6 +108,7 @@ describe("ForumsHub", () => {
     createThread.mockReset();
     markChannelRead.mockReset();
     fetchReports.mockReset();
+    fetchNewsStories.mockReset();
   });
 
   it("shows a loading state, then the feed", async () => {
@@ -449,5 +458,41 @@ describe("ForumsHub", () => {
     const like = find(container, 'button[aria-label$="this thread"]');
     expect(like.getAttribute("aria-pressed")).toBe("true");
     expect(like.textContent).toBe("1");
+  });
+
+  it("switches to the Forums News Feed from the header switcher and restores ?view=news", async () => {
+    fetchThreads.mockResolvedValue(feed([thread("a")]));
+    fetchNewsStories.mockResolvedValue({
+      stories: [
+        {
+          id: "10000000-0000-4000-8000-000000000001",
+          title: "Season Topic Breakdown",
+          summary: "Core Aff and Neg ground for this season.",
+          url: "/topics",
+          sourceName: "Debate AI",
+          topic: "topics",
+          author: { id: "editorial", name: "Debate AI Editorial", imageUrl: null },
+          voteCount: 5,
+          viewerHasVoted: false,
+          featured: true,
+          createdAt: 1_766_700_000,
+        },
+      ],
+      viewer: VIEWER,
+      nextCursor: null,
+      topic: null,
+      sort: "trending",
+    });
+
+    const { container } = await mount(<ForumsHub isAuthenticated />);
+    await click(button(container, "News feed"));
+
+    expect(new URLSearchParams(window.location.search).get("view")).toBe("news");
+    expect(container.querySelector('[data-testid="forum-news-feed"]')).not.toBeNull();
+    expect(container.textContent).toContain("Season Topic Breakdown");
+
+    await click(button(container, "Threads"));
+    expect(new URLSearchParams(window.location.search).get("view")).toBeNull();
+    expect(titles(container)).toEqual(["Thread a"]);
   });
 });

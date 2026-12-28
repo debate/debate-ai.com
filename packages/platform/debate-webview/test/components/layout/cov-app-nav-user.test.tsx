@@ -397,7 +397,7 @@ describe("NavUser — compact", () => {
     mount(<NavUser compact />)
     expect(trigger().textContent).not.toContain("Ada")
     expect(trigger().getAttribute("aria-label")).toBe("Account menu, Ada Lovelace")
-    expect(trigger().className).toContain("size-10")
+    expect(trigger().className).toContain("size-9")
   })
 
   it("opens the same account menu as the full row", async () => {

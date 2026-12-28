@@ -333,9 +333,12 @@ describe.each([
   ["/api/drill-sets", schema.savedDrillSets, listRoutes["/api/drill-sets"].GET],
   ["/api/custom-opponent-personas", schema.savedCustomOpponentPersonas, personaList.GET],
   ["/api/word-count-rounds", schema.savedWordCountRounds, wordCountList.GET],
+  ["/api/judge-decisions", schema.savedJudgeDecisions, listRoutes["/api/judge-decisions"].GET],
+  ["/api/counsel-panel-assessments", schema.savedCounselPanelAssessments, listRoutes["/api/counsel-panel-assessments"].GET],
 ] as const)("GET %s names its account", (path, table, GET) => {
   const list = () => (GET as (req: NextRequest) => Promise<Response>)(new NextRequest(`https://debate-ai.com${path}`));
-  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, data });
+  // `roundId` is a required column of the two history tables; the others have no such column and ignore it.
+  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, roundId: "round-1", data });
 
   it("sends the caller's id with a complete list", async () => {
     await db.insert(table).values(row("r1", '{"id":"r1"}'));

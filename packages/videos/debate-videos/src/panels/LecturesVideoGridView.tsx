@@ -380,9 +380,9 @@ export function LecturesVideoGridView({
     })
     if (!showLectureGallery && !showFormatsList) return nonEmpty
     const inGallery = new Set(galleryCategories.map((category) => category.key.toLowerCase()))
-    // Mock Trial and Extemp rounds are separate shelves from their lecture
-    // categories, so the lecture cards must not hide `/videos/mock_trial` or
-    // `/videos/extemp`.
+    // Mock Trial, Parli and Extemp rounds are separate shelves from their
+    // lecture categories, so the lecture cards must not hide
+    // `/videos/mock_trial`, `/videos/parli` or `/videos/extemp`.
     inGallery.delete("mock_trial")
     inGallery.delete("parli")
     inGallery.delete("extemp")

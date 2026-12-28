@@ -51,10 +51,26 @@ describe("createPendingAccountDeletes", () => {
     expect(stored()).toEqual(["plain", "bad-time", { id: "timed", deletedAt: 100 }])
     const later = createPendingAccountDeletes(KEY)
     expect(later.values()).toEqual(["plain", "bad-time", "timed"])
-    expect(later.deletedAt("timed")).toBe(100)
-    expect(later.deletedAt("plain")).toBeUndefined()
+    expect(later.entries()).toEqual([{ id: "plain" }, { id: "bad-time" }, { id: "timed", deletedAt: 100 }])
     later.add(["timed"], 200)
-    expect(later.deletedAt("timed")).toBe(200)
+    expect(later.entries().at(-1)).toEqual({ id: "timed", deletedAt: 200 })
+  })
+
+  it("lists one id once per account, and forgets it for one account or for all", () => {
+    const pending = createPendingAccountDeletes(KEY)
+    pending.add(["r1"], 5, "alex")
+    pending.add(["r1"], undefined, "blair")
+    pending.add(["r1"])
+    expect(stored()).toEqual([{ id: "r1", deletedAt: 5, accountId: "alex" }, { id: "r1", accountId: "blair" }, "r1"])
+    expect(createPendingAccountDeletes(KEY).values()).toEqual(["r1"])
+
+    pending.delete("r1", null)
+    expect(pending.entries().map((entry) => entry.accountId)).toEqual(["alex", "blair"])
+    pending.delete("r1", "alex")
+    expect(pending.entries()).toEqual([{ id: "r1", accountId: "blair" }])
+    pending.add(["r1"], 7, "alex")
+    pending.delete("r1")
+    expect(pending.has("r1")).toBe(false)
   })
 
   it("keeps only the newest ids past the cap", () => {

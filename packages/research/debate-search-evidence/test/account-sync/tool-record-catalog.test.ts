@@ -67,6 +67,7 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   coachPersonaPreferences: "id",
   soundEffectLevel: "id",
   customThemes: "syncId",
+  responseAiPreferences: "id",
   recorderPlaybackSpeed: "id",
   recorderCaptions: "id",
   flowEdits: "id",

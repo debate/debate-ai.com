@@ -6,6 +6,7 @@ export * from "./state/settings";
 export * from "./state/userSettings";
 export * from "./state/themeSettings";
 export * from "./state/customThemes";
+export * from "./state/accountColorTheme";
 export * from "./state/fontSettings";
 export * from "./state/myTeamProfileSync";
 export * from "./state/favoriteTools";

@@ -141,13 +141,23 @@ tool-record collection, with `propagateRemoteDeletes`.
   `UserSettingsPanel` call it on mount.
 - **Live changes.** The merge's `storage` event refreshes the open menus and
   repaints an edited theme. If the selected theme was deleted on another
-  device, `useThemeState` falls back to the account's preset, else the default,
+  device, `useThemeState` falls back to the account's theme, else the default,
   without saving that to the account.
+- **The selected theme.** `user_settings.color_theme` takes a custom id as well
+  as `THEME_NAMES`, checked by shape only. `chooseAccountColorTheme`
+  (`state/accountColorTheme.ts`) decides for both `useThemeState` and
+  `UserSettingsPanel`. If the palette hasn't synced yet, the device keeps its
+  theme and switches when it arrives, unless the user picks one first; Save in
+  Settings leaves the account's theme alone meanwhile.
+- **Picks the account never got.** `color-theme-account` holds the last custom
+  id this browser knows the account had. A selected custom theme that isn't it
+  was picked signed out, or its save failed, so the account doesn't replace it.
 
 Known gaps:
 
-- Which custom theme is selected isn't synced: `user_settings.color_theme` only
-  takes `THEME_NAMES`, so each device picks its own.
+- A custom theme the account never got isn't sent by itself: it stays on that
+  device, and the account's theme isn't shown there, until the user picks again.
+- A theme picked on another device shows on the next page load, not live.
 - Two devices that already held copies of the same theme before this keep both,
   as two entries with one name.
 - A tab still on an older build drops `syncId` when it saves a theme, so the
