@@ -41,6 +41,7 @@ export const DEBATE_CHALLENGES_DDL: readonly string[] = [
 )`,
   `CREATE INDEX IF NOT EXISTS "idx_debate_challenges_challenger" ON "debate_challenges" ("challenger_id", "status")`,
   `CREATE INDEX IF NOT EXISTS "idx_debate_challenges_opponent" ON "debate_challenges" ("opponent_id", "status")`,
+  `CREATE INDEX IF NOT EXISTS "idx_debate_challenges_opponent_kind_status" ON "debate_challenges" ("opponent_kind", "status")`,
 ];
 
 const GUARD_KEY = "debate-challenge-tables";

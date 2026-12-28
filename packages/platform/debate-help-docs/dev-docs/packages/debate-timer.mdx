@@ -129,17 +129,33 @@ and `recordingClips` then uses only the clips it names. `loadClipBlob` downloads
 speech plays and keeps it in IndexedDB without adding it to the clip index. Saving a cloud copy
 again keeps those clips in the manifest.
 
+`listCloudRecordings` and `deleteCloudRecording` back **Settings → Privacy → Your saved round
+recordings** (`SavedRecordingsBox` in `debate-webview`). `GET /api/round-recordings` without a
+`roundId` groups the user's R2 files by round (`listUserRecordings`) and names each from
+`saved_rounds.label` (`lib/round-recordings/titles.ts`), matching the folder to `client_id`; a round
+not in the account has a null title. Folders without a manifest are listed as unfinished.
+`DELETE ?roundId=` removes the manifest first, so a delete that fails part way leaves an unfinished
+save, not a recording with missing files. Repeating it is safe.
+
+A device's own manifest can name clips that were since deleted from the cloud, so
+`uploadRoundRecording` lists the folder first when any clip has a `remoteKey`. A missing clip is
+uploaded again if this browser holds it, else dropped from the manifest. If the folder can't be
+listed, nothing is uploaded.
+
 Known gaps:
 
 - The dialog doesn't compare dates, so it can't say whether the cloud copy is newer than this
   device's recording.
-- There is no list of every saved recording, and no way to delete one from the cloud.
+- Deleting a round, or an account, leaves its recordings in R2. After an account is deleted nobody
+  can list or remove them from the app.
+- A save running on another device during a delete can leave some of its files behind.
 - A clip that can't be downloaded shows an empty tile.
 - On the device that recorded them, clips are still matched by speech name, so a clip from an
   earlier round can be saved with this one.
 
-Tests: `test/round-recording-cloud.test.ts`, `test/RoundRecordingDialog.test.tsx`, and the round
-trip through the real routes in
+Tests: `test/round-recording-cloud.test.ts`, `test/RoundRecordingDialog.test.tsx`, the app's
+`lib/api/__tests__/round-recordings-and-unsubscribe-routes.test.ts`, `debate-webview`'s
+`test/components/settings/saved-recordings-box.test.tsx`, and the round trip through the real routes in
 `apps/debate-web/lib/round-recordings/__tests__/cloud-copy-round-trip.test.ts`.
 
 ## Live round radio
