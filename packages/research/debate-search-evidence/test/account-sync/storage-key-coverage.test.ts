@@ -197,6 +197,8 @@ const DEVICE_LOCAL = new Set([
   "debate-ai:topic-starters:file-index",
   "debate-videos:outcome-lens",
   "debate-videos:outcome-panel",
+  // packages/round/debate-round: flows and rounds removed from the account, so auto-save on this browser doesn't put them back.
+  "debate:account-removed-items",
   "debate:account-save-baselines",
   "debateVideoIndex",
   // packages/videos/debate-videos My Playlists: which playlist this browser has open, a per-device view choice.
