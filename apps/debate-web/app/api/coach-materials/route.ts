@@ -31,6 +31,11 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
  *   Materials join `debate-round`'s `cloudLibrary.ts` merge — see that
  *   module's own "joined next" history — without inventing a display
  *   timestamp `CoachMaterialsPanel` doesn't otherwise need.
+ *
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   merge can keep its record of what the account held per account. It is left
+ *   out when a stored row couldn't be read: the merge would take the missing
+ *   material for one deleted on another device and drop its good local copy.
  */
 
 export const GET = withRouteErrors(
@@ -48,11 +53,12 @@ export const GET = withRouteErrors(
       .where(eq(savedCoachMaterials.userId, userId))
       .orderBy(asc(savedCoachMaterials.createdAt))
 
-    return NextResponse.json(
-      parseSavedRows(rows, (value, row: { data: string; updatedAt: Date }) => ({
-        ...(value as Record<string, unknown>),
-        updatedAt: row.updatedAt.toISOString(),
-      })),
-    )
+    const materials = parseSavedRows(rows, (value, row: { data: string; updatedAt: Date }) => ({
+      ...(value as Record<string, unknown>),
+      updatedAt: row.updatedAt.toISOString(),
+    }))
+    return NextResponse.json(materials, {
+      headers: materials.length === rows.length ? { "X-Account-Id": userId } : undefined,
+    })
   },
 )

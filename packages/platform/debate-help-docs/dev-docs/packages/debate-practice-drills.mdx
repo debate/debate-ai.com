@@ -220,6 +220,20 @@ account merge's same-tab `storage` event), and outlines its list card
 note waits on `useToolRecordPullStatus("aiVersusRounds")` like the outcome
 charts. Tests: `test/AiVersusRoundPanel.deep-link.test.tsx`.
 
+## Editing and deleting a saved persona
+
+`src/panels/PersonaLibraryRow.tsx` renders each "My persona library" entry in
+`PracticeRoundSimulatorPanel`. **Edit** swaps the row for a form and saves with
+`saveEntry({ id, ... })`, which keeps the entry's `id` and `createdAt`. **Delete**
+asks with `buildOpponentPersonaDeleteConfirm`, then calls `deleteEntry`. A blank
+name or style shows an alert and saves nothing. Saved rounds hold their own copy
+of the persona, so neither action changes them. Tests:
+`test/PracticeRoundSimulatorPanel.persona-library.test.tsx`.
+
+Known gaps: the panel doesn't say when a delete failed to reach the account (it
+is sent again on the next page load), and an edit made in another tab shows only
+after a reload.
+
 ## Opponent persona deep links
 
 `GET /api/settings/saved-data/more/<key>` links each

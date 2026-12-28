@@ -116,6 +116,20 @@ export function deleteCustomOpponentPersonaLibraryEntry(id: string): void {
   writeAll(readAll().filter((entry) => entry.id !== id));
 }
 
+/**
+ * The prompt shown before a library entry is deleted. `synced` says whether
+ * the account's copy goes too; a synced, shared entry also leaves teammates'
+ * "Shared by your team" list.
+ */
+export function buildOpponentPersonaDeleteConfirm(
+  entry: Pick<SavedCustomOpponentPersona, "name" | "shared">,
+  synced: boolean,
+): string {
+  if (!synced) return `Delete "${entry.name}" from this browser?`;
+  const team = entry.shared ? " Your team won't see it any more." : "";
+  return `Delete "${entry.name}"? It is removed from this browser and from your account.${team}`;
+}
+
 /** Every persisted library entry, alphabetically by name — for the library UI. */
 export function buildCustomOpponentPersonaLibraryPanelView(): SavedCustomOpponentPersona[] {
   return sortCustomOpponentPersonaLibrary(listCustomOpponentPersonaLibrary());
