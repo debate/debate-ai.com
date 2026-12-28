@@ -344,13 +344,18 @@ describe.each([
       { userId: "alex", clientId: 2, label: "newer", data: "{}", updatedAt: new Date(2_000) },
       { userId: "sam", clientId: 3, label: "not mine", data: "{}" },
     ]);
-    const rows = (await (await getList()).json()) as { clientId: number }[];
+    const res = await getList();
+    const rows = (await res.json()) as { clientId: number }[];
     expect(rows.map((row) => row.clientId)).toEqual([2, 1]);
+    // Names whose list it is, so the client keeps each account's removals apart.
+    expect(res.headers.get("X-Account-Id")).toBe("alex");
   });
 
   it("answers 401 when signed out", async () => {
     signedInAs = null;
-    expect((await getList()).status).toBe(401);
+    const res = await getList();
+    expect(res.status).toBe(401);
+    expect(res.headers.get("X-Account-Id")).toBeNull();
   });
 
   it("answers 503 busy, not 401, when the session lookup fails", async () => {

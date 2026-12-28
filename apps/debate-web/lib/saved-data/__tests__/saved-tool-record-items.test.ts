@@ -677,6 +677,12 @@ describe("toolRecordItemHref", () => {
     expect(href("pinnedDebates", { roundId: { id: 5 } }, "")).toBe("/tool");
   });
 
+  it("opens a saved flow2 round outlined under Saved rounds", () => {
+    expect(href("flow2SavedRounds", { id: "flow2-a1", title: "Pro vs Con" }, "flow2-a1")).toBe("/flow2?saved=flow2-a1");
+    expect(href("flow2SavedRounds", "not json", " a/b&c ")).toBe("/flow2?saved=a%2Fb%26c");
+    expect(href("flow2SavedRounds", { id: "x".repeat(201) }, "bad\u0000id")).toBe("/tool");
+  });
+
   it("opens an AI Outcome Responses run on its round or flow, with the dialog on its speech", () => {
     const run = { id: "round-1733500000000:1AC", scope: "round-1733500000000", speechName: "1AC", side: "aff" };
     expect(href("aiOutcomeResponses", run, run.id)).toBe("/debate?roundId=1733500000000&outcomeResponses=1AC");

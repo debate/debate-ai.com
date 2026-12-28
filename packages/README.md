@@ -130,8 +130,8 @@ bridge, palette, and scoped styles here.
 Package name `@debate-ai/flow2`. **flow2** at [`/flow2`](https://debate-ai.com/flow2): a one-page,
 beginner-friendly Public Forum flow for lay judges, with per-speech coaching, speech and prep timers,
 one sheet per team (💤 dropped / ➜ extended / ⭐ deciding marks), unanswered-argument hints, a ballot
-helper, and optional AI feedback on the judge's own OpenRouter key (`openrouter/free`). Saves only to
-localStorage. Depends on `debate-rankings` for the current PF topic. Separate from `debate-flow`.
+helper, and optional AI feedback on the judge's own OpenRouter key (`openrouter/free`). The round being
+written stays in localStorage; rounds the judge saves sync to their account (`flow2SavedRounds`). Depends on `debate-rankings` for the current PF topic. Separate from `debate-flow`.
 
 ## debate-help-docs
 

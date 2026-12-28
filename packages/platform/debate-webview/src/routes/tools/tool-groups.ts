@@ -47,7 +47,7 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         highlights: [
           "Guided 11-step speech order for both Pro-first and Con-first rounds, with built-in speech and prep timers",
           "Pro, Con, and Both sheets views with Focus mode, reply links, Unanswered? reminders, and automatic dropped-argument detection",
-          "Two-page landscape print layout, ballot summary copy, local auto-save, and optional OpenRouter AI feedback",
+          "Two-page landscape print layout, ballot summary copy, rounds you can save to your account, and optional OpenRouter AI feedback",
         ],
       },
       {

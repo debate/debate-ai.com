@@ -15,8 +15,9 @@ lives at [`/flow2`](https://debate-ai.com/flow2).
    un-extended arguments, the vote, the reason for decision, copy / print,
    and optional AI feedback.
 
-Everything is saved only in the browser (`localStorage` key
-`debate-ai:flow2:round-v1`). AI feedback runs on the judge's own OpenRouter
+The round being written is saved only in the browser (`localStorage` key
+`debate-ai:flow2:round-v1`), and the page says so. **Save round** copies it to a
+second store (`flow2SavedRounds`), which syncs to a signed-in judge's account. AI feedback runs on the judge's own OpenRouter
 account (OAuth PKCE sign-in or a pasted key) and always uses `openrouter/free`.
 
 ```tsx

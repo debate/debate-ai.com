@@ -24,6 +24,7 @@ import {
   teamworkSidebarGroups,
   type TeamworkSidebarSection,
 } from "./teamwork-sidebar-sections"
+import { preferredPracticeSection } from "../../research/practice-preferred-section"
 
 export interface TeamworkSidebarNavProps {
   className?: string
@@ -44,7 +45,8 @@ export function TeamworkSidebarNav({ className }: TeamworkSidebarNavProps) {
 function TeamworkSidebarNavInner({ className }: TeamworkSidebarNavProps) {
   const pathname = usePathname()
   const params = useSearchParams()
-  const section = params.get("section")
+  // An old Practice link highlights nothing here while ResearchHub redirects it.
+  const section = preferredPracticeSection(params) ?? params.get("section")
   return (
     <TeamworkSidebarNavChrome
       className={className}
