@@ -3367,6 +3367,64 @@ export const forumChannelReads = sqliteTable(
   }),
 );
 
+// Forums News Feed stories — debate stories shared by members or highlighted
+// by Debate AI that readers can browse, filter by topic, and upvote.
+// `author_id` is nullable so curated editorial stories do not depend on a user
+// row existing in a freshly bootstrapped D1. `vote_count` is rewritten from a
+// `count(*)` of `forum_news_story_votes` on every toggle so "Top voted" reads
+// stay indexed and never drift from the vote rows.
+export const forumNewsStories = sqliteTable(
+  "forum_news_stories",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    url: text("url"),
+    sourceName: text("source_name").notNull().default("Debate AI"),
+    topic: text("topic").notNull().default("community"),
+    authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    authorName: text("author_name").notNull().default("Debate AI"),
+    voteCount: integer("vote_count").notNull().default(0),
+    featuredAt: integer("featured_at", { mode: "timestamp" }),
+    deletedAt: integer("deleted_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    createdIdx: index("idx_forum_news_stories_created").on(table.createdAt, table.id),
+    votesIdx: index("idx_forum_news_stories_votes").on(table.voteCount, table.createdAt, table.id),
+    topicIdx: index("idx_forum_news_stories_topic").on(table.topic, table.createdAt, table.id),
+    authorIdx: index("idx_forum_news_stories_author").on(table.authorId, table.createdAt),
+  }),
+);
+
+export type ForumNewsStoryRow = typeof forumNewsStories.$inferSelect;
+
+// One member's upvote on a Forums News Feed story. Composite PK guarantees one
+// vote per account per story and doubles as the toggle lookup.
+export const forumNewsStoryVotes = sqliteTable(
+  "forum_news_story_votes",
+  {
+    storyId: text("story_id")
+      .notNull()
+      .references(() => forumNewsStories.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.storyId, table.userId] }),
+    storyIdx: index("idx_forum_news_story_votes_story").on(table.storyId),
+  }),
+);
+
 // Practice Partners — debaters volunteering to be challenged to a virtual
 // practice round, or to judge one, and the challenges between them. The wire
 // format and the option lists live in `@debate-ai/practice-rounds` (src/practice-partners);
