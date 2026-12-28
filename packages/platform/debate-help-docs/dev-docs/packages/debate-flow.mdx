@@ -58,14 +58,17 @@ browser turns out to be signed out.
 
 `debate-webview`'s `useEditorPreferencesSync` follows the same rules for the
 Debate Editor's settings on `/settings`, except that it also sends a 400 again
-and remembers unsaved changes in memory only. Its settings rows don't render
-until the first load has answered. They are plain DOM that never re-reads the
-store, so when a retried load changes a value the hook raises `revision` and `EditorSettingsPanel` rebuilds them.
+while the page is open. Its unconfirmed changes are kept by its own
+`src/lib/pending-editor-preferences.ts` (key `debate-editor-preferences-pending`).
+Its settings rows don't render until the first load has answered. They are plain
+DOM that never re-reads the store, so when a retried load changes a value the
+hook raises `revision` and `EditorSettingsPanel` rebuilds them.
 
 Known gaps:
 
-- In the Debate Editor's settings on `/settings`, if the save on the way out
-  fails too, the account's older value wins on the next visit.
+- An unsaved Debate Editor setting is only sent again from `/settings`, not from
+  the editor itself. If it was changed again in the editor's own settings
+  meanwhile, the unsaved value replaces that change on the next visit.
 - A save that landed without its answer arriving, and was then put back to the
   old value on another device, looks like one that never landed, so it is sent
   again.
@@ -74,7 +77,8 @@ Known gaps:
 
 Tests: `useAccountFlowSettingsSync` in `test/cov-ui-hooks.test.tsx`,
 `test/pending-account-settings.test.ts`, and
-`debate-webview`'s `test/lib/hooks/useEditorPreferencesSync.test.tsx`.
+`debate-webview`'s `test/lib/hooks/useEditorPreferencesSync.test.tsx` and
+`test/lib/pending-editor-preferences.test.ts`.
 
 ## Tests
 
