@@ -14,6 +14,8 @@ import { FlowHistoryList } from "../src/dialogs/FlowHistoryList";
 import type { FlowHistory } from "../src/state/store";
 import type { Flow } from "../src/types/flow";
 import { markToolRecordsSynced, resetToolRecordAutoSync } from "@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync";
+import { markToolRecordCollectionPulled, resetToolRecordPull } from "@debate-ai/research-evidence/src/account-sync/tool-record-pull-state";
+import { MAX_TOOL_RECORD_BYTES } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 
 const flow: Flow = {
   content: "1AC",
@@ -118,10 +120,13 @@ describe("FlowHistoryList sync status badge", () => {
   beforeEach(() => {
     installLocalStorage();
     resetToolRecordAutoSync();
+    resetToolRecordPull();
+    markToolRecordCollectionPulled("flowHistory", true);
   });
 
   afterEach(() => {
     resetToolRecordAutoSync();
+    resetToolRecordPull();
     delete (globalThis as { localStorage?: Storage }).localStorage;
   });
 
@@ -141,10 +146,10 @@ describe("FlowHistoryList sync status badge", () => {
     // entry's first flush.
     localStorage.setItem("flow-history", JSON.stringify([]));
     markToolRecordsSynced("flowHistory");
+    const entry = makeEntry({ id: "solo" });
+    localStorage.setItem("flow-history", JSON.stringify([entry]));
 
-    const html = renderToStaticMarkup(
-      <FlowHistoryList history={[makeEntry({ id: "solo" })]} onLoad={noop} onClear={noop} />,
-    );
+    const html = renderToStaticMarkup(<FlowHistoryList history={[entry]} onLoad={noop} onClear={noop} />);
 
     expect(html).toContain("Not yet synced");
   });
@@ -155,8 +160,34 @@ describe("FlowHistoryList sync status badge", () => {
     markToolRecordsSynced("flowHistory");
 
     const edited = { ...original, label: "Neg case v2" };
+    localStorage.setItem("flow-history", JSON.stringify([edited]));
     const html = renderToStaticMarkup(<FlowHistoryList history={[edited]} onLoad={noop} onClear={noop} />);
 
     expect(html).toContain("Not yet synced");
+  });
+
+  it("doesn't call an entry synced when the account couldn't be read", () => {
+    const entry = makeEntry({ id: "solo" });
+    localStorage.setItem("flow-history", JSON.stringify([entry]));
+    markToolRecordCollectionPulled("flowHistory", false);
+    markToolRecordsSynced("flowHistory");
+
+    const html = renderToStaticMarkup(<FlowHistoryList history={[entry]} onLoad={noop} onClear={noop} />);
+
+    expect(html).toContain("Neg case");
+    expect(html).not.toContain("Synced");
+    expect(html).not.toContain("Not yet synced");
+  });
+
+  it("says a flow over the account's size limit is only on this device", () => {
+    const entry = makeEntry({ id: "big", flow: { ...flow, content: "x".repeat(MAX_TOOL_RECORD_BYTES) } });
+    localStorage.setItem("flow-history", JSON.stringify([entry]));
+    markToolRecordsSynced("flowHistory");
+
+    const html = renderToStaticMarkup(<FlowHistoryList history={[entry]} onLoad={noop} onClear={noop} />);
+
+    expect(html).toContain("Too big to sync");
+    expect(html).toContain("only on this device");
+    expect(html).not.toContain("Synced");
   });
 });

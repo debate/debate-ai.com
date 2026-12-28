@@ -118,7 +118,8 @@ Known gaps:
 record in a store as `saved`, `unsent` or `too-large`, by id, and leaves out any it can't vouch for.
 Prefer it to `getToolRecordSyncStatus` for text a user reads: that one's `"synced"` means "matches the
 watcher's baseline", which also holds for records over `MAX_TOOL_RECORD_BYTES` and for every record of a
-collection whose account merge failed. Flow History and the flow edit log still use the older check.
+collection whose account merge failed. flow2's saved rounds, Flow History, the Flow Edit Log and Debate
+Editor's personal dictionary all use it.
 Tests: `test/account-sync/account-copy-status.test.ts`.
 
 ## Unconfirmed tool-record changes
