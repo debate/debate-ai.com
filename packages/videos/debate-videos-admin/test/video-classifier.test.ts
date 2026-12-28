@@ -185,6 +185,32 @@ describe("Mock Trial shelf", () => {
   });
 });
 
+describe("Extemp rounds vs Extemp lectures", () => {
+  it("recognises competitive Extemp round recordings as rounds", () => {
+    expect(isRound("Tournament of Champions Extemporaneous Speaking Final Round - 2025", "")).toBe(true);
+    expect(isRound("Téa Shouldice - US Extemporaneous Speaking Finals - Nationals 2024", "")).toBe(true);
+    expect(isRound("USX Semi 1 - Room 7001", "", "National Speech & Debate Association")).toBe(true);
+    expect(isRound("IX Semi 2 - Room 7502", "", "National Speech & Debate Association")).toBe(true);
+    expect(isRound("2025 Equality in Forensics Extemporaneous Speaking Round Robin", "")).toBe(true);
+    expect(ruleLectureCategory("USX Semi 1 - Room 7001", "", "National Speech & Debate Association")).toBeNull();
+  });
+
+  it("keeps Extemp lectures, drills, tutorials, analyses and interviews out of rounds", () => {
+    expect(isRound("Developing an Extemp Outline", "")).toBe(false);
+    expect(isRound("Extemp Drill: 30-Minute Prep for Final Round", "")).toBe(false);
+    expect(isRound("Extemp Tutorial: US vs International Finals", "")).toBe(false);
+    expect(isRound("Nationals Final Round International Extemp Speech Analysis w/ Anthony Babu", "")).toBe(false);
+    expect(
+      isRound("2x National Speech and Debate Champion McKinley Paltzik Breaks Down Her 2022 Final Round in Extemp", ""),
+    ).toBe(false);
+    expect(isRound("Interview w/ Robert Zhang (2025 NSDA US Extemp Speaking National Champion)", "")).toBe(false);
+    expect(ruleLectureCategory("Developing an Extemp Outline", "")).toBe("Extemporaneous");
+    expect(
+      ruleLectureCategory("Nationals Final Round International Extemp Speech Analysis w/ Anthony Babu", ""),
+    ).toBe("Extemporaneous");
+  });
+});
+
 describe("NSDA Speech shelf", () => {
   it("classifies NSDA channel lectures by title, with NSDA Speech as residual", () => {
     expect(classifyLecture("Intro to Policy Debate", "", "National Speech & Debate Association")).toBe(

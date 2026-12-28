@@ -7,9 +7,10 @@
  */
 
 import type { ComponentProps } from "react";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
-  return classes.filter(Boolean).join(" ");
+  return twMerge(classes.filter(Boolean).join(" "));
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
@@ -63,8 +64,10 @@ const BUTTON_VARIANTS = {
 } as const;
 
 const BUTTON_SIZES = {
-  default: "h-9 px-4 py-2",
-  sm: "h-8 gap-1.5 rounded-md px-3",
+  default: "h-9 gap-2 px-4 py-2 text-sm [&_svg:not([class*='size-'])]:size-4",
+  sm: "h-8 gap-1.5 rounded-md px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
+  // Trailing `!` beats unlayered mobile touch-target `min-height: 44px` rules on host buttons.
+  xs: "h-7 min-h-0! min-w-0! gap-1 rounded-md px-2 text-xs [&_svg:not([class*='size-'])]:size-3.5",
 } as const;
 
 /** shadcn's `buttonVariants`, for links styled as buttons (the host's `Link` takes only a class). */
@@ -74,7 +77,7 @@ export function buttonVariants({
   className,
 }: { variant?: keyof typeof BUTTON_VARIANTS; size?: keyof typeof BUTTON_SIZES; className?: string } = {}): string {
   return cn(
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-medium transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     BUTTON_VARIANTS[variant],
     BUTTON_SIZES[size],
     className,
@@ -128,7 +131,7 @@ export function Button({ className, variant = "default", ...props }: ComponentPr
       data-slot="button"
       type="button"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-medium transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         BUTTON_VARIANTS[variant],
         BUTTON_SIZES.default,
         className,

@@ -3,18 +3,28 @@
  */
 
 import {
-  INSTRUCTIONAL_LECTURE_TITLE,
+  isExtempRound,
+  isExtempTitle,
   isMockTrialRound,
 } from "@debate-ai/videos/src/data/lecture-classifier";
 
 export function isRound(title: string, description: string, channel?: string | null): boolean {
   // Competitive mock-trial courtroom recordings (AMTA) — no "vs" team pair.
   if (isMockTrialRound(title, channel)) return true;
+  // Competitive Extemporaneous Speaking rounds — single-speaker finals/semis/prelims.
+  if (isExtempRound(title, description, channel)) return true;
+  // Non-round Extemp titles (lectures, drills, tutorials, analyses, interviews)
+  // must never fall through to the generic team/round matcher.
+  if (isExtempTitle(title)) return false;
 
   // Strong indicators it's NOT a round (check first)
-  if (/\b(practice|demo|demonstration)\b/i.test(title)) return false;
-  if (INSTRUCTIONAL_LECTURE_TITLE.test(title)) return false;
-  if (/\b(academy|class)\b/i.test(title)) return false;
+  if (/\b(practice|demo|demonstration|drills?)\b/i.test(title)) return false;
+  if (/\b(lecture|webinar|tutorial|how to|guide|tip|advice|discusses|discussing|instructional)\b/i.test(title))
+    return false;
+  if (/\b(academy|class|lesson|workshop|seminar)\b/i.test(title)) return false;
+
+  // Titles that start with action verbs indicating instructional content
+  if (/^(giving|teaching|learning|understanding|mastering|explaining|how|weighing)\b/i.test(title)) return false;
 
   // Instructional series patterns (Part 1, 101, etc.)
   if (/\b(part\s*\d+|101|102|201)\b/i.test(title)) return false;

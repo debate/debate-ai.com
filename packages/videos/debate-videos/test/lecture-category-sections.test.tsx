@@ -112,6 +112,38 @@ describe("lecture category sections", () => {
     expect(formats).not.toContain(">155<");
   });
 
+  it("displays Extemporaneous as Extemp lectures under Speech events and Extemp rounds under Formats", () => {
+    const withExtemp = [
+      ...categories,
+      { key: "extemporaneous", label: "Extemporaneous", count: 26, newCount: 0, maxViews: 1 },
+    ];
+    const lecturesHtml = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: withExtemp,
+        scope: "lectures",
+      }),
+    );
+    const speechEvents = sectionOf(lecturesHtml, "Speech events");
+    expect(speechEvents).toContain('href="/lectures/extemporaneous"');
+    expect(speechEvents).toContain("Extemp lectures");
+    expect(speechEvents).toContain(">26<");
+    expect(lecturesHtml).not.toContain('href="/videos/extemp"');
+
+    const roundsHtml = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: withExtemp,
+        scope: "rounds",
+        extraLinks: [{ id: "extemp", title: "Extemp rounds", href: "/videos/extemp", count: 33, icon: null }],
+      }),
+    );
+    const formats = sectionOf(roundsHtml, "Formats");
+    expect(formats).toContain('href="/videos/extemp"');
+    expect(formats).toContain("Extemp rounds");
+    expect(formats).toContain(">33<");
+    expect(formats).not.toContain('href="/lectures/extemporaneous"');
+    expect(formats).not.toContain(">26<");
+  });
+
   it("links the GOAT trophy on the rounds gallery to Greatest of All Time 300", () => {
     // `/videos/rounds` renders LectureCategoryGridGallery with scope "rounds",
     // which mounts FormatBadgeCards; the GOAT card opens the playlist.

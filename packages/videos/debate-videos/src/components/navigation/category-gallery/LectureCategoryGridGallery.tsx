@@ -116,6 +116,8 @@ export interface LectureGalleryExtraLink {
   newCount?: number;
   icon: React.ReactNode;
   description?: string;
+  /** Highlight this collection pill as the active destination. */
+  selected?: boolean;
 }
 
 /**
@@ -363,7 +365,7 @@ export function LectureCategoryGridGallery({
         newCount: link.newCount ?? 0,
         icon: link.icon,
         href: link.href,
-        selected: false,
+        selected: link.selected ?? false,
       });
     }
     return grouped.filter((section) => {
