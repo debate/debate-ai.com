@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 import { EDITOR_PREFERENCE_KEYS } from "@debate-ai/webview/lib/editor-preferences";
+import { MAX_USER_SETTINGS_WRITE_ATTEMPTS } from "@/lib/api/user-settings-write";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { user, userSettings } from "../../database/schema";
@@ -208,6 +209,69 @@ describe("restoreOwnSettings", () => {
     const second = await restoreOwnSettings(db, "a", exported, now);
     expect(second.restored).toEqual([]);
     expect(second.skipped.every((s) => s.reason === "Already set in your account.")).toBe(true);
+  });
+});
+
+describe("restoreOwnSettings while another device saves", () => {
+  /** `db`, with `interfere` run between each settings read and the write that follows it. */
+  function interrupted(db: DB, interfere: () => Promise<unknown>): DB {
+    return new Proxy(db, {
+      get(target, key) {
+        const value = Reflect.get(target, key);
+        if (key !== "insert") return typeof value === "function" ? value.bind(target) : value;
+        return (table: typeof userSettings) => ({
+          values: (values: typeof userSettings.$inferInsert) => ({
+            onConflictDoUpdate: (config: Parameters<ReturnType<ReturnType<DB["insert"]>["values"]>["onConflictDoUpdate"]>[0]) => ({
+              returning: async () => {
+                await interfere();
+                return target.insert(table).values(values).onConflictDoUpdate(config).returning();
+              },
+            }),
+          }),
+        });
+      },
+    });
+  }
+
+  it("keeps what the other device saved, in a map and in a plain setting", async () => {
+    const db = await freshDb();
+    await seed(db, "a", {});
+    let saves = 0;
+    const racing = interrupted(db, async () => {
+      if (saves++ > 0) return;
+      await db
+        .update(userSettings)
+        .set({ themeMode: "dark", editorPreferences: JSON.stringify({ [prefB]: true }) })
+        .where(eq(userSettings.userId, "a"));
+    });
+
+    const report = await restoreOwnSettings(racing, "a", { themeMode: "light", editorPreferences: { [prefA]: true } }, now);
+
+    expect(report.restored).toEqual(["Editor settings"]);
+    expect(report.skipped).toEqual([{ label: "Light or dark mode", reason: "Already set in your account." }]);
+    const row = await settingsOf(db, "a");
+    expect(row?.themeMode).toBe("dark");
+    expect(JSON.parse(row?.editorPreferences ?? "{}")).toEqual({ [prefA]: true, [prefB]: true });
+  });
+
+  it("reports the settings as not restored when other saves keep landing first", async () => {
+    const db = await freshDb();
+    await seed(db, "a", {});
+    let saves = 0;
+    const racing = interrupted(db, () =>
+      db
+        .update(userSettings)
+        .set({ flowEditorSettings: JSON.stringify({ other: saves++ }) })
+        .where(eq(userSettings.userId, "a")),
+    );
+
+    const report = await restoreOwnSettings(racing, "a", { flowEditorSettings: { rfdVim: true } }, now);
+
+    expect(report.restored).toEqual([]);
+    expect(report.skipped).toEqual([
+      { label: "Flow editor settings", reason: "Your settings were being changed elsewhere. Restore the file again." },
+    ]);
+    expect(saves).toBe(MAX_USER_SETTINGS_WRITE_ATTEMPTS);
   });
 });
 
