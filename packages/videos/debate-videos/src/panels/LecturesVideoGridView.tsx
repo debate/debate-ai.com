@@ -384,6 +384,7 @@ export function LecturesVideoGridView({
     // categories, so the lecture cards must not hide `/videos/mock_trial` or
     // `/videos/extemp`.
     inGallery.delete("mock_trial")
+    inGallery.delete("parli")
     inGallery.delete("extemp")
     return nonEmpty.filter((link) => !inGallery.has(link.id))
   }, [
