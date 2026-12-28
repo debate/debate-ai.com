@@ -21,7 +21,7 @@ const nav = vi.hoisted(() => ({ params: new URLSearchParams() }))
 vi.mock("next/navigation", () => ({ useSearchParams: () => nav.params }))
 vi.mock("../src/ui/primitives/select", () => import("./select-mock"))
 vi.mock("../src/round/round-pairings-client", () => ({
-  listSavedRoundPairings: vi.fn(async () => null),
+  loadSavedRoundPairings: vi.fn(async () => null),
   saveRoundPairingToAccount: vi.fn(async () => undefined),
   deleteSavedRoundPairingFromAccount: vi.fn(async () => undefined),
 }))

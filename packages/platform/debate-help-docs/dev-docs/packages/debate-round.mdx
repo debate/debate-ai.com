@@ -449,12 +449,33 @@ form's draft has no `updatedAt`. Tests: `test/useRoundPairings.hook.test.ts` and
 the "deletes the account hasn't confirmed" block in
 `test/useStrategyRecommendations.hook.test.ts`.
 
+A pairing deleted on another device is dropped here instead of being pushed back
+up. `GET /api/round-pairings` names its account in `X-Account-Id`, and the merge
+keeps the ids that account held under `roundPairings` in the shared baseline
+(`account-sync/synced-id-baseline.ts` in the same package). A local pairing in
+the baseline but not in the answer was deleted elsewhere; any other is pushed.
+Three rules keep unsaved work from being dropped:
+
+- `savePairing` takes the id out of the baseline (`forgetSyncedId`) until that
+  exact copy reaches the account.
+- The baseline is read both before the request and after the answer, so neither
+  another tab's new pairing nor an edit made meanwhile looks deleted.
+- The route leaves the header out when it can't read one of the account's rows.
+  With no header, no baseline yet, or another account's, the merge only fills
+  gaps, as before.
+
+Tests: the "pairings deleted on another device" block in
+`test/useRoundPairings.hook.test.ts`.
+
 Known gaps:
 
 - The panels don't say when an account delete failed, and it is retried only on
   the next page load.
-- A pairing deleted on one device is pushed back up by a second device that
-  still has it: only recommendations use the baseline.
+- A strategy recommendation deleted on one device is still pushed back up by a
+  second device that has it: only pairings use the baseline.
+- A pairing deleted elsewhere goes away here on the next page load, not live.
+  One deleted before this browser's first merge with a baseline, or whose copy
+  here differed from the account's at that merge, is still pushed back up.
 - Account pairings saved before this change have no `updatedAt`, so a pending
   delete removes them whenever they were saved. The comparison also trusts each
   device's clock.
