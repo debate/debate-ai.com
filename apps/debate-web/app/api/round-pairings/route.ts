@@ -20,6 +20,11 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  *   `useRoundPairings`'s merge and `PreRoundBriefingsPanel`'s pairing list
  *   can both use this one call directly without a per-pairing follow-up
  *   fetch.
+ *
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   merge can keep its record of what the account held per account. It is left
+ *   out when a stored row couldn't be read: the merge would take the missing
+ *   pairing for one deleted on another device and drop its good local copy.
  */
 
 export const GET = withRouteErrors(
@@ -37,6 +42,9 @@ export const GET = withRouteErrors(
       .where(eq(savedRoundPairings.userId, userId))
       .orderBy(asc(savedRoundPairings.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    const pairings = parseSavedRows(rows)
+    return NextResponse.json(pairings, {
+      headers: pairings.length === rows.length ? { "X-Account-Id": userId } : undefined,
+    })
   },
 )
