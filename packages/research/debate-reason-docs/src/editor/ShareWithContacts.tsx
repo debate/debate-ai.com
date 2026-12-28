@@ -33,6 +33,7 @@ import { Loader2, Share2, Tag, Users } from "lucide-react"
 import { toast } from "sonner"
 import {
   ContactAvatar,
+  LoadFailedNotice,
   fetchCardShares,
   markCardShareOpened,
   sortContacts,
@@ -74,6 +75,7 @@ async function bridgeWhenReady(timeoutMs: number): Promise<Bridge | null> {
 }
 
 const NOT_READY = "The editor isn't ready yet — try again in a moment."
+const NO_NEW_FILE = "The shared card wasn't opened because a new file couldn't be created for it. Try again in a moment."
 const NEEDS_DESKTOP = "Live co-editing needs the desktop layout — open this on a computer."
 
 type Docs = Pick<ReturnType<typeof useReasonDocs>, "createDocument" | "updateTitle">
@@ -94,12 +96,15 @@ async function joinSharedCard(
     // to whichever doc is focused and the page autosaves it, so joining
     // into the doc that was open would overwrite it with the room's content.
     const before = activeIdRef.current
-    await docs.createDocument()
+    const created = await docs.createDocument()
     const deadline = Date.now() + 10_000
-    while (activeIdRef.current === before && Date.now() < deadline) await sleep(100)
-    if (activeIdRef.current != null && activeIdRef.current !== before) {
-      docs.updateTitle(activeIdRef.current, share.title)
+    while (created && activeIdRef.current === before && Date.now() < deadline) await sleep(100)
+    // Not `activeId` alone: another file can open meanwhile, and it isn't ours.
+    if (!created || activeIdRef.current == null || activeIdRef.current === before) {
+      toast.error(NO_NEW_FILE)
+      return false
     }
+    docs.updateTitle(activeIdRef.current, share.title)
     const bridge = await bridgeWhenReady(20_000)
     if (!bridge) {
       toast.error(NOT_READY)
@@ -165,7 +170,11 @@ export function SharedCardOpener() {
     dropQueryParam("share")
     void (async () => {
       const page = await fetchCardShares()
-      const entry = page?.received.find((s) => String(s.id) === shareParam)
+      if (!page) {
+        toast.error("Couldn't load that shared card. Open it again from Contacts in a moment.")
+        return
+      }
+      const entry = page.received.find((s) => String(s.id) === shareParam)
       if (!entry) {
         toast.error("That shared card is no longer available.")
         return
@@ -335,7 +344,9 @@ export function ShareWithContacts({ title, variant = "button" }: ShareWithContac
             </DialogDescription>
           </DialogHeader>
 
-          {sorted.length === 0 ? (
+          {contacts.failed ? (
+            <LoadFailedNotice what="your contacts" retrying={contacts.loading} onRetry={contacts.refresh} />
+          ) : sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               You don't have any contacts yet.{" "}
               <button type="button" className="underline" onClick={() => setManaging(true)}>

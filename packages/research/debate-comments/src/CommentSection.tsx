@@ -32,6 +32,9 @@
  * plain link to `/login` by default; a host with its own sign-in modal passes
  * `onSignIn` instead.
  *
+ * When the server couldn't check the session (`viewerUnknown`), the reader may
+ * well be signed in, so the prompt says that and offers to try again.
+ *
  * @module CommentSection
  */
 
@@ -101,6 +104,7 @@ export function CommentSection({
 }: CommentSectionProps) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [viewer, setViewer] = useState<CommentViewer | null>(null);
+  const [viewerUnknown, setViewerUnknown] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [truncated, setTruncated] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +127,7 @@ export function CommentSection({
         if (cancelled) return;
         setComments(thread.comments);
         setViewer(thread.viewer);
+        setViewerUnknown(thread.viewer === null && thread.viewerUnknown === true);
         setTruncated(thread.truncated);
         setLoadState("ready");
       })
@@ -259,6 +264,20 @@ export function CommentSection({
             />
           </div>
         </div>
+      ) : viewerUnknown && loadState === "ready" ? (
+        <div
+          role="status"
+          className="mt-3 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+        >
+          We couldn’t check whether you’re signed in.{" "}
+          <button
+            type="button"
+            onClick={() => setRetryToken((token) => token + 1)}
+            className="font-medium text-primary hover:underline"
+          >
+            Try again
+          </button>
+        </div>
       ) : (
         loadState === "ready" && (
           <div className="mt-3 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
@@ -313,7 +332,7 @@ export function CommentSection({
       {loadState === "ready" && comments.length === 0 && (
         <p className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
           No comments yet.
-          {viewer ? " Be the first to post one." : " Sign in to start the discussion."}
+          {viewer ? " Be the first to post one." : viewerUnknown ? null : " Sign in to start the discussion."}
         </p>
       )}
 

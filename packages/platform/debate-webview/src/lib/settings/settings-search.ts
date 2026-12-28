@@ -292,6 +292,9 @@ const PRIVACY_ITEM_SEARCH = joinSearchParts([
   "Restore from a download",
   "Restore",
   "Import",
+  "Your saved round recordings",
+  "Recordings you uploaded with Save to cloud. Only you can play them.",
+  "Download MP3",
   "Delete your data",
   "Privacy policy",
 ])

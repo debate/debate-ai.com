@@ -39,6 +39,7 @@ export interface RoundRecordingsBucket {
     truncated: boolean
     cursor?: string
   }>
+  delete(keys: string | string[]): Promise<unknown>
 }
 
 /** The `ROUND_RECORDINGS` binding of the current request, or null when it is not bound. */
@@ -78,4 +79,77 @@ export function isOwnRoundFileKey(key: string, userId: string): boolean {
   if (!key.startsWith(prefix)) return false
   const [roundId, name, ...rest] = key.slice(prefix.length).split("/")
   return rest.length === 0 && isRoundId(roundId ?? "") && isRoundFileName(name ?? "")
+}
+
+/** One stored file: its key, its path below the listed folder, and when it was saved. */
+export interface RoundFile {
+  key: string
+  name: string
+  size: number
+  uploaded: Date
+}
+
+/** Every file under `prefix`, following R2's pagination. */
+export async function listFolder(bucket: RoundRecordingsBucket, prefix: string): Promise<RoundFile[]> {
+  const files: RoundFile[] = []
+  let cursor: string | undefined
+  do {
+    const page = await bucket.list({ prefix, cursor })
+    for (const { key, size, uploaded } of page.objects) files.push({ key, name: key.slice(prefix.length), size, uploaded })
+    cursor = page.truncated ? page.cursor : undefined
+  } while (cursor)
+  return files
+}
+
+/** What one round's folder holds. */
+export interface RoundRecordingSummary {
+  roundId: string
+  /** When a file was last saved to it (ISO). */
+  savedAt: string
+  /** Bytes, all files together. */
+  size: number
+  /** How many webcam clips it holds. */
+  clips: number
+  /** The joined MP3, when it was uploaded. */
+  audioKey: string | null
+  /** False when the save never finished: the manifest is uploaded last. */
+  complete: boolean
+}
+
+/** All of a user's saved round recordings, the most recently saved first. */
+export async function listUserRecordings(bucket: RoundRecordingsBucket, userId: string): Promise<RoundRecordingSummary[]> {
+  const rounds = new Map<string, RoundRecordingSummary>()
+  for (const file of await listFolder(bucket, `${ROUND_RECORDINGS_PREFIX}${userId}/`)) {
+    const slash = file.name.indexOf("/")
+    const roundId = file.name.slice(0, slash)
+    const name = file.name.slice(slash + 1)
+    if (slash < 0 || !isRoundId(roundId)) continue
+    const savedAt = file.uploaded.toISOString()
+    const round = rounds.get(roundId) ?? { roundId, savedAt, size: 0, clips: 0, audioKey: null, complete: false }
+    round.size += file.size
+    if (savedAt > round.savedAt) round.savedAt = savedAt
+    if (name.startsWith("video-")) round.clips++
+    if (name === "round.mp3") round.audioKey = file.key
+    if (name === "manifest.json") round.complete = true
+    rounds.set(roundId, round)
+  }
+  return [...rounds.values()].sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+}
+
+/** R2 deletes at most this many keys per call. */
+const DELETE_BATCH = 1000
+
+/**
+ * Deletes everything a user saved for one round and returns how many files
+ * that was. The manifest goes first, so if a later delete fails the rest
+ * reads as an unfinished save instead of a recording with missing files.
+ */
+export async function deleteUserRecording(bucket: RoundRecordingsBucket, userId: string, roundId: string): Promise<number> {
+  const folder = roundFolder(userId, roundId)
+  const keys = (await listFolder(bucket, folder)).map((file) => file.key)
+  const manifest = `${folder}manifest.json`
+  if (keys.includes(manifest)) await bucket.delete(manifest)
+  const rest = keys.filter((key) => key !== manifest)
+  for (let at = 0; at < rest.length; at += DELETE_BATCH) await bucket.delete(rest.slice(at, at + DELETE_BATCH))
+  return keys.length
 }

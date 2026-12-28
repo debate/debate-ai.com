@@ -33,8 +33,13 @@ vi.mock("../src/recorder/round-recording-audio", async () => ({
 }))
 
 const uploadRoundRecording = vi.fn()
+const findCloudRecording = vi.fn()
+const openCloudRecording = vi.fn()
 vi.mock("../src/recorder/round-recording-cloud", () => ({
   uploadRoundRecording: (...args: unknown[]) => uploadRoundRecording(...args),
+  findCloudRecording: (...args: unknown[]) => findCloudRecording(...args),
+  openCloudRecording: (...args: unknown[]) => openCloudRecording(...args),
+  loadClipBlob: (clip: { id: string }) => getMedia(`clip:${clip.id}`),
 }))
 
 const getMedia = vi.fn()
@@ -97,6 +102,7 @@ beforeEach(() => {
   localStorage.clear()
   getMedia.mockResolvedValue(null)
   putMedia.mockResolvedValue(undefined)
+  findCloudRecording.mockResolvedValue(null)
   let n = 0
   URL.createObjectURL = vi.fn(() => `blob:url-${++n}`)
   URL.revokeObjectURL = vi.fn()
@@ -107,7 +113,7 @@ beforeEach(() => {
 afterEach(async () => {
   await view?.unmount()
   view = undefined
-  for (const mock of [joinRoundRecording, uploadRoundRecording, getMedia, putMedia, startsDialogProps, docDialogProps]) {
+  for (const mock of [joinRoundRecording, uploadRoundRecording, findCloudRecording, openCloudRecording, getMedia, putMedia, startsDialogProps, docDialogProps]) {
     mock.mockReset()
   }
 })
@@ -422,6 +428,96 @@ describe("RoundRecordingDialog", () => {
     await opened.unmount()
     view = undefined
     expect(URL.revokeObjectURL).toHaveBeenCalled()
+  })
+
+  const CLOUD = { audioKey: "k/round.mp3", manifestKey: "k/manifest.json", savedAt: "2026-12-01T10:00:00.000Z" }
+  const COPY: RoundRecordingManifest = {
+    ...MANIFEST,
+    videos: [{ id: "c9", speechKey: "1AC", participant: "Ana", remoteKey: "k/video.webm" }],
+    remote: { audio: "k/round.mp3", manifest: "k/manifest.json" },
+    cloudCopy: true,
+  }
+
+  it("opens a cloud copy on a device with no recordings, with its own clips", async () => {
+    // This browser's own "1AC" clip is from another round.
+    localStorage.setItem(
+      "debate-video-clips",
+      JSON.stringify([{ id: "other", speechKey: "1AC", participant: "Zed", recordedAt: "x" }]),
+    )
+    findCloudRecording.mockResolvedValue(CLOUD)
+    const mp3 = new Blob(["mp3"])
+    openCloudRecording.mockResolvedValue({ manifest: COPY, mp3, vtt: "WEBVTT" })
+    await open()
+    expect(text()).toContain("In the cloud, saved")
+    expect(text()).not.toContain("replaces it")
+
+    await click(btn("Open cloud copy"))
+
+    expect(openCloudRecording).toHaveBeenCalledWith("r1", CLOUD, expect.any(Function))
+    expect(putMedia).toHaveBeenCalledWith("round-audio:r1", mp3)
+    expect(putMedia).toHaveBeenCalledWith("round-captions:r1", "WEBVTT")
+    expect(loadRoundRecordingManifest("r1")).toEqual(COPY)
+    expect(text()).toContain("Opened the cloud copy · 2:10")
+    expect(document.querySelectorAll("ol button")).toHaveLength(2)
+    expect(Array.from(document.querySelectorAll("figcaption")).map((f) => f.textContent)).toEqual(["Ana"])
+  })
+
+  it("offers nothing when the cloud has no copy", async () => {
+    await open()
+    expect(btn("cloud copy")).toBeUndefined()
+    expect(text()).not.toContain("In the cloud")
+    expect(text()).not.toContain("Couldn't check")
+  })
+
+  it("says when the cloud couldn't be checked, and checks again", async () => {
+    findCloudRecording.mockRejectedValueOnce(new Error("busy"))
+    await open()
+    expect(text()).toContain("Couldn't check for a cloud copy.")
+
+    findCloudRecording.mockResolvedValue(CLOUD)
+    await click(btn("Check again"))
+    expect(text()).not.toContain("Couldn't check")
+    expect(btn("Open cloud copy")).toBeTruthy()
+  })
+
+  it("warns that saving replaces the cloud copy, and asks before replacing this device's", async () => {
+    findCloudRecording.mockResolvedValue(CLOUD)
+    openCloudRecording.mockResolvedValue({ manifest: COPY, mp3: new Blob(["mp3"]), vtt: null })
+    await openJoined()
+    expect(text()).toContain("Saving this recording replaces it.")
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false)
+    await click(btn("Replace with cloud copy"))
+    expect(openCloudRecording).not.toHaveBeenCalled()
+    expect(loadRoundRecordingManifest("r1")).toEqual(MANIFEST)
+
+    confirm.mockReturnValueOnce(true)
+    await click(btn("Replace with cloud copy"))
+    expect(loadRoundRecordingManifest("r1")).toEqual(COPY)
+    confirm.mockRestore()
+  })
+
+  it("keeps this device's recording when the cloud copy doesn't open", async () => {
+    findCloudRecording.mockResolvedValue(CLOUD)
+    openCloudRecording.mockRejectedValue(new Error("The server is busy."))
+    await openJoined()
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
+    await click(btn("Replace with cloud copy"))
+    expect(document.querySelector('[role="alert"]')!.textContent).toBe("The server is busy.")
+    expect(putMedia).not.toHaveBeenCalled()
+    expect(loadRoundRecordingManifest("r1")).toEqual(MANIFEST)
+    expect(btn("Replace with cloud copy").disabled).toBe(false)
+    confirm.mockRestore()
+  })
+
+  it("ignores a cloud answer for a round it no longer shows", async () => {
+    let answer!: (value: unknown) => void
+    findCloudRecording.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    const opened = await open()
+    await opened.rerender(<RoundRecordingDialog open onOpenChange={() => {}} roundId="r2" items={ITEMS} />)
+    await flush(() => answer(CLOUD))
+    expect(findCloudRecording).toHaveBeenLastCalledWith("r2")
+    expect(btn("cloud copy")).toBeUndefined()
   })
 
   it("closes through onOpenChange", async () => {

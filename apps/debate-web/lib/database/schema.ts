@@ -42,28 +42,38 @@ export const user = sqliteTable("user", {
   twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" }).default(false),
 });
 
-export const session = sqliteTable("session", {
-  id: text("id").primaryKey(),
-  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
-  token: text("token").notNull().unique(),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  // better-auth `organization` plugin: the organization this session is
-  // working in, or null for the personal workspace. Contacts and shared cards
-  // narrow to its members while it is set (lib/organizations/server.ts).
-  // Nullable so `ensureTableColumns` can add it to a live D1 — see
-  // lib/organizations/ensure-tables.ts, which runs before auth handles anything.
-  activeOrganizationId: text("active_organization_id"),
-  // better-auth `admin` plugin: set on a session an admin opened with
-  // "Impersonate" in /admin's Users table, to that admin's user id. The app
-  // shows a "Return to admin" banner while it is set.
-  impersonatedBy: text("impersonated_by"),
-});
+export const session = sqliteTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // better-auth `organization` plugin: the organization this session is
+    // working in, or null for the personal workspace. Contacts and shared cards
+    // narrow to its members while it is set (lib/organizations/server.ts).
+    // Nullable so `ensureTableColumns` can add it to a live D1 — see
+    // lib/organizations/ensure-tables.ts, which runs before auth handles anything.
+    activeOrganizationId: text("active_organization_id"),
+    // better-auth `admin` plugin: set on a session an admin opened with
+    // "Impersonate" in /admin's Users table, to that admin's user id. The app
+    // shows a "Return to admin" banner while it is set.
+    impersonatedBy: text("impersonated_by"),
+  },
+  (table) => [
+    // Covering index for admin monthly-active-users count (`updated_at >= ?`)
+    // without scanning the full session table.
+    index("idx_session_updated_at_user_id").on(table.updatedAt, table.userId),
+    // Covering index for per-user last-active / login count subqueries.
+    index("idx_session_user_id_updated_at").on(table.userId, table.updatedAt),
+  ],
+);
 
 export const account = sqliteTable("account", {
   id: text("id").primaryKey(),
@@ -3490,6 +3500,10 @@ export const debateChallenges = sqliteTable(
   (table) => ({
     challengerIdx: index("idx_debate_challenges_challenger").on(table.challengerId, table.status),
     opponentIdx: index("idx_debate_challenges_opponent").on(table.opponentId, table.status),
+    opponentKindStatusIdx: index("idx_debate_challenges_opponent_kind_status").on(
+      table.opponentKind,
+      table.status,
+    ),
   }),
 );
 

@@ -114,6 +114,7 @@ describe("uploadLiveSegment errors", () => {
       method: "POST",
       headers: { "Content-Type": "audio/webm" },
       body: segment.blob,
+      signal: expect.any(AbortSignal),
     })
   })
 

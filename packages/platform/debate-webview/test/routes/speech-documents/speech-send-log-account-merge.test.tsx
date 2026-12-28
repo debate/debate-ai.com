@@ -43,8 +43,8 @@ vi.mock("@debate-ai/editor/engine", () => ({ speechSendLogStore: state.store }))
 vi.mock("../../../src/lib/speech-send-log-client", () => ({
   SPEECH_SEND_LINK_PARAM: "entry",
   listSavedSpeechSendLog: () =>
-    new Promise<Entry[] | null>((resolve, reject) => {
-      state.resolve = resolve;
+    new Promise<{ entries: Entry[]; accountId: string } | null>((resolve, reject) => {
+      state.resolve = (entries) => resolve(entries && { entries, accountId: "alex" });
       state.reject = reject;
     }),
   saveSpeechSendLogEntryToAccount: async () => {},

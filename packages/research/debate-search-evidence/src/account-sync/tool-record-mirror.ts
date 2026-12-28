@@ -359,6 +359,33 @@ export interface HydrateToolRecordsOptions {
    * without an id the merge stays a plain union.
    */
   accountId?: string | null;
+  /**
+   * The store as it was before this merge was asked for, by record id
+   * (`toolRecordsBeforeMerge`). What differs from it by the time the account
+   * answers was edited here meanwhile, and is kept over the account's copy.
+   */
+  before?: ReadonlyMap<string, string>;
+}
+
+/**
+ * Puts what changed in a store since `before` on the pending list, so the merge
+ * keeps it. A record that already matches the account's copy is left out: the
+ * shell and its dock frames share one store, so it may be a record another
+ * document's merge just adopted.
+ *
+ * @param remote - The account's records, or `null` when it didn't answer.
+ */
+function noteEditsDuringMerge(
+  collection: ToolRecordCollection,
+  before: ReadonlyMap<string, string>,
+  remote: readonly unknown[] | null,
+): void {
+  const current = snapshotLocalToolRecords(collection);
+  const held = new Map(remote?.map((record) => [toolRecordId(collection, record), JSON.stringify(record)]));
+  updatePendingToolRecordChanges(collection.key, {
+    saved: [...current].filter(([id, data]) => before.get(id) !== data && held.get(id) !== data).map(([id]) => id),
+    deleted: [...before.keys()].filter((id) => !current.has(id) && (remote === null || held.has(id))),
+  });
 }
 
 /**
@@ -374,7 +401,8 @@ export interface HydrateToolRecordsOptions {
  * (see `pending-tool-record-changes.ts`) keeps this browser's side and is sent
  * again, rather than being overwritten or brought back by the account's older
  * copy. A collection with its own `merge` or `prefer` already decides between
- * two copies, so there only unconfirmed deletes are treated specially.
+ * two copies, so there only unconfirmed deletes are treated specially. With
+ * `before`, that includes what was changed while the account was answering.
  *
  * Never throws — a browser that can't reach the account keeps working against
  * its local store, which is what it did before any of this existed.
@@ -397,6 +425,7 @@ export async function hydrateToolRecords(
     const prefetched = await prefetchedRecords(collectionKey);
     remote = prefetched === undefined ? await listToolRecords(collectionKey) : prefetched;
   } catch (error: unknown) {
+    if (options.before) noteEditsDuringMerge(collection, options.before, null);
     return {
       collection: collectionKey,
       adopted: 0,
@@ -405,6 +434,8 @@ export async function hydrateToolRecords(
       error: error instanceof Error ? error.message : String(error),
     };
   }
+
+  if (options.before) noteEditsDuringMerge(collection, options.before, remote);
 
   // Signed out: nothing to merge, and nothing to push to.
   if (remote === null) {
@@ -459,6 +490,7 @@ export async function hydrateToolRecords(
     (JSON.stringify(record).length > MAX_TOOL_RECORD_BYTES ? oversized : sendable).push(record);
   }
 
+  const written = snapshotLocalToolRecords(collection);
   const landed: unknown[] = [];
   const confirmedDeletes = new Set<string>();
   let writeError: string | undefined;
@@ -482,8 +514,8 @@ export async function hydrateToolRecords(
   const landedJson = new Map(landed.map((record) => [toolRecordId(collection, record), JSON.stringify(record)]));
   const unsent = new Set(idsOf(missing).filter((id) => !landedJson.has(id)));
 
-  if (pending.saves.size > 0 || pending.deletes.size > 0) {
-    // Another document may have changed a record while this one was sending it.
+  if (sendable.length > 0 || pending.saves.size > 0 || pending.deletes.size > 0) {
+    // A record may have changed, here or in another document, while this was sending.
     const now = snapshotLocalToolRecords(collection);
     updatePendingToolRecordChanges(collectionKey, {
       settled: [
@@ -492,6 +524,8 @@ export async function hydrateToolRecords(
         ),
         ...[...pending.deletes].filter((id) => localIds.has(id) || (confirmedDeletes.has(id) && !now.has(id))),
       ],
+      saved: [...now].filter(([id, data]) => written.get(id) !== data).map(([id]) => id),
+      deleted: [...written.keys()].filter((id) => !now.has(id)),
     });
   }
 

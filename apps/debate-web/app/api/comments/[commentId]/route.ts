@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { deleteOwnComment } from "@/lib/comments/queries"
 
@@ -16,12 +16,14 @@ import { deleteOwnComment } from "@/lib/comments/queries"
  * the request — a 403 here is the whole reason the check is in the query
  * (`lib/comments/queries.ts#deleteOwnComment`) rather than in the UI, which
  * only hides the button.
+ *
+ * A failed session lookup answers `503 busy`, not 401, and changes nothing.
  */
 
 export const DELETE = withRouteErrors(
   "DELETE /api/comments/[commentId]",
   async (_req: NextRequest, { params }: { params: Promise<{ commentId: string }> }) => {
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to delete your comments." }, { status: 401 })
     }

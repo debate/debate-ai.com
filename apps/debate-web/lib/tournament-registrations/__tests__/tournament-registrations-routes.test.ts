@@ -18,16 +18,25 @@ let signedInAs: string | null = "alice";
 let sessionEmail = "alice@example.com";
 let sessionName = "Alice";
 let isAdmin = false;
+let lookupFails = false;
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({
-  getUserId: async () => signedInAs,
-  getSession: async () =>
-    signedInAs
+vi.mock("@/lib/auth/session", () => {
+  const lookup = () => {
+    if (lookupFails) throw Object.assign(new Error("Could not look up the session"), { name: "SessionUnavailableError" });
+    return signedInAs
       ? { session: { id: "s", userId: signedInAs, expiresAt: new Date() }, user: { id: signedInAs, name: sessionName, email: sessionEmail } }
-      : null,
-}));
+      : null;
+  };
+  return {
+    // The lookups that report a failure as signed out; no registration route may use them.
+    getUserId: async () => (lookupFails ? null : signedInAs),
+    getSession: async () => (lookupFails ? null : lookup()),
+    getUserIdOrUnavailable: async () => lookup()?.user.id ?? null,
+    getSessionOrUnavailable: async () => lookup(),
+  };
+});
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: null }) }));
 
 const route = await import("@/app/api/tournament-registrations/route");
@@ -84,6 +93,7 @@ describe("/api/tournament-registrations", () => {
   beforeEach(async () => {
     resetEnsuredTournamentRegistrationTables();
     isAdmin = false;
+    lookupFails = false;
     db = drizzle(await freshSchemaClient(), { schema });
     const now = new Date();
     await db.insert(schema.user).values(
@@ -142,6 +152,21 @@ describe("/api/tournament-registrations", () => {
 
     expect((await withdraw("alice")).body).toEqual({ ok: true, removed: true });
     expect((await statusOf("alice")).body.registered).toBe(false);
+  });
+
+  it("answers 503 busy, not signed out, when the session lookup fails, and changes nothing", async () => {
+    await register("alice", { tournId: 42, tournName: "Yale", school: "Debate High", note: "LD varsity" });
+    lookupFails = true;
+    for (const res of [
+      await statusOf("alice"),
+      await register("alice", { tournId: 42, tournName: "Yale", school: "", note: "" }),
+      await withdraw("alice"),
+    ]) {
+      expect(res.status).toBe(503);
+      expect(res.body.busy).toBe(true);
+    }
+    lookupFails = false;
+    expect((await statusOf("alice")).body.registration).toMatchObject({ school: "Debate High", note: "LD varsity" });
   });
 
   it("refuses anonymous accounts", async () => {

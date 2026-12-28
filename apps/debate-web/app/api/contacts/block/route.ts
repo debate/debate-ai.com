@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { userBlocks } from "@/lib/database/schema"
-import { getSession } from "@/lib/auth/session"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
+import { isTransientRouteError, withRouteErrors } from "@/lib/api/route-errors"
 import { findUserById, severPair } from "@/lib/contacts/server"
 
 /**
@@ -27,8 +28,8 @@ async function readUserId(req: NextRequest): Promise<string | null> {
   }
 }
 
-export async function POST(req: NextRequest) {
-  const session = await getSession()
+export const POST = withRouteErrors("POST /api/contacts/block", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return NextResponse.json({ error: "Sign in to block users." }, { status: 401 })
   const me = session.user.id
 
@@ -48,13 +49,14 @@ export async function POST(req: NextRequest) {
     await severPair(db, me, target.id)
     return NextResponse.json({ ok: true })
   } catch (error) {
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to block user", error)
     return NextResponse.json({ error: "Failed to block that user." }, { status: 500 })
   }
-}
+})
 
-export async function DELETE(req: NextRequest) {
-  const session = await getSession()
+export const DELETE = withRouteErrors("DELETE /api/contacts/block", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return NextResponse.json({ error: "Sign in to manage blocked users." }, { status: 401 })
   const me = session.user.id
 
@@ -66,7 +68,8 @@ export async function DELETE(req: NextRequest) {
     await db.delete(userBlocks).where(and(eq(userBlocks.blockerId, me), eq(userBlocks.blockedId, targetId)))
     return NextResponse.json({ ok: true })
   } catch (error) {
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to unblock user", error)
     return NextResponse.json({ error: "Failed to unblock that user." }, { status: 500 })
   }
-}
+})

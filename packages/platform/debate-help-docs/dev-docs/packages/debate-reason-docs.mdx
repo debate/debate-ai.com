@@ -104,7 +104,26 @@ its own lines under each tree. Tests: `test/docs/file-notices.test.tsx`, the
 `FileManagerDialog` block of `file-manager-view.test.tsx` and the File manager
 cases in `sidebar-panels.test.tsx`.
 
-Known gaps: rows already orphaned before this check are not repaired. A file
+`lib/reason-docs/file-action-failure.ts` covers creates and deletes the server
+doesn't go along with. `deleteDocumentTree` deletes contents before their
+folder and skips a folder while anything in it remains: the server doesn't
+cascade, so the other order left a surviving file pointing at a missing folder.
+A 404 counts as deleted. `deleteDocument` drops only the ids the server deleted
+from the tree. During the delete the queue holds those files' writes
+(`DocumentSaveQueue.hold`); `cancel` drops them once a file is gone, `release`
+sends them if it isn't. `createDocument` resolves to `false` when nothing was
+created, and `joinSharedCard` (`editor/ShareWithContacts.tsx`) then stops:
+joining anyway bound the session to the file already open and overwrote it.
+Both report through `saveRefusal`, and the next create or delete clears that
+line. Tests: `file-action-failure.test.ts`, `save-queue-refusal.test.ts`,
+`ReasonDocsProvider.test.tsx` and `sidebar-panels.test.tsx`.
+
+Known gaps: two devices editing one file still overwrite each other, since
+`PUT /api/doc/documents/:id` takes no base version (flows and rounds do). The
+write sent when the tab closes uses `keepalive`, which browsers refuse for
+bodies over 64 KB, so the last second or so of typing in a larger file can be
+lost on close. A create whose answer was lost isn't matched to its row, so
+trying again makes a second file. Rows already orphaned before this check are not repaired. A file
 deleted elsewhere that this device already has content for (loaded in the
 tree, or copied to IndexedDB) still only leaves the tree when this tab next
 saves it or on the next reload; reading it sends no request. The unsaved copy
@@ -113,6 +132,36 @@ line, loses it; and a gone file this tab only renamed (no body edit) has no copy
 devices editing one file still overwrite each other: `PUT
 /api/doc/documents/:id` doesn't check which version the text was based on, as
 saved flows and rounds do (`apps/debate-web/lib/api/saved-row-write.ts`).
+
+## Two devices editing one file
+
+A body edit goes out with `baseVersions`: fingerprints
+(`lib/reason-docs/content-version.ts`) of the texts the account may hold that
+this tab knows about. `DocumentSaveQueue` keeps them per document: the text the
+first edit started from (`startFrom`, called by `updateContent`), replaced by
+each confirmed save, plus any text sent without an answer yet, so a retry after
+a lost answer isn't a conflict. Text is compared, not `updatedAt`, so a rename
+or move elsewhere isn't one either.
+
+`PUT /api/doc/documents/:id` passes them to `writeDocumentContent`
+(`apps/debate-web/lib/api/document-content-write.ts`). If the row holds a text
+not in the list, it is first inserted as `<title> (other version)` in the same
+folder, then the save goes through. The update only applies while `updatedAt` is
+the one that was read (stamped by `nextSaveStamp`, so never twice the same); if
+another write landed first, the copy is removed and the row read again, up to
+five times, then `503 busy`. The answer carries the new row as `otherVersion`
+and an `x-other-version` header, so the client only parses a body when there is
+one. `ReasonDocsProvider` adds the row to the tree and shows
+`otherVersionMessage` in the refusal line. A PUT without `baseVersions`, or on
+a row with no owner, saves as before. Tests: `content-version.test.ts`, the
+"another device's text" case of `ReasonDocsProvider.test.tsx`, and
+`apps/debate-web/lib/api/__tests__/document-two-devices-route.test.ts`.
+
+Known gaps: an open file doesn't pick up another device's edits until it is
+reloaded, so typing in turn on two open devices makes a new "(other version)"
+file at each switch. An edit that never reached the account before the tab
+closed is reopened from IndexedDB as if it were the account's text, so the next
+save files the account's older text as an other version.
 
 ## My Files list
 

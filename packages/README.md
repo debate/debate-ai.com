@@ -125,6 +125,14 @@ in as a workspace package. `EbbFlowEmbed` mounts the flow grid as one column of 
 page, such as `debate-round`'s live round editor, while keeping the editor's state,
 bridge, palette, and scoped styles here.
 
+## debate-flow2
+
+Package name `@debate-ai/flow2`. **flow2** at [`/flow2`](https://debate-ai.com/flow2): a one-page,
+beginner-friendly Public Forum flow for lay judges, with per-speech coaching, speech and prep timers,
+one sheet per team (💤 dropped / ➜ extended / ⭐ deciding marks), unanswered-argument hints, a ballot
+helper, and optional AI feedback on the judge's own OpenRouter key (`openrouter/free`). Saves only to
+localStorage. Depends on `debate-rankings` for the current PF topic. Separate from `debate-flow`.
+
 ## debate-help-docs
 
 Package name `debate-help-docs`. The Debate AI documentation site, built on the Fumadocs

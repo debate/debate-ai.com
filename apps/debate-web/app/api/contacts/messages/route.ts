@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, asc, desc, eq, gt, isNull, lt, or } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { directMessages, userPresence } from "@/lib/database/schema"
-import { getSession } from "@/lib/auth/session"
-import { busyResponse, isTransientRouteError } from "@/lib/api/route-errors"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
+import { busyResponse, isTransientRouteError, withRouteErrors } from "@/lib/api/route-errors"
 import {
   filterShareableContacts,
   findUserById,
@@ -69,8 +69,8 @@ async function assertCanMessage(me: string, peerId: string, organizationId: stri
   return { db, peer }
 }
 
-export async function GET(req: NextRequest) {
-  const session = await getSession()
+export const GET = withRouteErrors("GET /api/contacts/messages", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to read messages.")
   const me = session.user.id
   const peerId = req.nextUrl.searchParams.get("with")?.trim() ?? ""
@@ -145,10 +145,10 @@ export async function GET(req: NextRequest) {
     console.error("Failed to load direct messages", error)
     return NextResponse.json({ error: "Failed to load messages." }, { status: 500 })
   }
-}
+})
 
-export async function POST(req: NextRequest) {
-  const session = await getSession()
+export const POST = withRouteErrors("POST /api/contacts/messages", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to send messages.")
   const me = session.user.id
 
@@ -220,10 +220,10 @@ export async function POST(req: NextRequest) {
     console.error("Failed to send direct message", error)
     return NextResponse.json({ error: "Failed to send message." }, { status: 500 })
   }
-}
+})
 
-export async function PATCH(req: NextRequest) {
-  const session = await getSession()
+export const PATCH = withRouteErrors("PATCH /api/contacts/messages", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to update messages.")
   const me = session.user.id
 
@@ -260,4 +260,4 @@ export async function PATCH(req: NextRequest) {
     console.error("Failed to mark messages read", error)
     return NextResponse.json({ error: "Failed to mark messages read." }, { status: 500 })
   }
-}
+})

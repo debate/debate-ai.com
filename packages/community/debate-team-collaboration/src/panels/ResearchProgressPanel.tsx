@@ -51,7 +51,8 @@
  * `MeterBar` via `hooks/useResearchProgressGoalSync.ts` (wrapping
  * `state/researchProgressGoals.ts`) — the "personal goal-setting UI" and
  * "account-syncing the goal across devices" follow-ups named under the same
- * TODO.md bullet.
+ * TODO.md bullet. A goal change the account didn't accept shows an alert there
+ * with **Try again**.
  *
  * @module panels/ResearchProgressPanel
  */
@@ -156,6 +157,8 @@ export function ResearchProgressPanel({ signedInContributorId }: ResearchProgres
     clearGoal,
     refresh: refreshGoalProgress,
     error: goalSyncError,
+    accountSave,
+    retryAccountSave,
   } = useResearchProgressGoalSync(signedInContributorId)
   const [isEditingGoal, setIsEditingGoal] = useState(false)
   const [draftTarget, setDraftTarget] = useState("")
@@ -342,6 +345,19 @@ export function ResearchProgressPanel({ signedInContributorId }: ResearchProgres
             </div>
           )}
           {goalError && <p className="mt-2 text-sm text-destructive">{goalError}</p>}
+          {accountSave !== "ok" && (
+            <div
+              role="alert"
+              className="border-destructive/40 bg-destructive/5 text-destructive mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+            >
+              <span>
+                Your goal change couldn&apos;t be saved to your account. It&apos;s kept on this device.
+              </span>
+              <Button variant="outline" size="sm" disabled={accountSave === "retrying"} onClick={retryAccountSave}>
+                {accountSave === "retrying" ? "Saving…" : "Try again"}
+              </Button>
+            </div>
+          )}
         </PanelSection>
       )}
 

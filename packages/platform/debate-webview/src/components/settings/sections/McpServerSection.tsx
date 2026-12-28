@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { BookOpen, Check, Copy, Eye, EyeOff, KeyRound, Plug, RefreshCw, Trash2 } from "lucide-react"
 import { Button } from "../../../ui/primitives/button"
 import { Input } from "../../../ui/primitives/input"
@@ -15,6 +15,40 @@ interface ApiKeySummary {
   hint: string
   createdAt: string
   expiresAt: string
+}
+
+interface KeysAnswer {
+  ok: boolean
+  /** HTTP status, or 0 when no answer arrived — the server may still have done the work. */
+  status: number
+  body: { key?: string; summary?: ApiKeySummary; keys?: ApiKeySummary[]; error?: string }
+}
+
+/** Calls `/api/mcp/keys`. Never throws: a request that got no answer is status 0. */
+async function callKeysApi(method: "GET" | "POST" | "PATCH" | "DELETE", id?: string, body?: unknown): Promise<KeysAnswer> {
+  try {
+    const res = await fetch(id ? `/api/mcp/keys?id=${encodeURIComponent(id)}` : "/api/mcp/keys", {
+      method,
+      credentials: "same-origin",
+      ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    })
+    return { ok: res.ok, status: res.status, body: (await res.json().catch(() => null)) ?? {} }
+  } catch {
+    return { ok: false, status: 0, body: {} }
+  }
+}
+
+/**
+ * Whether a failed change may have happened anyway: the answer was lost, or
+ * the server failed at a point we can't see. A 4xx is a definite "no".
+ */
+function mayHaveHappened({ ok, status }: KeysAnswer): boolean {
+  return !ok && (status === 0 || status >= 500)
+}
+
+function failureReason({ status, body }: KeysAnswer): string {
+  if (status === 0) return "The server didn't answer. Check your connection."
+  return body.error ?? `Something went wrong (HTTP ${status}).`
 }
 
 function CopyButton({ value, label }: { value: string; label: string }) {
@@ -47,8 +81,11 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
   const [endpoint, setEndpoint] = useState("https://debate-ai.com/api/mcp")
   const [keys, setKeys] = useState<ApiKeySummary[] | null>(null)
   const [label, setLabel] = useState("")
-  const [created, setCreated] = useState<string | null>(null)
+  const [created, setCreated] = useState<{ id?: string; key: string } | null>(null)
+  // What went wrong with the last create, show, reset or revoke.
   const [error, setError] = useState<string | null>(null)
+  // Why the list couldn't be read. Kept apart so a retry of the list can't hide a failed revoke.
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Keys shown in full, by id (fetched on Show, or returned by a reset).
   const [revealed, setRevealed] = useState<Record<string, string>>({})
@@ -59,37 +96,44 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
     setEndpoint(`${window.location.origin}/api/mcp`)
   }, [])
 
+  // Only the newest read may fill the list: an older one can predate a change made since.
+  const latestLoad = useRef(0)
   const load = useCallback(async () => {
-    const res = await fetch("/api/mcp/keys", { credentials: "same-origin" })
-    const body = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      setError(body.error ?? `Could not load your keys (HTTP ${res.status}).`)
+    const thisLoad = ++latestLoad.current
+    setLoadError(null)
+    const answer = await callKeysApi("GET")
+    if (thisLoad !== latestLoad.current) return
+    if (!answer.ok) {
+      setLoadError(`Couldn't load your API keys. ${failureReason(answer)}`)
       return
     }
-    setKeys(body.keys ?? [])
+    setKeys(answer.body.keys ?? [])
   }, [])
 
   useEffect(() => {
     if (signedIn) void load()
   }, [signedIn, load])
 
+  /** Drops every on-screen copy of a key's secret, because it changed or may have. */
+  const forgetSecret = (id: string) => {
+    setRevealed(({ [id]: _stale, ...rest }) => rest)
+    setCreated((current) => (current?.id === id ? null : current))
+  }
+
   const create = async () => {
     setBusy(true)
     setError(null)
     try {
-      const res = await fetch("/api/mcp/keys", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: label }),
-      })
-      const body = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        setError(body.error ?? `Could not create a key (HTTP ${res.status}).`)
-        return
+      const answer = await callKeysApi("POST", undefined, { name: label })
+      const { key, summary } = answer.body
+      if (answer.ok && typeof key === "string") {
+        setCreated({ id: summary?.id, key })
+        setLabel("")
+      } else if (mayHaveHappened(answer)) {
+        setError(`Couldn't confirm the key was created. ${failureReason(answer)} Check the list before creating another.`)
+      } else {
+        setError(`Couldn't create the key. ${failureReason(answer)}`)
       }
-      setCreated(body.key)
-      setLabel("")
       await load()
     } finally {
       setBusy(false)
@@ -102,42 +146,55 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
       setRevealed(({ [id]: _hidden, ...rest }) => rest)
       return
     }
-    const res = await fetch(`/api/mcp/keys?id=${encodeURIComponent(id)}`, { credentials: "same-origin" })
-    const body = await res.json().catch(() => ({}))
-    if (!res.ok || typeof body.key !== "string") {
-      setError(body.error ?? `Could not show the key (HTTP ${res.status}).`)
+    const answer = await callKeysApi("GET", id)
+    const { key } = answer.body
+    if (!answer.ok || typeof key !== "string") {
+      setError(`Couldn't show the key. ${failureReason(answer)}`)
       return
     }
-    setRevealed((current) => ({ ...current, [id]: body.key }))
+    setRevealed((current) => ({ ...current, [id]: key }))
   }
 
   const reset = async (id: string) => {
     setError(null)
     setBusy(true)
     try {
-      const res = await fetch(`/api/mcp/keys?id=${encodeURIComponent(id)}`, { method: "PATCH", credentials: "same-origin" })
-      const body = await res.json().catch(() => ({}))
-      if (!res.ok || typeof body.key !== "string") {
-        setError(body.error ?? `Could not reset the key (HTTP ${res.status}).`)
-        return
+      const answer = await callKeysApi("PATCH", id)
+      const { key } = answer.body
+      if (answer.ok && typeof key === "string") {
+        forgetSecret(id)
+        setRevealed((current) => ({ ...current, [id]: key }))
+        setConfirmingReset(null)
+      } else if (mayHaveHappened(answer)) {
+        // The old secret may already be dead, so don't leave it up to be copied.
+        forgetSecret(id)
+        setConfirmingReset(null)
+        setError(`Couldn't confirm the key was reset. ${failureReason(answer)} Choose Show to see the current key.`)
+      } else {
+        setError(`Couldn't reset the key. ${failureReason(answer)}`)
       }
-      setRevealed((current) => ({ ...current, [id]: body.key }))
-      setConfirmingReset(null)
-      if (created) setCreated(null)
       await load()
     } finally {
       setBusy(false)
     }
   }
 
-  const revoke = async (id: string) => {
+  const revoke = async ({ id, name }: ApiKeySummary) => {
     setError(null)
-    const res = await fetch(`/api/mcp/keys?id=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "same-origin" })
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}))
-      setError(body.error ?? `Could not revoke the key (HTTP ${res.status}).`)
+    setBusy(true)
+    try {
+      const answer = await callKeysApi("DELETE", id)
+      // 404: already gone, e.g. an earlier try whose answer was lost.
+      if (answer.ok || answer.status === 404) {
+        forgetSecret(id)
+        setKeys((current) => current?.filter((key) => key.id !== id) ?? null)
+      } else {
+        setError(`Couldn't confirm “${name}” was revoked, so it may still work. ${failureReason(answer)} Revoke it again.`)
+      }
+      await load()
+    } finally {
+      setBusy(false)
     }
-    await load()
   }
 
   const claudeConfig = JSON.stringify(
@@ -146,7 +203,7 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
         "debate-ai": {
           type: "http",
           url: endpoint,
-          headers: { Authorization: `Bearer ${created ?? "YOUR_API_KEY"}` },
+          headers: { Authorization: `Bearer ${created?.key ?? "YOUR_API_KEY"}` },
         },
       },
     },
@@ -221,8 +278,8 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
               <div role="status" className="rounded-md border border-border bg-muted/50 p-3 space-y-2">
                 <p className="font-medium text-foreground">Your new key. You can show and copy it again from the list below.</p>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 break-all rounded-md bg-background px-2 py-1.5">{created}</code>
-                  <CopyButton value={created} label="Copy API key" />
+                  <code className="flex-1 break-all rounded-md bg-background px-2 py-1.5">{created.key}</code>
+                  <CopyButton value={created.key} label="Copy API key" />
                 </div>
                 <p className="text-muted-foreground">
                   Config with this key for Claude Code (<code>.mcp.json</code>), Cursor (<code>mcp.json</code>) and other
@@ -273,7 +330,8 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => void revoke(key.id)}
+                          disabled={busy}
+                          onClick={() => void revoke(key)}
                           aria-label={`Revoke ${key.name}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -303,9 +361,22 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
               </ul>
             )}
             {keys && keys.length === 0 && !created && <p className="text-muted-foreground">No API keys yet.</p>}
+            {!keys && !loadError && <p className="text-muted-foreground">Loading your API keys…</p>}
+            {loadError && (
+              <div role="alert" className="flex flex-wrap items-center gap-2">
+                <p className="flex-1 text-destructive">{loadError}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
+                  Try again
+                </Button>
+              </div>
+            )}
           </>
         )}
-        {error && <p className="text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
       </section>
     </div>
   )

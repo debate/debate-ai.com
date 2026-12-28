@@ -6,7 +6,9 @@
  * timer starts with recording on), this opens the mic a second time and
  * records it as short self-contained segments, uploading each to
  * `/api/live-rounds` in order. It stops with the recorder
- * (`RECORDING_STOPPED_EVENT`). Prep time, cross-ex between timers and silence
+ * (`RECORDING_STOPPED_EVENT`). Audio the server can't take yet is held and sent
+ * again (`SegmentUploadQueue`), and so is audio recorded before the server has
+ * answered that the stream exists. Prep time, cross-ex between timers and silence
  * between speeches are never sent — only the speeches themselves — so the
  * stream is the round's speeches back to back, like radio.
  *
@@ -23,9 +25,11 @@
 import { useEffect, useRef, useState } from "react"
 import {
   LIVE_AUDIO_BITS_PER_SECOND,
+  LiveUploadError,
   SegmentUploadQueue,
   SegmentedRecorder,
   type SegmentRecorderLike,
+  type SegmentUploadStatus,
   fetchLiveRound,
   liveStreamIdForSlug,
   pickLiveMimeType,
@@ -53,7 +57,11 @@ export interface LiveRoundBroadcastState {
   enabled: boolean
   /** The speech this browser is broadcasting right now, or null. */
   onAirSpeech: string | null
+  /** Whether this browser's audio is getting through, for the badge. */
+  upload: SegmentUploadStatus
 }
+
+const UPLOAD_OK: SegmentUploadStatus = { retrying: false, lostMs: 0 }
 
 interface ActiveBroadcast {
   speech: string
@@ -77,23 +85,39 @@ export function useLiveRoundBroadcast({
   const localOn = !!round?.liveStream
   const [serverLive, setServerLive] = useState(false)
   const [onAirSpeech, setOnAirSpeech] = useState<string | null>(null)
+  const [upload, setUpload] = useState<SegmentUploadStatus>(UPLOAD_OK)
 
   // The event handlers read the latest values through refs, so the listeners
   // are attached once per stream rather than on every render.
   const latest = useRef({ round, viewerEmails, viewerName, speeches, localOn })
   latest.current = { round, viewerEmails, viewerName, speeches, localOn }
   const active = useRef<ActiveBroadcast | null>(null)
+  // The registration in flight or confirmed; null when it hasn't been sent or failed.
+  const registration = useRef<Promise<boolean> | null>(null)
+
+  /** Makes sure the server has this round's stream. A failed try is forgotten, so the next call sends it again. */
+  const ensureRegistered = (): Promise<boolean> => {
+    if (registration.current) return registration.current
+    const current = latest.current.round
+    const body = current ? liveRegistrationForRound(current, true) : null
+    if (!body) return Promise.resolve(false)
+    const sent: Promise<boolean> = registerLiveRound(body).then((id) => {
+      if (!id && registration.current === sent) registration.current = null
+      return !!id
+    })
+    registration.current = sent
+    return sent
+  }
 
   // Learn whether an invitee's round is live, and make sure a round switched on
   // here has its stream on the server (idempotent).
   useEffect(() => {
     setServerLive(false)
+    registration.current = null
     if (!streamId) return
     let cancelled = false
-    const current = latest.current.round
-    if (localOn && current) {
-      const registration = liveRegistrationForRound(current, true)
-      if (registration) void registerLiveRound(registration).then((id) => { if (!cancelled && id) setServerLive(true) })
+    if (localOn) {
+      void ensureRegistered().then((ok) => { if (!cancelled && ok) setServerLive(true) })
     } else {
       void isStreamLive(streamId).then((live) => { if (!cancelled) setServerLive(live) })
     }
@@ -102,7 +126,25 @@ export function useLiveRoundBroadcast({
 
   useEffect(() => {
     if (!streamId || typeof window === "undefined") return
-    const queue = new SegmentUploadQueue((segment) => uploadLiveSegment(streamId, segment).then(() => undefined))
+    setUpload(UPLOAD_OK)
+    let disposed = false
+    const queue = new SegmentUploadQueue(
+      async (segment) => {
+        // Segments still queued after leaving the round must not register the next one.
+        const switchedOn = !disposed && latest.current.localOn
+        const registered = switchedOn && (await ensureRegistered())
+        try {
+          await uploadLiveSegment(streamId, segment)
+        } catch (error) {
+          // The stream isn't on the server yet because registering it failed: hold the audio and try both again.
+          if (switchedOn && !registered && error instanceof LiveUploadError && error.status === 404) {
+            throw new Error("The live stream isn't registered yet.", { cause: error })
+          }
+          throw error
+        }
+      },
+      { onStatus: (status) => { if (!disposed) setUpload(status) } },
+    )
 
     const stop = () => {
       const broadcast = active.current
@@ -168,8 +210,9 @@ export function useLiveRoundBroadcast({
       window.removeEventListener("debate-recording-started", onStarted)
       window.removeEventListener(RECORDING_STOPPED_EVENT, onStopped)
       stop()
+      disposed = true
     }
   }, [streamId])
 
-  return { streamId, enabled: localOn || serverLive, onAirSpeech }
+  return { streamId, enabled: localOn || serverLive, onAirSpeech, upload }
 }

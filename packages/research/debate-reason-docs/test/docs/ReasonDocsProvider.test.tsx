@@ -9,6 +9,7 @@ import {
   type ReasonDocsContextValue,
 } from "../../src/docs/ReasonDocsProvider";
 import { DebateEditorImportError } from "../../src/lib/debate-editor/import-files";
+import { contentVersion } from "../../src/lib/reason-docs/content-version";
 import { registerStoredCmir, type StoredCmir } from "../../src/lib/debate-editor/lazy-stored-cmir";
 import type { ReasonDocument } from "../../src/docs/types";
 import type { TopicStarterItem } from "../../src/docs/topic-starters/TopicStarterTree";
@@ -298,6 +299,46 @@ describe("ReasonDocsProvider", () => {
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
+  it("keeps a file the server didn't delete, with its unsaved edit, and says so", async () => {
+    let status = 503;
+    const { calls } = await mountLoaded([
+      { method: "DELETE", match: "/api/doc/documents/1", respond: () => jsonResponse({ error: "busy" }, status) },
+    ]);
+    act(() => ctx.openDocument(1));
+    act(() => ctx.updateContent(1, "<p>unsaved</p>"));
+    await act(async () => ctx.deleteDocument(1));
+    await flush();
+    expect(ctx.documents.some((d) => d.id === 1)).toBe(true);
+    expect(ctx.openTabs).toEqual([1]);
+    expect(ctx.saveRefusal).toBe("\u201cCase\u201d wasn't deleted. The server couldn't do it just now. Try again in a moment.");
+
+    pagehide();
+    await flush();
+    expect(calls.filter((c) => c.method === "PUT").map((c) => c.body)).toEqual([
+      { content: "<p>unsaved</p>", baseVersions: ["<p>aff</p>", "<p>unsaved</p>"].map(contentVersion) },
+    ]);
+
+    // Trying again clears the line once it works.
+    status = 200;
+    await act(async () => ctx.deleteDocument(1));
+    expect(ctx.documents.some((d) => d.id === 1)).toBe(false);
+    expect(ctx.openTabs).toEqual([]);
+    expect(ctx.saveRefusal).toBeNull();
+  });
+
+  it("keeps a folder whose file wasn't deleted, so that file stays reachable", async () => {
+    const { calls } = await mountLoaded([
+      { method: "DELETE", match: "/api/doc/documents/3", respond: () => Promise.reject(new TypeError("offline")) },
+    ]);
+    await act(async () => ctx.deleteDocument(2));
+    expect(calls.filter((c) => c.method === "DELETE").map((c) => c.url)).toEqual([
+      "/api/doc/documents/4",
+      "/api/doc/documents/3",
+    ]);
+    expect(ctx.documents.map((d) => d.id)).toEqual([1, 2, 3, 5]);
+    expect(ctx.saveRefusal).toBe("Only part of \u201cFolder\u201d was deleted. Check your connection and try again.");
+  });
+
   it("queues title, move and HTML content edits and flushes them on pagehide", async () => {
     const { calls } = await mountLoaded();
     act(() => ctx.updateTitle(1, "Renamed"));
@@ -310,7 +351,11 @@ describe("ReasonDocsProvider", () => {
     pagehide();
     await flush();
     const puts = calls.filter((c) => c.method === "PUT");
-    expect(puts.find((c) => c.url === "/api/doc/documents/1")!.body).toEqual({ title: "Renamed", content: "<p>new aff</p>" });
+    expect(puts.find((c) => c.url === "/api/doc/documents/1")!.body).toEqual({
+      title: "Renamed",
+      content: "<p>new aff</p>",
+      baseVersions: ["<p>aff</p>", "<p>new aff</p>"].map(contentVersion),
+    });
     expect(puts.find((c) => c.url === "/api/doc/documents/3")!.body).toEqual({ parentId: null });
     expect(puts[0].init!.keepalive).toBe(true);
     expect(ctx.unsaved).toBe(false);
@@ -440,6 +485,24 @@ describe("ReasonDocsProvider", () => {
     expect(anchorClicks.at(-1)!.download).toBe("Brief v2.docx");
   });
 
+  it("adds the file another device's text was kept as, and says so", async () => {
+    const otherVersion = doc({ id: 77, title: "Case (other version)", content: "<p>from the laptop</p>" });
+    const saved = () =>
+      new Response(JSON.stringify({ id: 1, otherVersion }), {
+        headers: { "content-type": "application/json", "x-other-version": "77" },
+      });
+    await mountLoaded([{ method: "PUT", match: "/api/doc/documents/1", respond: saved }]);
+    act(() => ctx.updateContent(1, "<p>from the phone</p>"));
+    pagehide();
+    await flush();
+    expect(ctx.documents.find((d) => d.id === 77)?.content).toBe("<p>from the laptop</p>");
+    expect(ctx.documents.find((d) => d.id === 1)?.content).toBe("<p>from the phone</p>");
+    expect(ctx.saveRefusal).toBe(
+      "“Case” was also changed on another device or tab. This tab's version was saved, and the other one was kept as “Case (other version)”.",
+    );
+    expect(ctx.unsaved).toBe(false);
+  });
+
   it("drops the kept copies when a later refusal replaces the 404's line", async () => {
     await mountLoaded([
       { method: "PUT", match: "/api/doc/documents/1", status: 404, respond: { error: "Document not found" } },
@@ -485,7 +548,10 @@ describe("ReasonDocsProvider", () => {
     await flush();
     expect(engine.htmlToStoredCmirSync).toHaveBeenCalledTimes(1);
     expect(engine.htmlToStoredCmirSync).toHaveBeenCalledWith("<p>edited</p>");
-    expect(calls.find((c) => c.method === "PUT")!.body).toEqual({ content: "cmirSync(<p>edited</p>)" });
+    expect(calls.find((c) => c.method === "PUT")!.body).toEqual({
+      content: "cmirSync(<p>edited</p>)",
+      baseVersions: ["H4sIAAAAAAAA", "cmirSync(<p>edited</p>)"].map(contentVersion),
+    });
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
   });
 
@@ -1260,8 +1326,23 @@ describe("moving files between Files and Topic Starters", () => {
   it("adds nothing to the tree when the server refuses a new document", async () => {
     await mountLoaded([{ method: "POST", match: "/api/doc/documents", respond: { error: "quota" }, status: 429 }]);
     const before = ctx.documents.length;
-    await act(async () => ctx.createDocument());
+    let created: boolean | undefined;
+    await act(async () => {
+      created = await ctx.createDocument();
+    });
+    expect(created).toBe(false);
     expect(ctx.documents.length).toBe(before);
     expect(ctx.activeId).toBeNull();
+    expect(ctx.saveRefusal).toBe("The new file wasn't created. quota.");
+  });
+
+  it("says when a new folder got no answer from the server", async () => {
+    await mountLoaded([
+      { method: "POST", match: "/api/doc/documents", respond: () => Promise.reject(new TypeError("offline")) },
+    ]);
+    await act(async () => {
+      expect(await ctx.createDocument(null, true)).toBe(false);
+    });
+    expect(ctx.saveRefusal).toBe("The new folder wasn't created. Check your connection and try again.");
   });
 });
