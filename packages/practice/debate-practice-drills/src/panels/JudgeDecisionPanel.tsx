@@ -64,6 +64,7 @@ import {
 } from "../round/judge-decision-store-wiring"
 import { getJudgeParadigmSelection, saveJudgeParadigmSelection } from "../state/judgeParadigmSelections"
 import { JUDGE_DECISION_LINK_PARAM, generateJudgeDecisionBatchId, type JudgeDecisionRecord } from "../state/judgeDecisions"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import { useJudgeDecisions } from "../hooks/useJudgeDecisions"
 import { useLinkedItem } from "../hooks/useLinkedItem"
 import { SpeechJudgeSection } from "./SpeechJudgeSection"
@@ -106,7 +107,8 @@ const PANEL_PARADIGMS = listJudgeParadigms()
  */
 export function JudgeDecisionPanel() {
   const searchParams = useSearchParams()
-  const { groups, synced, settled, appendDecision, deleteDecision, deleteRoundHistory } = useJudgeDecisions()
+  const { groups, synced, settled, appendDecision, deleteDecision, deleteRoundHistory, deleteFailures } =
+    useJudgeDecisions()
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -366,6 +368,8 @@ export function JudgeDecisionPanel() {
               : "The linked judge decision isn't on this device, and your account couldn't be checked (signed out or offline)."}
         </p>
       )}
+
+      <AccountDeleteFailuresNotice failures={deleteFailures} singular="judge decision" plural="judge decisions" />
 
       {groups.length === 0 ? (
         <EmptyState title="No AI judge decisions yet." message="Request one above to see it here." />
