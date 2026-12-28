@@ -7,6 +7,7 @@
  */
 
 export { Flow2App, default } from "./Flow2App"
+export type { ReadAccountStatuses, SavedRoundAccountStatus } from "./SavedRounds"
 export * from "./lib/speeches"
 export * from "./lib/round-state"
 export * from "./lib/saved-rounds"

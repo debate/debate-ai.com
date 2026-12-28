@@ -3,6 +3,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { Flow2App } from "../src/Flow2App"
+import { ACCOUNT_STATUS_POLL_MS, type SavedRoundAccountStatus } from "../src/SavedRounds"
 import { newRound } from "../src/lib/round-state"
 import { SAVED_ROUNDS_STORAGE_KEY, listSavedRounds, saveRound } from "../src/lib/saved-rounds"
 
@@ -98,6 +99,40 @@ describe("flow2 saved rounds", () => {
     spy.mockRestore()
     expect(host.textContent).toContain("This browser wouldn't save the round.")
     expect(button(/^Save round$/).disabled).toBe(false)
+  })
+
+  it("shows where each round stands with the account, and notices when one arrives", () => {
+    vi.useFakeTimers()
+    try {
+      const ids = ["Sent", "Waiting", "Huge", "Unknown"].map((team, i) => seed(team, 100 + i))
+      const statuses = new Map<string, SavedRoundAccountStatus>([
+        [ids[0]!, "saved"],
+        [ids[1]!, "unsent"],
+        [ids[2]!, "too-large"],
+      ])
+      const read = () => new Map(statuses)
+      act(() => root.render(<Flow2App readAccountStatuses={read} />))
+      click(/^Saved rounds \(4\)$/)
+      const row = (team: string) =>
+        [...host.querySelectorAll(".f2-saved-row")].find((r) => r.textContent?.includes(team))?.textContent
+      expect(row("Sent")).toContain("✓ in your account")
+      expect(row("Waiting")).toContain("not in your account yet")
+      expect(row("Huge")).toContain("only on this device")
+      expect(row("Unknown")).not.toContain("account")
+
+      statuses.set(ids[1]!, "saved")
+      act(() => void vi.advanceTimersByTime(ACCOUNT_STATUS_POLL_MS))
+      expect(row("Waiting")).toContain("✓ in your account")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("says nothing about the account when the host page doesn't know", () => {
+    seed("Lincoln", 100)
+    mount()
+    click(/^Saved rounds \(1\)$/)
+    expect(host.querySelector(".f2-saved-row")?.textContent).not.toContain("account")
   })
 
   it("outlines a linked round once the account sync brings it in, leaving the open round alone", () => {
