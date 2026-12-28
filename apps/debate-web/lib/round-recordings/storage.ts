@@ -39,6 +39,7 @@ export interface RoundRecordingsBucket {
     truncated: boolean
     cursor?: string
   }>
+  delete(keys: string | string[]): Promise<unknown>
 }
 
 /** The `ROUND_RECORDINGS` binding of the current request, or null when it is not bound. */

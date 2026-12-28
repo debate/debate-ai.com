@@ -26,7 +26,13 @@ Locally the same schema runs on SQLite through libSQL.
   `mode: "timestamp"` to JavaScript `Date` (stored as Unix seconds) and
   `mode: "boolean"` to `true`/`false` (stored as 1/0). JSON columns are `text`.
 - **Conventions:** `user_id` always references `user.id` and almost always cascades
-  on delete, so deleting an account removes its data. The many `saved_*` tables share
+  on delete, so deleting an account removes its data. Files in R2 have no foreign key:
+  `deleteUserAccount` first calls `lib/admin/delete-user-files.ts`, which removes the
+  user's `round-recordings/<userId>/` folder and the take of every rebuttal redo whose
+  row is about to go. If R2 fails, the route answers 500 and the account stays, so the
+  delete can be repeated. Not removed: `live_rounds` streams the user owned and their
+  segments, which other debaters share, and a file whose upload finishes after the
+  folder was listed. The many `saved_*` tables share
   one shape: account sync for a client-side store, one row per record, upserted on
   `(user_id, client_id)`, with the record itself JSON-encoded in `data`.
 - **Saved-data API session failures:** every `/api/settings/saved-data/*` route
