@@ -1,7 +1,8 @@
 /**
  * @fileoverview flow2's saved round: setup, both flow sheets, notes and the
  * ballot, plus the pure helpers the page uses to edit it, spot dropped
- * arguments, and write the decision summary. Saved to localStorage only.
+ * arguments, and write the decision summary. The round being written is saved to
+ * localStorage only; `saved-rounds.ts` holds the ones the judge chose to keep.
  *
  * @module debate-flow2/lib/round-state
  */
@@ -47,6 +48,10 @@ export interface RoundState {
   notes: string
   vote: Side | null
   rfd: string
+  /** The saved round this one was saved to or opened from. */
+  savedId?: string
+  /** That saved round's `updatedAt` at the time, to notice a change made elsewhere. */
+  savedAt?: number
 }
 
 /** localStorage key for the saved round. */
@@ -282,13 +287,17 @@ function parseRows(value: unknown): FlowRow[] {
  */
 export function parseRound(raw: string | null): RoundState | null {
   if (!raw) return null
-  let data: Partial<RoundState>
   try {
-    data = JSON.parse(raw)
+    return toRound(JSON.parse(raw))
   } catch {
     return null
   }
-  if (!data || typeof data !== "object" || data.version !== 1) return null
+}
+
+/** {@link parseRound} for a value that is already parsed JSON. */
+export function toRound(value: unknown): RoundState | null {
+  if (!value || typeof value !== "object" || (value as { version?: unknown }).version !== 1) return null
+  const data = value as Partial<RoundState>
   const base = newRound()
   const str = (v: unknown, fallback: string) => (typeof v === "string" ? v : fallback)
   const maxIndex = speakingOrder("pro").length - 1
@@ -312,5 +321,8 @@ export function parseRound(raw: string | null): RoundState | null {
     notes: str(data.notes, ""),
     vote: isSide(data.vote) ? data.vote : null,
     rfd: str(data.rfd, ""),
+    ...(typeof data.savedId === "string" && data.savedId && typeof data.savedAt === "number"
+      ? { savedId: data.savedId, savedAt: data.savedAt }
+      : {}),
   }
 }
