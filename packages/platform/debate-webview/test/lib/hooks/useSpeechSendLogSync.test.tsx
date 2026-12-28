@@ -52,11 +52,19 @@ const store = vi.hoisted(() => {
 vi.mock("@debate-ai/editor/engine", () => ({ speechSendLogStore: store.speechSendLogStore }))
 
 const client = vi.hoisted(() => ({
+  /** The rows the account answers with; `accountId` below names whose they are. */
   listSavedSpeechSendLog: vi.fn<() => Promise<Entry[] | null>>(),
+  accountId: "alex" as string | null,
   saveSpeechSendLogEntryToAccount: vi.fn<(entry: Entry) => Promise<void>>(),
   deleteSavedSpeechSendLogEntryFromAccount: vi.fn<(id: string) => Promise<void>>(),
 }))
-vi.mock("../../../src/lib/speech-send-log-client", () => client)
+vi.mock("../../../src/lib/speech-send-log-client", () => ({
+  ...client,
+  listSavedSpeechSendLog: async () => {
+    const entries = await client.listSavedSpeechSendLog()
+    return entries && { entries, accountId: client.accountId }
+  },
+}))
 
 type Hook = typeof import("../../../src/lib/hooks/useSpeechSendLogSync")
 let hookModule: Hook
@@ -66,6 +74,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   localStorage.clear()
   store.reset()
+  client.accountId = "alex"
   client.saveSpeechSendLogEntryToAccount.mockResolvedValue(undefined)
   client.deleteSavedSpeechSendLogEntryFromAccount.mockResolvedValue(undefined)
   // The merge and the "known synced" set are module-level.
@@ -166,34 +175,35 @@ describe("useSpeechSendLogSync settled", () => {
   })
 })
 
+const ids = (entries: Entry[]) => entries.map((entry) => entry.id)
+
+/** An in-memory `/api/speech-send-log`; `down` fails deletes the way a 5xx or an expired login does. */
+function mockAccount(initial: Entry[]) {
+  const account = { rows: initial, down: false }
+  client.listSavedSpeechSendLog.mockImplementation(async () => account.rows)
+  client.saveSpeechSendLogEntryToAccount.mockImplementation(async (entry) => {
+    account.rows = [...account.rows.filter((row) => row.id !== entry.id), entry]
+  })
+  client.deleteSavedSpeechSendLogEntryFromAccount.mockImplementation(async (id) => {
+    if (account.down) throw new Error("503")
+    account.rows = account.rows.filter((row) => row.id !== id)
+  })
+  return account
+}
+
+/** The same browser opens the page again: module state is gone, the local log and localStorage stay. */
+async function reload() {
+  await rendered?.unmount()
+  vi.resetModules()
+  hookModule = await import("../../../src/lib/hooks/useSpeechSendLogSync")
+  return render()
+}
+
+const a = { id: "a", title: "1AC" }
+const b = { id: "b", title: "1NC" }
+
 describe("useSpeechSendLogSync keeps removed entries removed", () => {
-  const ids = (entries: Entry[]) => entries.map((entry) => entry.id)
   const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_SPEECH_SEND_LOG_DELETES_KEY) ?? "[]")
-
-  /** An in-memory `/api/speech-send-log`; `down` fails deletes the way a 5xx or an expired login does. */
-  function mockAccount(initial: Entry[]) {
-    const account = { rows: initial, down: false }
-    client.listSavedSpeechSendLog.mockImplementation(async () => account.rows)
-    client.saveSpeechSendLogEntryToAccount.mockImplementation(async (entry) => {
-      account.rows = [...account.rows.filter((row) => row.id !== entry.id), entry]
-    })
-    client.deleteSavedSpeechSendLogEntryFromAccount.mockImplementation(async (id) => {
-      if (account.down) throw new Error("503")
-      account.rows = account.rows.filter((row) => row.id !== id)
-    })
-    return account
-  }
-
-  /** The same browser opens the page again: module state is gone, the local log and localStorage stay. */
-  async function reload() {
-    await rendered?.unmount()
-    vi.resetModules()
-    hookModule = await import("../../../src/lib/hooks/useSpeechSendLogSync")
-    return render()
-  }
-
-  const a = { id: "a", title: "1AC" }
-  const b = { id: "b", title: "1NC" }
 
   it("doesn't adopt back an entry removed while the merge is in flight, and deletes it from the account", async () => {
     const account = mockAccount([a, b])
@@ -342,5 +352,113 @@ describe("useSpeechSendLogSync keeps removed entries removed", () => {
     await flush(() => result.current.retryFailedDeletes())
     expect(client.deleteSavedSpeechSendLogEntryFromAccount).not.toHaveBeenCalled()
     expect(result.current.failedDeleteCount).toBe(0)
+  })
+})
+
+describe("useSpeechSendLogSync entries removed on another device", () => {
+  const c = { id: "c", title: "2AC" }
+  const local = () => ids(store.speechSendLogStore.list())
+  const pushed = () => client.saveSpeechSendLogEntryToAccount.mock.calls.map(([entry]) => entry.id)
+
+  it("drops the entry here instead of pushing it back up", async () => {
+    const account = mockAccount([a, b])
+    store.reset([a, b])
+    await render()
+
+    account.rows = [b]
+    await reload()
+    expect(local()).toEqual(["b"])
+    expect(ids(account.rows)).toEqual(["b"])
+    expect(pushed()).toEqual([])
+  })
+
+  it("drops several while adopting a new one, without pushing any of them on the way", async () => {
+    const account = mockAccount([a, b])
+    store.reset([a, b, c])
+    await render() // Pushes c.
+    client.saveSpeechSendLogEntryToAccount.mockClear()
+
+    account.rows = [c, { id: "d", title: "1AR" }]
+    await reload()
+    expect(local()).toEqual(["c", "d"])
+    expect(pushed()).toEqual([])
+  })
+
+  it("clears the history here when it was cleared elsewhere, including entries this browser pushed", async () => {
+    const account = mockAccount([a])
+    store.reset([a, b]) // The merge pushes b.
+    await render()
+    await flush(() => store.speechSendLogStore.add(c)) // Sent while the page is open.
+    expect(ids(account.rows)).toEqual(["a", "b", "c"])
+
+    account.rows = []
+    await reload()
+    expect(local()).toEqual([])
+    expect(account.rows).toEqual([])
+    expect(store.speechSendLogStore.clear).toHaveBeenCalledTimes(1)
+  })
+
+  it("drops it again when the first drop didn't persist", async () => {
+    const account = mockAccount([a, b])
+    store.reset([a, b])
+    await render()
+    account.rows = [b]
+    await reload()
+
+    store.reset([a, b])
+    await reload()
+    expect(local()).toEqual(["b"])
+    expect(ids(account.rows)).toEqual(["b"])
+  })
+
+  it("still pushes an entry whose save never reached the account", async () => {
+    const account = mockAccount([a])
+    store.reset([a, b])
+    client.saveSpeechSendLogEntryToAccount.mockRejectedValueOnce(new Error("503"))
+    await render()
+    expect(ids(account.rows)).toEqual(["a"])
+
+    await reload()
+    expect(local()).toEqual(["a", "b"])
+    expect(ids(account.rows)).toEqual(["a", "b"])
+  })
+
+  it.each([
+    ["a different account signs in", "sam"],
+    ["the answer doesn't name the account", null],
+  ])("keeps entries when %s", async (_when, accountId) => {
+    const account = mockAccount([a])
+    store.reset([a])
+    await render()
+
+    client.accountId = accountId
+    account.rows = []
+    await reload()
+    expect(local()).toEqual(["a"])
+    expect(ids(account.rows)).toEqual(["a"])
+  })
+
+  it("keeps entries when the account can't be read", async () => {
+    mockAccount([a])
+    store.reset([a])
+    await render()
+    client.listSavedSpeechSendLog.mockRejectedValueOnce(new Error("503"))
+    await reload()
+    expect(local()).toEqual(["a"])
+  })
+
+  it("keeps an entry another tab synced while the account was answering", async () => {
+    mockAccount([])
+    let answer: (entries: Entry[]) => void = () => {}
+    client.listSavedSpeechSendLog.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    store.reset([a])
+    await render()
+    localStorage.setItem(
+      "toolRecordSyncedIds",
+      JSON.stringify({ accountId: "alex", collections: { speechSendLog: ["a"] } }),
+    )
+    await flush(() => answer([])) // Read before the other tab's save landed.
+    await flush()
+    expect(local()).toEqual(["a"])
   })
 })

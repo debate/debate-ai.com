@@ -18,6 +18,7 @@ import {
   readCustomThemes,
   resolveThemeMode,
   slugifyThemeName,
+  upgradeCustomThemesForSync,
   upsertCustomTheme,
   writeCustomThemes,
 } from "../src/state/customThemes";
@@ -53,11 +54,12 @@ describe("slugifyThemeName / createCustomThemeId", () => {
     expect(slugifyThemeName("My Cool Theme!")).toBe("my-cool-theme");
   });
 
-  it("avoids colliding ids", () => {
+  it("gives two themes of the same name different ids, as two devices would", () => {
     const first = createCustomThemeId("Ocean");
-    expect(first).toBe("custom-ocean");
-    const second = createCustomThemeId("Ocean", [first]);
-    expect(second).toBe("custom-ocean-2");
+    expect(first).toMatch(/^custom-ocean-[0-9a-f]{10}$/);
+    expect(isCustomColorThemeId(first)).toBe(true);
+    expect(createCustomThemeId("Ocean")).not.toBe(first);
+    expect(createCustomThemeId("!!!")).toMatch(/^custom-theme-[0-9a-f]{10}$/);
   });
 });
 
@@ -97,6 +99,53 @@ describe("read/write/upsert/delete", () => {
     deleteCustomTheme(theme.id);
     expect(getCustomTheme(theme.id)).toBeNull();
     expect(readCustomThemes()).toEqual([]);
+  });
+});
+
+describe("upgradeCustomThemesForSync", () => {
+  /** A theme as stored before themes synced: an id from its name, and no `syncId`. */
+  const legacy = (id: string, name: string, primary = "#111111") => {
+    const { syncId: _none, ...theme } = createDefaultCustomTheme(name);
+    return { ...theme, id, light: { ...theme.light, primary } };
+  };
+
+  it("gives a legacy theme a unique id and keeps it selected", () => {
+    localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, JSON.stringify([legacy("custom-my-theme", "My theme", "#abcdef")]));
+    localStorage.setItem("color-theme", "custom-my-theme");
+    const seen: Array<string | null> = [];
+    const onChange = () => seen.push(localStorage.getItem("color-theme"));
+    window.addEventListener("custom-themes-changed", onChange);
+
+    upgradeCustomThemesForSync();
+    window.removeEventListener("custom-themes-changed", onChange);
+
+    const [theme] = readCustomThemes();
+    expect(theme!.id).toMatch(/^custom-my-theme-[0-9a-f]{10}$/);
+    expect(theme!.syncId).toBe(theme!.id);
+    expect(theme!.light.primary).toBe("#abcdef");
+    expect(localStorage.getItem("color-theme")).toBe(theme!.id);
+    expect(document.cookie).toContain(`color-theme=${theme!.id}`);
+    // The listener already sees the renamed selection.
+    expect(seen).toEqual([theme!.id]);
+  });
+
+  it("leaves an upgraded theme and an unrelated selection alone", () => {
+    const synced = upsertCustomTheme(createDefaultCustomTheme("Synced"));
+    writeCustomThemes([synced, legacy("custom-old", "Old")]);
+    localStorage.setItem("color-theme", "nature");
+    upgradeCustomThemesForSync();
+    const once = readCustomThemes();
+    expect(once[0]).toEqual(synced);
+    expect(once[1]!.syncId).toBe(once[1]!.id);
+    expect(localStorage.getItem("color-theme")).toBe("nature");
+
+    upgradeCustomThemesForSync();
+    expect(readCustomThemes()).toEqual(once);
+  });
+
+  it("ignores a syncId that isn't the theme's own id", () => {
+    localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, JSON.stringify([{ ...legacy("custom-a", "A"), syncId: "custom-b" }]));
+    expect(readCustomThemes()[0]!.syncId).toBeUndefined();
   });
 });
 
