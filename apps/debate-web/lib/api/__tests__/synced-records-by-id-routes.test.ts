@@ -57,6 +57,9 @@ const listRoutes = {
   "/api/learn-review-log": await import("@/app/api/learn-review-log/route"),
 };
 
+const personaList = await import("@/app/api/custom-opponent-personas/route");
+const wordCountList = await import("@/app/api/word-count-rounds/route");
+
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 const call = (handler: unknown, key: string, id: string, method: string, body?: unknown) =>
   (handler as Handler)(
@@ -299,5 +302,28 @@ describe("strategy recommendations", () => {
     await call(recommendations.PUT, "recommendationId", "r1", "PUT", { record: strategy("r1") });
     const [row] = await db.select().from(schema.savedStrategyRecommendations);
     expect(row.matchupId).toBe("m1");
+  });
+});
+
+describe.each([
+  ["/api/drill-sets", schema.savedDrillSets, listRoutes["/api/drill-sets"].GET],
+  ["/api/custom-opponent-personas", schema.savedCustomOpponentPersonas, personaList.GET],
+  ["/api/word-count-rounds", schema.savedWordCountRounds, wordCountList.GET],
+] as const)("GET %s names its account", (path, table, GET) => {
+  const list = () => (GET as (req: NextRequest) => Promise<Response>)(new NextRequest(`https://debate-ai.com${path}`));
+  const row = (clientId: string, data: string) => ({ userId: "alex", clientId, data });
+
+  it("sends the caller's id with a complete list", async () => {
+    await db.insert(table).values(row("r1", '{"id":"r1"}'));
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBe("alex");
+    expect(await res.json()).toEqual([{ id: "r1" }]);
+  });
+
+  it("leaves it out when a stored row can't be read, so the gap isn't taken for a delete", async () => {
+    await db.insert(table).values([row("r1", '{"id":"r1"}'), row("r2", "{nope")]);
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBeNull();
+    expect(await res.json()).toHaveLength(1);
   });
 });

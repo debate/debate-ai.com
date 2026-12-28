@@ -16,7 +16,7 @@ const script = vi.hoisted(() => ({ requestDrillScript: vi.fn() }));
 vi.mock("../src/round/drill-script-client", () => script);
 // Signed out: the account list comes back null and nothing is pushed.
 vi.mock("../src/round/drill-sets-client", () => ({
-  listSavedDrillSets: async () => null,
+  loadSavedDrillSets: async () => null,
   saveDrillSetToAccount: async () => {},
   deleteSavedDrillSetFromAccount: async () => {},
 }));

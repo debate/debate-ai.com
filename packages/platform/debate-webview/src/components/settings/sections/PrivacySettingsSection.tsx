@@ -4,8 +4,9 @@
  * @fileoverview Settings → Privacy: the recording release, how published
  * recordings show the user (audio and video or audio only; anonymous, a
  * username or the real name), a link to the privacy policy, links to
- * download a copy of their account data, and a form to ask for all or part
- * of their data to be deleted.
+ * download a copy of their account data, the round recordings they saved to
+ * the cloud (`SavedRecordingsBox`), and a form to ask for all or part of
+ * their data to be deleted.
  *
  * The release is stored per account through `/api/settings/privacy` and
  * validated by `lib/privacy/recording-release.ts`, which publishers ask
@@ -33,6 +34,7 @@ import {
   type RecordingPrivacy,
 } from "../../../lib/privacy/recording-release"
 import { RestoreFromDownload } from "./RestoreFromDownload"
+import { SavedRecordingsBox } from "./SavedRecordingsBox"
 import { HighlightedSettingText } from "../HighlightedSettingText"
 
 interface DeletionRequest {
@@ -554,6 +556,7 @@ export function PrivacySettingsSection({
         </p>
       </section>
       <DataDownloadBox signedIn={signedIn} />
+      <SavedRecordingsBox signedIn={signedIn} />
       <DeletionRequestBox />
     </div>
   )

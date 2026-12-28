@@ -14,7 +14,7 @@ import { selectOption } from "./helpers/panel-dom";
 import { FakeRecognition, installSpeechRecognition } from "./helpers/speech-recognition";
 
 vi.mock("../src/round/word-count-rounds-client", () => ({
-  listSavedWordCountRounds: async () => null,
+  loadSavedWordCountRounds: async () => null,
   saveWordCountRoundToAccount: async () => {},
   deleteSavedWordCountRoundFromAccount: async () => {},
 }));

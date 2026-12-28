@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { WordCountRoundRecord } from "@debate-ai/round/src/state/wordCountRounds";
 import {
   deleteSavedWordCountRoundFromAccount,
-  listSavedWordCountRounds,
+  loadSavedWordCountRounds,
   saveWordCountRoundToAccount,
 } from "../src/round/word-count-rounds-client";
 
@@ -23,24 +23,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("listSavedWordCountRounds", () => {
+describe("loadSavedWordCountRounds", () => {
   it("GETs the endpoint and returns the records", async () => {
-    const fetchMock = stubFetch({ ok: true, status: 200, json: async () => [RECORD] });
-    expect(await listSavedWordCountRounds()).toEqual([RECORD]);
+    const fetchMock = stubFetch({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "X-Account-Id": "alex" }),
+      json: async () => [RECORD],
+    });
+    expect(await loadSavedWordCountRounds()).toEqual({ records: [RECORD], accountId: "alex" });
     expect(fetchMock).toHaveBeenCalledWith("/api/word-count-rounds");
   });
 
   it("returns null when signed out", async () => {
     stubFetch({ ok: false, status: 401 });
-    expect(await listSavedWordCountRounds()).toBeNull();
+    expect(await loadSavedWordCountRounds()).toBeNull();
   });
 
   it("throws the server's message on another failure, or a fallback", async () => {
     stubFetch({ ok: false, status: 500, json: async () => ({ error: "Database down" }) });
-    await expect(listSavedWordCountRounds()).rejects.toThrow("Database down");
+    await expect(loadSavedWordCountRounds()).rejects.toThrow("Database down");
 
     stubFetch({ ok: false, status: 500, json: async () => Promise.reject(new Error("not json")) });
-    await expect(listSavedWordCountRounds()).rejects.toThrow("Failed to load your saved word-count rounds.");
+    await expect(loadSavedWordCountRounds()).rejects.toThrow("Failed to load your saved word-count rounds.");
   });
 });
 
