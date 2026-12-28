@@ -244,6 +244,7 @@ describe("opening a cloud copy", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init: RequestInit) => {
+        if (init.method !== "PUT") return json({ files: [file("video.webm")] });
         const name = new URL(url, "https://site.test").searchParams.get("name")!;
         names.push(name);
         if (name === "manifest.json") uploaded = init.body as string;
@@ -256,5 +257,55 @@ describe("opening a cloud copy", () => {
     expect(result).toMatchObject({ videos, cloudCopy: true });
     expect(JSON.parse(uploaded)).toMatchObject({ videos });
     expect(JSON.parse(uploaded)).not.toHaveProperty("cloudCopy");
+  });
+
+  it("uploads a clip deleted from the cloud again from this browser, and drops one it doesn't have", async () => {
+    await store.putMedia(store.clipKey("c1"), new Blob(["video"], { type: "video/webm" }));
+    const names: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (init.method !== "PUT") return json({ files: [] });
+        const name = new URL(url, "https://site.test").searchParams.get("name")!;
+        names.push(name);
+        return json({ key: `k/${name}` });
+      }),
+    );
+    const videos = [
+      { id: "c1", speechKey: "1AC", participant: "alice", remoteKey: "u/r/gone.webm" },
+      { id: "c2", speechKey: "1AC", participant: "bob", remoteKey: "u/r/gone-too.webm" },
+    ];
+    const result = await cloud.uploadRoundRecording({ ...manifest(["1AC"]), videos, cloudCopy: true }, new Blob(["mp3"]), null);
+    expect(names).toEqual(["round.mp3", "video-1AC-alice.webm", "manifest.json"]);
+    expect(result.videos).toEqual([{ ...videos[0], remoteKey: "k/video-1AC-alice.webm" }]);
+  });
+
+  it("uploads nothing when it can't tell which clips the cloud still has", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => json({ error: "The server is busy." }, 503));
+    vi.stubGlobal("fetch", fetchMock);
+    const videos = [{ id: "c1", speechKey: "1AC", participant: "alice", remoteKey: "u/r/video.webm" }];
+    await expect(cloud.uploadRoundRecording({ ...manifest(["1AC"]), videos }, new Blob(["mp3"]), null)).rejects.toThrow("busy");
+    expect(fetchMock.mock.calls.every(([, init]) => init.method !== "PUT")).toBe(true);
+  });
+});
+
+describe("the list of saved recordings", () => {
+  const answer = (body: string, status = 200) => vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status })));
+
+  it("tells an empty list from one that couldn't be read", async () => {
+    answer(JSON.stringify({ recordings: [] }));
+    expect(await cloud.listCloudRecordings()).toEqual([]);
+    answer("{}");
+    await expect(cloud.listCloudRecordings()).rejects.toThrow("Could not load your recordings.");
+    answer(JSON.stringify({ error: "Busy" }), 503);
+    await expect(cloud.listCloudRecordings()).rejects.toThrow("Busy");
+  });
+
+  it("deletes one round, and throws when the server refused", async () => {
+    answer(JSON.stringify({ deleted: 2 }));
+    await cloud.deleteCloudRecording("a b");
+    expect(fetch).toHaveBeenCalledWith("/api/round-recordings?roundId=a%20b", { method: "DELETE" });
+    answer("oops", 500);
+    await expect(cloud.deleteCloudRecording("a")).rejects.toThrow("Could not delete the recording (500).");
   });
 });

@@ -312,6 +312,7 @@ export const DEBATE_STYLE_LABELS: Record<DebateStyle, string> = {
   8: "Parliamentary",
   9: "Congress",
   10: "Mock Trial",
+  11: "Extemp rounds",
   7: "Misc",
 };
 
@@ -327,6 +328,7 @@ export const LECTURE_CATEGORY_DISPLAY_LABELS: Readonly<Record<string, string>> =
   "LD Lectures": "LD Lectures",
   "Research & Flowing": "Research & Evidence",
   Theory: "Theory",
+  Extemporaneous: "Extemp lectures",
 };
 
 /**
@@ -343,4 +345,4 @@ export function lectureCategoryDisplayLabel(label: string): string {
  * this list instead: Parli and Congress sit with the other formats (after WSD
  * and ACC), ahead of Misc, even though their numbers came later.
  */
-export const DEBATE_STYLE_ORDER: readonly DebateStyle[] = [2, 3, 1, 4, 5, 6, 8, 9, 10, 7];
+export const DEBATE_STYLE_ORDER: readonly DebateStyle[] = [2, 3, 1, 4, 5, 6, 8, 9, 10, 11, 7];
