@@ -105,6 +105,24 @@ export function writeSyncedIdBaseline(
 }
 
 /**
+ * Drops one id from a collection's baseline, whichever account it belongs to.
+ *
+ * For a record just edited here whose save hasn't reached the account: until
+ * it does, a missing account copy must read as "push this edit", not as
+ * "deleted on another device", or the edit would be thrown away.
+ */
+export function forgetSyncedId(
+  collectionKey: string,
+  id: string,
+  storage: WritableStorage | null = defaultStorage(),
+): void {
+  const stored = storage && readStored(storage);
+  if (!stored) return;
+  const ids = readSyncedIdBaseline(stored.accountId, collectionKey, storage);
+  if (ids?.delete(id)) writeSyncedIdBaseline(stored.accountId, collectionKey, ids, storage);
+}
+
+/**
  * Ids of local records that another device deleted: they were in the account
  * at the last merge (`baseline`), are not in it now (`remote`), and this
  * browser still holds them (`local`).
