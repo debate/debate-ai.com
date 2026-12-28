@@ -3,10 +3,13 @@ import { eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { documents } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
-import { withRouteErrors } from "@/lib/api/route-errors"
+import { busyResponse, withRouteErrors } from "@/lib/api/route-errors"
+import { writeDocumentContent } from "@/lib/api/document-content-write"
+import { nextSaveStamp } from "@/lib/api/save-stamp"
 import { slugifySegment } from "@debate-ai/reason-docs/lib/reason-docs/doc-path"
 import type { FileStats } from "@debate-ai/reason-docs/lib/file-stats/file-stats"
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns"
+import { readBaseVersions } from "@debate-ai/reason-docs/lib/reason-docs/content-version"
 import { checkDocumentParent, parseDocumentPatch } from "@debate-ai/reason-docs/lib/reason-docs/doc-parent"
 import { loadDocumentTreeRow } from "@/lib/api/document-tree"
 
@@ -21,6 +24,12 @@ import { loadDocumentTreeRow } from "@/lib/api/document-tree"
  * folders and not the file itself or one of its sub-folders, or the file
  * would drop out of the sidebar's tree. Such a move answers 400 and nothing
  * is written. Field types are checked too (`parseDocumentPatch`).
+ *
+ * A PUT may say which text its edit started from (`baseVersions`). When the
+ * account's file holds something else (edited on another device), that text is
+ * kept as a second file and the answer carries it as `otherVersion`, flagged by
+ * the `x-other-version` header (`lib/api/document-content-write.ts`). Files
+ * with no owner are left out: they share one list with every signed-out reader.
  *
  * The caller is looked up with `getUserIdOrUnavailable`, never `getUserId`:
  * a failed session lookup would otherwise read as signed out, and the owner
@@ -94,7 +103,7 @@ export const PUT = withRouteErrors("PUT /api/doc/documents/[id]", async (req: Ne
     previousSlug?: string | null
     updatedAt: Date
   } = {
-    updatedAt: new Date(),
+    updatedAt: nextSaveStamp(doc.updatedAt),
   }
   if (body.title !== undefined) {
     const nextTitle = body.title.trim() || "Untitled"
@@ -113,6 +122,16 @@ export const PUT = withRouteErrors("PUT /api/doc/documents/[id]", async (req: Ne
     if (!doc.isFolder) Object.assign(update, await fileStatColumns(body.content, doc.format))
   }
   if (body.parentId !== undefined) update.parentId = body.parentId
+
+  const baseVersions = readBaseVersions(raw)
+  if (update.content !== undefined && baseVersions && doc.userId && !doc.isFolder) {
+    const result = await writeDocumentContent(db, doc, { ...update, content: update.content }, baseVersions)
+    if (result.status === "busy") return busyResponse()
+    if (result.status === "removed") return NextResponse.json({ error: "Document not found" }, { status: 404 })
+    const { updated, otherVersion } = result
+    if (!otherVersion) return NextResponse.json(updated)
+    return NextResponse.json({ ...updated, otherVersion }, { headers: { "x-other-version": String(otherVersion.id) } })
+  }
 
   const [updated] = await db
     .update(documents)
