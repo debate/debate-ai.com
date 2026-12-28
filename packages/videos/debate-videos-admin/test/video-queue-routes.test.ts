@@ -301,6 +301,42 @@ describe("/api/admin/youtube/videos/detect", () => {
     expect(row).toMatchObject({ style: 8, category: null });
   });
 
+  it("files Parli lectures onto the Parli lecture shelf without calling the model", async () => {
+    await db.insert(youtubeRoundVideos).values([
+      round("parlilec001", 8, {
+        title: "Lay Debate Lecture | Aarav Motivala",
+        channel: "Outreach Debate",
+        style: 8,
+        category: null,
+      }),
+      round("parlilec002", 8, {
+        title: "Prepping in Parliamentary Debate | Siona Belawat",
+        channel: "Outreach Debate",
+        style: 8,
+        category: null,
+      }),
+      round("parlilec003", 8, {
+        title: "Lay Debate Lecture | Sudeep Vattikuti",
+        channel: "Outreach Debate",
+        style: 8,
+        category: null,
+      }),
+    ]);
+    const res = await detect.POST(
+      request("/api/admin/youtube/videos/detect", {
+        method: "POST",
+        body: { ids: ["parlilec001", "parlilec002", "parlilec003"] },
+      }),
+    );
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+    expect(askModel).not.toHaveBeenCalled();
+    const rows = await db.select().from(youtubeRoundVideos);
+    for (const id of ["parlilec001", "parlilec002", "parlilec003"]) {
+      expect(rows.find((r) => r.id === id)).toMatchObject({ style: null, category: "Parli" });
+    }
+  });
+
   it("refuses more videos than one request can detect in time", async () => {
     const res = await detect.POST(request("/api/admin/youtube/videos/detect", {
       method: "POST",
