@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Bell, Check, CheckCheck, ChevronsUpDown, Gift, Globe, X, LogIn, LogOut, Monitor, Moon, Palette, Settings, Sun } from "lucide-react"
+import { Bell, Check, CheckCheck, ChevronsUpDown, Gift, Globe, X, LogIn, LogOut, Monitor, Moon, Palette, Settings, ShieldCheck, Sun } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "../../../ui/primitives/avatar"
 import {
@@ -36,6 +36,9 @@ import { AccountSwitcherSubmenu, useDeviceAccounts } from "./account-switcher"
 import { REFERRAL_REWARD_DOLLARS } from "../../../lib/referrals/constants"
 import { openReferralDialog } from "../../../lib/referrals/referral-dialog"
 import { NavigationSubmenu, SiteLinkItems } from "../navigation-submenu"
+import { useAdminUserCount } from "../../../lib/admin/use-admin-user-count"
+import { useStaffAccess } from "../../../lib/admin/use-staff-access"
+import { UserCountBadge } from "../../admin/UserCountBadge"
 
 /**
  * The shared dropdown primitive neither sizes nor spaces its icons (its other
@@ -277,6 +280,9 @@ export function NavUser({ compact = false }: { compact?: boolean } = {}) {
   // The dock's instance is the one that toasts; this one only feeds the badge
   // and the submenu.
   const notifications = useAccountNotifications(isAuthenticated, { toastOnArrival: false })
+  const { canEditContent, isAdmin } = useStaffAccess()
+  // Moderators see the Admin row too, but the user count is admin-only.
+  const userCount = useAdminUserCount(isAdmin)
 
   if (isLoading) {
     if (compact) {
@@ -390,6 +396,15 @@ export function NavUser({ compact = false }: { compact?: boolean } = {}) {
               Settings
             </Link>
           </DropdownMenuItem>
+          {canEditContent ? (
+            <DropdownMenuItem asChild className={ITEM}>
+              <Link href="/admin">
+                <ShieldCheck />
+                Admin
+                <UserCountBadge count={userCount} className="ml-auto" />
+              </Link>
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             className={ITEM}
             onSelect={() => {

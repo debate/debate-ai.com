@@ -48,7 +48,9 @@ export function roundFileUrl(key: string, endpoint = ROUND_RECORDINGS_ENDPOINT):
  * Uploads the MP3, captions and this browser's webcam clips for the round's
  * speeches, then the manifest naming them all. Returns the manifest with
  * every remote key filled in. Clips only the cloud holds stay named in the
- * manifest, so saving from a second device doesn't drop them.
+ * manifest, so saving from a second device doesn't drop them. One that has
+ * since been deleted from the cloud is uploaded again if this browser has it,
+ * else left out.
  */
 export async function uploadRoundRecording(
   manifest: RoundRecordingManifest,
@@ -58,6 +60,9 @@ export async function uploadRoundRecording(
 ): Promise<RoundRecordingManifest> {
   const { roundId } = manifest
   const clips = recordingClips(manifest, listClips())
+  const stored = clips.some((clip) => clip.remoteKey)
+    ? new Set((await listRoundFiles(roundId)).map((file) => file.key))
+    : new Set<string>()
   const steps = 2 + (vtt ? 1 : 0) + clips.length
   let done = 0
   const tick = () => onProgress?.(++done / steps)
@@ -69,7 +74,7 @@ export async function uploadRoundRecording(
 
   const videos: RoundVideoClip[] = []
   for (const clip of clips) {
-    if (clip.remoteKey) {
+    if (clip.remoteKey && stored.has(clip.remoteKey)) {
       videos.push({ id: clip.id, speechKey: clip.speechKey, participant: clip.participant, remoteKey: clip.remoteKey })
       tick()
       continue
@@ -115,6 +120,28 @@ async function failure(res: Response, fallback: string): Promise<Error> {
   return new Error(typeof data?.error === "string" && data.error ? data.error : fallback)
 }
 
+interface RoundFile {
+  key: string
+  name: string
+  uploaded: string
+}
+
+async function roundFilesFrom(res: Response): Promise<RoundFile[]> {
+  if (!res.ok) throw await failure(res, `Could not check the cloud (${res.status}).`)
+  const files = ((await readJson(res)) as { files?: RoundFile[] } | null)?.files
+  if (!Array.isArray(files)) throw new Error("Could not check the cloud.")
+  return files
+}
+
+function requestRoundFiles(roundId: string, endpoint: string): Promise<Response> {
+  return fetch(`${endpoint}?roundId=${encodeURIComponent(roundId)}`, { cache: "no-store" })
+}
+
+/** The files the cloud holds for a round. Throws when it couldn't say. */
+async function listRoundFiles(roundId: string, endpoint = ROUND_RECORDINGS_ENDPOINT): Promise<RoundFile[]> {
+  return roundFilesFrom(await requestRoundFiles(roundId, endpoint))
+}
+
 /**
  * The signed-in user's cloud copy of a round's recording, or null when there
  * is none to offer: signed out (401), or never fully saved (the manifest is
@@ -125,12 +152,10 @@ export async function findCloudRecording(
   roundId: string,
   endpoint = ROUND_RECORDINGS_ENDPOINT,
 ): Promise<CloudRecording | null> {
-  const res = await fetch(`${endpoint}?roundId=${encodeURIComponent(roundId)}`, { cache: "no-store" })
+  const res = await requestRoundFiles(roundId, endpoint)
   // 400: an id the cloud doesn't accept, so nothing can be saved under it either.
   if (res.status === 401 || res.status === 400) return null
-  if (!res.ok) throw await failure(res, `Could not check the cloud (${res.status}).`)
-  const files = ((await readJson(res)) as { files?: Array<{ key: string; name: string; uploaded: string }> } | null)?.files
-  if (!Array.isArray(files)) throw new Error("Could not check the cloud.")
+  const files = await roundFilesFrom(res)
   const audio = files.find((file) => file.name === "round.mp3")
   const manifest = files.find((file) => file.name === "manifest.json")
   return audio && manifest ? { audioKey: audio.key, manifestKey: manifest.key, savedAt: manifest.uploaded } : null
@@ -192,4 +217,36 @@ export async function loadClipBlob(clip: RecordingClip, endpoint = ROUND_RECORDI
   } catch {
     return null
   }
+}
+
+/** One round's cloud copy, as Settings lists it. */
+export interface SavedRoundRecording {
+  roundId: string
+  /** The saved round's title; null when that round isn't in the account. */
+  title: string | null
+  /** When it was last saved (ISO). */
+  savedAt: string
+  /** Bytes, all files together. */
+  size: number
+  /** How many webcam clips it holds. */
+  clips: number
+  /** The joined MP3 ({@link roundFileUrl}), when it was uploaded. */
+  audioKey: string | null
+  /** False when the save never finished, so it can't be opened from a round. */
+  complete: boolean
+}
+
+/** Every round recording the signed-in user has in the cloud, newest first. */
+export async function listCloudRecordings(endpoint = ROUND_RECORDINGS_ENDPOINT): Promise<SavedRoundRecording[]> {
+  const res = await fetch(endpoint, { cache: "no-store" })
+  if (!res.ok) throw await failure(res, `Could not load your recordings (${res.status}).`)
+  const recordings = ((await readJson(res)) as { recordings?: SavedRoundRecording[] } | null)?.recordings
+  if (!Array.isArray(recordings)) throw new Error("Could not load your recordings.")
+  return recordings
+}
+
+/** Deletes a round's audio, captions, clips and manifest from the cloud. This browser's copy stays. */
+export async function deleteCloudRecording(roundId: string, endpoint = ROUND_RECORDINGS_ENDPOINT): Promise<void> {
+  const res = await fetch(`${endpoint}?roundId=${encodeURIComponent(roundId)}`, { method: "DELETE" })
+  if (!res.ok) throw await failure(res, `Could not delete the recording (${res.status}).`)
 }
