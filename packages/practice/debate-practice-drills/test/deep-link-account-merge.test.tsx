@@ -31,17 +31,17 @@ vi.mock("../src/round/ai-versus-speech-client", () => ({ requestAiVersusSpeech: 
 vi.mock("../src/round/opponent-persona-speech-client", () => ({ requestAiVersusSpeechWithPersona: vi.fn() }));
 vi.mock("../src/round/judge-decision-client", () => ({ requestJudgeDecision: vi.fn() }));
 vi.mock("../src/round/drill-sets-client", () => ({
-  listSavedDrillSets: () => loads.drillSets(),
+  loadSavedDrillSets: () => loads.drillSets(),
   saveDrillSetToAccount: async () => {},
   deleteSavedDrillSetFromAccount: async () => {},
 }));
 vi.mock("../src/round/word-count-rounds-client", () => ({
-  listSavedWordCountRounds: () => loads.wordCountRounds(),
+  loadSavedWordCountRounds: () => loads.wordCountRounds(),
   saveWordCountRoundToAccount: async () => {},
   deleteSavedWordCountRoundFromAccount: async () => {},
 }));
 vi.mock("../src/round/custom-opponent-persona-library-client", () => ({
-  listMyCustomOpponentPersonas: () => loads.personas(),
+  loadMyCustomOpponentPersonas: () => loads.personas(),
   listSharedCustomOpponentPersonas: async () => null,
   saveCustomOpponentPersonaToAccount: async () => {},
   deleteCustomOpponentPersonaFromAccount: async () => {},
@@ -57,7 +57,7 @@ function hold(key: keyof typeof loads) {
       reject = rej;
     });
   return {
-    resolve: (records: unknown) => flush(async () => resolve(records)),
+    resolve: (records: unknown) => flush(async () => resolve(records && { records, accountId: "alex" })),
     reject: () => flush(async () => reject(new Error("offline"))),
   };
 }

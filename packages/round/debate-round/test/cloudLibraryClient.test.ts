@@ -6,7 +6,7 @@ afterEach(() => {
 });
 
 function jsonResponse(status: number, body: unknown) {
-  return { ok: status >= 200 && status < 300, status, json: async () => body };
+  return { ok: status >= 200 && status < 300, status, headers: new Headers(), json: async () => body };
 }
 
 describe("fetchRecentCloudItems", () => {

@@ -13,7 +13,7 @@ import { selectOption } from "./helpers/panel-dom";
 
 vi.mock("../src/round/drill-script-client", () => ({ requestDrillScript: vi.fn() }));
 vi.mock("../src/round/drill-sets-client", () => ({
-  listSavedDrillSets: async () => null,
+  loadSavedDrillSets: async () => null,
   saveDrillSetToAccount: async () => {},
   deleteSavedDrillSetFromAccount: async () => {},
 }));

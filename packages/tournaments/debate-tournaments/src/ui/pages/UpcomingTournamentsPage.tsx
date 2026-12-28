@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { Coins, History, Menu, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
+import { useCallback, useId, useMemo, useState } from "react";
+import { Coins, History, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { FramedOverlay } from "../FramedOverlay";
 import { DebateMajorsCalendar } from "../majors";
@@ -14,7 +14,7 @@ import { RECENT_RESULTS_DAYS, csvParts, csvText, type ActiveCircuit, type OwnedT
 import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
 import { UpcomingTournamentRow } from "./UpcomingTournamentPreview";
-import { StatePicker } from "./StatePicker";
+import { StatePickerPanel, StatePickerTrigger } from "./StatePicker";
 import { TournamentGridColgroup, TournamentGridHead } from "../tournament-grid-cells";
 import { TOURNAMENT_GRID_DEFAULT_WIDTHS, type TournamentGridColumnKey } from "../tournament-grid";
 import {
@@ -35,8 +35,9 @@ import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-
  * framed from here.
  *
  * Controls live in a sticky floating top bar — one compact row for actions
- * (Host, Judges, the circuit filter, Results, and search), with the States
- * picker (sticky multi-select + Clear + heatmap) directly under it.
+ * and filters (More Tools, Host, Judges, the circuit filter, the States
+ * toggle, Results, and search), with the expanded States chip grid + heatmap
+ * opening full-width directly beneath the row when toggled.
  * The "More Tools" dropdown collects the extra tools: Debate Majors (its
  * season calendar overlay), the Demo admin, and Prediction Markets.
  * No page title or description. Above the list, in upcoming mode, sits
@@ -70,6 +71,8 @@ export function UpcomingTournamentsPage() {
   const now = useMemo(() => new Date(), []);
   const [majorsOpen, setMajorsOpen] = useState(false);
   const [states, setStates] = useState<string[]>([]);
+  const [statesOpen, setStatesOpen] = useState(false);
+  const statesPanelId = useId();
   const [circuit, setCircuit] = useState("");
   const [showResults, setShowResults] = useState(false);
   const circuits = useApi("circuits", (signal) => client.activeCircuits(signal).catch(() => [] as ActiveCircuit[]));
@@ -146,20 +149,20 @@ export function UpcomingTournamentsPage() {
   }, [recent, upcoming, query, circuit]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
+    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 p-4 md:p-6">
       <div
         data-tournaments-toolbar=""
-        className="sticky top-0 z-20 -mx-4 space-y-2 border-b bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:-mx-6 md:px-6"
+        className="sticky top-0 z-20 -mx-4 border-b bg-background/90 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:-mx-6 md:px-6"
       >
         <div
           data-tournaments-controls=""
-          className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto sm:gap-2"
+          className="flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto sm:gap-1.5"
         >
           <DropdownMenu>
             <DropdownMenuTrigger
               title="More tools"
               aria-label="More Tools"
-              className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
+              className={buttonVariants({ variant: "outline", size: "xs", className: "shrink-0" })}
             >
               More Tools
             </DropdownMenuTrigger>
@@ -197,14 +200,14 @@ export function UpcomingTournamentsPage() {
             href={hrefs.host()}
             title="Host Tournament"
             aria-label="Host Tournament"
-            className={buttonVariants({ size: "sm", className: "shrink-0" })}
+            className={buttonVariants({ size: "xs", className: "shrink-0" })}
           >
-            <Plus className="h-4 w-4" />
+            <Plus aria-hidden />
             Host
           </Link>
-          <TournamentJudgeMenu />
+          <TournamentJudgeMenu size="xs" />
           <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
-            <SelectTrigger aria-label="Filter by circuit" title="Filter by circuit" className="h-8 w-[7.5rem] shrink-0 sm:w-[9rem]">
+            <SelectTrigger size="xs" aria-label="Filter by circuit" title="Filter by circuit" className="w-[5.5rem] shrink-0 sm:w-[6.75rem]">
               <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>
             </SelectTrigger>
             <SelectContent className="max-w-[22rem]">
@@ -217,28 +220,43 @@ export function UpcomingTournamentsPage() {
               ))}
             </SelectContent>
           </Select>
+          <StatePickerTrigger
+            open={statesOpen}
+            onToggle={() => setStatesOpen((o) => !o)}
+            panelId={statesPanelId}
+            selected={states}
+            onClear={() => setStates([])}
+          />
           <button
             type="button"
             onClick={() => setShowResults((on) => !on)}
             aria-pressed={showResults}
             title={showResults ? "Back to upcoming tournaments" : "Past tournaments with published results"}
-            className={buttonVariants({ variant: showResults ? "default" : "outline", className: "h-8 shrink-0" })}
+            className={buttonVariants({ variant: showResults ? "default" : "outline", size: "xs", className: "shrink-0" })}
           >
             <History aria-hidden />
             Results
           </button>
-          <label className="relative min-w-[6rem] flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
+          <label className="relative min-w-[7rem] flex-1">
+            <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search…"
               aria-label="Search tournaments"
-              className="h-8 pl-8"
+              className="h-7 px-2 pl-7 text-xs md:text-xs"
             />
           </label>
         </div>
-        <StatePicker options={stateOptions} selected={states} onChange={setStates} heatmapTourns={heatmapTourns} />
+        {statesOpen && (
+          <StatePickerPanel
+            id={statesPanelId}
+            options={stateOptions}
+            selected={states}
+            onChange={setStates}
+            heatmapTourns={heatmapTourns}
+          />
+        )}
       </div>
       {showResults ? null : <RecentResultsSection tourns={recentRows} state={recent.status === "ready" ? "ready" : "loading"} onShowArchive={() => setShowResults(true)} />}
       {showResults ? (
@@ -293,7 +311,7 @@ export function HostedTournamentButton({
   return (
     <Link
       href={hrefs.admin(newest.id)}
-      className={buttonVariants({ variant: "outline", size: "sm", className: "max-w-[10rem] shrink-0 truncate sm:max-w-[14rem]" })}
+      className={buttonVariants({ variant: "outline", size: "xs", className: "max-w-[9rem] shrink-0 truncate sm:max-w-[12rem]" })}
       title={
         hosting
           ? `Hosting ${tournaments.length} tournaments — opens the newest one's admin view`
@@ -307,7 +325,7 @@ export function HostedTournamentButton({
     >
       <ShieldCheck aria-hidden />
       <span className="truncate">{newest.name}</span>
-      {hosting ? <Badge variant="outline">{tournaments.length}</Badge> : null}
+      {hosting ? <Badge variant="outline" className="px-1.5 py-0 text-[11px]">{tournaments.length}</Badge> : null}
     </Link>
   );
 }
