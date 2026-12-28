@@ -40,7 +40,7 @@ const MAX_LIMIT = 100;
 export interface LibraryQuery {
   /** Free-text match over title, channel and tournament. */
   q?: string | null;
-  /** Numeric debate style (1 Policy, 2 PF, 3 LD, 4 College, 5 WSD, 6 ACC, 7 Misc, 8 Parli, 9 Congress, 10 Mock Trial). */
+  /** Numeric debate style (1 Policy, 2 PF, 3 LD, 4 College, 5 WSD, 6 ACC, 7 Misc, 8 Parli, 9 Congress, 10 Mock Trial, 11 Extemp rounds). */
   style?: number | null;
   /** `round`, `lecture`, or anything else for no source filter. */
   source?: string | null;
@@ -218,7 +218,8 @@ export function buildLibraryUpdate(
   // Promoting a video into Rounds (setting a numeric style) must drop leftover
   // lecture shelf keys — otherwise `/lectures/novice___introductory` keeps
   // showing Harvard/Wake octofinals that already have style 4. Dual-shelf
-  // format collections (WSD/ACC/Parli/Congress) keep their category on purpose.
+  // format collections (WSD/ACC/Congress) keep their category on purpose;
+  // Parli and Mock Trial stay split between rounds and lectures.
   // Skip when the patch also sets category: an admin may be filing a dual-shelf
   // round in one save.
   if (has("style") && update.style != null && !has("category") && !has("categoryKey")) {

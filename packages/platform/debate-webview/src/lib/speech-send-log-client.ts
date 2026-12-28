@@ -42,16 +42,26 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
+/** The account's sent speeches, and whose account it is. */
+export interface SavedSpeechSendLogAnswer {
+  entries: SpeechSendLogEntry[]
+  /** The account that answered, or `null` when the response didn't say (it leaves the id out of an incomplete list). */
+  accountId: string | null
+}
+
 /** Lists every speech-send-log entry synced to the current user's account. Returns `null` when signed out (a `401` response). */
 export async function listSavedSpeechSendLog(
   endpoint = "/api/speech-send-log",
-): Promise<SpeechSendLogEntry[] | null> {
+): Promise<SavedSpeechSendLogAnswer | null> {
   const res = await fetch(endpoint)
   if (res.status === 401) return null
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced speech-document history."))
   }
-  return (await res.json()) as SpeechSendLogEntry[]
+  return {
+    entries: (await res.json()) as SpeechSendLogEntry[],
+    accountId: res.headers.get("X-Account-Id"),
+  }
 }
 
 /** Saves (upserts, keyed by `entry.id`) a speech-send-log entry to the current user's account. Throws on failure, `401` included. */

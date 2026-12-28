@@ -23,6 +23,9 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  *   `useSprintSessionsSync`'s merge and `TopicSprintPanel`'s session list
  *   can both use this one call directly without a per-session follow-up
  *   fetch.
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   merge can keep its record of what the account held per account (a browser
+ *   can change accounts between page loads).
  */
 
 export const GET = withRouteErrors("GET /api/sprint-sessions", async (_req: NextRequest) => {
@@ -38,5 +41,5 @@ export const GET = withRouteErrors("GET /api/sprint-sessions", async (_req: Next
     .where(eq(savedSprintSessions.userId, userId))
     .orderBy(asc(savedSprintSessions.createdAt))
 
-  return NextResponse.json(parseSavedRows(rows))
+  return NextResponse.json(parseSavedRows(rows), { headers: { "X-Account-Id": userId } })
 })

@@ -230,6 +230,24 @@ API gives one for a private playlist the viewer doesn't own too) or `error`; `de
 fetched (`isSharedPlaylistId`). Tests: `test/shared-playlist.test.tsx`, and `debate-webview`'s
 `test/routes/_client/shared-playlist-route.test.tsx`.
 
+## Parliamentary (Parli) lectures and rounds
+
+Parliamentary Debate lectures (prep, lay debate, speech structure, strategy,
+NPDA/APDA/NPDL coaching, and Outreach Debate Parli lectures — detected by
+`isParliLecture` and `INSTRUCTIONAL_LECTURE_TITLE` in
+`src/data/lecture-classifier.ts`) are lecture category `Parli` with no debate
+style, listed at `/lectures/parli`. Recorded parliamentary debate rounds
+(NPDA, NPTE, APDA, NPDL, high-school parli) are style 8 with no lecture
+category (`classifyRoundCollection` returns `null`), listed at `/videos/parli`.
+`STYLE_FOR_CATEGORY_KEY` omits `parli` and `ROUND_COLLECTION_KEYS` omits
+`parli`, so the two shelves never OR together and `/lectures/parli` does not
+redirect to `/videos/parli`.
+
+Watch Debates (`/videos/rounds`) queries `source=round` and links the Formats
+**Parli** card to `/videos/parli` with `counts.byStyle[8]`. The **Parli**
+lecture card lives on the Lectures gallery (General), so `/lectures/parli` is a
+Lectures route (`lecturesOnly: true`) rather than a Round Videos format.
+
 ## Mock Trial lectures and rounds
 
 Practice mock-trial videos (step-by-step, openings, testimony, examination,
@@ -246,6 +264,25 @@ The lecture card lives on the Lectures gallery (General), not in Formats, so
 `/lectures/mock_trial` is a Lectures route rather than a Round Videos format.
 `computeLectureCategories` still counts the practice videos; they stay in the
 product.
+
+## Extemp lectures and rounds
+
+Extemp instructional videos (tips, outlines, drills, tutorials, speech analyses,
+final-round breakdowns, and interviews) stay on the `Extemporaneous` lecture
+category (displayed as `Extemp lectures`) with no debate style, listed at
+`/lectures/extemporaneous`. Competitive Extemporaneous Speaking round recordings
+(`isExtempRound`: finals, semifinals, quarterfinals, round robins, prelims,
+finalist placements, NSDA Nationals recordings, and USX/IX semifinal rooms) are
+style 11 (`Extemp rounds`) with no lecture category, listed at `/videos/extemp`.
+`STYLE_FOR_CATEGORY_KEY` omits `extemp` and `extemporaneous`, so rounds and
+lectures never OR together.
+
+Watch Debates (`/videos/rounds`) queries `source=round` and links the Formats
+**Extemp rounds** pill to `/videos/extemp` with the style-11 count. The
+`Extemp lectures` card lives under Speech events on `/lectures`. Instructional
+cues (analysis, breakdown, drills, tutorials, tips, outlines, interviews) reject
+round classification before event/round matching, and `isExtempTitle` matches
+titles only so channel description boilerplate never misfiles unrelated videos.
 
 ## Category “new in 2 weeks” badges
 
@@ -318,15 +355,16 @@ The rail does not draw an expand-sidebar button. Its foot slot is for the
 host's compact account menu (avatar only). Video library pages take that
 compact menu as `railAccountSlot` and keep the full account row
 (`accountSlot`) on the expanded column.
-On Teamwork (`/research`), `AppSidebarShell` in `debate-webview` keeps a
-secondary column beside the rail (`TeamworkSidebarNav`) listing the hub's
-five section groups — that column is the page's section navigation (the
-in-page grouped tab strip was removed). The embedded app dock is omitted
-from that column so the section list starts at the top; expanding the rail
-swaps the column for the library tree and restores the dock. Nested cards
-tools, the editor, and `/docs` use the same secondary-column pattern for
-document and fdocs panels. Cite search (`/research/cards`, `/cite/{slug}`)
-keeps only the rail beside its own results column.
+On Teamwork (`/research`) and Outlines Market (`/research/market`),
+`AppSidebarShell` in `debate-webview` keeps a secondary column beside the rail
+(`TeamworkSidebarNav`) listing the hub's five section groups — including the
+standalone **Outlines Market** link under **Team & Research** — that column is
+the page's section navigation (the in-page grouped tab strip was removed). The
+embedded app dock is omitted from that column so the section list starts at the
+top; expanding the rail swaps the column for the library tree and restores the
+dock. Nested cards tools, the editor, and `/docs` use the same secondary-column
+pattern for document and fdocs panels. Cite search (`/research/cards`,
+`/cite/{slug}`) keeps only the rail beside its own results column.
 Tests: `test/sidebar-icon-rail.test.tsx`, `test/sidebar-rail-fisheye.test.ts`,
 `test/sidebar-rail-sections.test.ts`; webview
 `test/components/layout/app-sidebar-shell-rail.test.tsx`,

@@ -37,6 +37,7 @@ import { LoginDialog } from "./auth/LoginDialog"
 import { useSignOut } from "../../lib/auth/use-sign-out"
 import { useSession } from "../../lib/hooks/useSession"
 import { useAdminUserCount } from "../../lib/admin/use-admin-user-count"
+import { useStaffAccess } from "../../lib/admin/use-staff-access"
 import { UserCountBadge } from "../admin/UserCountBadge"
 import { showsAppIconRailChrome, suppressesFloatingDesktopDock } from "../../lib/nav/floating-dock"
 import { NAV_ITEMS } from "../../lib/nav/dock-nav-items"
@@ -203,37 +204,6 @@ function NavMenuItems() {
       />
     </>
   )
-}
-
-/**
- * Whether the signed-in viewer is staff (admin or moderator), asked of
- * `/api/admin/me` so the dock stays cacheable and only shows the Admin row to
- * people who can open `/admin`. Every admin API re-checks the role itself.
- */
-function useStaffAccess(): { canEditContent: boolean; isAdmin: boolean } {
-  const { user, isAuthenticated } = useSession()
-  const [access, setAccess] = useState({ canEditContent: false, isAdmin: false })
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setAccess({ canEditContent: false, isAdmin: false })
-      return
-    }
-    let cancelled = false
-    fetch("/api/admin/me", { credentials: "include" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body: { canEditContent?: boolean; isAdmin?: boolean } | null) => {
-        if (!cancelled) setAccess({ canEditContent: !!body?.canEditContent, isAdmin: !!body?.isAdmin })
-      })
-      .catch(() => {
-        if (!cancelled) setAccess({ canEditContent: false, isAdmin: false })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [isAuthenticated, user?.id])
-
-  return access
 }
 
 export function SettingsMenu({
