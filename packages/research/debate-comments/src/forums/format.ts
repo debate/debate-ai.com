@@ -75,6 +75,16 @@ export function forumFeedHref(category: string | null, sort?: string | null): st
   return `/news?${query.toString()}`;
 }
 
+/**
+ * The URL of the Forums News Feed view, with optional topic filter and sort.
+ */
+export function forumNewsFeedHref(topic?: string | null, sort?: string | null): string {
+  const query = new URLSearchParams({ section: "forums", view: "news" });
+  if (topic) query.set("topic", topic);
+  if (sort && sort !== "trending") query.set("storySort", sort);
+  return `/news?${query.toString()}`;
+}
+
 /** "No likes yet" / "1 like" / "3 likes". */
 export function likeCountLabel(likeCount: number): string {
   if (likeCount === 0) return "No likes yet";

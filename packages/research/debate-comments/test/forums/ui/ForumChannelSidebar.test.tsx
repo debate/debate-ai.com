@@ -43,6 +43,7 @@ describe("ForumChannelSidebar", () => {
     expect(navLink(container, "Newsfeed").getAttribute("href")).toBe("/news?section=newsfeed");
     expect(navLink(container, "Forums").getAttribute("href")).toBe("/news?section=forums");
     expect(navLink(container, "All channels").getAttribute("href")).toBe("/news?section=forums");
+    expect(navLink(container, "Stories").getAttribute("href")).toBe("/news?section=forums&view=news");
   });
 
   it("highlights Forums visually and leaves aria-current on All channels", async () => {
@@ -81,5 +82,18 @@ describe("ForumChannelSidebar", () => {
     await rerender(<ForumChannelSidebar activeSection="newsfeed" category="policy" />);
     expect(navLink(container, "Policy").getAttribute("aria-current")).toBeNull();
     expect(navLink(container, "Newsfeed").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("highlights Stories and calls onOpenNewsFeed when the news feed is active", async () => {
+    const onOpenNewsFeed = vi.fn();
+    const { container } = await mount(
+      <ForumChannelSidebar activeSection="forums" category={null} newsFeedActive onOpenNewsFeed={onOpenNewsFeed} />,
+    );
+
+    expect(navLink(container, "Stories").getAttribute("aria-current")).toBe("page");
+    expect(navLink(container, "All channels").getAttribute("aria-current")).toBeNull();
+
+    await click(navLink(container, "Stories"));
+    expect(onOpenNewsFeed).toHaveBeenCalledTimes(1);
   });
 });
