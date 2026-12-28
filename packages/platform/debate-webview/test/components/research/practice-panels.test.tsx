@@ -18,7 +18,11 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }))
-vi.mock("next/navigation", () => ({ usePathname: () => "/research", useSearchParams: () => mocks.search }))
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/research",
+  useSearchParams: () => mocks.search,
+  useRouter: () => ({ replace: mocks.replace }),
+}))
 vi.mock("@debate-ai/practice-rounds", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/practice-rounds")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule([

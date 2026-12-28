@@ -10,7 +10,11 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/research", useSearchParams: () => mocks.search }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/research",
+  useSearchParams: () => mocks.search,
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: null }) }));
 
 import { ResearchHub, RESEARCH_WORKSPACE_SECTIONS } from "../../../src/components/research/ResearchHub";
