@@ -29,6 +29,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { UserSettingsPanel } from "../src/panels/UserSettingsPanel"
 import { readLocalUserSettings } from "../src/state/userSettings"
 import { settings } from "../src/state/settings"
+import { createDefaultCustomTheme, readCustomThemes } from "../src/state/customThemes"
 import { LEGACY_FLOW_AUTO_SAVE_ENABLED_KEY, readFlowAutoSaveMode } from "../src/state/flowAutoSaveSettings"
 
 let container: HTMLDivElement
@@ -182,5 +183,19 @@ describe("UserSettingsPanel", () => {
     expect(html).toContain("Font family")
     expect(html).toContain("Color theme")
     expect(html).toContain("Light / dark mode")
+  })
+
+  it("saves a renamed legacy custom theme under its new id", async () => {
+    stubFetchSignedOut()
+    const { syncId: _none, ...theme } = createDefaultCustomTheme("My theme")
+    localStorage.setItem("custom-themes", JSON.stringify([{ ...theme, id: "custom-my-theme" }]))
+    localStorage.setItem("color-theme", "custom-my-theme")
+    await renderPanel()
+
+    const [upgraded] = readCustomThemes()
+    expect(upgraded!.id).not.toBe("custom-my-theme")
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Save")!
+    await act(async () => save.click())
+    expect(localStorage.getItem("color-theme")).toBe(upgraded!.id)
   })
 })
