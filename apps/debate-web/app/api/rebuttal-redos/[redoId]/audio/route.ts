@@ -3,6 +3,7 @@ import { getDBFromContext } from "@/lib/database/context";
 import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { ensureRebuttalRedoTables } from "@/lib/rebuttal-redos/ensure-tables";
+import { redoAudioKey } from "@/lib/rebuttal-redos/audio-key";
 import { getRedoRow, setRedoAudio, viewerRoleFor } from "@/lib/rebuttal-redos/store";
 import { MAX_UPLOAD_BYTES, getRoundRecordingsBucket } from "@/lib/round-recordings/storage";
 
@@ -16,8 +17,6 @@ import { MAX_UPLOAD_BYTES, getRoundRecordingsBucket } from "@/lib/round-recordin
  */
 
 const AUDIO_TYPES = /^audio\/(webm|ogg|mp4|mpeg|wav)(;.*)?$/i;
-
-const redoAudioKey = (redoId: string) => `rebuttal-redos/${redoId}/take`;
 
 type Params = { params: Promise<{ redoId: string }> };
 

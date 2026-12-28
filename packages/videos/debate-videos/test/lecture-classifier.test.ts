@@ -7,20 +7,30 @@
 
 import { describe, expect, it } from "vite-plus/test"
 import {
+  EXTEMP_STYLE,
+  EXTEMPORANEOUS_CATEGORY,
   LECTURE_CATEGORIES,
   MOCK_TRIAL_LECTURE_CATEGORY,
   MOCK_TRIAL_STYLE,
   NSDA_LECTURE_CATEGORY,
+  PARLI_LECTURE_CATEGORY,
+  PARLI_STYLE,
   classifyLecture,
   classifyRoundCollection,
   forcedLectureCategory,
   isAmtaChannel,
+  isExtempRound,
+  isExtempTitle,
   isLectureCategory,
   isMockTrialChannel,
   isMockTrialRound,
   isNsdaChannel,
+  isOutreachDebateChannel,
+  isParliLecture,
+  isParliRoundTitle,
   lectureCategoryForChannel,
   looksLikeTournamentRoundTitle,
+  ruleLectureCategory,
 } from "../src/data/lecture-classifier"
 
 describe("isLectureCategory", () => {
@@ -33,16 +43,83 @@ describe("isLectureCategory", () => {
 })
 
 describe("classifyRoundCollection", () => {
-  it("files the ACC tournament, congress and parli rounds on their shelves", () => {
+  it("files ACC tournament and congress rounds on their shelves, leaving parli rounds on style 8 only", () => {
     expect(classifyRoundCollection("Final - ACC Debate Tournament 2025")).toBe("ACC")
     expect(classifyRoundCollection("Student Congress finals")).toBe("Congress")
-    expect(classifyRoundCollection("NPTE semifinal")).toBe("Parli")
-    expect(classifyRoundCollection("Parliamentary round 3")).toBe("Parli")
+    // Parli rounds use style 8 only — no lecture category, so they stay off `/lectures/parli`.
+    expect(classifyRoundCollection("NPTE semifinal")).toBeNull()
+    expect(classifyRoundCollection("Parliamentary round 3")).toBeNull()
   })
 
   it("leaves other rounds unfiled and does not match parliament", () => {
     expect(classifyRoundCollection("Kansas vs Long Beach NDT")).toBeNull()
     expect(classifyRoundCollection("British Parliament debate")).toBeNull()
+  })
+})
+
+describe("Parli lectures vs rounds", () => {
+  const reportedParliLectures: Array<[title: string, channel?: string]> = [
+    ["Lay Debate Lecture | Aarav Motivala", "Outreach Debate"],
+    ["Prepping in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Lay Debate in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Introduction to Speeches in Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Structure of Parliamentary Debate | Siona Belawat", "Outreach Debate"],
+    ["Lay Debate Lecture | Sudeep Vattikuti", undefined],
+  ]
+
+  it.each(reportedParliLectures)(
+    "classifies reported lecture %j as a Parli lecture and never as a round",
+    (title, channel) => {
+      expect(PARLI_STYLE).toBe(8)
+      expect(PARLI_LECTURE_CATEGORY).toBe("Parli")
+      expect(INSTRUCTIONAL_LECTURE_TITLE.test(title)).toBe(true)
+      expect(isParliRoundTitle(title)).toBe(false)
+      expect(looksLikeTournamentRoundTitle(title)).toBe(false)
+      expect(isParliLecture(title, "", channel)).toBe(true)
+      expect(classifyLecture(title, "", channel)).toBe("Parli")
+      expect(classifyRoundCollection(title, channel)).toBeNull()
+    },
+  )
+
+  it("separates general Parli lectures from recorded Parli debate rounds", () => {
+    expect(isOutreachDebateChannel("Outreach Debate")).toBe(true)
+    expect(isOutreachDebateChannel("@OutreachDebate")).toBe(true)
+    expect(isOutreachDebateChannel("Victory Briefs")).toBe(false)
+
+    // General Parli lectures
+    for (const [title, desc, channel] of [
+      ["How to run a parli kritik", "", undefined],
+      ["Prepping for Parli Rounds", "", undefined],
+      ["Introduction to Parliamentary Debate", "", undefined],
+      ["Structure of a Parliamentary Debate Round", "", undefined],
+      ["What is NPDA: DebateSensei NPDA S1:E1", "", undefined],
+      ["Lay Debate Strategy | Coach Name", "Parliamentary Debate camp workshop", "Outreach Debate"],
+      ["Lay Debate Lecture | Guest Coach", "A parliamentary debate curriculum talk", undefined],
+    ] as const) {
+      expect(isParliRoundTitle(title, desc)).toBe(false)
+      expect(isParliLecture(title, desc, channel)).toBe(true)
+      expect(classifyLecture(title, desc, channel)).toBe("Parli")
+    }
+
+    // Actual Parli debate rounds
+    for (const title of [
+      "2024 NPDA Finals Rice University RS v. Parli Debate at Berkeley SK (Neg)",
+      "NPTE Quarters: Washington vs Oregon",
+      "2024 NPDA Parliamentary Final: UoP GG vs Saint Marys MP",
+      "Final UChicago APDA",
+      "Semis UChicago APDA",
+      "Quarters UChicago APDA",
+      "2023 NPDL TOC Finals: Harker AB vs Nueva CD",
+      "Parliamentary Debate Round 3: Team A vs Team B",
+    ]) {
+      expect(isParliRoundTitle(title)).toBe(true)
+      expect(isParliLecture(title)).toBe(false)
+      expect(classifyRoundCollection(title)).toBeNull()
+    }
+
+    // Non-Parli Lay Debate lectures stay on their own format shelf
+    expect(isParliLecture("Lay Debate Lecture (Public Forum)", "", "Outreach Debate")).toBe(false)
+    expect(classifyLecture("Lay Debate Lecture (Public Forum)", "", "Outreach Debate")).toBe("Public Forum")
   })
 })
 
@@ -201,5 +278,116 @@ describe("classifyLecture", () => {
     for (const [title, description] of cases) {
       expect(isLectureCategory(classifyLecture(title, description))).toBe(true)
     }
+  })
+})
+
+describe("Extemp rounds vs Extemp lectures", () => {
+  const roundTitles = [
+    "International Extemp 2024 National Finalist Rohit Vakkalagadda (2nd place)",
+    "International Extemp 2022 National Finalist Majid Shabbeer (3rd place)",
+    "National Extemp 2022 - Narang - 2nd place",
+    "Extemp Finals @ 2023 Season Championship",
+    "EIF Spring Break Special 25 - Extemp Final Round",
+    "Tournament of Champions Extemporaneous Speaking Final Round - 2025",
+    "2025 Equality in Forensics Extemporaneous Speaking Round Robin",
+    "Extemp Speaking Finals - 2022 Middle School National Speech & Debate Tournament",
+    "Extemp Speaking Round 2 - Springboard December Capstone 2022",
+    "Téa Shouldice - US Extemporaneous Speaking Finals - Nationals 2024",
+    "Extemp State Quarterfinals OSDA 2021",
+    "Nationals 2015-AWDS29-Carmendale Fernandes United States Extemp",
+    "Nationals 2015-AWDS33-President's Bowl in United States Extemp",
+    "Nationals 2017 - Olivia Shoemaker - International Extemp",
+    "Nationals 2019 - Christopher Maximos - US Extemp",
+    "USX Semi 1 - Room 7001",
+    "IX Semi 2 - Room 7502",
+    "2024 NSDA IX Finals",
+  ]
+
+  const lectureTitles = [
+    // Speech / round analyses and breakdowns mentioning Finals or Nationals
+    "Nationals Final Round International Extemp Speech Analysis w/ Anthony Babu",
+    "National Championship US Extemp Speech Analysis w/ Téa Shouldice",
+    "2025 NSDA International Extemp Final Round Analysis w/ two-time champion Anthony Babu",
+    "Beginner Analysis - US Extemp Performance Breakdown featuring Jacqueline Wei",
+    "2x National Speech and Debate Champion McKinley Paltzik Breaks Down Her 2022 Final Round in Extemp",
+    // Interviews
+    "Interview w/ Robert Zhang (2025 NSDA US Extemp Speaking National Champion)",
+    // Lectures, tips, drills, tutorials, outlines, guides, crash courses
+    "Developing an Extemp Outline",
+    "Researching an Extemp Question",
+    "What is Extemp?",
+    "Extemp Crash Course - Intro to Extemp",
+    "Structuring an Extemp Speech with Miles Saffran",
+    "Mastering the Extemp Intro w/ Sasha Morel",
+    "Advanced Extemp Substructure w/ Robert Zhang",
+    "Soft Skills in Extemp: Handling Tournament Pressure w/ Zoe Becker",
+    "Adapting from Local to National Circuit Extemp w/ Jana Schodzinski",
+    "IHSFA Coaches Conference 2020: Think Fast - An Extemp Primer",
+    "ISSDA Event Guide: Extemporaneous",
+    "Top 5 Extemp Tips",
+    "Speech and Debate Tips: How To Compete in Extemporaneous Speaking",
+    "Extemp Drill: 30-Minute Prep for Final Round",
+    "Extemp Tutorial: How to Win Finals",
+    "Extemp Practice Speech - Round 2",
+    "Extemp Demo Speech (Finals Example)",
+  ]
+
+  it("identifies competitive Extemp round recordings and leaves them off lecture shelves", () => {
+    expect(EXTEMP_STYLE).toBe(11)
+    for (const title of roundTitles) {
+      expect(isExtempRound(title), title).toBe(true)
+      expect(forcedLectureCategory(title, "National Speech & Debate Association"), title).toBeNull()
+      expect(ruleLectureCategory(title, "", "National Speech & Debate Association"), title).toBeNull()
+      expect(classifyRoundCollection(title), title).toBeNull()
+      expect(looksLikeTournamentRoundTitle(title), title).toBe(true)
+    }
+  })
+
+  it("keeps Extemp lectures, drills, tutorials, analyses and interviews out of rounds and on Extemp lectures", () => {
+    for (const title of lectureTitles) {
+      expect(isExtempRound(title), title).toBe(false)
+      expect(isExtempTitle(title), title).toBe(true)
+      expect(classifyLecture(title, ""), title).toBe(EXTEMPORANEOUS_CATEGORY)
+      expect(ruleLectureCategory(title, ""), title).toBe(EXTEMPORANEOUS_CATEGORY)
+      expect(looksLikeTournamentRoundTitle(title), title).toBe(false)
+    }
+  })
+
+  it("rejects instructional descriptions even on a round-looking Extemp title", () => {
+    expect(isExtempRound("Extemp Finals", "This video explains how to win Extemp finals.")).toBe(false)
+    expect(isExtempRound("USX Semifinals", "An instructional tutorial on semifinal speeches.")).toBe(false)
+  })
+
+  it("does not misclassify Extemping, Roman numeral IX, or description-only extemp mentions", () => {
+    expect(isExtempTitle("Theory Debate - Extemping Theory 101")).toBe(false)
+    expect(isExtempRound("Theory Debate - Extemping Theory 101")).toBe(false)
+    expect(classifyLecture("Theory Debate - Extemping Theory 101", "")).toBe("Theory")
+
+    expect(isExtempTitle("Title IX Finals - Policy Topic Analysis")).toBe(false)
+    expect(isExtempRound("Title IX Finals - Policy Topic Analysis")).toBe(false)
+
+    expect(
+      isExtempRound("June PF Topic Analysis", "We cover PF, LD, Congress, and Extemp finals."),
+    ).toBe(false)
+    expect(
+      classifyLecture("June PF Topic Analysis", "We cover PF, LD, Congress, and Extemp finals."),
+    ).toBe("PF Topic Lectures")
+  })
+
+  it("keeps Extemp lectures on Extemp lectures even when channel descriptions mention Congress", () => {
+    expect(
+      classifyLecture(
+        "Structuring an Extemp Speech with Miles Saffran",
+        "Champion Briefs publishes briefs for Congressional Debate, PF, LD, and Extemp.",
+        "Champion Briefs",
+      ),
+    ).toBe(EXTEMPORANEOUS_CATEGORY)
+    expect(
+      ruleLectureCategory(
+        "Structuring an Extemp Speech with Miles Saffran",
+        "Champion Briefs publishes briefs for Congressional Debate, PF, LD, and Extemp.",
+        "Champion Briefs",
+      ),
+    ).toBe(EXTEMPORANEOUS_CATEGORY)
   })
 })

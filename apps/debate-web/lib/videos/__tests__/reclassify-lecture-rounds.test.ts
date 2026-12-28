@@ -59,6 +59,13 @@ describe("reclassifyLectureRounds", () => {
         categoryKey: "parli",
         source: "round",
       }),
+      row("congress0001", {
+        title: "2024 Congress Finals",
+        style: 9,
+        category: "Congress",
+        categoryKey: "congress",
+        source: "round",
+      }),
       row("lesson000001", {
         title: "Argumentation 101 - Lesson 1 of Debate Basics",
         style: null,
@@ -68,8 +75,12 @@ describe("reclassifyLectureRounds", () => {
     ]);
 
     const cleared = await reclassifyLectureRounds(db, { mode: "clear-hybrids", limit: 50 });
-    expect(cleared.updated.map((u) => u.videoId).sort()).toEqual(["harvard00001", "wake00000001"]);
-    expect(cleared.destinations["clear-category"]).toBe(2);
+    expect(cleared.updated.map((u) => u.videoId).sort()).toEqual([
+      "harvard00001",
+      "parli0000001",
+      "wake00000001",
+    ]);
+    expect(cleared.destinations["clear-category"]).toBe(3);
 
     const rows = await db.select().from(videos).orderBy(videos.videoId);
     expect(rows.find((r) => r.videoId === "harvard00001")).toMatchObject({
@@ -83,10 +94,17 @@ describe("reclassifyLectureRounds", () => {
       category: null,
       categoryKey: null,
     });
+    // Parli rounds leave the lecture shelf so `/lectures/parli` lists lectures only.
     expect(rows.find((r) => r.videoId === "parli0000001")).toMatchObject({
       style: 8,
-      category: "Parli",
-      categoryKey: "parli",
+      category: null,
+      categoryKey: null,
+      source: "round",
+    });
+    expect(rows.find((r) => r.videoId === "congress0001")).toMatchObject({
+      style: 9,
+      category: "Congress",
+      categoryKey: "congress",
     });
     expect(rows.find((r) => r.videoId === "lesson000001")).toMatchObject({
       style: null,
