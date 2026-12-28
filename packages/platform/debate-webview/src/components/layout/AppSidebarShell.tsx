@@ -15,6 +15,7 @@ import { isCardsWorkspacePath, isCiteSearchPath, showsReasonDocsPanels } from "@
 import { isEditorPathname } from "@debate-ai/reason-docs/lib/reason-docs/route-selection"
 import { managesOwnDockClearance } from "../../lib/layout/dock-clearance"
 import { isGenericToolSidebarRoute, ownsItsLayout } from "../../lib/sidebar-routes"
+import { isPracticeHubPath } from "../../lib/practice-hub-path"
 import { isTeamworkHubPath } from "../../lib/teamwork-hub-path"
 import { AppSidebar } from "./app-sidebar/app-sidebar"
 import { SidebarAccount } from "./app-sidebar/sidebar-account"
@@ -89,6 +90,7 @@ export function AppSidebarShell({
   const cardsWorkspace = isCardsWorkspacePath(pathname)
   const citeSearch = isCiteSearchPath(pathname)
   const teamworkHub = isTeamworkHubPath(pathname)
+  const practiceHub = isPracticeHubPath(pathname)
   const editorOpen = isEditorPathname(pathname)
   // Nested cards tools still need the docs/tree column; cite search already
   // draws its own results sidebar, so the rail is enough beside that.
@@ -98,19 +100,19 @@ export function AppSidebarShell({
   const settingsViewport = managesOwnDockClearance(pathname)
   const railExpanded = useSidebarRailExpanded()
   const columnHidden = useSidebarCollapsed()
-  // Editor / docs / nested cards tools / Teamwork keep a secondary wide column
-  // beside the rail (document panels, fdocs, or the Teamwork section list).
-  // Cite search and ordinary routes leave the rail alone until expanded.
-  const secondaryColumn = editorOpen || always || cardsNavColumn || teamworkHub
+  // Editor / docs / nested cards tools / Teamwork / Practice keep a secondary
+  // wide column beside the rail (document panels, fdocs, or the hub's section
+  // list). Cite search and ordinary routes leave the rail alone until expanded.
+  const secondaryColumn = editorOpen || always || cardsNavColumn || teamworkHub || practiceHub
   const showRail = !railExpanded
   const hideGenericColumn = showRail && (ownLayout || !secondaryColumn)
 
   useEffect(() => {
-    // Docs chrome (`always`), nested cards tools, and Teamwork need the
-    // column open: their navigation lives only in this sidebar on desktop.
+    // Docs chrome (`always`), nested cards tools, Teamwork, and Practice need
+    // the column open: their navigation lives only in this sidebar on desktop.
     // Cite search does not — its results list is the page's own sidebar.
-    if (cardsNavColumn || always || teamworkHub) setSidebarCollapsed(false)
-  }, [cardsNavColumn, always, teamworkHub])
+    if (cardsNavColumn || always || teamworkHub || practiceHub) setSidebarCollapsed(false)
+  }, [cardsNavColumn, always, teamworkHub, practiceHub])
 
   if (!always && !ownLayout && !isGenericToolSidebarRoute(pathname) && !showsReasonDocsPanels(pathname)) {
     return <>{children}</>
@@ -144,9 +146,11 @@ export function AppSidebarShell({
       sidebar={
         <AppSidebar
           docsPanels={!(editorOpen && railExpanded)}
-          // Teamwork's section list is the secondary column while the rail is
-          // up; expanding the rail swaps it for the full library tree.
+          // Teamwork's and Practice's section lists are the secondary column
+          // while the rail is up; expanding the rail swaps them for the full
+          // library tree.
           teamworkNav={teamworkHub && showRail}
+          practiceNav={practiceHub && showRail}
           onCollapseToRail={railExpanded ? () => setSidebarRailExpanded(false) : undefined}
         />
       }

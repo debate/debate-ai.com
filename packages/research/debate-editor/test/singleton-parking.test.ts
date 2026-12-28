@@ -35,14 +35,14 @@ Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 // ProseMirror's posAtCoords (the heading breadcrumb bar) hit-tests with it.
 document.elementFromPoint ??= () => null;
 
-// A fresh profile makes boot start the UI tour and the Verbatim nudge, and
-// each polls every 500 ms for up to two minutes. Whichever tick lands after
+// A fresh profile makes boot start the UI tour, the home-tips question and the
+// Verbatim nudge, and each polls every 500 ms for up to two minutes. Whichever tick lands after
 // jsdom tears down fails the run with "document is not defined"
-// (`homeScreenActive` in ui-tour.ts). Mark both as seen so neither poll starts.
+// (`homeScreenActive` in ui-tour.ts). Mark all three as seen so no poll starts.
 // Seeded before the engine is imported, since its settings read localStorage then.
 localStorage.setItem(
   "pmd-settings",
-  JSON.stringify({ hasSeenUiTour: true, hasSeenVerbatimNudge: true }),
+  JSON.stringify({ hasSeenUiTour: true, hasSeenTipsOffer: true, hasSeenVerbatimNudge: true }),
 );
 
 describe("singleton container parking", () => {
@@ -52,6 +52,7 @@ describe("singleton container parking", () => {
     // The seed above took: boot saw a profile that has already toured.
     const { settings } = await import("../src/editor/settings");
     expect(settings.get("hasSeenUiTour")).toBe(true);
+    expect(settings.get("hasSeenTipsOffer")).toBe(true);
     expect(settings.get("hasSeenVerbatimNudge")).toBe(true);
     const container = getContainer();
     expect(container.parentElement).toBe(document.body);

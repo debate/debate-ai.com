@@ -19,18 +19,21 @@ afterEach(() => {
 });
 
 describe("listSavedSprintSessions", () => {
-  it("GETs the endpoint and returns the parsed session list", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => [SESSION],
-    })) as unknown as typeof fetch;
+  it("GETs the endpoint and returns the sessions with the account they belong to", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json([SESSION], { headers: { "X-Account-Id": "alex" } }),
+    ) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await listSavedSprintSessions();
 
-    expect(result).toEqual([SESSION]);
+    expect(result).toEqual({ sessions: [SESSION], accountId: "alex" });
     expect(fetchMock).toHaveBeenCalledWith("/api/sprint-sessions");
+  });
+
+  it("has no account id when the response doesn't name one", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([])) as unknown as typeof fetch);
+    expect(await listSavedSprintSessions()).toEqual({ sessions: [], accountId: null });
   });
 
   it("returns null on a 401 rather than throwing", async () => {

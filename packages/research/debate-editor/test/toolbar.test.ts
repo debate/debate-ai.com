@@ -462,7 +462,10 @@ describe("Word-style ribbon stylesheet", () => {
   });
 
   it("paints ribbon chrome from the plain shadcn theme, with no Word-style effects", () => {
-    expect(css).toMatch(/--dec-chrome-bg:\s*var\(--background\)/);
+    // Ribbon on the theme's card surface, nav sidebar on its sidebar palette.
+    expect(css).toMatch(/--dec-chrome-bg:\s*var\(--card, var\(--background\)\)/);
+    expect(css).toMatch(/\.pmd-nav-panel\s*\{[^}]*--pmd-c-bg:\s*var\(--sidebar, var\(--background\)\)/);
+    expect(css).toMatch(/\.pmd-nav-panel\s*\{[^}]*--pmd-c-hover:\s*var\(--sidebar-accent/);
     expect(css).toMatch(/--dec-chrome-border:\s*var\(--border\)/);
     // No coloured Word File tab, underlined tabs, or tinted tab band.
     expect(css).not.toMatch(/\.dec-menubar-file[^{]*\{[^}]*background:\s*var\(--primary\)/);

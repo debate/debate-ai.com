@@ -1,13 +1,13 @@
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Debates",
+  title: "Practice",
   description:
-    "Online Challenges against players or the AI, Practice Drills from each round's flow, Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics, on one page",
+    "Practice rounds (Group Lessons, Practice Partners, online coaching, Practice Round Simulator, Practice vs AI), Online Challenges, Practice Drills, Topic Sign-ups, Judge Sign-ups and Topics",
 }
 
 /**
- * Practice Debates: Online Challenges, Practice Drills, Practice Partners,
- * Topic Sign-ups, Judge Sign-ups and Topics, one tab each.
+ * Practice: Practice section plus Online Challenges, Practice Drills,
+ * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics.
  */
 export { default } from "@debate-ai/webview/routes/practice-debates/page"
