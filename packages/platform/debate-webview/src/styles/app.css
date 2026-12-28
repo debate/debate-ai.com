@@ -6,6 +6,7 @@
 @import "tw-animate-css";
 @import "./themes.css";
 @import "../../../../round/debate-flow/src/styles/ebb-scope.css";
+@import "../../../../round/debate-flow2/src/styles/flow2.css";
 /* Fixes where the REASON editor's `vendor` layer sits in the cascade (after
    Tailwind's own layers). Its styles themselves are in `reason-editor.css`,
    which only the /doc workspace chunk imports: at 3.4 MB they used to make

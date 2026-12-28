@@ -13,8 +13,8 @@
  * is unit-testable without mounting the form, mirroring
  * `round/round-pairings-client.ts`'s split. Never throws — a failed invite
  * dispatch shouldn't block or roll back the round, which is already created
- * locally either way — callers get `null` on any failure and can decide
- * whether to surface that.
+ * locally either way — callers get the reason instead, which
+ * `describeInviteFailure` words for the host.
  *
  * @module round/round-invite-client
  */
@@ -22,7 +22,35 @@
 export interface RoundInviteResult {
   notified: string[];
   emailed: string[];
+  /** Not invited, and asking again won't change it (opted out of these emails, or no email provider). */
   skipped: string[];
+  /** Not invited because storing or sending it failed; asking again may work. */
+  failed: string[];
+}
+
+/**
+ * Why no invite was confirmed: `signed-out` (401), `busy` (503, nobody was
+ * invited), `no-answer` (offline, or the answer was lost, so some may have
+ * gone out) or `failed` (any other refusal).
+ */
+export type RoundInviteFailure = "signed-out" | "busy" | "no-answer" | "failed";
+
+export type RoundInviteOutcome =
+  | ({ ok: true } & RoundInviteResult)
+  | { ok: false; reason: RoundInviteFailure };
+
+/** What to tell the host when a whole invite request failed. */
+export function describeInviteFailure(reason: RoundInviteFailure): string {
+  switch (reason) {
+    case "signed-out":
+      return "Invites weren't sent. Sign in to invite people to this round.";
+    case "busy":
+      return "Invites weren't sent: the server is busy. Try again in a few seconds.";
+    case "no-answer":
+      return "No answer from the server, so invites may not have been sent. Check your connection.";
+    default:
+      return "Invites weren't sent: something went wrong on the server.";
+  }
 }
 
 export interface RoundInviteRequest {
@@ -67,26 +95,36 @@ export function computeAddedInviteEmails(
   return added;
 }
 
+const emailList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+
 /**
- * Posts a Create New Round invite request. Resolves to `null` (rather than
- * throwing) when signed out (`401`) or on any other failure — the caller
- * already created the round locally, so an invite failure is reported, not
- * fatal.
+ * Posts a Create New Round invite request. Never throws — the caller already
+ * created the round locally, so an invite failure is reported, not fatal.
  */
 export async function sendRoundInvites(
   request: RoundInviteRequest,
   endpoint = "/api/rounds/invite",
-): Promise<RoundInviteResult | null> {
+): Promise<RoundInviteOutcome> {
   try {
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(request),
     });
-    if (!res.ok) return null;
-    return (await res.json()) as RoundInviteResult;
+    if (!res.ok) {
+      return { ok: false, reason: res.status === 401 ? "signed-out" : res.status === 503 ? "busy" : "failed" };
+    }
+    const data = (await res.json()) as Partial<Record<keyof RoundInviteResult, unknown>>;
+    return {
+      ok: true,
+      notified: emailList(data.notified),
+      emailed: emailList(data.emailed),
+      skipped: emailList(data.skipped),
+      failed: emailList(data.failed),
+    };
   } catch (error) {
     console.error("Unable to send round invites:", error);
-    return null;
+    return { ok: false, reason: "no-answer" };
   }
 }

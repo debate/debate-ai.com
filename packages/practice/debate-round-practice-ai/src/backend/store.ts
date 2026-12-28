@@ -138,18 +138,18 @@ export interface DebateStore {
   saveTranscript?(input: DebateTranscriptInput): Promise<void>
   /**
    * Read the user's score/badges/streak. Not used by `applyGamificationAward`
-   * itself (which re-reads the row fresh right before writing, so two rounds
-   * finishing concurrently can't clobber each other's points) — kept as a
+   * itself (which reads the row itself, so two rounds finishing
+   * concurrently can't clobber each other's points) — kept as a
    * separate capability probe and for hosts that want to display a profile.
    */
   getGamificationProfile?(userId: string): Promise<GamificationProfile | null>
   /**
-   * Compute and persist a round's award. Implementations must read the
-   * user's current score/badges immediately before writing (mirroring the
-   * Go `$inc`/`$addToSet` writes' atomicity) rather than trusting a
-   * previously-fetched `GamificationProfile`, so that two rounds finishing
-   * close together each keep their points instead of the second write
-   * silently overwriting the first.
+   * Compute and persist a round's award. Implementations must write only
+   * while the score/badges/streak are still what the award was computed from
+   * (mirroring the Go `$inc`/`$addToSet` writes' atomicity), and otherwise
+   * read again and recompute, so that two rounds finishing together each
+   * keep their points. Reading just before writing isn't enough: another
+   * request can land between the two. Throws when it can't save the award.
    */
   applyGamificationAward?(
     userId: string,

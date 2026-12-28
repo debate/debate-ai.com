@@ -399,8 +399,9 @@ function buildConditions(
   if (params.lecturesOnly) conditions.push(isNull(videos.style));
   if (params.topPicksOnly) conditions.push(eq(videos.isTopPick, true));
   // Old merged keys stay in stored rows, so a category matches all of them.
-  // The WSD, ACC, Parli and Congress collections also take the rounds filed
-  // under that style.
+  // The WSD, ACC and Congress collections also take the rounds filed under
+  // that style. Parli and Mock Trial stay split: rounds by style, lectures by
+  // category_key.
   if (params.categoryKey) {
     const inCategory = isOpenPublicKey(params.categoryKey)
       ? openPublicCondition()

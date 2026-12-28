@@ -36,6 +36,17 @@ describe("parseDebateStyle", () => {
     expect(parseDebateStyle("One Last Time - Final Round", "American Mock Trial Association (AMTA)")).toBe(10);
   });
 
+  it("files competitive Extemp rounds as Extemp (style 11) and does not tag Extemp lectures", () => {
+    expect(parseDebateStyle("Tournament of Champions Extemporaneous Speaking Final Round - 2025")).toBe(11);
+    expect(parseDebateStyle("USX Semi 1 - Room 7001", "National Speech & Debate Association")).toBe(11);
+    expect(parseDebateStyle("IX Semi 2 - Room 7502", "National Speech & Debate Association")).toBe(11);
+    expect(parseDebateStyle("Extemp Finals @ 2023 Season Championship")).toBe(11);
+    expect(parseDebateStyle("Extemp Drill: 30-Minute Prep for Final Round")).not.toBe(11);
+    expect(
+      parseDebateStyle("Nationals Final Round International Extemp Speech Analysis w/ Anthony Babu"),
+    ).not.toBe(11);
+  });
+
   it("falls back to PF for the DebateDrills channel", () => {
     expect(parseDebateStyle("Smith vs Jones", "DebateDrills")).toBe(2);
   });

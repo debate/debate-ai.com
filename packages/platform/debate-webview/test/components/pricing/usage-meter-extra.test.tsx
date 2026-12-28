@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
-import { bodyText, cleanup, flush, mount } from "../../helpers/dom"
+import { bodyText, button, clickAsync, cleanup, flush, mount } from "../../helpers/dom"
 import { UsageMeter } from "../../../src/components/pricing/UsageMeter"
 
 const fetchMock = vi.fn()
@@ -51,18 +51,25 @@ describe("UsageMeter", () => {
     expect(rows.some((text) => text?.startsWith("card searches") && !text.includes("/"))).toBe(true)
   })
 
-  it("stays hidden when the subscription request is not ok", async () => {
+  it.each([
+    ["the subscription request is not ok", () => respond({}, false)],
+    ["the request fails", () => fetchMock.mockRejectedValue(new Error("offline"))],
+  ])("says usage couldn't load, without showing a count, when %s", async (_name, arrange) => {
+    arrange()
+    const { container } = mount(<UsageMeter />)
+    await flush()
+    expect(container.querySelector("[role=alert]")?.textContent).toContain("Couldn't load today's usage")
+    expect(bodyText()).not.toContain("/ 10")
+  })
+
+  it("loads the usage from Try again", async () => {
     respond({}, false)
     const { container } = mount(<UsageMeter />)
     await flush()
-    expect(container.innerHTML).toBe("")
-  })
-
-  it("stays hidden when the request fails", async () => {
-    fetchMock.mockRejectedValue(new Error("offline"))
-    const { container } = mount(<UsageMeter />)
-    await flush()
-    expect(container.innerHTML).toBe("")
+    respond({ tier: "pro-vip", usage: { llmRequests: 4, cardAiAnalyses: 0, cardSearches: 0 } })
+    await clickAsync(button("Try again"))
+    expect(container.querySelector("[role=alert]")).toBeNull()
+    expect(bodyText()).toContain("AI requests4 / 200")
   })
 
   it("ignores a response that lands after unmount", async () => {

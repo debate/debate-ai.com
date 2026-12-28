@@ -34,9 +34,11 @@ type Flushed = { collection: string; pushed: number; error?: string }
 const autoSync = vi.hoisted(() => ({
   markToolRecordsSynced: vi.fn(),
   notePendingToolRecordChanges: vi.fn(),
+  rememberOpenedToolRecords: vi.fn(),
   resetToolRecordAutoSync: vi.fn(),
   startToolRecordAutoSync: vi.fn<(onFlush: (results: Flushed[]) => void) => () => void>(),
   stopToolRecordAutoSync: vi.fn(),
+  toolRecordsBeforeMerge: vi.fn<(key: string) => ReadonlyMap<string, string> | undefined>(),
 }))
 vi.mock("@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync", () => autoSync)
 
@@ -102,6 +104,38 @@ describe("useToolRecordSync", () => {
     const { result } = await render()
     expect(mirror.hydrateToolRecords).not.toHaveBeenCalled()
     expect(result.current.reconciled).toBe(false)
+  })
+
+  it("remembers the stores while the session loads, and hands each merge its copy", async () => {
+    const before = new Map([["set-1", "{}"]])
+    autoSync.toolRecordsBeforeMerge.mockImplementation((key) => (key === "drillSets" ? before : undefined))
+    session.current = { isAuthenticated: false, isLoading: true }
+    const hook = await render()
+    expect(autoSync.rememberOpenedToolRecords).toHaveBeenCalledTimes(1)
+    // Not forgotten by the signed-out reset that also runs while the session loads.
+    expect(autoSync.rememberOpenedToolRecords.mock.invocationCallOrder[0]).toBeGreaterThan(
+      autoSync.resetToolRecordAutoSync.mock.invocationCallOrder.at(-1)!,
+    )
+
+    autoSync.resetToolRecordAutoSync.mockClear()
+    session.current = { isAuthenticated: true, isLoading: false, user: { id: "user-1" } }
+    await hook.rerender(undefined)
+    await flush()
+    expect(autoSync.resetToolRecordAutoSync).not.toHaveBeenCalled()
+    expect(mirror.hydrateToolRecords.mock.calls.map(([key, options]) => [key, options.before])).toEqual([
+      ["drillSets", before],
+      ["judgeDecisions", undefined],
+    ])
+    autoSync.toolRecordsBeforeMerge.mockReset()
+  })
+
+  it("forgets the remembered stores once the session turns out signed out", async () => {
+    session.current = { isAuthenticated: false, isLoading: true }
+    const hook = await render()
+    autoSync.resetToolRecordAutoSync.mockClear()
+    session.current = { isAuthenticated: false, isLoading: false }
+    await hook.rerender(undefined)
+    expect(autoSync.resetToolRecordAutoSync).toHaveBeenCalled()
   })
 
   it("merges every collection once, baselining each, then starts the watcher", async () => {

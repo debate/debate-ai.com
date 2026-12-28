@@ -210,6 +210,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         icon: Search,
         aliases: [
           "/research/team",
+          "/research/market",
           "/practice/level",
           "/practice/prep",
           "/practice/briefings",

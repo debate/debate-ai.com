@@ -15,7 +15,7 @@ const nav = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => nav.params }));
 vi.mock("../src/round/drill-script-client", () => ({ requestDrillScript: vi.fn() }));
 vi.mock("../src/round/drill-sets-client", () => ({
-  listSavedDrillSets: async () => null,
+  loadSavedDrillSets: async () => null,
   saveDrillSetToAccount: async () => {},
   deleteSavedDrillSetFromAccount: async () => {},
 }));

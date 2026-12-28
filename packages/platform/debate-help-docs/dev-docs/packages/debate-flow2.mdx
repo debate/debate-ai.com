@@ -2,52 +2,38 @@
 title: "debate-flow2"
 ---
 
-# @debate-ai/flow2
+# debate-flow2
 
-Guided Public Forum flow sheet for judges and debaters, mounted at `/flow2` via
-`debate-webview` and `apps/debate-web`. Keeps its model, speech guide, timers,
-localStorage persistence, OpenRouter PKCE client, and `.flow2-root`-scoped stylesheet
-inside this standalone workspace package with zero sibling `@debate-ai/*` dependencies.
+**flow2** is a one-page Public Forum flow made for lay (first-time) judges. It
+lives at [`/flow2`](https://debate-ai.com/flow2).
 
-## Package layout
+1. **Set up the round**: resolution (prefilled with the current NSDA PF topic
+   from `@debate-ai/rankings/data/debate-topics.json`), team names, a coach
+   card for every speech ("listen for / write / careful"), the speech timer,
+   3-minute prep timers for each team, and the speaking order.
+2. **Your flow**: one sheet per team. Each row is one argument; columns are
+   that team's constructive, the other team's rebuttal, both summaries and
+   both final focuses. Boxes can be marked 💤 dropped, ➜ extended, ⭐ deciding.
+   Focus mode follows the current speech and dims the other columns.
+3. **Your decision**: three guiding questions, hints for unanswered and
+   un-extended arguments, the vote, the reason for decision, copy / print,
+   and optional AI feedback.
 
+Everything is saved only in the browser (`localStorage` key
+`debate-ai:flow2:round-v1`). AI feedback runs on the judge's own OpenRouter
+account (OAuth PKCE sign-in or a pasted key) and always uses `openrouter/free`.
+
+```tsx
+import { Flow2App } from "@debate-ai/flow2"
+import "@debate-ai/flow2/styles/flow2.css"
 ```
-debate-flow2/
-├── src/
-│   ├── types.ts        # RoundData, FlowRow, FlowCell, FlowItem, Side, SpeakingOrder
-│   ├── speeches.ts     # 8 PF speeches, 11-step ProFirst/ConFirst guide, column visibility
-│   ├── model.ts        # Pure state transitions, example round, drop/unanswered/thread logic
-│   ├── storage.ts      # localStorage auto-save, unreadable backup, revision conflict checks
-│   ├── openrouter.ts   # Browser PKCE OAuth and 3-prompt AI summary client
-│   ├── sound.ts        # Web Audio API timer chime
-│   ├── styles/         # Scoped .flow2-root CSS and landscape print layout
-│   └── components/     # Flow2App, SetupSection, FlowSheet, BallotSection, ConfirmDialog
-└── test/               # Unit and jsdom UI tests
-```
 
-## Persistence and AI integration
+flow2 is separate from `@debate-ai/flow-ebb` (`packages/round/debate-flow`), the
+keyboard-first flow editor used inside live rounds.
 
-- `src/storage.ts` saves round state under `flow2-round-v1` and judge progress
-  (step, active tab, focus mode) under `flow2-progress-v1`. Corrupted JSON is copied to
-  `flow2-round-v1-unreadable-backup` instead of silently discarded, and an incrementing
-  revision counter (`flow2-round-v1-revision`) detects multi-tab edits so an older tab
-  does not overwrite a newer save without prompting.
-- `src/openrouter.ts` implements browser-only PKCE OAuth against OpenRouter and stores
-  the resulting API key in `sessionStorage` only (cleared when the tab closes).
-
-Known gaps:
-
-- Round state is stored locally in `localStorage` only; it does not sync to a signed-in
-  Debate AI account yet.
-- The current NSDA topic button uses the built-in resolution constant rather than
-  fetching an external feed at runtime.
-
-## Tests
-
-```bash
-bun run typecheck
-bun run test -- packages/round/debate-flow2
-```
+It was written from scratch for this repo, with features modeled on the
+public "Flower" PF judge flow at flower.devfire.io; no code or assets from
+that site are included (it publishes no license or source).
 
 ## Dependency graph
 

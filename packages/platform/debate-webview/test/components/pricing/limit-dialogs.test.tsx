@@ -58,7 +58,7 @@ import {
   saveReferralInviteAwareness,
 } from "../../../src/lib/referrals/pending-code";
 import { act } from "react";
-import { bodyText, click, cleanup, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
+import { bodyText, button, click, clickAsync, cleanup, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
 
 beforeAll(() => installDomShims());
 beforeEach(() => {
@@ -243,6 +243,31 @@ describe("SubscriptionDialog", () => {
     click(testId("key-form")!);
     await flush();
     expect(document.querySelector("[role=dialog]")).toBeNull();
+  });
+
+  it("says the plans couldn't load, and shows them from Try again", async () => {
+    subscriptionRoute({ error: "x" }, 500);
+    mount(<SubscriptionDialog />);
+    await fire(bus.state.subscription);
+    expect(document.querySelector("[role=alert]")?.textContent).toContain("Couldn't load your plan");
+    expect(testId("plans")).toBeNull();
+    subscriptionRoute(info());
+    await clickAsync(button("Try again"));
+    expect(document.querySelector("[role=alert]")).toBeNull();
+    expect(testId("plans")).not.toBeNull();
+  });
+
+  it("asks again on each opening instead of showing the last opening's plan", async () => {
+    subscriptionRoute(info());
+    mount(<SubscriptionDialog />);
+    await fire(bus.state.subscription);
+    click(testId("key-form")!);
+    await flush();
+    globalThis.fetch = vi.fn(() => new Promise(() => {})) as unknown as typeof fetch;
+    await fire(bus.state.subscription);
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
+    expect(testId("plans")).toBeNull();
+    expect(document.querySelector("[role=alert]")).toBeNull();
   });
 
   it("reminds invitees about the welcome bonus on the subscription dialog", async () => {

@@ -110,7 +110,7 @@ describe("useResearchProgressGoalSync", () => {
 
   it("keeps the local goal when the account load fails", async () => {
     setGoalForContributor({ contributorId: ME, targetCompletedTaskCount: 6 });
-    m.fetchResearchProgressGoal.mockRejectedValueOnce(new Error("Database unavailable"));
+    m.fetchResearchProgressGoal.mockRejectedValue(new Error("Database unavailable"));
     const hook = await renderHook(() => useResearchProgressGoalSync(ME));
     await settle();
 
@@ -310,6 +310,117 @@ describe("useResearchProgressGoalSync", () => {
 
       expect(m.saveResearchProgressGoal).toHaveBeenCalledTimes(1);
       expect(getPendingResearchGoalChange(ME)).toBeDefined();
+      await hook.unmount();
+    });
+  });
+
+  describe("telling the user and trying again", () => {
+    const GOAL_9 = { targetCompletedTaskCount: 9, topic: undefined, targetDate: undefined };
+    const goOnline = () => flush(() => void window.dispatchEvent(new Event("online")));
+
+    async function openPage(load: () => void = () => m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal: null })) {
+      load();
+      const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+      await settle();
+      return hook;
+    }
+
+    it("reports a failed save, and a retry that works clears it", async () => {
+      const hook = await openPage();
+      expect(hook.result.current.accountSave).toBe("ok");
+      m.saveResearchProgressGoal.mockRejectedValueOnce(new Error("offline"));
+      hook.result.current.saveGoal(9);
+      await settle();
+      expect(hook.result.current.accountSave).toBe("failed");
+
+      let answer!: () => void;
+      m.saveResearchProgressGoal.mockReturnValueOnce(new Promise<void>((resolve) => (answer = resolve)));
+      await flush(() => hook.result.current.retryAccountSave());
+      expect(hook.result.current.accountSave).toBe("retrying");
+      answer();
+      await settle();
+      expect(hook.result.current.accountSave).toBe("ok");
+      expect(m.saveResearchProgressGoal).toHaveBeenLastCalledWith(GOAL_9);
+      expect(getPendingResearchGoalChange(ME)).toBeUndefined();
+      await hook.unmount();
+    });
+
+    it("keeps reporting a retry that fails too", async () => {
+      const hook = await openPage();
+      m.saveResearchProgressGoal.mockRejectedValue(new Error("offline"));
+      hook.result.current.clearGoal();
+      await settle();
+      hook.result.current.retryAccountSave();
+      await settle();
+      expect(m.saveResearchProgressGoal).toHaveBeenCalledTimes(2);
+      expect(hook.result.current.accountSave).toBe("failed");
+      expect(getPendingResearchGoalChange(ME)).toBeDefined();
+      await hook.unmount();
+    });
+
+    it("sends a failed change when the browser comes back online, and only then", async () => {
+      const hook = await openPage();
+      await goOnline();
+      expect(m.fetchResearchProgressGoal).toHaveBeenCalledTimes(1);
+      expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
+
+      m.saveResearchProgressGoal.mockRejectedValueOnce(new Error("offline"));
+      hook.result.current.saveGoal(9);
+      await settle();
+      await goOnline();
+      await settle();
+      expect(m.saveResearchProgressGoal.mock.calls).toEqual([[GOAL_9], [GOAL_9]]);
+      expect(hook.result.current.accountSave).toBe("ok");
+
+      await hook.unmount();
+      await goOnline();
+      expect(m.saveResearchProgressGoal).toHaveBeenCalledTimes(2);
+    });
+
+    it("adopts the account's goal once a failed load can be repeated", async () => {
+      const hook = await openPage(() => m.fetchResearchProgressGoal.mockRejectedValueOnce(new Error("offline")));
+      // Nothing was changed, so there is nothing to report.
+      expect(hook.result.current.accountSave).toBe("ok");
+      m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal: ACCOUNT_GOAL });
+      await goOnline();
+      await settle();
+      expect(hook.result.current.goalProgress?.goal.targetCompletedTaskCount).toBe(20);
+      expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
+      await hook.unmount();
+    });
+
+    it("loads the account again before sending a change made after the load failed", async () => {
+      const hook = await openPage(() => m.fetchResearchProgressGoal.mockRejectedValue(new Error("offline")));
+      hook.result.current.saveGoal(9);
+      await settle();
+      expect(hook.result.current.accountSave).toBe("failed");
+      expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
+
+      m.fetchResearchProgressGoal.mockResolvedValue({ goal: ACCOUNT_GOAL });
+      hook.result.current.retryAccountSave();
+      await settle();
+      expect(m.saveResearchProgressGoal.mock.calls).toEqual([[GOAL_9]]);
+      expect(getGoalForContributor(ME)?.targetCompletedTaskCount).toBe(9);
+      expect(hook.result.current.accountSave).toBe("ok");
+      await hook.unmount();
+    });
+
+    it("reports nothing when signed out, but keeps reporting a change whose login ended", async () => {
+      const signedOut = await openPage(() => m.fetchResearchProgressGoal.mockResolvedValueOnce(null));
+      signedOut.result.current.saveGoal(4);
+      await settle();
+      await goOnline();
+      expect(signedOut.result.current.accountSave).toBe("ok");
+      expect(m.fetchResearchProgressGoal).toHaveBeenCalledTimes(1);
+      await signedOut.unmount();
+
+      const hook = await openPage(() => m.fetchResearchProgressGoal.mockRejectedValueOnce(new Error("offline")));
+      expect(hook.result.current.accountSave).toBe("failed");
+      m.fetchResearchProgressGoal.mockResolvedValueOnce(null);
+      hook.result.current.retryAccountSave();
+      await settle();
+      expect(hook.result.current.accountSave).toBe("failed");
+      expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
       await hook.unmount();
     });
   });

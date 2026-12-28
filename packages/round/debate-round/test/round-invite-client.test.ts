@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   sendRoundInvites,
   computeAddedInviteEmails,
+  describeInviteFailure,
   type RoundInviteRequest,
 } from "../src/round/round-invite-client";
 
@@ -26,7 +27,8 @@ describe("sendRoundInvites", () => {
 
     const result = await sendRoundInvites(REQUEST);
 
-    expect(result).toEqual({ notified: ["a@example.com"], emailed: ["b@example.com"], skipped: [] });
+    // A list the server left out reads as empty.
+    expect(result).toEqual({ ok: true, notified: ["a@example.com"], emailed: ["b@example.com"], skipped: [], failed: [] });
     expect(fetchMock).toHaveBeenCalledWith("/api/rounds/invite", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -34,20 +36,33 @@ describe("sendRoundInvites", () => {
     });
   });
 
-  it("resolves to null on a 401 rather than throwing", async () => {
-    const fetchMock = vi.fn(async () => ({ ok: false, status: 401 })) as unknown as typeof fetch;
-    vi.stubGlobal("fetch", fetchMock);
+  it.each([
+    [401, "signed-out"],
+    [503, "busy"],
+    [500, "failed"],
+  ])("says why on a %i rather than throwing", async (status, reason) => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status })));
 
-    expect(await sendRoundInvites(REQUEST)).toBeNull();
+    expect(await sendRoundInvites(REQUEST)).toEqual({ ok: false, reason });
   });
 
-  it("resolves to null when fetch itself throws", async () => {
+  it("reports no answer when fetch itself throws", async () => {
     const fetchMock = vi.fn(async () => {
       throw new Error("network down");
     }) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(await sendRoundInvites(REQUEST)).toBeNull();
+    expect(await sendRoundInvites(REQUEST)).toEqual({ ok: false, reason: "no-answer" });
+  });
+});
+
+describe("describeInviteFailure", () => {
+  it("asks for sign-in only when signed out, and doesn't claim nothing was sent when no answer came", () => {
+    expect(describeInviteFailure("signed-out")).toContain("Sign in");
+    expect(describeInviteFailure("busy")).toContain("busy");
+    expect(describeInviteFailure("failed")).toContain("weren't sent");
+    expect(describeInviteFailure("no-answer")).toContain("may not have been sent");
   });
 });
 

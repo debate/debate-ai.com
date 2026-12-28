@@ -1,9 +1,10 @@
 {
   "name": "@debate-ai/flow2",
   "version": "0.1.0",
-  "description": "flow2 — a friendly, guided Public Forum flow sheet for judges and debaters, faithfully modeled on flower.devfire.io with speech guides, speech & prep timers, reply-linked sub-points, focus mode, ballot summary, print sheets, and optional OpenRouter AI feedback.",
+  "description": "flow2: a friendly, step-by-step Public Forum flow sheet for new (lay) judges, with speech coaching, timers, dropped-argument hints and a ballot helper",
   "type": "module",
-  "license": "MPL-2.0",
+  "author": "vtempest",
+  "license": "rights.institute/prosper",
   "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/round/debate-flow2#readme",
   "repository": {
     "type": "git",
@@ -27,7 +28,12 @@
     "README.md"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vp test run",
+    "test:watch": "vp test"
+  },
+  "dependencies": {
+    "@debate-ai/rankings": "workspace:*"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
@@ -37,12 +43,8 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "jsdom": "31.0.1",
     "typescript": "^7.0.2",
-    "vite-plus": "catalog:",
-    "vitest": "catalog:"
-  },
-  "publishConfig": {
-    "access": "public"
+    "vitest": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

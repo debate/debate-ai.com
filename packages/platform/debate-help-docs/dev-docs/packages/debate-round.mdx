@@ -312,6 +312,30 @@ index on the ids inside `data`). The flow is still removed on OK; the rounds
 keep pointing at it and skip it when loaded elsewhere, and pick it up again
 if the flow is saved again.
 
+## Round invites
+
+Creating a round, or adding people to one, posts their emails to
+`/api/rounds/invite` through `sendRoundInvites` (`round/round-invite-client.ts`).
+It never throws: it answers `{ ok: true, notified, emailed, skipped, failed }` or
+`{ ok: false, reason }` (`signed-out`, `busy`, `no-answer`, `failed`), and
+`dispatchRoundInvites` in `useRoundEditorForm.ts` toasts either.
+
+The route handles recipients one by one, so one failure doesn't lose the rest.
+`failed` (a notification not stored, an email not sent) gets **Try again** for
+those addresses only; `skipped` (opted out, or no email provider) doesn't, since
+asking again changes nothing. A failed session or account lookup answers
+`503 busy` before anyone is invited.
+
+Known gaps:
+
+- If the answer is lost after the server did the work, **Try again** invites
+  the same people twice; requests carry no id the server could match.
+- Unsent invites are kept only in the message: once it closes, that person has to
+  be removed from the round, saved, and added back to be invited.
+
+Tests: `test/round-invite-client.test.ts`, `test/useRoundEditorForm.test.tsx` and
+the app's `lib/api/__tests__/rounds-invite-route.test.ts`.
+
 ## Pairing schedule deep links
 
 `PreRoundBriefingsPanel`'s pairing schedule (`hooks/useRoundPairings.ts`,
@@ -411,12 +435,33 @@ form's draft has no `updatedAt`. Tests: `test/useRoundPairings.hook.test.ts` and
 the "deletes the account hasn't confirmed" block in
 `test/useStrategyRecommendations.hook.test.ts`.
 
+A pairing deleted on another device is dropped here instead of being pushed back
+up. `GET /api/round-pairings` names its account in `X-Account-Id`, and the merge
+keeps the ids that account held under `roundPairings` in the shared baseline
+(`account-sync/synced-id-baseline.ts` in the same package). A local pairing in
+the baseline but not in the answer was deleted elsewhere; any other is pushed.
+Three rules keep unsaved work from being dropped:
+
+- `savePairing` takes the id out of the baseline (`forgetSyncedId`) until that
+  exact copy reaches the account.
+- The baseline is read both before the request and after the answer, so neither
+  another tab's new pairing nor an edit made meanwhile looks deleted.
+- The route leaves the header out when it can't read one of the account's rows.
+  With no header, no baseline yet, or another account's, the merge only fills
+  gaps, as before.
+
+Tests: the "pairings deleted on another device" block in
+`test/useRoundPairings.hook.test.ts`.
+
 Known gaps:
 
 - The panels don't say when an account delete failed, and it is retried only on
   the next page load.
-- There are no tombstones, so a second device that still has the record pushes
-  it back up on its next merge.
+- A strategy recommendation deleted on one device is still pushed back up by a
+  second device that has it: only pairings use the baseline.
+- A pairing deleted elsewhere goes away here on the next page load, not live.
+  One deleted before this browser's first merge with a baseline, or whose copy
+  here differed from the account's at that merge, is still pushed back up.
 - Account pairings saved before this change have no `updatedAt`, so a pending
   delete removes them whenever they were saved. The comparison also trusts each
   device's clock.

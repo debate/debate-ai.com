@@ -230,4 +230,54 @@ describe("useThemeState", () => {
     expect(result.current.colorTheme).toBe(custom.id);
     expect(document.documentElement.classList.contains(`theme-${custom.id}`)).toBe(true);
   });
+
+  describe("when the account sync changes the saved custom themes", () => {
+    /** What the tool-record merge does: rewrites the store and dispatches `storage` in this window. */
+    const adopt = (themes: unknown[]) => {
+      const newValue = JSON.stringify(themes);
+      localStorage.setItem("custom-themes", newValue);
+      window.dispatchEvent(new StorageEvent("storage", { key: "custom-themes", newValue }));
+    };
+
+    it("lists a theme made on another device and repaints an edited one", async () => {
+      const { createDefaultCustomTheme } = await import("@debate-ai/round");
+      const theme = createDefaultCustomTheme("From laptop");
+      const { result } = await mountHook();
+      expect(result.current.customThemes).toEqual([]);
+      await flush(() => adopt([theme]));
+      expect(result.current.customThemes).toEqual([theme]);
+
+      await flush(() => result.current.handleThemeChange(theme.id));
+      await flush(() => adopt([{ ...theme, light: { ...theme.light, primary: "#fedcba" } }]));
+      expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#fedcba");
+    });
+
+    it("falls back to the account's theme when the selected one was deleted elsewhere", async () => {
+      const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
+      const theme = upsertCustomTheme(createDefaultCustomTheme("Deleted"));
+      localStorage.setItem("color-theme", theme.id);
+      mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
+      const { result } = await mountHook();
+      expect(result.current.colorTheme).toBe(theme.id);
+
+      await flush(() => adopt([]));
+      expect(result.current.colorTheme).toBe("cyberpunk");
+      expect(localStorage.getItem("color-theme")).toBe("cyberpunk");
+      expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(true);
+      expect(document.documentElement.style.getPropertyValue("--primary")).toBe("");
+      expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+    });
+  });
+
+  it("still saves the default to the account when the selected custom theme is deleted here", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
+    const theme = upsertCustomTheme(createDefaultCustomTheme("Mine"));
+    localStorage.setItem("color-theme", theme.id);
+    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
+    const { result } = await mountHook();
+    await flush(() => result.current.removeCustomTheme(theme.id));
+    expect(result.current.customThemes).toEqual([]);
+    expect(result.current.colorTheme).toBe("nature");
+    expect(mocks.saveUserSettings).toHaveBeenCalledWith({ colorTheme: "nature" });
+  });
 });

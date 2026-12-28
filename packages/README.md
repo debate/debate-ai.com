@@ -127,13 +127,11 @@ bridge, palette, and scoped styles here.
 
 ## debate-flow2
 
-Package name `@debate-ai/flow2`. Guided Public Forum flow sheet for judges and debaters,
-mounted at `/flow2` (`Flow2App`). Includes 11-step speech guidance for Pro-first and
-Con-first speaking orders, built-in speech and prep timers, Pro/Con/Both sheet views,
-Focus mode, sub-point tags and marks, cross-column reply links, extended-argument
-connectors, automatic unanswered/dropped detection, landscape print ballot, local auto-save
-with multi-tab revision protection, and optional OpenRouter PKCE AI round feedback.
-Depends on no other `debate-*` package.
+Package name `@debate-ai/flow2`. **flow2** at [`/flow2`](https://debate-ai.com/flow2): a one-page,
+beginner-friendly Public Forum flow for lay judges, with per-speech coaching, speech and prep timers,
+one sheet per team (💤 dropped / ➜ extended / ⭐ deciding marks), unanswered-argument hints, a ballot
+helper, and optional AI feedback on the judge's own OpenRouter key (`openrouter/free`). Saves only to
+localStorage. Depends on `debate-rankings` for the current PF topic. Separate from `debate-flow`.
 
 ## debate-help-docs
 

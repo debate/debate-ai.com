@@ -87,7 +87,8 @@ function ContactsHubInner() {
         <SharedCardsPanel
           enabled={isAuthenticated}
           shares={shares}
-          contacts={contacts.contacts}
+          // Hides the share-by-code form while the contacts it would offer are unknown.
+          contacts={contacts.failed ? undefined : contacts.contacts}
           onOpen={openShare}
         />
       </TabsContent>

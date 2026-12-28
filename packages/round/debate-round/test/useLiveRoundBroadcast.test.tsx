@@ -19,6 +19,7 @@ vi.mock("@debate-ai/timer/src/recorder/live-radio", async (importOriginal) => ({
   ...radio,
 }))
 
+import { LiveUploadError } from "@debate-ai/timer/src/recorder/live-radio"
 import { useLiveRoundBroadcast } from "../src/round/useLiveRoundBroadcast"
 import { RECORDING_STOPPED_EVENT } from "@debate-ai/timer/src/hooks/useSpeechRecorder"
 import { cleanup, renderHook, run } from "./dom-helpers"
@@ -100,7 +101,7 @@ afterEach(() => {
 describe("useLiveRoundBroadcast", () => {
   it("is off without a slug and never listens for recordings", async () => {
     const h = await hook(opts({ round: baseRound({ slug: "", liveStream: false }) }))
-    expect(h.result.current).toEqual({ streamId: null, enabled: false, onAirSpeech: null })
+    expect(h.result.current).toEqual({ streamId: null, enabled: false, onAirSpeech: null, upload: { retrying: false, lostMs: 0 } })
     await announce("1AC")
     expect(getUserMedia).not.toHaveBeenCalled()
     expect(radio.registerLiveRound).not.toHaveBeenCalled()
@@ -250,5 +251,59 @@ describe("useLiveRoundBroadcast", () => {
     await announce("1NC")
     expect(h.result.current.onAirSpeech).toBe("1NC")
     expect(recorders[0].state).toBe("inactive")
+  })
+
+  /** Records one segment of the 1AC and ends the speech. */
+  const speak = async () => {
+    await announce("1AC")
+    await run(async () => {
+      window.dispatchEvent(new Event(RECORDING_STOPPED_EVENT))
+      await vi.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  it("reports audio that isn't getting through, and clears it once it does", async () => {
+    radio.uploadLiveSegment.mockRejectedValueOnce(new LiveUploadError("busy", 503, 5000))
+    const h = await hook(opts())
+    await speak()
+    expect(h.result.current.upload).toEqual({ retrying: true, lostMs: 0 })
+    await run(() => vi.advanceTimersByTimeAsync(4900))
+    expect(radio.uploadLiveSegment).toHaveBeenCalledTimes(1)
+    await run(() => vi.advanceTimersByTimeAsync(200))
+    expect(radio.uploadLiveSegment).toHaveBeenCalledTimes(2)
+    expect(radio.uploadLiveSegment.mock.calls[1][1].id).toBe(radio.uploadLiveSegment.mock.calls[0][1].id)
+    expect(h.result.current.upload).toEqual({ retrying: false, lostMs: 0 })
+  })
+
+  it("holds the audio and registers again when switching the stream on had failed", async () => {
+    radio.registerLiveRound.mockResolvedValueOnce(null).mockResolvedValueOnce(null)
+    radio.uploadLiveSegment.mockRejectedValueOnce(new LiveUploadError("Not found", 404))
+    const h = await hook(opts())
+    await speak()
+    expect(h.result.current.upload.retrying).toBe(true)
+    await run(() => vi.advanceTimersByTimeAsync(1100))
+    expect(radio.registerLiveRound).toHaveBeenCalledTimes(3)
+    expect(radio.uploadLiveSegment).toHaveBeenCalledTimes(2)
+    expect(h.result.current.upload).toEqual({ retrying: false, lostMs: 0 })
+  })
+
+  it("doesn't resend to a stream that is gone, and never registers for an invitee", async () => {
+    radio.uploadLiveSegment.mockRejectedValue(new LiveUploadError("Not found", 404))
+    await hook(opts({ round: baseRound({ liveStream: false }) }))
+    await speak()
+    await run(() => vi.advanceTimersByTimeAsync(20_000))
+    expect(radio.uploadLiveSegment).toHaveBeenCalledTimes(1)
+    expect(radio.registerLiveRound).not.toHaveBeenCalled()
+  })
+
+  it("keeps sending after the round is left, without registering another round", async () => {
+    radio.uploadLiveSegment.mockRejectedValueOnce(new LiveUploadError("busy", 503))
+    const h = await hook(opts())
+    await speak()
+    radio.registerLiveRound.mockClear()
+    h.unmount()
+    await run(() => vi.advanceTimersByTimeAsync(1100))
+    expect(radio.uploadLiveSegment).toHaveBeenCalledTimes(2)
+    expect(radio.registerLiveRound).not.toHaveBeenCalled()
   })
 })

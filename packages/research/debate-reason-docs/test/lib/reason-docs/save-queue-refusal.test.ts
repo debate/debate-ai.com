@@ -136,3 +136,40 @@ describe("DocumentSaveQueue refusals", () => {
     expect(rejections[0]).toEqual({ id: 4, patch: { parentId: 4 }, status: 400, error: "A folder can't be moved into itself." })
   })
 })
+
+describe("DocumentSaveQueue hold", () => {
+  it("sends nothing for a held document until it is released", async () => {
+    const { queue, sent } = makeQueue(() => ({ ok: true, status: 200 }))
+    queue.queue(1, { content: "x" })
+    queue.hold(1)
+    await vi.advanceTimersByTimeAsync(500)
+    await queue.flushAll()
+    expect(sent).toEqual([])
+    expect(queue.state().pendingIds).toEqual([1])
+
+    queue.release(1)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sent).toEqual([{ content: "x" }])
+    expect(queue.state().pendingIds).toEqual([])
+  })
+
+  it("keeps an edit refused mid-delete instead of reporting it", async () => {
+    let answer: (result: SendResult) => void = () => {}
+    const rejections: SaveRejection[] = []
+    const send = vi.fn(() => new Promise<SendResult>((resolve) => (answer = resolve)))
+    const queue = new DocumentSaveQueue({ delayMs: 10, send, onRejected: (r) => rejections.push(r) })
+    queue.queue(1, { title: "New" })
+    await vi.advanceTimersByTimeAsync(10)
+    queue.hold(1)
+    answer({ ok: false, status: 404 })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(rejections).toEqual([])
+    expect(queue.state().pendingIds).toEqual([1])
+
+    // Deleted after all: the edit goes with it.
+    queue.cancel(1)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(queue.state().pendingIds).toEqual([])
+  })
+})

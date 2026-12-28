@@ -77,11 +77,10 @@ export const LEGACY_PATH_PREFIXES: ReadonlyArray<readonly [from: string, to: str
   ["/videos/toppicks", "/videos/goat"],
   // Lectures
   ["/videos/lectures", "/lectures"],
-  // ACC and Parli are collections of debate rounds, not lecture categories.
+  // ACC and Congress are dual-shelf collections of debate rounds, not lecture categories.
+  // Parli and Mock Trial each keep rounds under `/videos/...` and lectures under `/lectures/...`.
   ["/lectures/acc", "/videos/acc"],
   ["/lectures/ACC", "/videos/acc"],
-  ["/lectures/parli", "/videos/parli"],
-  ["/lectures/Parli", "/videos/parli"],
   ["/lectures/congress", "/videos/congress"],
   ["/lectures/Congress", "/videos/congress"],
   // Coaching
@@ -106,6 +105,8 @@ export const ROUND_VIDEO_SLUGS: ReadonlySet<string> = new Set([
   "pf",
   "college",
   "mock_trial",
+  "extemp",
+  "extemp_rounds",
   "rounds",
   "goat",
   "toppicks",

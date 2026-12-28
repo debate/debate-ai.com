@@ -242,6 +242,76 @@ describe("createPracticeVsAiStore gamification", () => {
     expect(profile?.currentStreak).toBe(0)
     vi.useRealTimers()
   })
+
+  /**
+   * Run `other` after an award has read the profile and before it writes, for
+   * the first `times` reads. Returns how many reads the award made.
+   */
+  function interleaveAward(other: () => Promise<unknown>, times = 1) {
+    let reads = 0
+    const racing = new Proxy(db, {
+      get(target, key) {
+        if (key !== "select") return Reflect.get(target, key, target)
+        return (fields: { score: typeof userSettings.practiceVsAiScore }) => ({
+          from: (table: typeof userSettings) => ({
+            where: (where: ReturnType<typeof eq>) => ({
+              limit: async (count: number) => {
+                const rows = await target.select(fields).from(table).where(where).limit(count)
+                if (reads++ < times) await other()
+                return rows
+              },
+            }),
+          }),
+        })
+      },
+    })
+    getDBFromContext.mockResolvedValueOnce(racing)
+    return () => reads
+  }
+
+  const finished = (result: "win" | "loss") => ({ debateType: "user_vs_bot", topic: "Topic", result })
+
+  it("keeps both awards when the account's first two rounds finish together", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    interleaveAward(() => store.applyGamificationAward!("user-1", finished("win")))
+    const award = await store.applyGamificationAward!("user-1", finished("loss"))
+    // Scored on top of the win, so Novice isn't announced twice.
+    expect(award).toMatchObject({ points: 10, badgesAwarded: [], newScore: 60 })
+    expect(await store.getGamificationProfile!("user-1")).toEqual({
+      score: 60,
+      badges: ["FirstWin", "Novice"],
+      currentStreak: 1,
+    })
+  })
+
+  it("keeps a badge and points earned while a later round's award is being saved", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    await store.applyGamificationAward!("user-1", finished("loss"))
+    interleaveAward(() => store.applyGamificationAward!("user-1", finished("win")))
+    await store.applyGamificationAward!("user-1", finished("loss"))
+    expect(await store.getGamificationProfile!("user-1")).toMatchObject({ score: 70, badges: ["Novice", "FirstWin"] })
+  })
+
+  it("awards onto a settings row with no points yet, leaving the other settings alone", async () => {
+    await db.insert(userSettings).values({ userId: "user-1", fontSize: 18 })
+    const store = createPracticeVsAiStore("user-1")
+    // A setting saved mid-award isn't a clash, and isn't overwritten.
+    const reads = interleaveAward(() =>
+      db.update(userSettings).set({ fontFamily: "Georgia" }).where(eq(userSettings.userId, "user-1")),
+    )
+    await store.applyGamificationAward!("user-1", finished("win"))
+    expect(reads()).toBe(1)
+    const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, "user-1"))
+    expect(row).toMatchObject({ practiceVsAiScore: 50, fontSize: 18, fontFamily: "Georgia" })
+  })
+
+  it("fails instead of overwriting when the points never stop changing", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const reads = interleaveAward(() => store.applyGamificationAward!("user-1", finished("loss")), Infinity)
+    await expect(store.applyGamificationAward!("user-1", finished("win"))).rejects.toThrow(/kept changing/)
+    expect(reads()).toBe(8)
+    expect(await store.getGamificationProfile!("user-1")).toMatchObject({ score: 80, badges: ["Novice"] })
+  })
 })
 
 describe("createPracticeVsAiStore listDebates", () => {
@@ -834,5 +904,121 @@ describe("createPracticeVsAiStore transcripts", () => {
     const other = createPracticeVsAiStore("user-2")
     for (const target of [id, "999", "abc"]) await other.saveHistory!(target, [user])
     expect((await createPracticeVsAiStore("user-1").getDebate(id))?.history).toEqual([])
+  })
+})
+
+describe("createPracticeVsAiStore writes that overlap", () => {
+  let db: Awaited<ReturnType<typeof freshDb>>
+
+  beforeEach(async () => {
+    db = await freshDb()
+    getDBFromContext.mockResolvedValue(db)
+  })
+
+  const user = { sender: "User", text: "Tariffs raise prices.", phase: "Opening Statements" }
+  const bot = { sender: "Bot", text: "They protect jobs." }
+  const debrief = { personaId: "socratic", text: "Why did your link hold?", savedAt: 200, writtenAt: 2_000 }
+  const round = {
+    email: "debater@example.com",
+    botName: "Yoda",
+    botLevel: "Legends",
+    topic: "Tariffs",
+    stance: "for",
+    history: [user],
+    phaseTimings: [],
+    createdAt: 100,
+  }
+
+  /**
+   * Let `other` land after a store call has read the round and before it
+   * writes: `db.update` is the first thing the call does after that read.
+   * Runs for the first `times` updates; returns how many updates were tried.
+   */
+  function interleave(other: () => Promise<unknown>, times = 1) {
+    let updates = 0
+    const racing = new Proxy(db, {
+      get(target, key) {
+        if (key !== "update") return Reflect.get(target, key, target)
+        return (table: typeof practiceVsAiDebates) => ({
+          set: (values: Partial<typeof practiceVsAiDebates.$inferInsert>) => ({
+            where: (where: ReturnType<typeof eq>) => ({
+              returning: async () => {
+                if (updates++ < times) await other()
+                return target.update(table).set(values).where(where).returning({ id: practiceVsAiDebates.id })
+              },
+            }),
+          }),
+        })
+      },
+    })
+    getDBFromContext.mockResolvedValueOnce(racing)
+    return () => updates
+  }
+
+  async function savedRound() {
+    const store = createPracticeVsAiStore("user-1")
+    return { store, id: await store.createDebate(round) }
+  }
+
+  it("keeps a debrief saved while the round is being linked to a doc", async () => {
+    const { store, id } = await savedRound()
+    await db.$client.execute(
+      `CREATE TABLE documents (id INTEGER PRIMARY KEY, user_id TEXT NOT NULL, is_folder INTEGER NOT NULL DEFAULT 0)`,
+    )
+    await db.$client.execute(`INSERT INTO documents (id, user_id) VALUES (7, 'user-1')`)
+    interleave(() => store.setDebrief!(id, debrief))
+    await expect(store.setSavedDoc!(id, 7, round.email)).resolves.toBe(true)
+    expect(await store.getDebate(id)).toMatchObject({ savedDocId: 7, debrief })
+  })
+
+  it("keeps a verdict that lands while a debrief is being saved", async () => {
+    const { store, id } = await savedRound()
+    interleave(() => store.setOutcome(id, "User conceded", { history: [user, bot] }))
+    await expect(store.setDebrief!(id, debrief)).resolves.toBe(true)
+    expect(await store.getDebate(id)).toMatchObject({ outcome: "User conceded", history: [user, bot], debrief })
+  })
+
+  it("keeps a debrief that lands while the verdict is being saved", async () => {
+    const { store, id } = await savedRound()
+    interleave(() => store.setDebrief!(id, debrief))
+    await store.setOutcome(id, "User conceded")
+    expect(await store.getDebate(id)).toMatchObject({ outcome: "User conceded", debrief })
+    const [row] = await db.select().from(practiceVsAiDebates).where(eq(practiceVsAiDebates.id, Number(id)))
+    expect(row.result).toBe("loss")
+  })
+
+  it("checks again after a clash: a longer transcript and a later debrief still win", async () => {
+    const { store, id } = await savedRound()
+    interleave(() => store.saveHistory!(id, [user, bot, user]))
+    await store.saveHistory!(id, [user, bot])
+    expect((await store.getDebate(id))?.history).toEqual([user, bot, user])
+
+    interleave(() => store.setDebrief!(id, debrief))
+    await expect(store.setDebrief!(id, { ...debrief, text: "Older.", writtenAt: 1_000 })).resolves.toBe(false)
+    expect((await store.getDebate(id))?.debrief).toEqual(debrief)
+  })
+
+  it("appends each of two overlapping messages once", async () => {
+    const { store, id } = await savedRound()
+    interleave(() => store.appendMessage!(id, bot))
+    await store.appendMessage!(id, user)
+    expect((await store.getDebate(id))?.history).toEqual([user, bot, user])
+  })
+
+  it("doesn't bring back a round removed during the write", async () => {
+    const { store, id } = await savedRound()
+    interleave(() => store.deleteDebate!(id, round.email))
+    await expect(store.setDebrief!(id, debrief)).resolves.toBeUndefined()
+    expect(await store.getDebate(id)).toBeNull()
+  })
+
+  it("fails instead of overwriting when the round never stops changing", async () => {
+    const { store, id } = await savedRound()
+    const updates = interleave(() => store.appendMessage!(id, bot), Infinity)
+    await expect(store.setOutcome(id, "User conceded")).rejects.toThrow(/kept changing/)
+    expect(updates()).toBe(8)
+    const read = await store.getDebate(id)
+    expect(read?.outcome).toBeUndefined()
+    expect(read?.history).toHaveLength(9)
   })
 })

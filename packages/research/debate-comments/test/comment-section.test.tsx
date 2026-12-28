@@ -327,4 +327,44 @@ describe("CommentSection", () => {
     expect(alert?.textContent).toContain("The database is missing tables.");
     expect(button(container, "Try again")).toBeDefined();
   });
+
+  it("doesn't tell a reader to sign in when the server couldn't check, and finds them on Try again", async () => {
+    const thread: { body: CommentThreadResponse } = {
+      body: { comments: [], viewer: null, viewerUnknown: true, totalCount: 0, truncated: false },
+    };
+    const { container } = await mountSection({ thread });
+    expect(container.textContent).toContain("couldn’t check whether you’re signed in");
+    expect(container.textContent).not.toContain("Sign in");
+    expect(container.querySelector("textarea")).toBeNull();
+
+    thread.body = { comments: [], viewer: VIEWER, totalCount: 0, truncated: false };
+    await click(button(container, "Try again"));
+    expect(container.querySelector("textarea")).not.toBeNull();
+    expect(container.textContent).not.toContain("couldn’t check");
+  });
+
+  it("keeps a comment and a reply that weren't posted in their boxes", async () => {
+    const { container } = await mountSection({
+      thread: { comments: [ROOT], viewer: VIEWER, totalCount: 1, truncated: false },
+      post: { status: 503, body: { error: "The server is busy. Try again in a few seconds." } },
+    });
+
+    const root = find<HTMLTextAreaElement>(container, "textarea");
+    await type(root, "my comment");
+    await click(composerButton(root, "Comment"));
+    expect(root.value).toBe("my comment");
+
+    await click(button(container, "Reply"));
+    const reply = findAll<HTMLTextAreaElement>(container, "textarea").at(-1)!;
+    await type(reply, "my reply");
+    await click(composerButton(reply, "Reply"));
+    expect(reply.isConnected).toBe(true);
+    expect(reply.value).toBe("my reply");
+
+    expect(findAll(container, '[role="alert"]').map((node) => node.textContent)).toEqual([
+      "The server is busy. Try again in a few seconds.",
+      "The server is busy. Try again in a few seconds.",
+    ]);
+    expect(findAll(container, "li")).toHaveLength(1);
+  });
 });

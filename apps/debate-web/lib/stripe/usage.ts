@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import { describeError } from "@/lib/database/errors";
 import { usageCounters } from "@/lib/database/schema";
 import { DAILY_LIMIT_KEY, PLAN_LIMIT_HEADER, limitsFor, tierForPlan, type DailyMetric, type TierId, type TierLimits } from "@debate-ai/webview/lib/stripe/limits";
 import { getActiveSubscription } from "./store";
@@ -12,7 +13,8 @@ import { getActiveSubscription } from "./store";
  * rather than locking everyone out of search and AI.
  */
 
-const isMissingTable = (error: unknown) => /no such table/i.test(error instanceof Error ? error.message : String(error));
+/** Whether a query failed for lack of its table. Drizzle keeps the driver's message on `cause`, so the whole chain is read. */
+export const isMissingTable = (error: unknown) => /no such table/i.test(describeError(error));
 
 /** Today's UTC date as `YYYY-MM-DD`, the key daily counters are bucketed by. */
 export function utcDay(now: Date = new Date()): string {
@@ -107,7 +109,12 @@ export async function refundDailyUsage(
   }
 }
 
-/** Today's count for each daily metric. */
+/**
+ * Today's count for each daily metric; zeros when the table doesn't exist yet.
+ *
+ * @throws When the counts can't be read, so a caller never reports "0 used"
+ *   for usage it doesn't know.
+ */
 export async function getDailyUsage(
   db: any,
   subject: string,
@@ -123,7 +130,7 @@ export async function getDailyUsage(
       if (row.metric in usage) usage[row.metric as DailyMetric] = row.count;
     }
   } catch (error) {
-    if (!isMissingTable(error)) console.warn("Failed to read usage", error);
+    if (!isMissingTable(error)) throw error;
   }
   return usage;
 }

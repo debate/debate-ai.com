@@ -37,9 +37,11 @@ export const isItemKind = (value: string): value is ItemKind => (ITEM_KINDS as r
  * Word-count rounds are left out for the same reason: `useWordCountRounds`
  * re-pushes every local round the account lacks, so they are deleted in the
  * Word Count tool, which removes the local copy and the row together.
- * Judge decisions and sent speeches are left out too: `useJudgeDecisions` and
- * `useSpeechSendLogSync` re-push every local entry the account lacks, so they
- * are cleared on the AI Judge Decision and Speech Documents pages instead.
+ * Judge decisions are left out too: `useJudgeDecisions` re-pushes every local
+ * entry the account lacks, so they are cleared on the AI Judge Decision page.
+ * Sent speeches are cleared on the Speech Documents page. `useSpeechSendLogSync`
+ * drops one the account no longer has, but not on a browser that hasn't merged
+ * since it began remembering what the account held.
  */
 export const DELETABLE_ITEM_KINDS = ["docs", "flows", "rounds", "practiceRounds"] as const satisfies readonly ItemKind[];
 export type DeletableItemKind = (typeof DELETABLE_ITEM_KINDS)[number];
