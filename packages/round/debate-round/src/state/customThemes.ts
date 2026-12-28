@@ -11,9 +11,9 @@
  *
  * Signed in, the palettes follow the account as the `customThemes` tool-record
  * collection (`@debate-ai/research-evidence`'s `toolRecordCollections.ts`),
- * keyed by {@link CustomTheme.syncId}. Which theme is *selected* does not:
- * `/api/settings` only accepts registered `THEME_NAMES`, so a custom id picked
- * on one device has to be picked again on another.
+ * keyed by {@link CustomTheme.syncId}. Which theme is *selected* is saved
+ * apart from them, in `user_settings.color_theme`, so its id can reach a device
+ * before its palette does: see `state/accountColorTheme.ts`.
  *
  * @module state/customThemes
  */

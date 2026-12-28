@@ -18,7 +18,9 @@ vi.mock("@debate-ai/round", async () => {
   const theme = await import("../../../round/debate-round/src/state/themeSettings");
   const font = await import("../../../round/debate-round/src/state/fontSettings");
   const custom = await import("../../../round/debate-round/src/state/customThemes");
+  const account = await import("../../../round/debate-round/src/state/accountColorTheme");
   return {
+    ...account,
     ...theme,
     ...font,
     ...custom,

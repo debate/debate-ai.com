@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { canonicalizeColorTheme } from "@debate-ai/round";
+import { canonicalizeColorTheme, isCustomColorThemeId } from "@debate-ai/round";
 import { impersonateUser } from "../../../lib/auth/impersonation";
 import { Button } from "../../../ui/primitives/button";
 import { Badge } from "../../../ui/primitives/badge";
@@ -98,6 +98,8 @@ function formatRelative(value: string | null) {
 
 /** Title-cases a kebab-case theme / font id for the admin directory. */
 function formatThemeLabel(value: string) {
+  // A custom theme's id carries the user's own name for it, and a random suffix.
+  if (isCustomColorThemeId(value)) return "Custom theme";
   const theme = canonicalizeColorTheme(value) ?? value;
   return theme
     .split("-")
