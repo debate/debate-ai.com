@@ -4,7 +4,7 @@
  * mock `/api/settings` client and the real `localStorage` timer store: the
  * account timer merges in on mount, signed-out browsers stay local-only, and
  * the newest click survives a slow account load, a failed one, leaving the
- * page early, and saves that overlap.
+ * page early, saves that overlap, and a save that failed on an earlier visit.
  */
 
 import { act } from "react";
@@ -41,7 +41,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-type Load = { timer: BrainstormSessionTimerState | null } | null;
+type Load = { timer: BrainstormSessionTimerState | null; accountId: string } | null;
 
 beforeEach(() => {
   localStorage.clear();
@@ -52,6 +52,23 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = "";
 });
+
+const PENDING_KEY = "brainstormSessionTimer:pendingAccountChange";
+
+/** One visit to the page: the account answers `load`, then `change` runs, then the page is left. */
+async function visit(
+  load: Load | Error,
+  change?: (timer: ReturnType<typeof useBrainstormSessionTimerSync>) => void,
+): Promise<BrainstormSessionTimerState | null> {
+  if (load instanceof Error) m.fetchTimer.mockRejectedValueOnce(load);
+  else m.fetchTimer.mockResolvedValueOnce(load);
+  const hook = await renderHook(() => useBrainstormSessionTimerSync(true));
+  await settle();
+  if (change) await act(async () => change(hook.result.current));
+  const shown = hook.result.current.timer;
+  await hook.unmount();
+  return shown;
+}
 
 describe("useBrainstormSessionTimerSync", () => {
   it("never contacts the account when nobody is signed in", async () => {
@@ -64,7 +81,7 @@ describe("useBrainstormSessionTimerSync", () => {
   });
 
   it("adopts the account timer on mount and sends each later change", async () => {
-    m.fetchTimer.mockResolvedValueOnce({ timer: ACCOUNT_TIMER });
+    m.fetchTimer.mockResolvedValueOnce({ timer: ACCOUNT_TIMER, accountId: "alex" });
     const hook = await renderHook(() => useBrainstormSessionTimerSync(true));
     await settle();
     expect(hook.result.current.timer).toEqual(ACCOUNT_TIMER);
@@ -85,7 +102,7 @@ describe("useBrainstormSessionTimerSync", () => {
     await act(async () => hook.result.current.start(NOW));
     expect(m.saveTimer).not.toHaveBeenCalled();
 
-    await act(async () => load.resolve({ timer: ACCOUNT_TIMER }));
+    await act(async () => load.resolve({ timer: ACCOUNT_TIMER, accountId: "alex" }));
     expect(hook.result.current.timer).toEqual(STARTED);
     expect(loadBrainstormSessionTimer()).toEqual(STARTED);
     expect(m.saveTimer.mock.calls).toEqual([[STARTED]]);
@@ -125,7 +142,7 @@ describe("useBrainstormSessionTimerSync", () => {
     const hook = await renderHook(() => useBrainstormSessionTimerSync(true));
     await act(async () => hook.result.current.start(NOW));
     await hook.unmount();
-    await act(async () => load.resolve({ timer: ACCOUNT_TIMER }));
+    await act(async () => load.resolve({ timer: ACCOUNT_TIMER, accountId: "alex" }));
     expect(m.saveTimer.mock.calls).toEqual([[STARTED]]);
     expect(loadBrainstormSessionTimer()).toEqual(STARTED);
   });
@@ -136,7 +153,7 @@ describe("useBrainstormSessionTimerSync", () => {
     const hook = await renderHook(() => useBrainstormSessionTimerSync(true));
     startSessionTimer(NOW);
     await act(async () => hook.result.current.reloadFromStorage());
-    await act(async () => load.resolve({ timer: ACCOUNT_TIMER }));
+    await act(async () => load.resolve({ timer: ACCOUNT_TIMER, accountId: "alex" }));
     expect(hook.result.current.timer).toEqual(STARTED);
     expect(loadBrainstormSessionTimer()).toEqual(STARTED);
     expect(m.saveTimer).not.toHaveBeenCalled();
@@ -144,7 +161,7 @@ describe("useBrainstormSessionTimerSync", () => {
   });
 
   it("sends one save at a time, skipping to the newest change", async () => {
-    m.fetchTimer.mockResolvedValueOnce({ timer: null });
+    m.fetchTimer.mockResolvedValueOnce({ timer: null, accountId: "alex" });
     const first = deferred<void>();
     m.saveTimer.mockReturnValueOnce(first.promise);
     const hook = await renderHook(() => useBrainstormSessionTimerSync(true));
@@ -159,5 +176,69 @@ describe("useBrainstormSessionTimerSync", () => {
     expect(m.saveTimer).toHaveBeenCalledTimes(2);
     expect(m.saveTimer).toHaveBeenLastCalledWith(expect.objectContaining({ status: "idle" }));
     await hook.unmount();
+  });
+
+  describe("after a save that failed", () => {
+    const account: Load = { timer: ACCOUNT_TIMER, accountId: "alex" };
+    const RESUMED = { ...ACCOUNT_TIMER, status: "running", endsAt: NOW + 42_000, remainingSecondsWhenPaused: null };
+
+    /** Resumes the account's timer while saving is down. */
+    async function failToSave() {
+      m.saveTimer.mockRejectedValueOnce(new Error("offline"));
+      await visit(account, (timer) => timer.start(NOW));
+      expect(m.saveTimer.mock.calls).toEqual([[RESUMED]]);
+      m.saveTimer.mockClear();
+    }
+
+    it("keeps the change on the next visit and sends it again", async () => {
+      await failToSave();
+      expect(await visit(account)).toEqual(RESUMED);
+      expect(loadBrainstormSessionTimer()).toEqual(RESUMED);
+      expect(m.saveTimer.mock.calls).toEqual([[RESUMED]]);
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+
+    it("keeps it over several visits until a save gets through", async () => {
+      await failToSave();
+      m.saveTimer.mockRejectedValueOnce(new Error("offline"));
+      expect(await visit(account)).toEqual(RESUMED);
+      expect(await visit(account)).toEqual(RESUMED);
+      expect(m.saveTimer).toHaveBeenCalledTimes(2);
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+
+    it("lets a change made on another device since then win", async () => {
+      await failToSave();
+      const elsewhere = { ...ACCOUNT_TIMER, remainingSecondsWhenPaused: 7 };
+      expect(await visit({ timer: elsewhere, accountId: "alex" })).toEqual(elsewhere);
+      expect(m.saveTimer).not.toHaveBeenCalled();
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+
+    it("sends nothing when the save had landed after all", async () => {
+      await failToSave();
+      expect(await visit({ timer: RESUMED as BrainstormSessionTimerState, accountId: "alex" })).toEqual(RESUMED);
+      expect(m.saveTimer).not.toHaveBeenCalled();
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+
+    it("doesn't send it to someone else's account, and still has it when its owner returns", async () => {
+      await failToSave();
+      const theirs = { ...ACCOUNT_TIMER, durationSeconds: 600 };
+      expect(await visit({ timer: theirs, accountId: "sam" })).toEqual(theirs);
+      expect(m.saveTimer).not.toHaveBeenCalled();
+
+      expect(await visit(account)).toEqual(RESUMED);
+      expect(m.saveTimer.mock.calls).toEqual([[RESUMED]]);
+    });
+
+    it("keeps a change made while the account couldn't be read either", async () => {
+      m.saveTimer.mockRejectedValueOnce(new Error("offline"));
+      await visit(new Error("offline"), (timer) => timer.start(NOW));
+      m.saveTimer.mockClear();
+      expect(await visit(account)).toEqual(STARTED);
+      expect(m.saveTimer.mock.calls).toEqual([[STARTED]]);
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
   });
 });
