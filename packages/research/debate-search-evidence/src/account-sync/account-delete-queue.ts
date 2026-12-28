@@ -12,10 +12,25 @@
  * deletion time and `savedAtOf`, so a record saved after the delete, on another
  * device, is kept rather than deleted by the retry.
  *
+ * Such an id can also name a different person's record. A history whose account
+ * list says whose it is passes `lastAccountId` and `accountId`, so a delete is
+ * retried only on the account it was made on, not on whoever signs in to this
+ * browser next.
+ *
  * @module account-sync/account-delete-queue
  */
 
-import { createPendingAccountDeletes } from "./pending-account-deletes"
+import { createPendingAccountDeletes, type PendingAccountDelete } from "./pending-account-deletes"
+
+export interface AccountMergeOptions<T> {
+  /** When a record was last saved. One saved after its recorded deletion time is returned and its delete dropped. */
+  savedAtOf?: (record: T) => number | undefined
+  /**
+   * Whose records these are, or `null` when the answer didn't say: another account's deletes are then
+   * left out of the result but not sent. Left out by a history that doesn't track accounts, which sends every delete.
+   */
+  accountId?: string | null
+}
 
 export interface AccountDeleteQueue {
   /** Deletes `ids` from the account now, or once the merge finds it. A failed one is sent again on the next page load. */
@@ -24,29 +39,32 @@ export interface AccountDeleteQueue {
   cancel(id: string): void
   /** Nobody is signed in, so there is no account copy: later deletes record nothing. */
   markSignedOut(): void
-  /**
-   * Returns the account's records without the ones deleted here, and sends every pending delete.
-   * With `savedAtOf`, a record saved after its recorded deletion time is returned and its delete dropped.
-   */
-  applyToMerge<T>(
-    records: readonly T[],
-    idOf: (record: T) => string,
-    savedAtOf?: (record: T) => number | undefined,
-  ): T[]
+  /** Returns the account's records without the ones deleted here, and sends that account's pending deletes. */
+  applyToMerge<T>(records: readonly T[], idOf: (record: T) => string, options?: AccountMergeOptions<T>): T[]
 }
 
-/** Creates the delete queue whose unconfirmed ids are stored under `storageKey`. */
+/**
+ * Creates the delete queue whose unconfirmed ids are stored under `storageKey`.
+ *
+ * @param lastAccountId The account this browser last synced with. A delete made before this page
+ *   load's merge has named the account is filed under it, until that merge says otherwise.
+ */
 export function createAccountDeleteQueue(
   storageKey: string,
   deleteFromAccount: (id: string) => Promise<unknown>,
+  lastAccountId: () => string | null = () => null,
 ): AccountDeleteQueue {
   const pending = createPendingAccountDeletes(storageKey)
   let session: "unknown" | "signed-in" | "signed-out" = "unknown"
+  /** The account the merge named, or null while it hasn't. */
+  let account: string | null = null
+  /** Deletes made on this page before its merge, by id, with the account each was filed under. */
+  const beforeMerge = new Map<string, string | null>()
 
-  const send = (ids: readonly string[]): void => {
-    for (const id of ids) {
+  const send = (entries: readonly PendingAccountDelete[]): void => {
+    for (const { id, accountId } of entries) {
       deleteFromAccount(id)
-        .then(() => pending.delete(id))
+        .then(() => pending.delete(id, accountId ?? null))
         .catch(() => {
           // Still pending. The record is already gone locally either way.
         })
@@ -56,24 +74,53 @@ export function createAccountDeleteQueue(
   return {
     request: (ids, deletedAt) => {
       if (session === "signed-out") return
-      pending.add(ids, deletedAt)
-      if (session === "signed-in") send(ids)
+      const accountId = account ?? lastAccountId() ?? undefined
+      pending.add(ids, deletedAt, accountId)
+      if (session === "signed-in") send(ids.map((id) => ({ id, accountId })))
+      else for (const id of ids) beforeMerge.set(id, accountId ?? null)
     },
-    cancel: (id) => pending.delete(id),
+    cancel: (id) => {
+      beforeMerge.delete(id)
+      // While the account isn't known, forget every copy: undoing a delete is safer than deleting a saved record.
+      pending.delete(id, account ?? undefined)
+    },
     markSignedOut: () => {
       session = "signed-out"
     },
-    applyToMerge: (records, idOf, savedAtOf) => {
+    applyToMerge: (records, idOf, { savedAtOf, accountId } = {}) => {
       session = "signed-in"
+      account = accountId ?? null
+
+      const isOurs = (entry: PendingAccountDelete): boolean =>
+        accountId === undefined ||
+        entry.accountId === undefined ||
+        entry.accountId === accountId ||
+        // Made on this page, so by whoever this merge found signed in.
+        beforeMerge.get(entry.id) === entry.accountId
+
+      if (account) {
+        for (const entry of pending.entries()) {
+          if (entry.accountId === account || !isOurs(entry)) continue
+          pending.delete(entry.id, entry.accountId ?? null)
+          pending.add([entry.id], entry.deletedAt, account)
+        }
+        beforeMerge.clear()
+      }
+
       if (savedAtOf) {
-        for (const record of records) {
-          const deletedAt = pending.deletedAt(idOf(record))
-          const savedAt = savedAtOf(record)
-          if (deletedAt !== undefined && savedAt !== undefined && savedAt > deletedAt) pending.delete(idOf(record))
+        const savedAt = new Map(records.map((record) => [idOf(record), savedAtOf(record)]))
+        for (const entry of pending.entries().filter(isOurs)) {
+          const saved = savedAt.get(entry.id)
+          if (entry.deletedAt !== undefined && saved !== undefined && saved > entry.deletedAt) {
+            pending.delete(entry.id, entry.accountId ?? null)
+          }
         }
       }
-      const deleting = new Set(pending.values())
-      send([...deleting])
+
+      const ours = pending.entries().filter(isOurs)
+      send(ours)
+      // With no account named, any listed id might be this account's: leave it out, but don't delete it.
+      const deleting = new Set((account ? ours : pending.entries()).map((entry) => entry.id))
       return records.filter((record) => !deleting.has(idOf(record)))
     },
   }
