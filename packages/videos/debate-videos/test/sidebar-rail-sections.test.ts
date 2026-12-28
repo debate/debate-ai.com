@@ -136,8 +136,10 @@ describe("isSidebarRailAppActive", () => {
   const apps = getSidebarRailApps();
   const byHref = (href: string) => apps.find((app) => app.href === href)!;
 
-  it("keeps Debate / Research exact matching", () => {
+  it("keeps Debate / Research exact matching and Teamwork aliases", () => {
     expect(isSidebarRailAppActive(byHref("/research"), "/research")).toBe(true);
+    expect(isSidebarRailAppActive(byHref("/research"), "/research/market")).toBe(true);
+    expect(isSidebarRailAppActive(byHref("/research"), "/research/market/listing-1")).toBe(true);
     expect(isSidebarRailAppActive(byHref("/research"), "/research/cards")).toBe(false);
   });
 
