@@ -159,4 +159,53 @@ describe("state picker on the Tournaments list", () => {
     const labels = stateButtons(el).map((b) => text(b.querySelector(".sr-only")));
     expect(labels).toEqual(["Texas, 1 tournament"]);
   });
+
+  it("places the States trigger and Clear button in the single controls row and expands the panel beneath it", async () => {
+    const el = await page();
+    await settle();
+    const toolbar = el.querySelector("[data-tournaments-toolbar]") as HTMLElement;
+    const controls = toolbar.querySelector("[data-tournaments-controls]") as HTMLElement;
+    const statesToggle = [...controls.querySelectorAll("button[aria-expanded]")].find((b) =>
+      text(b).startsWith("States"),
+    ) as HTMLButtonElement | undefined;
+
+    expect(statesToggle).toBeDefined();
+    expect(toolbar.children).toHaveLength(1);
+    expect(toolbar.firstElementChild).toBe(controls);
+
+    // Every interactive control in the top row uses compact xs/h-7 sizing.
+    const moreTools = controls.querySelector('button[aria-label="More Tools"]') as HTMLElement;
+    const hostLink = controls.querySelector('a[aria-label="Host Tournament"]') as HTMLElement;
+    const judges = controls.querySelector('button[aria-label="Judges"]') as HTMLElement;
+    const circuit = controls.querySelector('button[aria-label="Filter by circuit"]') as HTMLElement;
+    const results = [...controls.querySelectorAll("button")].find((b) => text(b).includes("Results")) as HTMLElement;
+    const search = controls.querySelector('input[aria-label="Search tournaments"]') as HTMLElement;
+
+    for (const control of [moreTools, hostLink, judges, statesToggle!, results, search]) {
+      expect(control.className).toContain("h-7");
+      expect(control.className).toContain("text-xs");
+    }
+    for (const button of [moreTools, hostLink, judges, statesToggle!, results]) {
+      expect(button.className).toContain("min-h-0!");
+    }
+    expect(circuit.getAttribute("data-size")).toBe("xs");
+    expect(circuit.className).toContain("data-[size=xs]:min-h-0!");
+    // Root wrapper constrains to viewport width inside flex-col shells so mobile overflow-x-auto works.
+    expect(toolbar.parentElement!.className).toContain("w-full");
+    expect(toolbar.parentElement!.className).toContain("min-w-0");
+
+    // Opening expands the chip grid + heatmap inside the toolbar but outside the scrollable controls row.
+    await click(statesToggle!);
+    const panelId = statesToggle!.getAttribute("aria-controls")!;
+    const panel = toolbar.querySelector(`#${CSS.escape(panelId)}`) as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(controls.contains(panel)).toBe(false);
+    expect(toolbar.children).toHaveLength(2);
+
+    // Selecting a state shows the compact Clear button inside the controls row.
+    await press(el, "Texas");
+    const clear = controls.querySelector('button[aria-label="Clear states"]') as HTMLButtonElement | null;
+    expect(clear).not.toBeNull();
+    expect(clear!.className).toContain("h-7");
+  });
 });
