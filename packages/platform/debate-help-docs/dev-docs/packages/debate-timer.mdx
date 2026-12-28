@@ -180,12 +180,23 @@ plays. Getting a segment there intact relies on these rules:
   read without a session lookup, because listeners poll every 3 seconds.
 - **Late registration.** If switching the stream on failed, the broadcaster
   registers it again before each upload and holds the audio until that works.
+- **Off and private are confirmed.** The Round Editor sends changes through
+  `debate-round`'s `round/live-registration.ts`. If switching the stream off, or
+  a save of a private round, isn't confirmed, a message says why and stays up
+  until it is dismissed, retried or replaced by a newer save of that round.
+  `sendLiveRegistration` gives the reason; `registerLiveRound` only the id.
+- **Once streamed, always sent.** `Round.hasLiveStreamed` is set when the stream
+  is first on and never cleared. Every later save of that round reaches the
+  server, because the replay outlives the switch and has its own privacy flag.
 
 Known gaps:
 
 - Audio waiting to be sent is only in memory, so closing the tab loses it.
-- The Round Editor doesn't say when switching Live stream **off**, or making a
-  live round private, didn't reach the server. The stream then stays as it was.
+- A change to a stream that didn't reach the server is sent again only by **Try
+  again** or the next save of the round. The message is lost on reload.
+- A round whose stream was switched off before `hasLiveStreamed` existed doesn't
+  have it, so making it private doesn't hide its replay. Switching the stream on
+  and off again sets it.
 - A listener whose first read fails sees "This stream isn't available" and has
   to reload, even if the server was only busy.
 
