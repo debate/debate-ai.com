@@ -280,6 +280,46 @@ describe("concedeDebate", () => {
     expect(award).toEqual({ points: 10, action: "debate_loss", badgesAwarded: ["Novice"], newScore: 10 })
   })
 
+  it("gives a round's points once, however often it is finished", async () => {
+    const { backend, store } = setup(scorecard)
+    const created = await backend.createDebate(actor, validCreate)
+    const debateId = (created.body as { debateId: string }).debateId
+    const history = [{ sender: "User", text: "My case." }]
+
+    const first = await backend.concedeDebate(actor, { debateId, history })
+    expect(first.body).toHaveProperty("gamification")
+    const again = await backend.concedeDebate(actor, { debateId, history })
+    expect(again).toEqual({ status: 200, body: { message: "Debate conceded successfully" } })
+    const judged = await backend.judgeDebate(actor, { debateId, history })
+    expect(judged.body).toEqual({ result: scorecard })
+    expect((await store.getGamificationProfile!(actor.userId))?.score).toBe(10)
+
+    // Another round still earns its own.
+    const next = await backend.createDebate(actor, validCreate)
+    await backend.judgeDebate(actor, { debateId: (next.body as { debateId: string }).debateId, history })
+    expect((await store.getGamificationProfile!(actor.userId))?.score).toBe(60)
+  })
+
+  it("gives a judged round's points once when it is judged again", async () => {
+    const { backend, store } = setup(scorecard)
+    const created = await backend.createDebate(actor, validCreate)
+    const debateId = (created.body as { debateId: string }).debateId
+    const request = { debateId, history: [{ sender: "User", text: "My case." }] }
+    await backend.judgeDebate(actor, request)
+    const again = await backend.judgeDebate(actor, request)
+    expect(again.body).toEqual({ result: scorecard })
+    expect((await store.getGamificationProfile!(actor.userId))?.score).toBe(50)
+  })
+
+  it("still gives the award when the store doesn't say whether the round was finished", async () => {
+    const store = createInMemoryDebateStore()
+    const silent = { ...store, setOutcome: async (...args: Parameters<typeof store.setOutcome>) => void (await store.setOutcome(...args)) }
+    const backend = createPracticeVsAiBackend({ store: silent, model: createStaticModelClient("") })
+    const created = await backend.createDebate(actor, validCreate)
+    const result = await backend.concedeDebate(actor, { debateId: (created.body as { debateId: string }).debateId })
+    expect(result.body).toHaveProperty("gamification")
+  })
+
   it("omits gamification from the response when the store doesn't implement the hooks", async () => {
     const bareStore = {
       async createDebate() {

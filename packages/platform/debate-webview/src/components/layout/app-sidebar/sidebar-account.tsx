@@ -21,9 +21,9 @@ import { SidebarSettingsButton } from "./sidebar-settings-button"
 export function SidebarAccount({ compact = false }: { compact?: boolean } = {}) {
   if (compact) {
     return (
-      <div data-sidebar-account-compact className="flex w-full flex-col items-center gap-1">
+      <div data-sidebar-account-compact className="flex w-full flex-col items-center gap-0.5">
         <ChromeErrorBoundary label="SidebarSettingsButton">
-          <SidebarSettingsButton className="h-10 w-10" />
+          <SidebarSettingsButton className="h-9 w-9" iconClassName="size-6" />
         </ChromeErrorBoundary>
         <ChromeErrorBoundary label="NavUser">
           <NavUser compact />

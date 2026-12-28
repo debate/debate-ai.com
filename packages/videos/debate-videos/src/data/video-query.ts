@@ -147,8 +147,9 @@ export function parseSeasonFilter(year?: string | null): number | null {
 
 /**
  * Collection slugs that are both a lecture category and a numeric debate
- * style (5 WSD, 6 ACC, 8 Parli, 9 Congress), so `/videos/wsd` lists the
+ * style (5 WSD, 6 ACC, 9 Congress), so `/videos/wsd` lists the
  * lectures filed under that category and the rounds of that style alike.
+ * Parli (style 8 on `/videos/parli`, lectures on `/lectures/parli`),
  * Mock Trial (style 10 on `/videos/mock_trial`, practice lectures on
  * `/lectures/mock_trial`) and Extemp (style 11 `Extemp rounds` on
  * `/videos/extemp`, `Extemp lectures` on `/lectures/extemporaneous`) are

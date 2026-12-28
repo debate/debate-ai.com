@@ -135,7 +135,24 @@ cards), then `requestResponseAiAnalysis` → `/api/reason-ai`, and renders top
 responses and offcases **argument by argument**. Offline `detectFallacies`
 phrasing flags appear only inside the open modal.
 `useSpeechWordStats` exposes `plainText` for that path and no longer runs the
-heuristic on every speech render. Tests:
+heuristic on every speech render.
+
+The edited prompt and the settings live in `state/responseAiPreferences.ts`
+(`localStorage` key `responseAiPreferences`), synced to `saved_tool_records` by
+the `responseAiPreferences` entry of `TOOL_RECORD_COLLECTIONS`. It holds a
+`prompt` and a `settings` record, each only when it differs from the default, so
+Reset deletes them and the delete reaches other devices
+(`propagateRemoteDeletes`). `preferNewerRecord` settles two copies by
+`updatedAt`. The prompt is saved on submit and on close, only if it was edited
+there. The older `debate-ai:response-ai:*` and `debate-ai:speech-fallacy:prompt`
+keys are moved in the first time the modal opens. An open modal follows `storage` events,
+except for a prompt being typed.
+
+Known gaps: `updatedAt` is the device's clock, so one running ahead can win over
+a later change. A prompt edited after another device reset it, but before this
+one synced, is dropped with the reset. Results of a run are not saved.
+
+Tests: `test/responseAiPreferences.test.ts`,
 `test/SpeechFallacyHintsButton.test.tsx`, `test/response-ai.test.ts`,
 `test/response-ai-client.test.ts`, plus web
 `lib/caselist/__tests__/similar-aff-responses.test.ts`.
@@ -430,6 +447,20 @@ trimmed by the 20-per-matchup cap, stays in `localStorage`
 account confirms it, so a merge never adopts it back. Before, a delete that
 failed or was made while the merge was running was undone.
 
+A recommendation deleted, or trimmed by the cap, on another device is dropped
+here instead of being pushed back up. `GET /api/strategy-recommendations` names
+its account in `X-Account-Id`, and `useStrategyRecommendations` keeps the ids
+that account held under `strategyRecommendations` in the shared baseline
+(`account-sync/synced-id-baseline.ts` in the same package). A local
+recommendation in the baseline but not in the answer was deleted elsewhere; any
+other is pushed. `setAiCaseChoice` takes the id out (`forgetSyncedId`) until that
+exact copy reaches the account, so an unsaved evaluation is never dropped. The
+route leaves the header out when it can't read one of the account's rows, and
+the merge then only fills gaps. A delete made elsewhere shows on the next page
+load, not live, and one made before this browser's first merge with a baseline
+is still pushed back up. Tests: the "recommendations deleted on another device"
+block in `test/useStrategyRecommendations.hook.test.ts`.
+
 A pairing's `roundId` is typed by the user, so the same id can be saved again.
 `useRoundPairings` therefore also records when the delete was made and passes
 `updatedAt` to `applyToMerge`: an account copy saved after the delete is adopted
@@ -460,17 +491,19 @@ Known gaps:
 
 - The panels don't say when an account delete failed, and it is retried only on
   the next page load.
-- A strategy recommendation deleted on one device is still pushed back up by a
-  second device that has it: only pairings use the baseline.
 - A pairing deleted elsewhere goes away here on the next page load, not live.
   One deleted before this browser's first merge with a baseline, or whose copy
   here differed from the account's at that merge, is still pushed back up.
 - Account pairings saved before this change have no `updatedAt`, so a pending
   delete removes them whenever they were saved. The comparison also trusts each
   device's clock.
-- Pending ids aren't tied to an account: if someone else signs in on this
-  browser first, a pairing of theirs with the same round id, saved before the
-  delete, is deleted.
+- A pairing's pending delete belongs to one account (see "Drill sets, judge
+  decisions…" in `debate-practice-drills.mdx`), so it doesn't delete the next
+  person's pairing for the same round. One made when the merge failed is filed
+  under the browser's last synced account, which can be the wrong one.
+- Strategy recommendations' pending ids aren't tied to an account: if someone
+  else signs in on this browser first, the retry goes to their account and is
+  forgotten, so the first person's recommendation comes back.
 
 ## Flow Edit Log deep links
 

@@ -71,6 +71,7 @@ describe("SiteFooter", () => {
     expect(DEBATE_FOOTER_LINKS.map((tool) => [tool.title, tool.href])).toEqual([
       ["Watch", "/videos/rounds"],
       ["Live Round", "/debate"],
+      ["Flow2", "/flow2"],
       ["Practice", "/practice/debates"],
       ["Tournaments", "/tournament"],
       ["Rankings", "/rank"],
@@ -85,6 +86,7 @@ describe("SiteFooter", () => {
     expect(debateLinks).toEqual([
       ["Watch", "/videos/rounds"],
       ["Live Round", "/debate"],
+      ["Flow2", "/flow2"],
       ["Practice", "/practice/debates"],
       ["Tournaments", "/tournament"],
       ["Rankings", "/rank"],
@@ -164,6 +166,7 @@ describe("SiteFooter", () => {
     expect(DEBATE_FOOTER_LINKS.map((tool) => tool.title)).toEqual([
       "Watch",
       "Live Round",
+      "Flow2",
       "Practice",
       "Tournaments",
       "Rankings",

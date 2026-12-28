@@ -1,6 +1,6 @@
 import {
   Trophy, Inbox, Award, Library, History,
-  GraduationCap, FileText, Type,
+  GraduationCap, FileText, Flower2, Type,
   ListTree, Bot, BarChart3, Users2, School,
   Medal, Target, BookOpen,
   ListChecks, Flame, CheckSquare, Landmark, MapPin, Sparkles, Bell, Contact,
@@ -41,6 +41,15 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
   {
     heading: "Workspaces",
     tools: [
+      {
+        href: "/flow2", label: "Flow2", icon: Flower2,
+        description: "A friendly, step-by-step Public Forum flow sheet for judges and debaters — with speech guide, timers, extended-argument connectors, drop detection, print ballot, and optional OpenRouter AI round summary.",
+        highlights: [
+          "Guided 11-step speech order for both Pro-first and Con-first rounds, with built-in speech and prep timers",
+          "Pro, Con, and Both sheets views with Focus mode, reply links, Unanswered? reminders, and automatic dropped-argument detection",
+          "Two-page landscape print layout, ballot summary copy, local auto-save, and optional OpenRouter AI feedback",
+        ],
+      },
       {
         href: "/reason-editor", label: "Reason Editor", icon: FileText,
         description: "Draft and organize debate cards and outlines in the native REASON document editor, saved to your own account.",

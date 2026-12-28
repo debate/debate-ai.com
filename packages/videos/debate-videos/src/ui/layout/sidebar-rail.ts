@@ -17,7 +17,7 @@ import { useSyncExternalStore } from "react"
 
 /**
  * Width of the labelled icon rail in px (icon + short label).
- * 80% of the previous 96px column — squircles stay 50px and centred.
+ * 80% of the previous 96px column — squircles stay 44px and centred.
  */
 export const SIDEBAR_RAIL_WIDTH = 77
 

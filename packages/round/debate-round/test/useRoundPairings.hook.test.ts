@@ -142,6 +142,19 @@ describe("useRoundPairings deletes the account hasn't confirmed", () => {
     expect(remove).not.toHaveBeenCalled()
   })
 
+  it("doesn't delete the next person's pairing for the same round, and retries for the first one", async () => {
+    await failToDelete()
+    accountId = "blair"
+    await (await open()).flush()
+    expect(storedIds()).toEqual(["r1"])
+    expect(remove).not.toHaveBeenCalled()
+
+    accountId = "alex"
+    await (await open()).flush()
+    expect(removedIds()).toEqual(["r1"])
+    expect(pendingIds()).toEqual([])
+  })
+
   it("records nothing once the account said nobody is signed in", async () => {
     store(pairing("r1", 1))
     const { hook, flush, run } = await open()
