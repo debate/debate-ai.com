@@ -778,6 +778,18 @@ describe("useSpeechRecordingStatus", () => {
   })
 })
 
+describe("useSpeechRecordingStatus in a round", () => {
+  it("reads the round's own recording first, else one that names no round", async () => {
+    localStorage.setItem("debate-recording-1AC", JSON.stringify({ durationSeconds: 10 }))
+    localStorage.setItem("debate-recording-7:1AC", JSON.stringify({ durationSeconds: 42 }))
+    const hook = await renderHook((round: string) => useSpeechRecordingStatus("1AC", round), "7" as string)
+    expect(hook.result.current).toMatchObject({ recordingKey: "debate-recording-7:1AC", recordingDurationSec: 42 })
+    await hook.rerender("8")
+    expect(hook.result.current).toMatchObject({ recordingKey: "debate-recording-1AC", recordingDurationSec: 10 })
+    localStorage.clear()
+  })
+})
+
 describe("useDebateFlowState", () => {
   it("starts in split/single-pane mode with closed dialogs and exposes setters", async () => {
     const hook = await renderHook(() => useDebateFlowState())

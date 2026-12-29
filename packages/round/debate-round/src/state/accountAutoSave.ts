@@ -8,7 +8,7 @@
  * forces, so a copy saved from another device is reported as a conflict and
  * left alone for the user to resolve in Flow History. A conflicting item, or
  * one the server refused (signed out, too large, invalid), is tried again only
- * after its content changes.
+ * after its content, or the account version it is based on, changes.
  *
  * An item the account held before is saved with `requireExisting`, so one
  * removed on another device isn't put back by an edit here. The server answers
@@ -83,7 +83,7 @@ function failureStatus(error: unknown): number | null {
 }
 
 /** Whether a failed save is worth repeating unchanged: no answer at all, or a passing server state. */
-function isTransientFailure(error: unknown): boolean {
+export function isTransientFailure(error: unknown): boolean {
   const status = failureStatus(error);
   if (status === null) return true;
   return status === 408 || status === 429 || status >= 500;
@@ -98,7 +98,7 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
   let retryDelayMs = AUTO_SAVE_RETRY_MS;
   let running: Promise<number[]> | null = null;
   let disposed = false;
-  /** Content hash of the last attempt that was refused or conflicted, by item id. */
+  /** The last attempt that was refused or conflicted (its content hash and base version), by item id. */
   const blocked = new Map<number, string>();
   /** Content hash of the last attempt that failed for a passing reason, by item id. */
   let failed = new Map<number, string>();
@@ -147,7 +147,8 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
         const status = getStatus(item);
         if (status === "saved" || !shouldSave(item, status, mode)) continue;
         const hash = hashOf(item);
-        if (blocked.get(item.id) === hash) continue;
+        const attempt = `${getUpdatedAt(item) ?? ""} ${hash}`;
+        if (blocked.get(item.id) === attempt) continue;
         if (!retryFailed && failed.get(item.id) === hash) {
           stillFailed.set(item.id, hash);
           continue;
@@ -157,7 +158,7 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
             blocked.delete(item.id);
             saved.push(item.id);
           } else {
-            blocked.set(item.id, hash);
+            blocked.set(item.id, attempt);
           }
           unanswered.delete(item.id);
         } catch (error) {
@@ -169,7 +170,7 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
             stillFailed.set(item.id, hash);
             unanswered.set(item.id, (unanswered.get(item.id) ?? new Set()).add(hash));
           } else {
-            blocked.set(item.id, hash);
+            blocked.set(item.id, attempt);
           }
         }
       }

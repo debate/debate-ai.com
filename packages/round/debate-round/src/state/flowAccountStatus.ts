@@ -226,6 +226,7 @@ function persistBaseline(kind: keyof PersistedBaselines, id: number, baseline: P
 }
 const listeners = new Set<() => void>();
 let version = 0;
+let restoreVersion = 0;
 
 function notify(): void {
   version += 1;
@@ -384,7 +385,9 @@ export function restoreFlowAccountBaselines(
   const stored = readPersisted();
   const flowsChanged = restoreInto(savedHashes, "flows", stored.flows, flows);
   const roundsChanged = restoreInto(savedRoundHashes, "rounds", stored.rounds, rounds);
-  if (flowsChanged || roundsChanged) notify();
+  if (!flowsChanged && !roundsChanged) return;
+  restoreVersion += 1;
+  notify();
 }
 
 /** Whether `round`'s current content has reached the account. */
@@ -414,4 +417,12 @@ export function subscribeFlowAccountStatus(listener: () => void): () => void {
 /** A number that changes whenever any baseline does — the `useSyncExternalStore` snapshot. */
 export function getFlowAccountStatusVersion(): number {
   return version;
+}
+
+/**
+ * A number that changes only when `restoreFlowAccountBaselines` learned something, not on every save. Auto-save
+ * watches it: an item that was `"unknown"` until now may hold edits that were never sent.
+ */
+export function getAccountBaselineRestoreVersion(): number {
+  return restoreVersion;
 }
