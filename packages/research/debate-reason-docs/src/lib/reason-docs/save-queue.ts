@@ -34,6 +34,10 @@
  *    opened with, then whatever this queue last saved. When the account holds
  *    anything else, the server keeps that as a second file, which `onSaved`
  *    passes on.
+ *  - **An unsent body outlives the tab.** `onUnsent` reports a body edit whose
+ *    save failed, or that the closing page can't send, so the caller can keep
+ *    it on the device and hand it back to {@link DocumentSaveQueue.resume} on
+ *    the next visit.
  *
  * Injectable `send`/timer hooks keep it unit-testable without a DOM or a
  * server (see `__tests__/save-queue.test.ts`).
@@ -101,6 +105,20 @@ export interface SaveQueueOptions {
   /** Notified after a write succeeds, with the fields it saved and, when the
    *  file had been changed elsewhere, the file that text was kept as. */
   onSaved?: (id: number, patch: DocumentPatch, otherVersion?: ReasonDocument) => void
+  /** Notified with a body edit the account may never get from this tab: its
+   *  save failed, or the page is going away and can't send it. Only called
+   *  when the text it was based on is known. `closing` is set when the page
+   *  may be gone right after the call, so only synchronous work is safe. */
+  onUnsent?: (id: number, content: string, baseVersions: readonly string[], closing: boolean) => void
+}
+
+/** Browsers refuse a `keepalive` request with a larger body than this. */
+const KEEPALIVE_MAX_BYTES = 64 * 1024
+
+/** Whether a page that is going away can still send this save. */
+function canSendOnClose(patch: DocumentPatch, baseVersions: readonly string[]): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false
+  return new TextEncoder().encode(JSON.stringify({ ...patch, baseVersions })).length < KEEPALIVE_MAX_BYTES
 }
 
 const DEFAULT_DELAY_MS = 800
@@ -150,6 +168,9 @@ export class DocumentSaveQueue {
   /** Per document, the texts the account may hold that this tab knows about:
    *  the last confirmed one, then any sent without an answer yet. */
   private readonly baseVersions = new Map<number, string[]>()
+  /** Documents whose text was reported through `onUnsent`, or came back from an
+   *  earlier visit, and that no save has confirmed since. */
+  private readonly reported = new Set<number>()
   /** Documents being deleted: their edits wait (see {@link hold}). */
   private readonly held = new Set<number>()
   private readonly delayMs: number
@@ -159,6 +180,7 @@ export class DocumentSaveQueue {
   private readonly onStateChange: SaveQueueOptions["onStateChange"]
   private readonly onRejected: SaveQueueOptions["onRejected"]
   private readonly onSaved: SaveQueueOptions["onSaved"]
+  private readonly onUnsent: SaveQueueOptions["onUnsent"]
 
   constructor(options: SaveQueueOptions = {}) {
     this.delayMs = options.delayMs ?? DEFAULT_DELAY_MS
@@ -168,6 +190,7 @@ export class DocumentSaveQueue {
     this.onStateChange = options.onStateChange
     this.onRejected = options.onRejected
     this.onSaved = options.onSaved
+    this.onUnsent = options.onUnsent
   }
 
   /** Queue a patch for `id`, merging it into anything already waiting, and
@@ -193,14 +216,31 @@ export class DocumentSaveQueue {
     if (!this.baseVersions.has(id)) this.baseVersions.set(id, [contentVersion(content)])
   }
 
+  /** Record that `id`'s text on screen is an unsent edit from an earlier visit,
+   *  based on `versions`, so saving it isn't taken for a conflict. */
+  startFromVersions(id: number, versions: readonly string[]): void {
+    const merged = new Set([...versions, ...(this.baseVersions.get(id) ?? [])])
+    if (merged.size > 0) this.baseVersions.set(id, [...merged].slice(0, MAX_BASE_VERSIONS))
+    this.reported.add(id)
+  }
+
+  /** Send an unsent body edit from an earlier visit, unless a newer edit to
+   *  the same file is already waiting. */
+  resume(id: number, content: string): Promise<void> {
+    if (this.entries.get(id)?.patch.content === undefined) this.queue(id, { content })
+    return this.flush(id)
+  }
+
   /** Forget what `id`'s edits were based on, for a file that left the tree. */
   forgetBase(id: number): void {
     this.baseVersions.delete(id)
+    this.reported.delete(id)
   }
 
   /** {@link forgetBase} for every document (another account signed in). */
   forgetAllBases(): void {
     this.baseVersions.clear()
+    this.reported.clear()
   }
 
   /** Send `id`'s pending patch now, skipping the rest of its debounce. */
@@ -313,9 +353,22 @@ export class DocumentSaveQueue {
     this.onStateChange?.(this.state())
   }
 
+  /** Reports `id`'s waiting body edit as one this tab may never deliver. */
+  private reportUnsent(id: number, entry: Entry, closing: boolean): void {
+    const baseVersions = this.baseVersions.get(id)
+    if (entry.patch.content === undefined || !baseVersions) return
+    this.reported.add(id)
+    this.onUnsent?.(id, entry.patch.content, baseVersions, closing)
+  }
+
   private async write(id: number, init: RequestInit = {}): Promise<void> {
     const entry = this.entries.get(id)
-    if (!entry || entry.inFlight || this.held.has(id)) return
+    if (!entry || this.held.has(id)) return
+    if (entry.inFlight) {
+      // The page may be gone before the answer that would send the rest.
+      if (init.keepalive) this.reportUnsent(id, entry, true)
+      return
+    }
     // A copy: acknowledging or refusing it deletes fields from `entry.patch`,
     // and the fields that were sent are still needed after that.
     const patch = { ...entry.patch }
@@ -337,6 +390,11 @@ export class DocumentSaveQueue {
     } else {
       baseVersions = undefined
     }
+    // Also when an older text was reported: this save's answer may never be
+    // seen, and the next visit must not put that older text back.
+    if (init.keepalive && baseVersions && (this.reported.has(id) || !canSendOnClose(patch, baseVersions))) {
+      this.reportUnsent(id, entry, true)
+    }
     entry.inFlight = true
     this.publish()
     let result: SendResult = { ok: false }
@@ -354,17 +412,23 @@ export class DocumentSaveQueue {
     if (current !== entry) return
 
     if (ok) {
-      if (sentVersion !== null) this.baseVersions.set(id, [sentVersion])
+      if (sentVersion !== null) {
+        this.baseVersions.set(id, [sentVersion])
+        this.reported.delete(id)
+      }
       // Only the fields we just sent are acknowledged: an edit that arrived
       // mid-flight is still pending and keeps its own timer.
       for (const field of Object.keys(patch) as (keyof DocumentPatch)[]) {
         if (entry.patch[field] === patch[field]) delete entry.patch[field]
       }
       entry.attempts = 0
-      if (Object.keys(entry.patch).length === 0 && !entry.timer) this.entries.delete(id)
+      const empty = Object.keys(entry.patch).length === 0
+      if (empty && !entry.timer) this.entries.delete(id)
       this.publish()
       if (result.otherVersion) this.onSaved?.(id, patch, result.otherVersion)
       else this.onSaved?.(id, patch)
+      // An edit flushed while this save was in flight has no timer left.
+      if (!empty && !entry.timer && this.entries.get(id) === entry) void this.write(id)
       return
     }
 
@@ -381,6 +445,7 @@ export class DocumentSaveQueue {
     }
 
     entry.attempts += 1
+    this.reportUnsent(id, entry, init.keepalive === true)
     this.publish()
     if (entry.attempts >= this.maxAttempts || entry.timer) return
     // Retry with backoff. The patch stays in `entry.patch`, so an edit made
