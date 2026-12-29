@@ -50,10 +50,11 @@ doesn't have: the React shell, menu bar, sync clients). See the README's
   Debate is one row of groups: Paperless, then one Main group that holds
   Paste, Formatting, Advanced, and File Search. Standard is its own tab
   and starts on Georgia and 11. Glyphs come from `@debate-ai/icons/editor`;
-  flyouts call existing `runRibbon` commands. File and Undo / Redo sit
-  on More so Debate stays one row. Quick Cards left the More strip.
-  Commands without a ribbon button belong in the dropdown `MenuBar`
-  above it. Send / Receive stay just under the Tools menu.
+  flyouts call existing `runRibbon` commands. Undo / Redo sit on Debate
+  after Main. The File strip group (Open, New, Save, Save as, Autosave)
+  left the ribbon; those commands stay on the File menu. Quick Cards
+  left the More strip. Commands without a ribbon button belong in the
+  dropdown `MenuBar` above it. Send / Receive stay just under the Tools menu.
 
 ## What must not regress
 

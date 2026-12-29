@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Users } from "lucide-react"
 import { limitsFor, type TierId } from "../../../lib/stripe/limits"
+import { loadSubscriptionInfo } from "../../../lib/stripe/subscription-info"
 
 /** True for a plan tier that includes a coach's roster and assignments. */
 function isTeamTier(tier: string | undefined): boolean {
@@ -100,7 +101,8 @@ function AssignmentItem({ assignment, onDelete }: { assignment: Assignment; onDe
  * 10 students and the lesson plans / practice drills the coach assigns to all
  * of them (or a chosen few), via `/api/team/*`. Any signed-in user also sees
  * what their coaches have assigned to them. Renders nothing when neither
- * applies.
+ * applies. When that can't be found out, it says so with **Try again** and
+ * keeps whatever it had already loaded.
  */
 export function TeamCoachingSection() {
   const [roster, setRoster] = useState<Roster | null>(null)
@@ -108,6 +110,8 @@ export function TeamCoachingSection() {
   const [assignmentLimits, setAssignmentLimits] = useState<{ lessonPlans: number; practiceDrills: number } | null>(null)
   const [mine, setMine] = useState<Assignment[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [retrying, setRetrying] = useState(false)
 
   const [email, setEmail] = useState("")
   const [kind, setKind] = useState<Assignment["kind"]>("lesson-plan")
@@ -120,11 +124,10 @@ export function TeamCoachingSection() {
     // The roster and assignment routes answer 403 to anyone not on the
     // Research Team plan, so ask for the caller's plan first and skip them
     // otherwise — every free or Pro account would log two failed requests.
-    const [planRes, mineRes] = await Promise.all([
-      fetch("/api/stripe/subscription").catch(() => null),
+    const [plan, mineRes] = await Promise.all([
+      loadSubscriptionInfo(),
       fetch("/api/team/my-assignments").catch(() => null),
     ])
-    const plan = planRes?.ok ? ((await planRes.json().catch(() => null)) as { tier?: string } | null) : null
     const isCoach = isTeamTier(plan?.tier)
     const [rosterRes, assignmentsRes] = isCoach
       ? await Promise.all([
@@ -132,7 +135,9 @@ export function TeamCoachingSection() {
           fetch("/api/team/assignments").catch(() => null),
         ])
       : [null, null]
-    setRoster(rosterRes?.ok ? ((await rosterRes.json()) as Roster) : null)
+    if (rosterRes?.ok) setRoster((await rosterRes.json()) as Roster)
+    // Only a plan that was read and isn't a coach's takes the roster away.
+    else if (plan && !isCoach) setRoster(null)
     if (assignmentsRes?.ok) {
       const data = (await assignmentsRes.json()) as {
         assignments: Assignment[]
@@ -142,11 +147,23 @@ export function TeamCoachingSection() {
       setAssignmentLimits(data.limits)
     }
     if (mineRes?.ok) setMine(((await mineRes.json()) as { assignments: Assignment[] }).assignments)
+    // A 401 is a signed-out visitor, who has nothing here to load.
+    const mineFailed = !mineRes?.ok && mineRes?.status !== 401
+    setLoadFailed(!plan || mineFailed || (isCoach && !(rosterRes?.ok && assignmentsRes?.ok)))
   }, [])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  const retry = async () => {
+    setRetrying(true)
+    try {
+      await load()
+    } finally {
+      setRetrying(false)
+    }
+  }
 
   const run = async (request: Promise<Response>, after?: () => void) => {
     setError(null)
@@ -195,7 +212,8 @@ export function TeamCoachingSection() {
 
   const deleteAssignment = (id: number) => run(fetch(`/api/team/assignments?id=${id}`, { method: "DELETE" }))
 
-  if (!roster && mine.length === 0) return null
+  const hasContent = roster !== null || mine.length > 0
+  if (!hasContent && !loadFailed) return null
 
   const count = (k: Assignment["kind"]) => assignments.filter((a) => a.kind === k).length
 
@@ -206,6 +224,19 @@ export function TeamCoachingSection() {
         <h4 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Team</h4>
       </div>
       {error && <p style={{ margin: "0 0 8px", fontSize: 13, color: "#d9534f" }}>{error}</p>}
+
+      {loadFailed && (
+        <div role="alert" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 13 }}>
+          <span style={{ opacity: 0.7 }}>
+            {hasContent
+              ? "Some of this couldn't be loaded, so it may be missing or out of date."
+              : "Couldn't check for team tools or assignments. Your plan hasn't changed."}
+          </span>
+          <button type="button" style={linkButtonStyle} onClick={() => void retry()} disabled={retrying}>
+            {retrying ? "Trying…" : "Try again"}
+          </button>
+        </div>
+      )}
 
       {roster && (
         <>

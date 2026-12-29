@@ -165,10 +165,10 @@ The product embed is one toolbar when `showToolbar` is on:
    and the two star icons left the strip; those highlight commands stay
    on the Document and Card menus. An embed `updateState` refreshes the
    size box, because that swap skips the dispatch that would otherwise
-   leave the boot pocket size of 26. File and Undo / Redo sit on More
-   so Debate stays one row. `#file-stack` uses `display: contents` so
-   the File buttons join More's two-row grid and do not leave a blank
-   second row. Quick Cards left the More strip; those commands stay on
+   leave the boot pocket size of 26. Undo / Redo sit on Debate after
+   Main. The File strip group (Open, New, Save, Save as, Autosave)
+   left the ribbon; those commands stay on the File menu and keyboard
+   shortcuts. Quick Cards left the More strip; those commands stay on
    the Card menu.
    flyouts (`overlay/editor/ribbon-menus.ts`) call existing `runRibbon`
    commands. Send / Receive sit on the tab bar (`#ribbon-pairing-dock`), just

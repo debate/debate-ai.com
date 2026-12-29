@@ -18,7 +18,7 @@ import {
 } from "@/lib/ai/write-language-chat"
 import { getDBFromContext } from "@/lib/database/context"
 import { limitsFor } from "@debate-ai/webview/lib/stripe/limits"
-import { consumeDailyUsage, getUserTier, limitMessage, planLimitHeaders, usageSubject } from "@/lib/stripe/usage"
+import { consumeDailyUsage, getMeteredPlan, refusedUseResponse, usageSubject } from "@/lib/stripe/usage"
 
 /**
  * General-purpose server-side proxy for this app's Anthropic-backed AI
@@ -160,15 +160,10 @@ export async function POST(request: Request) {
       ownFallsThrough: free,
       beforeShared: async () => {
         const db = await getDBFromContext()
-        const tier = await getUserTier(db, userId)
-        const limits = limitsFor(tier)
+        const plan = await getMeteredPlan(db, userId)
+        const limits = limitsFor(plan.tier)
         const usage = await consumeDailyUsage(db, usageSubject(userId, request), "llmRequests", limits)
-        if (!usage.allowed) {
-          return NextResponse.json(
-            { error: limitMessage("llmRequests", usage, tier), limit: usage.limit, tier },
-            { status: 429, headers: planLimitHeaders("llmRequests") },
-          )
-        }
+        if (!usage.allowed) return refusedUseResponse("llmRequests", usage, plan)
         sharedMaxTokens = Math.min(requested, limits.llmMaxTokens)
         return null
       },

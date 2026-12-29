@@ -71,13 +71,32 @@ without `client_reference_id`. Only a real sign-out, or a database without the
 `test/lib/stripe/subscription-info.test.ts`, `test/components/pricing/`, and the
 app's `lib/stripe/__tests__/subscription-route.test.ts`.
 
+The server's own plan checks (`apps/debate-web/lib/stripe/usage.ts`) keep
+"unknown" apart from "free" too:
+
+- `getUserTier` throws when the subscription can't be read (a missing
+  `stripe_subscriptions` table is still free). The `/api/team/*` routes let that
+  through as `503 busy`, so a coach isn't told they lack the Research Team plan
+  and a student's assignments aren't answered as an empty list.
+- `getMeteredPlan` never throws: it answers `{ tier: "free", known: false }`.
+  `/api/search`, `/api/reason-ai` and `/api/card-ai-analysis` still serve a use
+  that fits the free limit, and `refusedUseResponse` answers one past it with
+  `503 busy` and `Retry-After` instead of the `429` that opens the plan-limit
+  dialog.
+
+`TeamCoachingSection` loads the plan through `loadSubscriptionInfo`. When the
+plan, roster or assignments can't be loaded it shows a note with **Try again**
+and keeps what it already had; only a plan that was read and has no roster
+removes it. Tests: `test/components/settings/cov-app-team-coaching-flows.test.tsx`
+and the app's `lib/stripe/__tests__/tiers.test.ts` and `team-routes.test.ts`.
+
 Known gaps:
 
-- `TeamCoachingSection` makes its own request, so a coach's Team block is
-  missing until the next visit when that request fails.
-- `getUserTier` (the limit check itself) still treats a failed subscription read
-  as the free tier, so a subscriber past the free limit can be refused while
-  the database is busy.
+- The metered routes look the session up with `getSession`/`getUserId`, which
+  read a failed lookup as signed out, so a subscriber can still be held to the
+  signed-out limit while the session can't be read.
+- While a plan is unknown its caller gets the free tier's result count and
+  answer length.
 
 ## Homepage download counters
 

@@ -10,22 +10,22 @@ const overloaded = () =>
     cause: new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window"),
   });
 
-let tierLookups = 0;
-async function getUserTier(): Promise<never> {
-  tierLookups++;
-  throw overloaded();
-}
+let queries = 0;
+const db = {
+  select() {
+    queries++;
+    throw overloaded();
+  },
+};
 
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => null }));
 vi.mock("@/lib/database/context", () => ({
-  getDBFromContext: async () => ({}),
-  getCorpusDBFromContext: async () => ({}),
+  getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db,
 }));
 vi.mock("@/lib/stripe/usage", () => ({
-  getUserTier,
+  getMeteredPlan: async () => ({ tier: "free", known: false }),
   consumeDailyUsage: async () => ({ allowed: true }),
-  limitMessage: () => "",
-  planLimitHeaders: () => ({}),
   usageSubject: () => "ip:test",
 }));
 
@@ -42,11 +42,12 @@ describe("/api/search under D1 overload", () => {
     expect(first.status).toBe(503);
     expect(first.headers.get("retry-after")).toBe("5");
     expect(await first.json()).toMatchObject({ results: [], total: 0, busy: true });
-    expect(tierLookups).toBe(1);
+    const queriesBefore = queries;
+    expect(queriesBefore).toBeGreaterThan(0);
 
     const second = await search("q=china&searchQuotes=1");
     expect(second.status).toBe(503);
     // The second search never reached the database.
-    expect(tierLookups).toBe(1);
+    expect(queries).toBe(queriesBefore);
   });
 });
