@@ -117,10 +117,10 @@ A minimal tool today:
   code={'curl "https://debate-ai.com/api/search?q=hegemony&event=PF" \\\n  --header "Authorization: Bearer dai_your_key_here"'}
 >
   <p className="font-medium text-fd-foreground">Authenticated card search</p>
-  <p className="mt-1 text-fd-muted-foreground">
+  <div className="mt-1 text-fd-muted-foreground">
     Hits <code>GET /api/search</code> with a bearer key. Filter by event
     (<code>PF</code>) and free-text query (<code>hegemony</code>).
-  </p>
+  </div>
 </PreviewCode>
 
 4. **Handle errors.** Check HTTP status and JSON error bodies. On **401**,
@@ -137,11 +137,11 @@ When you need typed calls from TypeScript:
   code={`import { createClient, searchCards } from "debate-api-client";\n\nconst client = createClient({\n  baseUrl: "https://debate-ai.com/api",\n  headers: { Authorization: \`Bearer \${process.env.DEBATE_AI_API_KEY}\` },\n});\n\nconst { data, error } = await searchCards(\n  { query: { q: "hegemony", event: "PF" } },\n  { client },\n);\nif (error) throw new Error(error);`}
 >
   <p className="font-medium text-fd-foreground">debate-api-client</p>
-  <p className="mt-1 text-fd-muted-foreground">
+  <div className="mt-1 text-fd-muted-foreground">
     Generated TypeScript client. Prefer checking <code>error</code> — the
     helper resolves <code>{"{ data?, error? }"}</code> and does not throw on
     HTTP failure.
-  </p>
+  </div>
 </PreviewCode>
 
 The client resolves `{ data?, error? }` and never throws on HTTP failure —
