@@ -119,6 +119,7 @@ function PlayerRow({
     rec,
     speechName,
     speechLabel,
+    roundId,
     micDeviceId,
     onMicDeviceChange,
     recordingEnabled,
@@ -316,13 +317,16 @@ interface SpeechRecordingMenuProps {
      * (`RoundRecordingDialog`). Omitted outside a round.
      */
     roundRecording?: { roundId: string; items: SpeechStartItem[]; loadSpeechDoc?: SpeechDocLoader }
-    /** The round this speech's recording belongs to, for reading/deleting its recording only. */
-    roundId?: string
 }
 
 interface SpeechRecordingPlayerProps {
     /** Name of the currently selected speech — used as localStorage key suffix */
     speechName: string
+    /**
+     * The round the speech belongs to: its recording is read from
+     * `debate-recording-{roundId}:{speech}` first. Omitted when no round is attached.
+     */
+    roundId?: string
     /** Full display label (e.g. "1AC — johnsmith") */
     speechLabel?: string
     className?: string
@@ -718,6 +722,7 @@ export function SpeechRecordingMenu({
 
 export function SpeechRecordingPlayer({
     speechName,
+    roundId,
     speechLabel,
     className,
     progressBarPortalRef,
