@@ -60,7 +60,7 @@ describe("McpServerSection", () => {
     expect(host.textContent).toContain("…abcd")
   })
 
-  it("revokes a key", async () => {
+  it("revokes a key only after confirming", async () => {
     let keys = [KEY]
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method === "DELETE") {
@@ -74,6 +74,10 @@ describe("McpServerSection", () => {
     const host = await mount(true)
     const revoke = host.querySelector('button[aria-label="Revoke Claude Desktop"]') as HTMLButtonElement
     await act(async () => revoke.click())
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false)
+    expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain("Revoke “Claude Desktop”?")
+    const confirm = [...host.querySelectorAll("button")].find((b) => b.textContent === "Revoke key") as HTMLButtonElement
+    await act(async () => confirm.click())
     await act(async () => {})
     expect(host.textContent).toContain("No API keys yet.")
   })
@@ -173,8 +177,10 @@ describe("McpServerSection", () => {
       stub(() => Response.json({ keys: [KEY] }), fail)
       const host = await mount(true)
       await click(host, "Revoke Claude Desktop")
+      await click(host, "Revoke key")
       expect(host.querySelector('[role="alert"]')?.textContent).toContain("“Claude Desktop” was revoked, so it may still work.")
-      expect(button(host, "Revoke Claude Desktop").disabled).toBe(false)
+      // The prompt stays open, so revoking again is one click.
+      expect(button(host, "Revoke key").disabled).toBe(false)
     })
 
     it("counts a key the server no longer has as revoked, even if the list then can't refresh", async () => {
@@ -188,6 +194,7 @@ describe("McpServerSection", () => {
       )
       const host = await mount(true)
       await click(host, "Revoke Claude Desktop")
+      await click(host, "Revoke key")
       expect(button(host, "Revoke Claude Desktop")).toBeUndefined()
       expect(host.textContent).not.toContain("No such key.")
     })
@@ -205,6 +212,7 @@ describe("McpServerSection", () => {
       await submit(host)
       expect(host.textContent).toContain("dai_secret1234")
       await click(host, "Revoke Claude Desktop")
+      await click(host, "Revoke key")
       expect(host.textContent).not.toContain("dai_secret1234")
       expect(host.textContent).toContain("No API keys yet.")
     })
