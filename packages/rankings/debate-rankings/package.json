@@ -463,6 +463,8 @@
     "./src/sync/npdl-elite.ts": "./src/sync/npdl-elite.ts",
     "./src/sync/npdl-rankings-cli": "./src/sync/npdl-rankings-cli.ts",
     "./src/sync/npdl-rankings-cli.ts": "./src/sync/npdl-rankings-cli.ts",
+    "./src/sync/nsda-champions": "./src/sync/nsda-champions.ts",
+    "./src/sync/nsda-champions.ts": "./src/sync/nsda-champions.ts",
     "./src/sync/opponent-round-csv-import": "./src/sync/opponent-round-csv-import.ts",
     "./src/sync/opponent-round-csv-import.ts": "./src/sync/opponent-round-csv-import.ts",
     "./src/sync/opponent-team-profile": "./src/sync/opponent-team-profile.ts",

@@ -8,6 +8,7 @@ import { findBarkleySchoolResults } from "../src/sync/barkley-champions";
 import { CAL_RESULTS, findCalSchoolResults } from "../src/sync/berkeley-champions";
 import { GLENBROOKS_RESULTS, findGlenbrooksSchoolResults, isGlenbrooksTitle } from "../src/sync/glenbrooks-champions";
 import { findHarvardSchoolResults, isHarvardTitle } from "../src/sync/harvard-champions";
+import { findNsdaSchoolResults, isNsdaTitle } from "../src/sync/nsda-champions";
 import type { NdtSchoolHistory } from "../src/sync/ndt-school-history";
 import { collegeChampionshipsSince, collegeHonors, highSchoolHonors, honorHint } from "../src/leaderboard/profile/schoolHonors";
 
@@ -22,6 +23,7 @@ describe("highSchoolHonors", () => {
     const barkley = findBarkleySchoolResults(school);
     const cal = findCalSchoolResults(school);
     const harvard = findHarvardSchoolResults(school);
+    const nsda = findNsdaSchoolResults(school);
     const honors = highSchoolHonors(school);
     const g = (place: string) => glenbrooks.filter((r) => r.place === place).length;
     const b = (place: string) => barkley.filter((r) => r.place === place).length;
@@ -33,7 +35,8 @@ describe("highSchoolHonors", () => {
         b("Champion") +
         c("Champion") +
         harvard.filter(isHarvardTitle).length +
-        glenbrooks.filter(isGlenbrooksTitle).length,
+        glenbrooks.filter(isGlenbrooksTitle).length +
+        nsda.filter(isNsdaTitle).length,
     );
     expect(honors.finalists.total).toBe(
       toc.runnerUps +
@@ -47,7 +50,7 @@ describe("highSchoolHonors", () => {
       toc.topSpeakers + ndca.topSpeakers + b("Top speaker") + c("Top speaker") + h("Top speaker") + g("Top speaker"),
     );
     for (const total of [honors.championships, honors.finalists, honors.topSpeakers]) {
-      expect(total.parts.map((p) => p.label)).toEqual(["TOC", "NDCA", "Barkley", "Cal", "Harvard", "Glenbrooks"]);
+      expect(total.parts.map((p) => p.label)).toEqual(["TOC", "NDCA", "Barkley", "Cal", "Harvard", "Glenbrooks", "NSDA"]);
       expect(total.total).toBe(total.parts.reduce((sum, p) => sum + p.count, 0));
     }
   });
@@ -60,7 +63,9 @@ describe("highSchoolHonors", () => {
     expect(honors.championships.parts.find((p) => p.label === "Cal")?.count).toBe(3);
     const barkleyTitles = findBarkleySchoolResults(school).filter((r) => r.place === "Champion").length;
     const harvardTitles = findHarvardSchoolResults(school).filter(isHarvardTitle).length;
-    expect(honors.championships.total).toBe((toc?.titles ?? 0) + (ndca?.titles ?? 0) + barkleyTitles + 3 + harvardTitles + 1);
+    const nsdaTitles = findNsdaSchoolResults(school).filter(isNsdaTitle).length;
+    expect(nsdaTitles).toBeGreaterThanOrEqual(1);
+    expect(honors.championships.total).toBe((toc?.titles ?? 0) + (ndca?.titles ?? 0) + barkleyTitles + 3 + harvardTitles + 1 + nsdaTitles);
     expect(honorHint(honors.championships)).toContain("3 Cal");
     const nueva = highSchoolHonors("Nueva School");
     expect(nueva.championships.parts.find((p) => p.label === "Cal")?.count).toBe(2);
@@ -148,10 +153,23 @@ describe("Barkley Forum honors", () => {
   it("lists the breakdown in tournament order and omits tournaments with none", () => {
     const hint = honorHint(highSchoolHonors("Harvard-Westlake School").championships)!;
     const labels = hint.split(" · ").map((part) => part.split(" ")[1]);
-    const order = ["TOC", "NDCA", "Barkley", "Cal", "Harvard", "Glenbrooks"];
+    const order = ["TOC", "NDCA", "Barkley", "Cal", "Harvard", "Glenbrooks", "NSDA"];
     expect(labels.map((l) => order.indexOf(l))).toEqual([...labels.map((l) => order.indexOf(l))].sort((x, y) => x - y));
     expect(labels).toContain("Barkley");
     expect(highSchoolHonors("Greenhill").championships.parts.map((p) => p.label)).toContain("Barkley");
+  });
+});
+
+describe("NSDA National Tournament honors", () => {
+  it("counts NSDA Policy, LD and PF titles on high school pages", () => {
+    const greenhill = highSchoolHonors("Greenhill School (TX)");
+    // Policy 1996, 1998 and LD 1997, 2016.
+    expect(greenhill.championships.parts.find((p) => p.label === "NSDA")?.count).toBe(4);
+    expect(honorHint(greenhill.championships)).toContain("4 NSDA");
+    expect(greenhill.finalists.parts.find((p) => p.label === "NSDA")?.count).toBe(0);
+    expect(greenhill.topSpeakers.parts.find((p) => p.label === "NSDA")?.count).toBe(0);
+    // 2005 Policy co-champions both count.
+    expect(highSchoolHonors("Montgomery Bell Academy").championships.parts.find((p) => p.label === "NSDA")?.count).toBe(2);
   });
 });
 

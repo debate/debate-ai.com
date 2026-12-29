@@ -4,7 +4,7 @@
  * that event over the last {@link HS_ELITE_RANK_SEASONS} seasons (twenty years),
  * ordered by those points so #1 leads that window
  * ({@link schoolStrengthTable}: TOC finishes back to 1972 and NDCA, Cal and
- * Glenbrooks finishes, plus top-100
+ * Glenbrooks and NSDA finishes, plus top-100
  * entries and TOC qualifiers from 2015-16 on), and where each ranked among
  * every program in the event season by season, so the Schools tab can draw
  * the same bump chart it draws for the NDT. The chart covers the last
@@ -184,7 +184,7 @@ export function hsEliteAccomplishments(
 ): EliteAccomplishment[] {
   const out: EliteAccomplishment[] = [];
   const toc = (record?.results ?? []).filter((r) => r.event === event && r.year === year);
-  // Program-strength records tag NDCA, Cal and Glenbrooks rows with their tournament.
+  // Program-strength records tag NDCA, Cal, Harvard, Glenbrooks and NSDA rows with their tournament.
   const name = (r: (typeof toc)[number]) => (r as { tournament?: string }).tournament ?? "TOC";
   for (const r of toc.filter((r) => r.place === "Champion" || r.place === "Co-champion")) {
     out.push({ kind: "title", label: `${name(r)} ${r.place === "Co-champion" ? "co-champion" : "champion"}: ${r.competitors}` });
@@ -291,7 +291,7 @@ export interface HsProgramStrength {
 
 /**
  * Every high school program's rank in one event by the greatest-of-all-time
- * program points: TOC finishes back to 1972 and NDCA, Cal and Glenbrooks
+ * program points: TOC finishes back to 1972 and NDCA, Cal, Harvard, Glenbrooks and NSDA
  * finishes ({@link bundledHsProgramRecords}), plus each season's best
  * top-100 entries and TOC qualifiers from 2015-16 on, with programs that
  * never had a ranked entry ranked too. All time runs through `lastYear`; the

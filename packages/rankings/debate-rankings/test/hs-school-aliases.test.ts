@@ -113,7 +113,7 @@ describe("Bellarmine College Preparatory program points", () => {
     const list = buildHsAllTimeSchools(rows, "Policy", 2025, { records, count: 500 })
     const bellarmine = list.filter((row) => /bellarmine/i.test(row.school))
     expect(bellarmine).toHaveLength(1)
-    expect(bellarmine[0]).toMatchObject({ handle: CANONICAL, school: record.school, titles: record.results.filter((r) => r.event === "Policy" && r.place === "Champion").length })
+    expect(bellarmine[0]).toMatchObject({ handle: CANONICAL, school: record.school, titles: record.results.filter((r) => r.event === "Policy" && (r.place === "Champion" || r.place === "Co-champion")).length })
     expect(bellarmine[0]!.score).toBeCloseTo(118.4 + tocPolicy, 1)
 
     const chart = buildHsEliteSchools(rows, "Policy", 2025, new Map(), { records, count: 500 })
