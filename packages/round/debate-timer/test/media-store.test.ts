@@ -122,6 +122,15 @@ describe("video clips", () => {
     window.removeEventListener(store.VIDEO_CLIP_SAVED_EVENT, saved);
   });
 
+  it("remembers the round a clip was recorded in, when there was one", async () => {
+    await load();
+    await store.saveClip("1AC", "You", new Blob(["a"]), "7");
+    await store.saveClip("1NC", "You", new Blob(["b"]));
+    const [inRound, unattached] = store.listClips();
+    expect(inRound.roundId).toBe("7");
+    expect(unattached).not.toHaveProperty("roundId");
+  });
+
   it("replaces a participant's earlier clip for a speech but keeps everyone else's", async () => {
     await load();
     vi.useFakeTimers({ toFake: ["Date"] });

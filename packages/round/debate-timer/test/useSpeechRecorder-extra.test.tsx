@@ -160,6 +160,21 @@ describe("useSpeechRecorder webcam video", () => {
     await hook.unmount();
   });
 
+  it("saves the clip under the round it started in, and tells the other recorders", async () => {
+    localStorage.setItem(RECORD_VIDEO_KEY, "1");
+    getUserMedia.mockResolvedValue(makeStream({ video: true }).stream);
+    const started = vi.fn();
+    window.addEventListener("debate-recording-started", started);
+    const hook = await startSpeech({ transcribe: false, roundId: "7" });
+    expect((started.mock.calls[0][0] as CustomEvent).detail).toEqual({ speechName: "1AC", video: true, roundId: "7" });
+    await hook.rerender(options({ timerState: PAUSED, transcribe: false, roundId: "8" }));
+    await settled();
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(listClips()).toEqual([expect.objectContaining({ speechKey: "1AC", participant: "You", roundId: "7" })]);
+    window.removeEventListener("debate-recording-started", started);
+    await hook.unmount();
+  });
+
   it("falls back to audio only when the camera can't be opened", async () => {
     localStorage.setItem(RECORD_VIDEO_KEY, "1");
     getUserMedia.mockRejectedValueOnce(new Error("no camera")).mockResolvedValueOnce(makeStream().stream);

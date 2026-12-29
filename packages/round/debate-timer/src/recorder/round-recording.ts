@@ -62,8 +62,8 @@ export interface RoundRecordingManifest {
   remote?: { audio?: string; captions?: string; manifest?: string }
   /**
    * Set on a recording opened from the cloud ("Open cloud copy"), never
-   * uploaded. Its clips are the ones named in `videos`: this browser lists
-   * clips by speech name only, so its own "1AC" clip may be another round's.
+   * uploaded. Its clips are the ones named in `videos`: this browser's own
+   * "1AC" clip may name no round, and so be another round's.
    */
   cloudCopy?: true
 }
@@ -74,16 +74,20 @@ export type RecordingClip = Pick<RoundVideoClip, "id" | "speechKey" | "participa
 /**
  * The webcam clips that belong to a joined recording: this browser's clips of
  * its speeches, plus any cloud clip of a debater this browser has none for.
+ * A local clip known to be from another round is left out; one that names no
+ * round can only be matched by speech name.
  * For a recording opened from the cloud, only the clips saved with it.
  */
 export function recordingClips(
-  manifest: Pick<RoundRecordingManifest, "speeches" | "videos" | "cloudCopy">,
-  localClips: RecordingClip[],
+  manifest: Pick<RoundRecordingManifest, "roundId" | "speeches" | "videos" | "cloudCopy">,
+  localClips: Array<RecordingClip & { roundId?: string }>,
 ): RecordingClip[] {
   const cloud = manifest.videos.filter((clip) => clip.remoteKey)
   if (manifest.cloudCopy) return cloud
   const keys = new Set(manifest.speeches.map((speech) => speech.key))
-  const local = localClips.filter((clip) => keys.has(clip.speechKey))
+  const local = localClips.filter(
+    (clip) => keys.has(clip.speechKey) && (!clip.roundId || clip.roundId === manifest.roundId),
+  )
   const held = (clip: RecordingClip) =>
     local.some((own) => own.speechKey === clip.speechKey && own.participant === clip.participant)
   return [...local, ...cloud.filter((clip) => !held(clip))]
