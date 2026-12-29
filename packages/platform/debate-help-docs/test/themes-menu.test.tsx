@@ -7,8 +7,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mocks = vi.hoisted(() => ({
-  fetchUserSettings: vi.fn(),
-  saveUserSettings: vi.fn(),
+  loadAccountPreferences: vi.fn(),
+  saveAccountPreferences: vi.fn(),
   resetFontFamilyToTheme: vi.fn(),
 }));
 
@@ -24,8 +24,8 @@ vi.mock("@debate-ai/round", async () => {
     ...theme,
     ...font,
     ...custom,
-    fetchUserSettings: mocks.fetchUserSettings,
-    saveUserSettings: mocks.saveUserSettings,
+    loadAccountPreferences: mocks.loadAccountPreferences,
+    saveAccountPreferences: mocks.saveAccountPreferences,
     resetFontFamilyToTheme: mocks.resetFontFamilyToTheme,
   };
 });
@@ -64,8 +64,8 @@ beforeEach(() => {
   localStorage.clear();
   document.cookie = "color-theme=; path=/; max-age=0";
   document.documentElement.className = "";
-  mocks.fetchUserSettings.mockResolvedValue(null);
-  mocks.saveUserSettings.mockResolvedValue(undefined);
+  mocks.loadAccountPreferences.mockResolvedValue(null);
+  mocks.saveAccountPreferences.mockResolvedValue({});
   mocks.resetFontFamilyToTheme.mockReturnValue(false);
 });
 
@@ -200,14 +200,14 @@ describe("ThemesMenu zoom and font", () => {
   });
 
   it("stores a font where the app does and syncs a signed-in account", async () => {
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
     await mount(<ThemesMenu />);
     await openWithKeyboard();
     await act(async () => {
       document.querySelector<HTMLElement>('[data-font-family="Inter"]')!.click();
     });
     expect(localStorage.getItem("fontFamily")).toBe("Inter");
-    expect(mocks.saveUserSettings).toHaveBeenCalledWith({ fontFamily: "Inter" });
+    expect(mocks.saveAccountPreferences).toHaveBeenCalledWith({ fontFamily: "Inter" });
     expect(menu()).not.toBeNull();
   });
 });
@@ -262,13 +262,13 @@ describe("ThemesMenu persistence", () => {
   });
 
   it("syncs a signed-in account's choice, like the app's own menu", async () => {
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
     await mount(<ThemesMenu />);
     await openWithKeyboard();
     await act(async () => {
       document.querySelector<HTMLElement>('[data-color-theme="supabase"]')!.click();
     });
-    expect(mocks.saveUserSettings).toHaveBeenCalledWith({ colorTheme: "supabase" });
+    expect(mocks.saveAccountPreferences).toHaveBeenCalledWith({ colorTheme: "supabase" });
   });
 });
 
@@ -291,7 +291,7 @@ describe("ThemesMenu hover preview", () => {
     expect(themeClasses()).toEqual(["theme-cyberpunk"]);
     expect(localStorage.getItem("color-theme")).toBe("twitter");
     expect(document.cookie).not.toContain("color-theme=cyberpunk");
-    expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+    expect(mocks.saveAccountPreferences).not.toHaveBeenCalled();
   });
 
   it("keeps the checkmark on the current theme while previewing", async () => {
@@ -360,7 +360,7 @@ describe("ThemesMenu font hover preview", () => {
     await hover(item("Lato"));
     expect(appFont()).toBe("Lato");
     expect(localStorage.getItem("fontFamily")).toBe("Inter");
-    expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+    expect(mocks.saveAccountPreferences).not.toHaveBeenCalled();
   });
 
   it("keeps the checkmark on the current font while previewing", async () => {

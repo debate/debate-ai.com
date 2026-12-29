@@ -259,6 +259,8 @@ const DEVICE_LOCAL = new Set([
   "outline-filter-presets:pendingAccountChanges",
   // The "My Team" profile saved here that the account hasn't confirmed yet, per account (`myTeamProfileAccount.ts`).
   "myTeamProfile:pendingAccountChange",
+  // Theme, mode, font, font size and debate style picked here that the account hasn't confirmed yet (`accountPreferences.ts`).
+  "accountPreferences:pendingAccountChanges",
   // The same for the Debate Editor settings changed on `/settings` (`pending-editor-preferences.ts`).
   "debate-editor-preferences-pending",
   // Research-goal edits this device made that the account hasn't confirmed yet (`pendingResearchGoalChanges.ts`).

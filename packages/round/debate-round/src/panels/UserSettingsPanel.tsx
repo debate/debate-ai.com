@@ -15,10 +15,10 @@
  * `ThemeDropdown.tsx`'s `useThemeState` performs — so this panel behaves
  * exactly like today's editor/dock for a signed-out user. When signed in,
  * it additionally loads the account's saved values on mount
- * (`fetchUserSettings`, via `/api/settings`) and syncs a save to the
- * account (`saveUserSettings`) so the same preferences follow the user to
- * another device — a failed account sync is reported but never blocks the
- * local apply.
+ * (`loadAccountPreferences`, via `/api/settings`) and syncs a save to the
+ * account (`saveAccountPreferences`) so the same preferences follow the user to
+ * another device — a failed account sync is reported, kept and sent again,
+ * and never blocks the local apply.
  *
  * Also live-updates across browser tabs: a `storage`-event listener (see
  * `flow/live-update.ts#isUserSettingsPanelLiveUpdateStorageEvent`) refreshes
@@ -45,7 +45,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/primitives/select"
-import { fetchUserSettings, saveUserSettings, type FullUserSettingsPayload } from "../round/user-settings-client"
+import { saveUserSettings, type FullUserSettingsPayload } from "../round/user-settings-client"
+import { isPreferenceSaveRetried, loadAccountPreferences, saveAccountPreferences } from "../state/accountPreferences"
 import { isUserSettingsPanelLiveUpdateStorageEvent } from "../flow/live-update"
 import {
   applyUserSettingsToLocalStore,
@@ -139,6 +140,12 @@ function applyThemeLocally(colorTheme: string, themeMode: ThemeMode, setTheme: (
   localStorage.setItem("color-theme", colorTheme)
   document.cookie = `color-theme=${colorTheme}; path=/; max-age=31536000`
   setTheme(themeMode)
+}
+
+/** Why a save didn't reach the account, and that it will be sent again when it will be. */
+function saveErrorMessage(error: unknown, fallback: string): string {
+  const reason = error instanceof Error && error.message ? error.message : fallback
+  return isPreferenceSaveRetried(error) ? `${reason} Your choice is kept in this browser and will be sent again.` : reason
 }
 
 function isSelectableColorTheme(value: string): boolean {
@@ -253,14 +260,9 @@ export function UserSettingsPanel({
   const handleFontFamilyChange = (value: string) => {
     setFontFamily(value)
     setLocalFontFamily(value)
-    if (remoteAvailable) {
-      saveUserSettings({ fontFamily: value }).catch((err) =>
-        setStatus({
-          kind: "error",
-          message: err instanceof Error ? err.message : "Failed to save font to your account.",
-        }),
-      )
-    }
+    saveAccountPreferences({ fontFamily: value }).catch((err) =>
+      setStatus({ kind: "error", message: saveErrorMessage(err, "Failed to save font to your account.") }),
+    )
   }
 
   useEffect(() => {
@@ -278,7 +280,7 @@ export function UserSettingsPanel({
     setForm(initialForm)
     baselineRef.current = initialForm
 
-    fetchUserSettings()
+    loadAccountPreferences()
       .then((remote) => {
         if (cancelled) return
         if (remote) {
@@ -305,7 +307,7 @@ export function UserSettingsPanel({
             setFontFamily(remote.fontFamily)
             setLocalFontFamily(remote.fontFamily)
           } else if (readLocalFontFamily() !== DEFAULT_FONT_FAMILY) {
-            void saveUserSettings({ fontFamily: readLocalFontFamily() }).catch(() => {})
+            void saveAccountPreferences({ fontFamily: readLocalFontFamily() }).catch(() => {})
           }
           if (isFlowAutoSaveMode(remote.flowAutoSave)) {
             setFlowAutoSaveMode(remote.flowAutoSave)
@@ -422,14 +424,6 @@ export function UserSettingsPanel({
     // as an unsaved edit relative to whatever was loaded before this Save.
     baselineRef.current = form
 
-    if (!remoteAvailable) {
-      setStatus({
-        kind: "saved-local",
-        message: "Saved on this device. Sign in to sync your settings across devices.",
-      })
-      return
-    }
-
     const accountPatch: Partial<FormState> = { ...localPatch }
     // The account's theme can't be shown here yet and the user didn't pick another: leave it.
     const waitingFor = waitingForThemeRef.current
@@ -444,7 +438,15 @@ export function UserSettingsPanel({
     }
 
     try {
-      const saved = await saveUserSettings(accountPatch)
+      const saved = await saveAccountPreferences(accountPatch)
+      if (!saved) {
+        setStatus({
+          kind: "saved-local",
+          message: "Saved on this device. Sign in to sync your settings across devices.",
+        })
+        return
+      }
+      setRemoteAvailable(true)
       const { debateStyle, fontSize, colorTheme, themeMode } = saved
       const savedForm: FormState = {
         debateStyle,
@@ -458,10 +460,7 @@ export function UserSettingsPanel({
       baselineRef.current = savedForm
       setStatus({ kind: "saved-account", message: "Saved to your account." })
     } catch (err) {
-      setStatus({
-        kind: "error",
-        message: err instanceof Error ? err.message : "Failed to save to your account.",
-      })
+      setStatus({ kind: "error", message: saveErrorMessage(err, "Failed to save to your account.") })
     }
   }
 

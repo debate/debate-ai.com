@@ -27,6 +27,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 
 import { UserSettingsPanel } from "../src/panels/UserSettingsPanel"
+import { resetAccountPreferencesForTests } from "../src/state/accountPreferences"
 import { readLocalUserSettings } from "../src/state/userSettings"
 import { settings } from "../src/state/settings"
 import { createDefaultCustomTheme, readCustomThemes, upsertCustomTheme } from "../src/state/customThemes"
@@ -58,6 +59,7 @@ function stubFetchSignedIn(remote: Record<string, unknown>) {
 
 beforeEach(() => {
   localStorage.clear()
+  resetAccountPreferencesForTests()
   // Reset the module-level `settings` singleton (shared across every test
   // file that imports `debate-round`) back to its defaults so a prior
   // test's applied values can't leak into this one.
@@ -251,6 +253,34 @@ describe("UserSettingsPanel", () => {
       await click("Reset to defaults")
       await click("Save")
       expect(row.colorTheme).toBe("nature")
+    })
+
+    it("keeps settings whose save failed, says so, and sends them on the next visit", async () => {
+      const row = stubAccount("cyberpunk")
+      const account = fetch
+      await renderPanel()
+      await click("Reset to defaults")
+      vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 503, json: async () => ({ error: "Busy." }) })))
+      await click("Save")
+      expect(container.innerHTML).toContain("Busy. Your choice is kept in this browser and will be sent again.")
+      expect(row.colorTheme).toBe("cyberpunk")
+
+      act(() => root.unmount())
+      resetAccountPreferencesForTests()
+      vi.stubGlobal("fetch", account)
+      root = createRoot(container)
+      await renderPanel()
+      expect(localStorage.getItem("color-theme")).toBe("nature")
+      expect(row.colorTheme).toBe("nature")
+    })
+
+    it("doesn't promise to resend a value the account refused", async () => {
+      stubAccount("cyberpunk")
+      await renderPanel()
+      vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: "Not a theme." }) })))
+      await click("Save")
+      expect(container.innerHTML).toContain("Not a theme.")
+      expect(container.innerHTML).not.toContain("will be sent again")
     })
   })
 })

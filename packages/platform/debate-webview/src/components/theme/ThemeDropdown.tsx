@@ -5,7 +5,8 @@
  * classes to the document root. When signed in, also syncs the selection to the
  * account via `/api/settings` (TODO.md idea #17, follow-up (2)) so it follows
  * the user to another device, falling back to the local-only behavior below
- * when signed out. Custom themes (`custom-*`) are stored beside the presets in
+ * when signed out. A pick whose save failed is kept and sent again
+ * (`state/accountPreferences.ts` in `debate-round`). Custom themes (`custom-*`) are stored beside the presets in
  * localStorage and applied as inline CSS variables. Their palettes reach the
  * account through the tool-record sync (`customThemes`), apart from which one is
  * selected, so a selection can arrive first: it is applied once its palette does.
@@ -23,8 +24,8 @@ import {
   THEME_NAMES,
   DEFAULT_THEME_SETTINGS,
   isValidThemeMode,
-  fetchUserSettings,
-  saveUserSettings,
+  loadAccountPreferences,
+  saveAccountPreferences,
   resetFontFamilyToTheme,
   isCustomColorThemeId,
   readCustomThemes,
@@ -121,10 +122,6 @@ export function useThemeState() {
   // that has just committed a theme, which must not be reverted.
   const previewRef = useRef<string | null>(null)
   const colorThemeRef = useRef(DEFAULT_COLOR_THEME)
-  // Whether `/api/settings` resolved (i.e. the user is signed in) rather than
-  // 401ing, so change handlers below know whether a sync push is worth
-  // attempting instead of firing a doomed request on every theme change.
-  const remoteAvailable = useRef(false)
   // The account's theme, once known: what this device falls back to when its
   // selected custom theme is deleted on another one.
   const remoteThemeRef = useRef<string | null>(null)
@@ -223,10 +220,9 @@ export function useThemeState() {
     }
 
     let cancelled = false
-    fetchUserSettings()
+    loadAccountPreferences()
       .then((remote) => {
         if (cancelled || !remote) return
-        remoteAvailable.current = true
         // Account theme wins when present; guests (401 → null) keep the local
         // / default above. Never overwrite a signed-in user's saved theme with
         // the guest default, nor a custom theme here the account was never
@@ -266,17 +262,16 @@ export function useThemeState() {
     reapplyActiveCustomVars()
   }, [mounted, resolvedTheme, theme, reapplyActiveCustomVars])
 
-  /** Best-effort account sync — never blocks or surfaces an error to the caller, matching `UserSettingsPanel`'s local-first behavior. */
+  /** Sends a pick to the account without blocking on it. Does nothing signed out; one that fails is kept and sent again. */
   const syncToAccount = (patch: { colorTheme?: string; themeMode?: ThemeMode; fontFamily?: string }) => {
-    if (!remoteAvailable.current) return
     const picked = patch.colorTheme
     if (picked) remoteThemeRef.current = picked
-    saveUserSettings(patch)
-      .then(() => {
-        if (picked && colorThemeRef.current === picked) markColorThemeOnAccount(picked)
+    saveAccountPreferences(patch)
+      .then((saved) => {
+        if (saved && picked && colorThemeRef.current === picked) markColorThemeOnAccount(picked)
       })
       .catch(() => {
-        // Best-effort — the change already applied locally above.
+        // Already applied here, and kept to send again.
       })
   }
 

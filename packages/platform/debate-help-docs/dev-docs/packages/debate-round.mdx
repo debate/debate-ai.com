@@ -755,6 +755,36 @@ replaced if that account has one.
 
 Tests: `test/myTeamProfileAccount.test.ts` and `test/TeamSection.test.tsx`.
 
+## Display preferences saved to the account
+
+Colour theme, light/dark mode, font, font size and debate style (`user_settings`) load and save
+through `state/accountPreferences.ts`, used by `debate-webview`'s `useThemeState`, the docs'
+Appearance menu and `UserSettingsPanel`. A choice applies in the browser at once.
+
+One the account hasn't confirmed is kept in `localStorage`
+(`accountPreferences:pendingAccountChanges`), per setting and filed by `X-Account-Id`, with every
+value the account may have held before it. `loadAccountPreferences` lays those choices over the
+account's answer and sends them again. If the account holds a value not on that list, another
+device has chosen since and that one stands. They are also retried on `online`. A choice made
+before the account answered goes to the account that answers, and always wins there. A `400` drops
+the choice, and so does deleting the custom theme it named. Signed out, nothing is recorded.
+
+Saves run one at a time, so quick picks land in order. Loads don't wait for them: one that began
+before a save was confirmed takes the saved value.
+
+Known gaps:
+
+- Only `UserSettingsPanel` says when a save failed; the theme and font menus don't.
+- A preset theme, mode or font picked while signed out is still replaced by the account's on
+  sign-in.
+- A value changed on another device and then put back looks unchanged, so the unsent choice wins.
+- Two open tabs don't share what they know the account holds. A choice that fails to save in one,
+  after the other saved a different value, is dropped as if another device had chosen.
+- `flowAutoSave` isn't covered: it is only seeded from this browser, with no control to change it.
+
+Tests: `test/accountPreferences.test.ts`, `test/UserSettingsPanel.test.tsx`, `debate-webview`'s
+`test/components/theme/theme-dropdown.test.tsx` and `debate-help-docs`' `test/themes-menu.test.tsx`.
+
 ## Tests
 
 ```bash
