@@ -33,6 +33,20 @@ export type FullUserSettingsPayload = UserSettingsPayload &
   OutlineFilterPresetsPayload &
   MyTeamProfilePatch & { flowAutoSave?: FlowAutoSaveMode | null; fontFamily?: string | null };
 
+/**
+ * A save the server answered with an error. `status` lets a caller that
+ * retries tell a change refused for good (`400`) from one worth sending again.
+ */
+export class SettingsSaveError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "SettingsSaveError";
+  }
+}
+
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
     const payload = (await res.json()) as { error?: string };
@@ -62,8 +76,8 @@ export async function fetchUserSettings(
 }
 
 /**
- * Saves a settings patch for the current user. Throws (with the server's
- * `{ error }` message when present) on a `401`/`400`/other failure — the
+ * Saves a settings patch for the current user. Throws a `SettingsSaveError`
+ * (with the server's `{ error }` message when present) on a `401`/`400`/other failure — the
  * caller is expected to have already applied the change locally, so a
  * failed account sync is reported but not fatal to the UI.
  */
@@ -173,7 +187,7 @@ async function putSettingsPatch(patch: unknown, endpoint: string): Promise<FullU
     body: JSON.stringify(patch),
   });
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to save account settings."));
+    throw new SettingsSaveError(await readErrorMessage(res, "Failed to save account settings."), res.status);
   }
   return (await res.json()) as FullUserSettingsPayload;
 }

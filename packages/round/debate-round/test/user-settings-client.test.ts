@@ -104,7 +104,7 @@ describe("save operations", () => {
 
   it.each(ops)("%s throws the server's message when the save is refused", async (_name, call) => {
     stub(respond(400, { error: "Invalid patch" }))
-    await expect(call()).rejects.toThrow("Invalid patch")
+    await expect(call()).rejects.toMatchObject({ message: "Invalid patch", status: 400 })
   })
 
   it("throws a generic message when the refusal has no readable body", async () => {

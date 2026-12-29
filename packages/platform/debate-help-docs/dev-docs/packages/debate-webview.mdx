@@ -387,9 +387,11 @@ the `X-Account-Id` that `GET /api/settings` answers with. Each page load applies
 changes on top of the account's list, unstars first, and sends them again; otherwise the
 account's list would replace them. Within the page they go out with the next change or
 on `online`, one op at a time. A change made before the account answered, or while it
-couldn't be read, is filed under no account and goes to the next one that loads; a
-`401` drops it, since a guest's stars aren't sent anywhere. A prune is never kept,
-because the palette repeats it on every load. Tests:
+couldn't be read, is filed under no account and goes to the next one that loads. A star
+made while signed out (a `401`) is filed under `signed-out` and added to the next account
+that loads, once. A signed-out unstar only takes such a star back: the list on screen can
+be left over from an earlier account, so it must not remove a tool from the next one. A
+prune is never kept, because the palette repeats it on every load. Tests:
 `test/lib/hooks/cov-app-useFavoriteTools.test.tsx`.
 
 The palette also stars tools itself, so a tool whose page skips `ToolPageHeader`
@@ -447,11 +449,14 @@ Known gaps:
   still on the older build can prune a tool another tab on the newer build has
   just starred (the account copy too, since the op is synced). A reload of the
   new build lets it be starred again.
-- A star made while signed out is replaced by the account's list on sign-in.
+- Stars made while signed out before December 29, 2026 weren't recorded as such, so the
+  account's list still replaces them on sign-in. So does a signed-out unstar of a tool
+  the account has starred.
+- A signed-out star is dropped without a message when the account's 50 slots are full.
 - An unsaved star has no date, so if another device stars and then unstars the same
   tool first, it comes back when this browser next loads.
-- On a shared browser, a star made while the account couldn't be read goes to whoever's
-  account loads next.
+- On a shared browser, a star made while signed out, or while the account couldn't be
+  read, goes to whoever's account loads next.
 
 ## Continue where you left off
 

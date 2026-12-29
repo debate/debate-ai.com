@@ -154,6 +154,29 @@ describe("useWordLimitPresets", () => {
     expect(hook.result.current.presets).toEqual([{ name: "AC", wordLimit: 500 }])
   })
 
+  it("keeps a preset whose save failed through a reload, and sends it again", async () => {
+    fetchUserSettings.mockResolvedValue({ wordLimitPresets: [{ name: "NC", wordLimit: 800 }], accountId: "u1" })
+    saveWordLimitPresetOp.mockRejectedValueOnce(new Error("offline"))
+    const first = await load()
+    const before = await first.renderHook(() => first.useWordLimitPresets())
+    await first.flush(5)
+    await first.run(() => {
+      before.result.current.addPreset("AC", 500)
+    })
+    first.cleanup()
+
+    const second = await load()
+    const after = await second.renderHook(() => second.useWordLimitPresets())
+    await second.flush(5)
+    expect(after.result.current.presets).toEqual([
+      { name: "NC", wordLimit: 800 },
+      { name: "AC", wordLimit: 500 },
+    ])
+    expect(saveWordLimitPresetOp).toHaveBeenCalledTimes(2)
+    expect(saveWordLimitPresetOp).toHaveBeenLastCalledWith({ addWordLimitPreset: { name: "AC", wordLimit: 500 } })
+    expect(localStorage.getItem("word-limit-presets:pendingAccountChanges")).toBeNull()
+  })
+
   it("keeps local presets when the account load fails, and loads only once across instances", async () => {
     localStorage.setItem(KEY, JSON.stringify([{ name: "AC", wordLimit: 1500 }]))
     fetchUserSettings.mockRejectedValue(new Error("boom"))
