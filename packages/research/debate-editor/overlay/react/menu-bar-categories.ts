@@ -47,14 +47,18 @@ export const MENU_BAR_CATEGORIES: MenuBarCategory[] = [
   { title: 'Edit', groupTitles: ['Editing utilities', 'Find', 'Navigate', 'Search', 'Select', 'Comments'] },
   { title: 'Format', groupTitles: ['Character styles', 'Inline formatting'] },
   { title: 'Color', groupTitles: ['Highlight tools', 'Color pickers & menus'] },
-  { title: 'Insert', groupTitles: ['Table'] },
   { title: 'AI', groupTitles: ['AI'] },
   { title: 'View', groupTitles: ['View', 'Reading'], includesReadAloud: true },
   { title: 'Panes', groupTitles: ['Multi-pane workspace', 'Window', 'Zoom & scale'] },
-  { title: 'Tools', groupTitles: ['Timer', 'Diagnostics', 'Learn', 'Cleanup', 'Voice'] },
+  { title: 'Tools', groupTitles: ['Table', 'Diagnostics', 'Learn', 'Cleanup', 'Voice'] },
   { title: 'Flow', groupTitles: ['Flow'] },
   { title: 'Plugins', groupTitles: [], includesPluginCommands: true },
 ];
+
+/** `RIBBON_GROUPS` titles deliberately kept off the menu bar. The Debate
+ *  Editor shows no timer anywhere in its toolbar (no strip panel, no menu
+ *  section); the app has its own timer pages. */
+export const HIDDEN_GROUP_TITLES: readonly string[] = ['Timer'];
 
 /** Whether a category has anything to offer on this host right now. An
  *  empty one is left off the menu bar rather than opening onto "No commands
@@ -69,7 +73,7 @@ export function isMenuBarCategoryPopulated(category: MenuBarCategory): boolean {
 }
 
 (function assertCategoriesCoverGroups(): void {
-  const placed = new Set<string>();
+  const placed = new Set<string>(HIDDEN_GROUP_TITLES);
   const duplicates: string[] = [];
   for (const category of MENU_BAR_CATEGORIES) {
     for (const title of category.groupTitles) {

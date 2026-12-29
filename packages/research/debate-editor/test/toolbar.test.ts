@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { MENU_BAR_CATEGORIES, isMenuBarCategoryPopulated } from "../src/react/menu-bar-categories.js";
+import { HIDDEN_GROUP_TITLES, MENU_BAR_CATEGORIES, isMenuBarCategoryPopulated } from "../src/react/menu-bar-categories.js";
 import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import { RIBBON_GROUPS } from "../src/editor/ribbon-groups.js";
 import {
@@ -226,7 +226,7 @@ describe("toolbar strip", () => {
     for (const id of ["timer-toggle-btn", "manage-flashcards-btn", "create-flashcard-btn"]) {
       expect(strip.querySelector(`#${id}`), `#${id} should not be in the strip`).toBeNull();
     }
-    expect(strip.querySelector("#timer-panel")).not.toBeNull();
+    expect(ribbon().querySelector("#timer-panel")).toBeNull();
     expect(strip.textContent).not.toMatch(/Debate Timer|Flashcards|New card/);
   });
 });
@@ -375,7 +375,13 @@ describe("style section", () => {
       [...ribbon().querySelectorAll("#cite-panel .formatting-panel-btn")].map(
         (b) => `${b.id}:${accessibleName(b)}`,
       ),
-    ).toEqual(["normal-btn:Normal", "emphasis-btn:Emphasis"]);
+    ).toEqual(["normal-btn:Normal"]);
+    expect(ribbon().querySelector("#emphasis-btn")).toBeNull();
+    expect(
+      [...ribbon().querySelectorAll("#heading-flyout .ribbon-flyout-item")].map(
+        (b) => b.getAttribute("data-ribbon-command"),
+      ),
+    ).toEqual(["setPocket", "setHat", "setBlock", "setTag", "setAnalytic", "setUndertag", "applyEmphasis"]);
     expect(ribbon().querySelector("#cite-btn")?.closest("[data-ribbon-panel='home']")).not.toBeNull();
     expect(ribbon().querySelector("#underline-btn")?.closest(".ribbon-group-marks")).not.toBeNull();
   });
@@ -400,7 +406,7 @@ describe("style section", () => {
 
   it("keeps the engine's per-style classes the previews hang off", () => {
     const host = ribbon();
-    for (const style of ["pocket", "tag", "hat", "block", "analytic", "undertag", "cite", "underline", "emphasis", "normal"]) {
+    for (const style of ["pocket", "tag", "hat", "block", "analytic", "undertag", "cite", "underline", "normal"]) {
       expect(host.querySelector(`.formatting-panel-btn.formatting-panel-${style}`), style).not.toBeNull();
     }
   });
@@ -494,7 +500,13 @@ describe("menu bar categories", () => {
   it("places every ribbon group in exactly one dropdown", () => {
     const placed = MENU_BAR_CATEGORIES.flatMap((c) => c.groupTitles);
     expect(new Set(placed).size).toBe(placed.length);
-    expect([...placed].sort()).toEqual(RIBBON_GROUPS.map((g) => g.title).sort());
+    expect([...placed, ...HIDDEN_GROUP_TITLES].sort()).toEqual(RIBBON_GROUPS.map((g) => g.title).sort());
+  });
+
+  it("keeps the timer and the Insert menu off the toolbar", () => {
+    expect(HIDDEN_GROUP_TITLES).toEqual(["Timer"]);
+    expect(MENU_BAR_CATEGORIES.map((c) => c.title)).not.toContain("Insert");
+    expect(MENU_BAR_CATEGORIES.find((c) => c.title === "Tools")?.groupTitles).toContain("Table");
   });
 
   it("gives every category a unique title and something to list", () => {
