@@ -34,10 +34,12 @@ import { Button } from "../ui/primitives/button"
 import { Input } from "../ui/primitives/input"
 import { Label } from "../ui/primitives/label"
 import { useWordLimitPresets } from "../hooks/useWordLimitPresets"
+import { PresetRefusalNotice } from "./PresetRefusalNotice"
 import { isValidPresetName, isValidPresetWordLimit } from "../state/wordLimitPresets"
 
 export function WordLimitPresetsPanel() {
-  const { presets, loaded, addPreset, updatePreset, removePreset } = useWordLimitPresets()
+  const { presets, loaded, addPreset, updatePreset, removePreset, refusals, dismissRefusals } =
+    useWordLimitPresets()
   const [name, setName] = useState("")
   const [wordLimit, setWordLimit] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -79,6 +81,7 @@ export function WordLimitPresetsPanel() {
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
         <>
+          <PresetRefusalNotice refusals={refusals} onDismiss={dismissRefusals} />
           {presets.length === 0 ? (
             <p className="text-sm text-muted-foreground mb-3">No custom word limits yet.</p>
           ) : (
