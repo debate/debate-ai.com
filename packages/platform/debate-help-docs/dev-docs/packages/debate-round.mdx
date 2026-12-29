@@ -277,6 +277,12 @@ shared rules:
 - **Loading** a round records the listed `updatedAt` as its baseline, so edits
   on a second device auto-save too. If the list was older than the copy
   fetched, the next save conflicts rather than overwriting.
+- **Loading** a flow, on its own or as part of a saved round, records its listed
+  `updatedAt` the same way (`recordLoadedFlows`). The baseline is the flow as it
+  went into the store, after `archived` was set, so opening it isn't an edit. A
+  flow saved while archived opens un-archived, because archived flows are never
+  auto-saved. When a round is loaded, a flow already in this browser keeps its
+  own copy and gets no new baseline: it may differ from the account's.
 - **Manual saves** send the newer of the listed version and the baseline
   (`newerAccountVersion`): an auto-save makes an already loaded list stale, and
   its version alone would report a false conflict.
@@ -292,9 +298,9 @@ browser hasn't tried to save it since: after a reload it can't tell "removed els
 from "never on this account". Which account is signed in is learned only from the two
 lists: if they can't be reached, another account's removed flows keep reading as removed,
 and a tab left open while another tab signs in to a different account files a removal under
-the old one until it lists again. Loading a saved flow records no baseline (opening it rewrites
-`archived`, so it would be saved again at once), so it auto-saves only after a
-manual save on that device. Baselines are restored once, when the app opens; if
+the old one until it lists again. Loading a saved round doesn't replace or compare a flow
+this browser already has, so one with no baseline here still auto-saves only after a
+manual save, or after loading that flow itself. Baselines are restored once, when the app opens; if
 the account can't be reached then, edits wait for a later visit. Unanswered attempts are kept in
 memory, so after a reload a save whose answer was lost shows no account marker
 until the item is saved from Flow History. Closing the tab doesn't flush the last 5 seconds of edits: a request

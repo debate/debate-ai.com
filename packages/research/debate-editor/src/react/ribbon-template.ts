@@ -93,7 +93,11 @@ function flyout(menuId: string, triggerId: string): string {
   if (!spec) return "";
   const rows = spec.items
     .map((item) => {
-      const icon = item.icon ? verbatimIconImg(item.icon, "ribbon-flyout-icon") : `<span class="ribbon-flyout-icon ribbon-flyout-icon-empty" aria-hidden="true"></span>`;
+      const icon = item.icon
+        ? verbatimIconImg(item.icon, "ribbon-flyout-icon")
+        : item.pmdIcon
+          ? `<span class="ribbon-flyout-icon pmd-icon pmd-icon-${item.pmdIcon}" aria-hidden="true"></span>`
+          : `<span class="ribbon-flyout-icon ribbon-flyout-icon-empty" aria-hidden="true"></span>`;
       return `<button id="${item.id}" type="button" class="ribbon-flyout-item" data-ribbon-command="${item.command}" role="menuitem">${icon}<span class="ribbon-flyout-copy"><span class="ribbon-flyout-title">${item.title}</span><span class="ribbon-flyout-desc">${item.description}</span></span><span class="ribbon-flyout-shortcut"></span></button>`;
     })
     .join("");
@@ -486,7 +490,8 @@ const HOME_PANEL = tabPanel(
           "Formatting",
           [
             // Character styles stay in #cite-panel so the "Show character styles"
-            // setting still hides Cite / Emphasis / Clear together. Create Cite
+            // setting still hides Cite / Normal together. Emphasis and every
+            // heading style (Pocket … Undertag) live in the Heading flyout. Create Cite
             // sits in Paste; CSS keeps the panel from wrapping the Formatting row.
             splitCmd(
               `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}</button>`,
@@ -499,7 +504,6 @@ const HOME_PANEL = tabPanel(
               "normal-flyout",
               "normal-menu-btn",
             ),
-            `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span></button>`,
             `</div>`,
             splitCmd(
               vcmd("heading-btn", "heading", "Heading", 'title="Heading" aria-label="Heading" data-ribbon-command="setBlock"'),
@@ -553,7 +557,6 @@ const RIBBON_MARKUP = `
     <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
   <div id="ribbon-strip" class="ribbon-strip">
-  <section id="timer-panel" class="ribbon-section pmd-timer-panel" hidden></section>
   <div class="ribbon-tab-panels">
   ${HOME_PANEL}
   ${STANDARD_PANEL}

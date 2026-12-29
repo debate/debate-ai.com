@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MenuBar } from "../src/react/MenuBar";
-import { MENU_BAR_CATEGORIES, isMenuBarCategoryPopulated } from "../src/react/menu-bar-categories";
+import { HIDDEN_GROUP_TITLES, MENU_BAR_CATEGORIES, isMenuBarCategoryPopulated } from "../src/react/menu-bar-categories";
 import { RIBBON_GROUPS } from "../src/editor/ribbon-groups";
 import { isRibbonCommandAvailable } from "../src/editor/ribbon-availability";
 import { commandLabelFor } from "../src/editor/ribbon-commands";
@@ -137,7 +137,9 @@ describe("MenuBar every category", () => {
       }
 
       const allAvailable = new Set(
-        RIBBON_GROUPS.flatMap((g) => g.commands).filter((id) => isRibbonCommandAvailable(id)),
+        RIBBON_GROUPS.filter((g) => !HIDDEN_GROUP_TITLES.includes(g.title))
+          .flatMap((g) => g.commands)
+          .filter((id) => isRibbonCommandAvailable(id)),
       );
       expect([...allAvailable].sort()).toEqual([...seen].sort());
     },
@@ -192,11 +194,11 @@ describe("MenuBar Format and Insert reach strip-removed commands", () => {
   });
 
   it(
-    "exposes table and image commands from Insert / Edit",
+    "exposes table and image commands from Tools / Edit",
     async () => {
       mount(<MenuBar />);
       await flush();
-      await openMenu("Insert");
+      await openMenu("Tools");
       expect(menuItems().some((el) => el.textContent?.startsWith(commandLabelFor("insertTable")))).toBe(true);
 
       await openMenu("Edit");
