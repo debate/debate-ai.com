@@ -244,6 +244,28 @@ claim action fails, `MySchoolSettings` keeps the last claims and the form on scr
 Known gaps: `SchoolMessageButton` stays disabled for the visit when `fetchFollowState` fails, and
 `useSchoolPageData` swallows a failed page load.
 
+## My team saved to the account
+
+**Settings → Debate Account → My team** (`user_settings.my_ranked_teams`) lives in `localStorage`
+(`my-ranked-teams/my-ranked-teams.ts`) and is sent whole. `my-ranked-teams/myRankedTeamsAccount.ts`
+reads the account each time `useMyRankedTeams` mounts and runs its requests one at a time.
+
+A value the account hasn't confirmed is kept in `localStorage`
+(`myRankedTeams:pendingAccountChange`), filed by `X-Account-Id`, with every value the account may
+have held before it. The next load compares: if the account still holds one of those, or nothing,
+the value is sent again; if it holds anything else, another device saved since and that one stands.
+It is also retried on `online`. A value saved before the account could be read goes to the next
+account that loads, and always wins there. A `400` drops the change.
+
+`debate-round`'s `myTeamProfileAccount.ts` does the same for the round dialog's profile. It is a
+separate copy because `debate-round` depends on this package.
+
+Known gaps: a team saved while signed out isn't sent to the account that signs in, and is replaced
+if that account has one.
+
+Tests: `test/my-ranked-teams-account.test.tsx`, `test/my-ranked-teams-storage.test.ts` and
+`test/hooks/my-ranked-teams-settings.test.tsx`.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

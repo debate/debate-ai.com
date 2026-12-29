@@ -11,6 +11,7 @@ import { useEffect, useState } from "react"
 import type { RankingDatasetId } from "../../index"
 import { useAllRankingDatasets } from "../hooks/useAllRankingDatasets"
 import { MY_TEAM_ROLES, type MyRankedTeams, type MyTeamRole } from "../my-ranked-teams/my-ranked-teams"
+import type { MyRankedTeamsSaveResult } from "../my-ranked-teams/myRankedTeamsAccount"
 import { useMyRankedTeams } from "../my-ranked-teams/useMyRankedTeams"
 import { Button } from "../ui/primitives/button"
 import { Input } from "../ui/primitives/input"
@@ -18,6 +19,14 @@ import { TeamPicker } from "./MatchupSimulator"
 
 const selectClass =
   "border-input h-9 w-full rounded-md border bg-transparent px-2 text-sm shadow-xs dark:bg-input/30"
+
+const SAVING = "Saving…"
+const SAVE_STATUS: Record<MyRankedTeamsSaveResult, string> = {
+  saved: "Saved to your account.",
+  "signed-out": "Saved in this browser — sign in to keep it on every device.",
+  unsent: "Saved in this browser, but it didn't reach your account. It will be sent again when you're back online or next open this page.",
+  refused: "Your account didn't accept this team. Check your picks and save again.",
+}
 
 /** The "My team" settings form. */
 export function MyRankedTeamsSettings() {
@@ -45,10 +54,11 @@ export function MyRankedTeamsSettings() {
   }
 
   const onSave = async () => {
-    setStatus("Saving…")
-    const synced = await save(draft)
+    setStatus(SAVING)
+    // Cleared before the wait, so an edit made during it isn't thrown away.
     setDirty(false)
-    setStatus(synced ? "Saved to your account." : "Saved in this browser — sign in to keep it on every device.")
+    const result = await save(draft)
+    setStatus((current) => (current === SAVING ? SAVE_STATUS[result] : current))
   }
 
   return (
@@ -106,7 +116,11 @@ export function MyRankedTeamsSettings() {
         <Button type="button" size="sm" onClick={onSave} disabled={!dirty}>
           Save my team
         </Button>
-        {status && <span className="text-xs text-muted-foreground">{status}</span>}
+        {status && (
+          <span role="status" className="text-xs text-muted-foreground">
+            {status}
+          </span>
+        )}
       </div>
     </div>
   )
