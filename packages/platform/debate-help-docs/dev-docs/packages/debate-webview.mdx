@@ -381,6 +381,17 @@ server-side against the stored list). A clean list writes nothing. Before that,
 pre-move path (`/versus-ai`) is read at its new one rather than pruned. Tests:
 `test/components/layout/global-command-palette-prune.test.tsx`.
 
+A star or unstar the account hasn't confirmed is kept in `localStorage`
+(`favorite-tools:pendingAccountChanges`, `lib/pending-favorite-tools.ts`), filed by
+the `X-Account-Id` that `GET /api/settings` answers with. Each page load applies those
+changes on top of the account's list, unstars first, and sends them again; otherwise the
+account's list would replace them. Within the page they go out with the next change or
+on `online`, one op at a time. A change made before the account answered, or while it
+couldn't be read, is filed under no account and goes to the next one that loads; a
+`401` drops it, since a guest's stars aren't sent anywhere. A prune is never kept,
+because the palette repeats it on every load. Tests:
+`test/lib/hooks/cov-app-useFavoriteTools.test.tsx`.
+
 The palette also stars tools itself, so a tool whose page skips `ToolPageHeader`
 (`/rank`, `/news`, `/research`, `/practice/debates`, `/reason-editor`, `/research/docs`,
 `/research/agents`, `/research/market`) can still become a favorite. Each catalog tool row — in the
@@ -436,6 +447,11 @@ Known gaps:
   still on the older build can prune a tool another tab on the newer build has
   just starred (the account copy too, since the op is synced). A reload of the
   new build lets it be starred again.
+- A star made while signed out is replaced by the account's list on sign-in.
+- An unsaved star has no date, so if another device stars and then unstars the same
+  tool first, it comes back when this browser next loads.
+- On a shared browser, a star made while the account couldn't be read goes to whoever's
+  account loads next.
 
 ## Continue where you left off
 
