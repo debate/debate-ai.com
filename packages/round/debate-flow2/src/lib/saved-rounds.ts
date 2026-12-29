@@ -99,6 +99,20 @@ function contentKey(r: RoundState): string {
   return JSON.stringify([r.topic, r.proTeam, r.conTeam, r.firstSide, r.sheets, r.notes, r.vote, r.rfd])
 }
 
+/** Whether two rounds hold the same work, wherever the judge is in each. */
+export function sameWork(a: RoundState, b: RoundState): boolean {
+  return contentKey(a) === contentKey(b)
+}
+
+/**
+ * `round` with its work replaced by `source`'s. It stays on the same speech and
+ * view, and linked to the same saved copy, so auto-save can store the result.
+ */
+export function withWorkOf(round: RoundState, source: RoundState): RoundState {
+  const { topic, topicSource, proTeam, conTeam, firstSide, sheets, notes, vote, rfd } = source
+  return { ...round, topic, topicSource, proTeam, conTeam, firstSide, sheets, notes, vote, rfd }
+}
+
 /** Whether anything beyond the prefilled resolution has been written. */
 export function hasContent(round: RoundState): boolean {
   if ([round.proTeam, round.conTeam, round.notes, round.rfd].some((text) => text.trim())) return true
@@ -114,7 +128,7 @@ export function hasContent(round: RoundState): boolean {
 export function hasUnsavedWork(round: RoundState, saved: readonly SavedRound[]): boolean {
   if (!hasContent(round)) return false
   const copy = saved.find((s) => s.id === round.savedId)
-  return !copy || contentKey(copy.round) !== contentKey(round)
+  return !copy || !sameWork(copy.round, round)
 }
 
 /** Whether the saved copy of `round` has changed since it was saved or opened here (another tab or device). */
