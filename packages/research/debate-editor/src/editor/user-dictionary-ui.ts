@@ -14,22 +14,19 @@
  * only the context-menu action could add one, and nothing could remove one
  * short of clearing `localStorage`.
  *
- * Each row also carries a "Synced" / "Not yet synced" badge — the same
- * per-record status `FlowHistoryList`'s History tab surfaces via
- * `getToolRecordSyncStatus`, now reused here as the follow-up flagged when
- * that status was first exposed. Omitted (not shown as a third "unknown"
- * state) before this collection has a baseline to compare against, same
- * rule `FlowHistoryList` follows. Refreshed on the watcher's own tick
- * interval so a badge does not stay "Not yet synced" once a background
- * flush actually lands it, without needing this store's own change events.
+ * Each row also carries a "Synced" / "Not yet synced" badge from
+ * `getAccountCopyStatuses`, the same per-record status `FlowHistoryList`'s
+ * History tab shows. Left out while it isn't known whether the account has
+ * the word: signed out, or after the account couldn't be read. Refreshed on
+ * the watcher's own tick interval so a badge does not stay "Not yet synced"
+ * once a background flush actually lands it, without needing this store's own
+ * change events.
  */
 
 import { setIcon } from './icons.js';
-import { loadUserDictionary, saveUserDictionary, type UserDictionaryEntry } from './user-dictionary.js';
-import {
-  getToolRecordSyncStatus,
-  TOOL_RECORD_AUTO_SYNC_INTERVAL_MS,
-} from '@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync';
+import { loadUserDictionary, saveUserDictionary } from './user-dictionary.js';
+import { getAccountCopyStatuses } from '@debate-ai/research-evidence/src/account-sync/account-copy-status';
+import { TOOL_RECORD_AUTO_SYNC_INTERVAL_MS } from '@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync';
 
 /** The `key` this store is registered under in `TOOL_RECORD_COLLECTIONS`. */
 const SPELLCHECK_DICTIONARY_COLLECTION_KEY = 'spellcheckDictionary';
@@ -94,6 +91,7 @@ export function buildUserDictionarySection(): UserDictionarySection {
       list.appendChild(empty);
       return;
     }
+    const accountStatuses = getAccountCopyStatuses(SPELLCHECK_DICTIONARY_COLLECTION_KEY);
     for (const word of sorted) {
       const row = document.createElement('div');
       row.className = 'pmd-dictionary-row';
@@ -103,14 +101,13 @@ export function buildUserDictionarySection(): UserDictionarySection {
       label.textContent = word;
       row.appendChild(label);
 
-      const entry: UserDictionaryEntry = { id: word, word };
-      const syncStatus = getToolRecordSyncStatus(SPELLCHECK_DICTIONARY_COLLECTION_KEY, entry);
-      if (syncStatus !== 'unknown') {
+      const accountStatus = accountStatuses.get(word);
+      if (accountStatus) {
+        const synced = accountStatus === 'saved';
         const badge = document.createElement('span');
-        badge.className = `pmd-dictionary-sync-badge pmd-dictionary-sync-badge--${syncStatus}`;
-        badge.textContent = syncStatus === 'synced' ? 'Synced' : 'Not yet synced';
-        badge.title =
-          syncStatus === 'synced' ? 'This word has reached your account' : 'Not yet synced to your account';
+        badge.className = `pmd-dictionary-sync-badge pmd-dictionary-sync-badge--${synced ? 'synced' : 'pending'}`;
+        badge.textContent = synced ? 'Synced' : 'Not yet synced';
+        badge.title = synced ? 'This word has reached your account' : 'Not yet synced to your account';
         row.appendChild(badge);
       }
 

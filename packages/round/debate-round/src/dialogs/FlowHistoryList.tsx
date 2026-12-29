@@ -23,7 +23,7 @@ import { Button } from "../ui/primitives/button"
 import { Badge } from "../ui/primitives/badge"
 import type { FlowHistory } from "../state/store"
 import { groupFlowHistoryByDate } from "../state/flowHistoryGrouping"
-import { getToolRecordSyncStatus } from "@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync"
+import { ACCOUNT_COPY_BADGE, useAccountCopyStatuses } from "../hooks/useAccountCopyStatuses"
 
 /** The `key` this store is registered under in `TOOL_RECORD_COLLECTIONS`. */
 const FLOW_HISTORY_COLLECTION_KEY = "flowHistory"
@@ -46,6 +46,7 @@ interface FlowHistoryListProps {
  */
 export function FlowHistoryList({ history, onLoad, onClear }: FlowHistoryListProps) {
   const groups = useMemo(() => groupFlowHistoryByDate(history), [history])
+  const accountStatuses = useAccountCopyStatuses(FLOW_HISTORY_COLLECTION_KEY, history)
   const [collapsedDates, setCollapsedDates] = useState<Set<string>>(new Set())
 
   const toggleDate = (dateKey: string) => {
@@ -106,7 +107,7 @@ export function FlowHistoryList({ history, onLoad, onClear }: FlowHistoryListPro
             {!collapsed && (
               <div className="divide-y">
                 {group.entries.map((entry) => {
-                  const syncStatus = getToolRecordSyncStatus(FLOW_HISTORY_COLLECTION_KEY, entry)
+                  const accountStatus = accountStatuses.get(entry.id)
                   return (
                     <div
                       key={entry.id}
@@ -127,17 +128,13 @@ export function FlowHistoryList({ history, onLoad, onClear }: FlowHistoryListPro
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <div className="text-sm truncate">{entry.label}</div>
-                            {syncStatus !== "unknown" && (
+                            {accountStatus && (
                               <Badge
                                 variant="outline"
                                 className="flex-shrink-0 text-[10px]"
-                                title={
-                                  syncStatus === "synced"
-                                    ? "This version has reached your account"
-                                    : "Not yet synced to your account"
-                                }
+                                title={ACCOUNT_COPY_BADGE[accountStatus].title}
                               >
-                                {syncStatus === "synced" ? "Synced" : "Not yet synced"}
+                                {ACCOUNT_COPY_BADGE[accountStatus].label}
                               </Badge>
                             )}
                           </div>

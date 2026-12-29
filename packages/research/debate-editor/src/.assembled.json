@@ -1,5 +1,5 @@
 {
-  "inputs": "75b2cf0f95a7f9f48e5652a5f006d4c75c156075426ebbfe9980a5dbcf51bdf8",
+  "inputs": "515bdacfec69d2ae2dc93c9bf8531bfb75fe6eba0c7be9d93897105b34691f02",
   "commit": "9b1b73866335de8f19399d864cb475565bd569ed",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -411,7 +411,7 @@
     "editor/ui-tour.ts": "af8be7e284b1dec4d3c3b45d71c62b0046ba205997c8f07921dca42bc2810181",
     "editor/update-check.ts": "25275fea12205aef9889e80a3534f5c8b8251343501c6188e34029b3100cb39d",
     "editor/update-chip.ts": "8b7a1f64c95952c243d329974919583d5fdd53aa0b609952ec55c0e0e16fd9a4",
-    "editor/user-dictionary-ui.ts": "28e548922830131a0aea92a28dc75ce4234ec6cea6ae5c5826fe63cc595b43b6",
+    "editor/user-dictionary-ui.ts": "1957a50e49a9ec34daf208b3f55e6fa7760e8e5f848a3143ce597a5d7e2edf66",
     "editor/user-dictionary.ts": "a2f2f3463ca0b599388342be38e476982cd04a58728533dd84683fa1a7b6c9b5",
     "editor/verbatim-nudge.ts": "df997b7513333ced7d280f1f5cd7ed6bcfa0008b7f13dcf79c548de41ee8be63",
     "editor/version-history.ts": "1c19caeab8741f9ae44070b9b6b43dc68837e7749a47dafe56357d6b58f10faf",
