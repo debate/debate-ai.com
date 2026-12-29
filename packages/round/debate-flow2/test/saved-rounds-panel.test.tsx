@@ -143,6 +143,90 @@ describe("flow2 saved rounds", () => {
       expect(button(/^Saved ✓$/).disabled).toBe(true)
     })
 
+    describe("when the judge leaves before the pause is over", () => {
+      const hide = (state: DocumentVisibilityState = "hidden") => {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue(state)
+        document.dispatchEvent(new Event("visibilitychange", { bubbles: true }))
+      }
+      const onScreen = () => parseRound(localStorage.getItem(ROUND_STORAGE_KEY))
+      afterEach(() => void vi.restoreAllMocks())
+
+      it.each([
+        ["hides the page", () => act(() => hide())],
+        ["closes it", () => act(() => void window.dispatchEvent(new Event("pagehide")))],
+        ["follows a link", () => act(() => root.render(null))],
+      ])("saves the edits when the judge %s", (_how, leave) => {
+        openSeeded()
+        typeProTeam("Lincoln A")
+        leave()
+        expect(titles()).toEqual(["Lincoln A vs Con"])
+        expect(onScreen()).toMatchObject({ proTeam: "Lincoln A", savedAt: listSavedRounds()[0]!.updatedAt })
+      })
+
+      it("has them saved by the time the account sync's own listeners run", () => {
+        const seen: string[][] = []
+        const sync = () => void seen.push(titles())
+        // Attached first, as the sync's are when the page is opened from another one.
+        document.addEventListener("visibilitychange", sync)
+        window.addEventListener("pagehide", sync)
+        openSeeded()
+        typeProTeam("Lincoln A")
+        act(() => hide())
+        typeProTeam("Lincoln AB")
+        act(() => {
+          window.dispatchEvent(new Event("beforeunload"))
+          window.dispatchEvent(new Event("pagehide"))
+        })
+        document.removeEventListener("visibilitychange", sync)
+        window.removeEventListener("pagehide", sync)
+        expect(seen).toEqual([["Lincoln A vs Con"], ["Lincoln AB vs Con"]])
+      })
+
+      it("stays linked to the saved copy when the page is hidden and closed in one go", () => {
+        openSeeded()
+        typeProTeam("Lincoln A")
+        act(() => {
+          hide()
+          window.dispatchEvent(new Event("pagehide"))
+        })
+        expect(titles()).toEqual(["Lincoln A vs Con"])
+        expect(onScreen()!.savedAt).toBe(listSavedRounds()[0]!.updatedAt)
+      })
+
+      it("does nothing when the page is shown again", () => {
+        openSeeded()
+        typeProTeam("Lincoln A")
+        act(() => hide("visible"))
+        expect(titles()).toEqual(["Lincoln vs Con"])
+      })
+
+      it("keeps a round the judge hasn't saved in this browser only", () => {
+        mount()
+        typeProTeam("Lincoln")
+        act(() => hide())
+        expect(onScreen()!.proTeam).toBe("Lincoln")
+        expect(titles()).toEqual([])
+      })
+
+      it("leaves a copy changed elsewhere alone, but keeps the edits here", () => {
+        openSeeded()
+        typeProTeam("Mine")
+        changeElsewhere()
+        act(() => hide())
+        expect(titles()).toEqual(["Theirs vs Con"])
+        expect(onScreen()!.proTeam).toBe("Mine")
+      })
+
+      it("doesn't write over another tab's round when nothing here is waiting", () => {
+        mount()
+        pause()
+        const theirs = JSON.stringify({ ...newRound("Resolved: test", "NSDA"), proTeam: "Other tab" })
+        localStorage.setItem(ROUND_STORAGE_KEY, theirs)
+        act(() => hide())
+        expect(localStorage.getItem(ROUND_STORAGE_KEY)).toBe(theirs)
+      })
+    })
+
     describe("Undo changes", () => {
       const offered = (name: string) => [...host.querySelectorAll("button")].some((b) => b.textContent === name)
 

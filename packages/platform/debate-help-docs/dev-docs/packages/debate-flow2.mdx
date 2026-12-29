@@ -48,6 +48,16 @@ itself makes no account requests.
   entry was deleted or changed elsewhere (`savedCopyChanged`), or it was emptied.
   When the entry changed elsewhere the page says so and leaves it to
   **Save changes**, which keeps both.
+- **Leaving early:** `useOnLeave` (`src/lib/use-on-leave.ts`) runs that auto-save
+  at once when the page is hidden, closed or left through a link. It listens to
+  `visibilitychange` in the capture phase on `window`, and to `beforeunload` as
+  well as `pagehide`, so the round is in the list before the account sync's own
+  `visibilitychange` / `pagehide` listeners look for changes. (Chrome runs
+  `pagehide` listeners in the order they were added, whatever their phase.) The
+  sync's writes use `keepalive` while no more than 32,000 bytes of them are in
+  flight, so they can finish after the page has closed. A round that can't be
+  auto-saved still gets its last edits written to `round-v1`, but only when some
+  are waiting, so a hidden tab never writes over another tab's round.
 - **Undo changes:** `Flow2Page` keeps the saved round as it was when opened, or
   when the page loaded with it (`opened`). The button shows while the round on
   screen differs from it, asks first, and swaps in only the judge's work
@@ -70,9 +80,11 @@ itself makes no account requests.
 
 Known gaps:
 
-- Edits made in the last 2 seconds before the page closes reach the saved entry
-  when flow2 is next opened in that browser; until then other devices don't
-  have them.
+- Edits made just before the page closes may still miss the account: when the
+  browser is offline, when the changed rounds are over 32,000 bytes, when
+  another tool's changes are sent first, or when the browser skips
+  `beforeunload`. They stay in this browser's saved list and go up the next time
+  the site is open here.
 - Undo goes back in one step and lives in memory: after a reload it starts from
   what is saved by then, and other devices can't undo.
 - `updatedAt` is the device's clock, so one running ahead can win over a later
@@ -83,7 +95,8 @@ Known gaps:
 - `src/components/`, `src/model.ts` and `src/storage.ts` are an unmounted second
   version of the page and have no Saved rounds.
 
-Tests: `test/saved-rounds.test.ts`, `test/saved-rounds-panel.test.tsx`.
+Tests: `test/saved-rounds.test.ts`, `test/saved-rounds-panel.test.tsx`, and
+`debate-search-evidence`'s `test/account-sync/tool-records-keepalive.test.ts`.
 
 flow2 is separate from `@debate-ai/flow-ebb` (`packages/round/debate-flow`), the
 keyboard-first flow editor used inside live rounds.
