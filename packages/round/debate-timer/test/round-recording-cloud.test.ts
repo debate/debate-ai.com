@@ -157,6 +157,24 @@ describe("round recording upload", () => {
     expect(JSON.parse(bodies["manifest.json"] as string).remote).toEqual({ audio: "k/round.mp3", captions: "k/captions.vtt" });
   });
 
+  it("never uploads a clip recorded in another round", async () => {
+    const m = manifest(["1AC"]);
+    await store.saveClip("1AC", "bob", new Blob(["this round"]), m.roundId);
+    await store.saveClip("1AC", "zed", new Blob(["another round"]), "another-round");
+    const names: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const name = new URL(url, "https://site.test").searchParams.get("name")!;
+        names.push(name);
+        return new Response(JSON.stringify({ key: `k/${name}` }), { status: 200 });
+      }),
+    );
+    const result = await cloud.uploadRoundRecording(m, new Blob(["mp3"]), null);
+    expect(names).toEqual(["round.mp3", "video-1AC-bob.webm", "manifest.json"]);
+    expect(result.videos.map((clip) => clip.participant)).toEqual(["bob"]);
+  });
+
   it("skips captions when there are none", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ key: "k" }), { status: 200 })));
     const result = await cloud.uploadRoundRecording(manifest(["1AC"]), new Blob(["mp3"]), null);

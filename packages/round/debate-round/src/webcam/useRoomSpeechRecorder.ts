@@ -22,6 +22,7 @@ const VIDEO_BITS_PER_SECOND = 500_000
 
 interface ActiveRecording {
   speechName: string
+  roundId?: string
   recorders: Map<string, MediaRecorder>
 }
 
@@ -46,8 +47,8 @@ export function useRoomSpeechRecorder(participants: RemoteParticipant[]) {
 
   const startFor = (active: ActiveRecording, p: RemoteParticipant) => {
     if (!p.stream || active.recorders.has(p.id)) return
-    const speechName = active.speechName
-    const recorder = recordStream(p.stream, (blob) => void saveClip(speechName, p.name, blob))
+    const { speechName, roundId } = active
+    const recorder = recordStream(p.stream, (blob) => void saveClip(speechName, p.name, blob, roundId))
     if (recorder) active.recorders.set(p.id, recorder)
   }
 
@@ -58,10 +59,10 @@ export function useRoomSpeechRecorder(participants: RemoteParticipant[]) {
       active?.recorders.forEach((r) => { if (r.state !== "inactive") r.stop() })
     }
     const onStarted = (e: Event) => {
-      const detail = (e as CustomEvent<{ speechName: string; video?: boolean }>).detail
+      const detail = (e as CustomEvent<{ speechName: string; video?: boolean; roundId?: string }>).detail
       stopAll()
       if (!detail?.video) return
-      const active: ActiveRecording = { speechName: detail.speechName, recorders: new Map() }
+      const active: ActiveRecording = { speechName: detail.speechName, roundId: detail.roundId, recorders: new Map() }
       activeRef.current = active
       participantsRef.current.forEach((p) => startFor(active, p))
     }

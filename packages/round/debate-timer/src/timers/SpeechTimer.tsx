@@ -57,6 +57,8 @@ interface SpeechTimerProps {
   micDeviceId?: string
   /** Callback when mic device changes (used with controlled micDeviceId) */
   onMicDeviceIdChange?: (id: string | undefined) => void
+  /** The round being recorded, saved with its webcam clips. Omit when no round is attached. */
+  roundId?: string
   /** Controlled recording-enabled state — when provided, overrides internal state */
   recordingEnabled?: boolean
   /** Callback when recording-enabled changes (used with controlled recordingEnabled) */
@@ -99,6 +101,7 @@ export function SpeechTimer({
   onFinish,
   children,
   speechLabel,
+  roundId,
   micDeviceId: controlledMicDeviceId,
   onMicDeviceIdChange,
   recordingEnabled: controlledRecordingEnabled,
@@ -123,6 +126,7 @@ export function SpeechTimer({
     timerState: state,
     currentSpeechName: currentSpeech.name,
     speechLabel,
+    roundId,
     micDeviceId: controlledMicDeviceId,
     onMicDeviceIdChange,
     recordingEnabled: controlledRecordingEnabled,
