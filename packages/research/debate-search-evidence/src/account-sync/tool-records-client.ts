@@ -83,14 +83,40 @@ function noteWriteResult(collection: string, status: number): void {
   writeFailures.set(collection, { count, pausedUntil });
 }
 
-/** Sends one write request, honouring and updating the collection's pause. */
-async function write(collection: string, url: string, init: RequestInit): Promise<Response> {
+/**
+ * Most bytes of write bodies in flight with `keepalive` at once. Browsers
+ * refuse a keepalive request that takes a page past 64 KiB of them; half
+ * leaves room for the page's other savers.
+ */
+const MAX_KEEPALIVE_BYTES = 32_000;
+
+/** Bytes of keepalive write bodies now in flight. */
+let keepaliveBytes = 0;
+
+/**
+ * Sends one write request, honouring and updating the collection's pause.
+ *
+ * `keepalive` lets it finish after the page closes, which is when the watcher
+ * sends the last edits. A body too big for that goes as an ordinary request.
+ */
+async function write(
+  collection: string,
+  url: string,
+  init: Omit<RequestInit, "body"> & { body?: string },
+): Promise<Response> {
   assertWritable(collection);
-  // A network failure throws past this untouched: no answer from the server
-  // says nothing about whether the route works, so it does not count.
-  const res = await fetch(url, init);
-  noteWriteResult(collection, res.status);
-  return res;
+  const bytes = init.body === undefined ? 0 : new TextEncoder().encode(init.body).length;
+  const keepalive = keepaliveBytes + bytes <= MAX_KEEPALIVE_BYTES;
+  if (keepalive) keepaliveBytes += bytes;
+  try {
+    // A network failure throws past this untouched: no answer from the server
+    // says nothing about whether the route works, so it does not count.
+    const res = await fetch(url, keepalive ? { ...init, keepalive } : init);
+    noteWriteResult(collection, res.status);
+    return res;
+  } finally {
+    if (keepalive) keepaliveBytes -= bytes;
+  }
 }
 
 /** Clears every collection's write pause. Exported for tests. */
