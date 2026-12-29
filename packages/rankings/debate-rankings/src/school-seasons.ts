@@ -12,7 +12,7 @@
  * ({@link schoolSeasonsFromEntries}).
  *
  * {@link schoolSeasonScores} turns those teams plus the school's Tournament
- * of Champions, NDCA, Cal Invitational and Glenbrooks finishes
+ * of Champions, NDCA, Cal Invitational, Harvard, Glenbrooks and NSDA finishes
  * ({@link module:sync/hs-program-records}) into one score per season,
  * weighted by {@link HS_STRENGTH_WEIGHTS}.
  * @module @debate-ai/rankings/school-seasons
@@ -217,8 +217,8 @@ export const HS_STRENGTH_WEIGHTS = {
   /** Bids a TOC qualification takes. */
   qualifyingBids: 2,
   /**
-   * TOC finishes in Policy, LD and PF, by place. NDCA, Cal and Glenbrooks
-   * finishes score the same, a finalist as a runner-up.
+   * TOC finishes in Policy, LD and PF, by place. NDCA, Cal, Harvard, Glenbrooks
+   * and NSDA finishes score the same, a finalist as a runner-up.
    */
   toc: { Champion: 30, "Co-champion": 30, "Runner-up": 18, Semifinalist: 12, "Top speaker": 10 } as Record<string, number>,
 };
@@ -229,7 +229,7 @@ export type SchoolStrengthComponent = "rankings" | "qualified" | "toc" | "nation
 /** Components in the order the page lists them, with their labels. */
 export const SCHOOL_STRENGTH_COMPONENTS: { key: SchoolStrengthComponent; label: string }[] = [
   { key: "toc", label: "TOC finishes" },
-  { key: "nationals", label: "NDCA, Cal, Harvard & Glenbrooks finishes" },
+  { key: "nationals", label: "NDCA, Cal, Harvard, Glenbrooks & NSDA finishes" },
   { key: "qualified", label: "TOC qualifiers" },
   { key: "rankings", label: "Top-100 entries" },
 ];
@@ -255,7 +255,7 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 /**
  * One score per season from `from` to `to`, zero-filled so gaps show:
  * points for each event's best entries plus the school's TOC finishes in
- * Policy, LD and PF that season, and its NDCA, Cal and Glenbrooks finishes
+ * Policy, LD and PF that season, and its NDCA, Cal, Harvard, Glenbrooks and NSDA finishes
  * when `toc` is a program-strength record ({@link module:sync/hs-program-records}).
  *
  * @param seasons - The school's best entries, any order.
@@ -352,7 +352,7 @@ export interface SchoolStrengthEventRanks {
 /**
  * Every high school's score per season in one event (or, without `event`,
  * all three summed): its ranked-entry points plus its TOC finishes (and,
- * with the default records, its NDCA, Cal and Glenbrooks finishes). A school
+ * with the default records, its NDCA, Cal, Harvard, Glenbrooks and NSDA finishes). A school
  * that never had a ranked entry is its own row, keyed `toc:<name>`, so it
  * counts in every rank and field size.
  * Programs are ranked per event — the #1 Policy school, the #1 PF school —

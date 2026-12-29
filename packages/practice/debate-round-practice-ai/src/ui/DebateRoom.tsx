@@ -245,6 +245,11 @@ export function DebateRoom(props: DebateRoomProps) {
   const botTurnRef = useRef(false)
   // A concede can wait on retries, so a second click mustn't send another.
   const concedingRef = useRef(false)
+  // Whether the account has the transcript. `failed` and `saving` both mean it
+  // isn't known to; `attempt` lets only the latest request change the answer.
+  const saveRef = useRef<{ status: "saved" | "saving" | "failed"; attempt: number }>({ status: "saved", attempt: 0 })
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
 
@@ -255,11 +260,73 @@ export function DebateRoom(props: DebateRoomProps) {
     localStorage.setItem(debateKey, JSON.stringify(state))
   }, [state, debateKey])
 
+  // --- Keeping the transcript in the account ------------------------------
+
+  /** The account has everything said so far; answers still on their way no longer matter. */
+  const markTranscriptSaved = useCallback(() => {
+    saveRef.current = { status: "saved", attempt: saveRef.current.attempt + 1 }
+    setSaveFailed(false)
+    setIsSaving(false)
+  }, [])
+
+  /** Send the whole transcript, so one success makes up for every earlier failure. */
+  const saveTranscript = useCallback(
+    (messages: RoomMessage[]) => {
+      if (!debateId || messages.length === 0) return
+      const attempt = saveRef.current.attempt + 1
+      saveRef.current = { status: "saving", attempt }
+      setIsSaving(true)
+      saveRoundTranscript(debateId, messages, { baseUrl: apiBaseUrl }).then(
+        () => {
+          if (saveRef.current.attempt === attempt) markTranscriptSaved()
+        },
+        (error) => {
+          console.warn("Couldn't save the speech yet:", error)
+          if (saveRef.current.attempt !== attempt) return
+          saveRef.current = { status: "failed", attempt }
+          setSaveFailed(true)
+          setIsSaving(false)
+        },
+      )
+    },
+    [apiBaseUrl, debateId, markTranscriptSaved],
+  )
+
+  // A resumed draft may hold a speech whose save failed before the reload, so
+  // send it again. The server ignores it if the account already holds more.
+  const resumedRef = useRef(false)
+  useEffect(() => {
+    if (resumedRef.current) return
+    resumedRef.current = true
+    const { messages } = stateRef.current
+    if (messages.some((message) => message.sender === "User")) saveTranscript(messages)
+  }, [saveTranscript])
+
+  // After a failure, try again when the opponent speaks and when the browser
+  // is back online. The user's own next speech sends everything anyway.
+  useEffect(() => {
+    if (saveRef.current.status === "failed") saveTranscript(state.messages)
+  }, [state.messages, saveTranscript])
+
+  useEffect(() => {
+    const handleOnline = () => {
+      if (saveRef.current.status === "failed") saveTranscript(stateRef.current.messages)
+    }
+    window.addEventListener("online", handleOnline)
+    return () => window.removeEventListener("online", handleOnline)
+  }, [saveTranscript])
+
   useEffect(
     () => () => {
-      if (typeof window !== "undefined") localStorage.removeItem(debateKey)
+      const { status } = saveRef.current
+      const { isDebateEnded, messages } = stateRef.current
+      if (status === "failed") saveTranscript(messages)
+      // The draft may be the only copy of an unsaved speech. Keep it, so coming
+      // back to the round resumes it and saves it. A finished round has no turn
+      // left to resume.
+      if (status === "saved" || isDebateEnded) localStorage.removeItem(debateKey)
     },
-    [debateKey],
+    [debateKey, saveTranscript],
   )
 
   useEffect(() => {
@@ -341,6 +408,8 @@ export function DebateRoom(props: DebateRoomProps) {
         setGamification(award ?? null)
         setDeciderOpinion(decider ?? null)
         setResultUnsaved(unsaved === true)
+        // The outcome is stored together with the whole transcript.
+        if (unsaved !== true) markTranscriptSaved()
         dispatchDebaterActivity("practice_round")
         if (award?.action === "debate_win" || /^user$/i.test(judgment.verdict.winner.trim())) {
           dispatchDebaterActivity("practice_win")
@@ -358,7 +427,7 @@ export function DebateRoom(props: DebateRoomProps) {
         setTimeout(() => setPopup({ show: false, message: "" }), 3000)
       }
     },
-    [apiBaseUrl, debateId],
+    [apiBaseUrl, debateId, markTranscriptSaved],
   )
 
   // --- Turn advancement --------------------------------------------------
@@ -528,13 +597,8 @@ export function DebateRoom(props: DebateRoomProps) {
     setState(updated)
     advanceTurn(updated)
     // Saved now rather than with the bot's reply or the verdict, which come
-    // later, or never if the user leaves. A failure costs nothing more: the
-    // next request carries the whole transcript again.
-    if (debateId) {
-      saveRoundTranscript(debateId, updated.messages, { baseUrl: apiBaseUrl }).catch((error) =>
-        console.warn("Couldn't save the speech yet:", error),
-      )
-    }
+    // later, or never if the user leaves.
+    saveTranscript(updated.messages)
     dispatchDebaterActivity("speech_delivered")
 
     setFinalInput("")
@@ -557,6 +621,7 @@ export function DebateRoom(props: DebateRoomProps) {
       const response = debateId
         ? await concedeDebate(debateId, state.messages, { baseUrl: apiBaseUrl })
         : null
+      markTranscriptSaved()
       setState((prev) => ({ ...prev, isDebateEnded: true }))
       const pointsNote = response?.gamification ? ` (+${response.gamification.points} points)` : ""
       setPopup({
@@ -789,6 +854,29 @@ export function DebateRoom(props: DebateRoomProps) {
               {formatTime(!state.isBotTurn ? state.timer : (phases[state.currentPhase]?.time ?? 0))}
             </p>
             <div className="flex-1 overflow-y-auto">{renderPhaseMessages("User")}</div>
+            {/* Beside the message box, so a phone shows it without scrolling.
+                Signed-out rounds are never stored, so there is nothing to warn about. */}
+            {saveFailed && userId !== "guest" && (
+              <div
+                role="status"
+                className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-foreground"
+              >
+                <span>
+                  Your latest speech isn&apos;t saved to your account yet. You can keep debating: it&apos;s
+                  sent again as the round goes on.
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0"
+                  disabled={isSaving}
+                  onClick={() => saveTranscript(state.messages)}
+                >
+                  {isSaving ? "Saving…" : "Try again"}
+                </Button>
+              </div>
+            )}
             {!state.isDebateEnded && (
               <div className="mt-3 space-y-2">
               <FallacyHints text={finalInput} />

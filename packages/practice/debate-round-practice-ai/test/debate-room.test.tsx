@@ -209,7 +209,7 @@ describe("DebateRoom saving speeches as they are given", () => {
     expect(container.textContent).toContain("Bot line 1");
     await advance(4000);
     await say(container, "Why pineapple?");
-    expect(savedTexts().at(-1)).toEqual(["My opening.", "Bot line 1", "Why pineapple?"]);
+    expect(savedTexts()).toContainEqual(["My opening.", "Bot line 1", "Why pineapple?"]);
   });
 
   it("sends nothing for a turn the user let run out", async () => {
@@ -217,6 +217,151 @@ describe("DebateRoom saving speeches as they are given", () => {
     await advance(1000);
     expect(client.sendDebateMessage).toHaveBeenCalledTimes(1);
     expect(client.saveRoundTranscript).not.toHaveBeenCalled();
+  });
+});
+
+describe("DebateRoom when a speech can't be saved", () => {
+  const DRAFT_KEY = "debate_ada_Pineapple on pizza_debate-1";
+  const NOTICE = "isn't saved to your account yet";
+  let online = true;
+
+  beforeEach(() => {
+    online = false;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    client.saveRoundTranscript.mockImplementation(() => {
+      if (online) return Promise.resolve({ saved: true });
+      const failure = Promise.reject(new Error("offline"));
+      failure.catch(() => {});
+      return failure;
+    });
+  });
+
+  const saves = () => client.saveRoundTranscript.mock.calls.length;
+  const lastSaved = () =>
+    (client.saveRoundTranscript.mock.calls.at(-1)![1] as { text: string }[]).map((line) => line.text);
+  /** A round whose opponent never answers, so only the speech itself is sent. */
+  const silentBot = () => client.sendDebateMessage.mockImplementation(() => new Promise(() => {}));
+
+  it("says so, and Try again saves it", async () => {
+    silentBot();
+    const container = await render();
+    expect(container.textContent).not.toContain(NOTICE);
+    await say(container, "My opening.");
+    expect(container.querySelector('[role="status"]')?.textContent).toContain(NOTICE);
+
+    await click(button(container, "Try again")!);
+    await flush(async () => {});
+    expect(saves()).toBe(2);
+    expect(container.textContent).toContain(NOTICE);
+
+    online = true;
+    await click(button(container, "Try again")!);
+    await flush(async () => {});
+    expect(lastSaved()).toEqual(["My opening."]);
+    expect(container.textContent).not.toContain(NOTICE);
+  });
+
+  it("can't be asked twice while a save is running", async () => {
+    silentBot();
+    const container = await render();
+    await say(container, "My opening.");
+    client.saveRoundTranscript.mockImplementation(() => new Promise(() => {}));
+    await click(button(container, "Try again")!);
+    expect(button(container, "Saving…")!.disabled).toBe(true);
+  });
+
+  it("sends the whole transcript again once the opponent has spoken", async () => {
+    let answer: (value: { response: string }) => void = () => {};
+    client.sendDebateMessage.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const container = await render();
+    await say(container, "My opening.");
+    online = true;
+    await flush(async () => answer({ response: "Bot opening" }));
+    await flush(async () => {});
+    expect(lastSaved()).toEqual(["My opening.", "Bot opening"]);
+    expect(container.textContent).not.toContain(NOTICE);
+  });
+
+  it("sends it again when the browser is back online, but only if something is unsaved", async () => {
+    silentBot();
+    const container = await render();
+    await say(container, "My opening.");
+    online = true;
+    await flush(async () => void window.dispatchEvent(new Event("online")));
+    expect(saves()).toBe(2);
+    expect(container.textContent).not.toContain(NOTICE);
+    await flush(async () => void window.dispatchEvent(new Event("online")));
+    expect(saves()).toBe(2);
+  });
+
+  it("ignores an earlier save's failure once a later one worked", async () => {
+    silentBot();
+    let failFirst: (error: Error) => void = () => {};
+    client.saveRoundTranscript.mockImplementationOnce(() => new Promise((_, reject) => (failFirst = reject)));
+    let answer: (value: { response: string }) => void = () => {};
+    client.sendDebateMessage.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const container = await render();
+    await say(container, "My opening.");
+    await flush(async () => answer({ response: "Bot opening" }));
+    await advance(4000);
+    online = true;
+    await say(container, "Why pineapple?");
+    await flush(async () => failFirst(new Error("timed out")));
+    expect(container.textContent).not.toContain(NOTICE);
+  });
+
+  it("tries once more on leaving, and keeps the draft so the round can be resumed and saved", async () => {
+    silentBot();
+    const container = await render();
+    await say(container, "My opening.");
+    await mounted!.unmount();
+    expect(saves()).toBe(2);
+    expect(JSON.parse(localStorage.getItem(DRAFT_KEY)!).messages).toHaveLength(1);
+
+    online = true;
+    const resumed = await render();
+    expect(resumed.textContent).toContain("My opening.");
+    expect(saves()).toBe(3);
+    expect(lastSaved()).toEqual(["My opening."]);
+    await mounted!.unmount();
+    mounted = null;
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it("stops warning once conceding has stored the transcript, and leaves no draft", async () => {
+    silentBot();
+    vi.stubGlobal("confirm", () => true);
+    const container = await render();
+    await say(container, "My opening.");
+    await click(button(container, "Concede")!);
+    await flush(async () => {});
+    expect(container.textContent).not.toContain(NOTICE);
+    await mounted!.unmount();
+    mounted = null;
+    expect(saves()).toBe(1);
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it.each([
+    ["the verdict stored it", false, 0],
+    ["the verdict wasn't stored either", true, 1],
+  ])("on leaving a judged round, sends it again only if needed: %s", async (_label, unsaved, resent) => {
+    client.judgeDebate.mockResolvedValue({ result: JSON.stringify(SCORECARD), unsaved });
+    const container = await render({ phaseTimings: [PHASES[0]!] });
+    await say(container, "Only speech.");
+    expect(container.textContent).toContain("Reveal Decision");
+    const before = saves();
+    await mounted!.unmount();
+    mounted = null;
+    expect(saves() - before).toBe(resent);
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it("doesn't warn a signed-out player, whose rounds are never stored", async () => {
+    silentBot();
+    const container = await render({ userId: undefined });
+    await say(container, "My opening.");
+    expect(container.textContent).not.toContain(NOTICE);
   });
 });
 

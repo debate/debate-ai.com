@@ -7,7 +7,7 @@ describe("high school program-strength records", () => {
   it("adds NDCA, Cal and Glenbrooks finishes to a school's TOC record", () => {
     const greenhill = findHsProgramRecord("Greenhill School (TX)")!;
     const tournaments = new Set(greenhill.results.map((r) => r.tournament));
-    expect(tournaments).toEqual(new Set(["TOC", "NDCA", "Glenbrooks"]));
+    expect(tournaments).toEqual(new Set(["TOC", "NDCA", "Glenbrooks", "NSDA"]));
     // Counts stay the TOC's own.
     expect(greenhill.titles).toBe(tocSchoolMatcher()("Greenhill School (TX)")!.titles);
   });
@@ -16,7 +16,7 @@ describe("high school program-strength records", () => {
     const rows = otherNationalsResults([], [], [], [
       { year: 2008, event: "Policy", place: "Finalist", school: "St. Mark's School of Texas (TX)", competitors: "Alex Gulakov & Alex Miles" },
       { year: 2008, event: "Policy", place: "Champion", school: "Imaginary Prep (ZZ)", competitors: "A B & C D" },
-    ]);
+    ], []);
     expect(rows.map((r) => [r.year, r.place])).toEqual([
       [2009, "Runner-up"],
       [2009, "Champion"],
@@ -35,6 +35,7 @@ describe("high school program-strength records", () => {
       [],
       [{ year: 2024, event: "Public Forum", place: "Champion", school: "Delbarton School (NJ)", competitors: "Ezekiel Ehrenberg & Alex Calder" }],
       [],
+      [],
     );
     expect(rows).toEqual([
       expect.objectContaining({ tournament: "Harvard", year: 2024, place: "Champion", school: "Delbarton School (NJ)" }),
@@ -50,8 +51,18 @@ describe("high school program-strength records", () => {
       [],
       [],
       [],
+      [],
     );
     expect(rows).toEqual([]);
+  });
+
+  it("files a June NSDA title under the same season year and scores a co-champion as a champion", () => {
+    const rows = otherNationalsResults([], [], [], [], [
+      { year: 2005, event: "Policy", place: "Co-champion", school: "Montgomery Bell Academy (TN)", competitors: "Alex Lamballe & Tripp Rebrovick" },
+    ]);
+    expect(rows).toEqual([
+      expect.objectContaining({ tournament: "NSDA", year: 2005, place: "Co-champion", school: "Montgomery Bell Academy (TN)" }),
+    ]);
   });
 
   it("keeps every TOC school matchable by its own name", () => {
