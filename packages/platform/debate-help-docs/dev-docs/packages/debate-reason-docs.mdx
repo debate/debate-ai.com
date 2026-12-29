@@ -121,8 +121,8 @@ line. Tests: `file-action-failure.test.ts`, `save-queue-refusal.test.ts`,
 Known gaps: two devices editing one file still overwrite each other, since
 `PUT /api/doc/documents/:id` takes no base version (flows and rounds do). The
 write sent when the tab closes uses `keepalive`, which browsers refuse for
-bodies over 64 KB, so the last second or so of typing in a larger file can be
-lost on close. A create whose answer was lost isn't matched to its row, so
+bodies over 64 KB; a larger body is kept on the device instead (see "Edits that
+outlive the tab"). A create whose answer was lost isn't matched to its row, so
 trying again makes a second file. Rows already orphaned before this check are not repaired. A file
 deleted elsewhere that this device already has content for (loaded in the
 tree, or copied to IndexedDB) still only leaves the tree when this tab next
@@ -159,9 +159,48 @@ a row with no owner, saves as before. Tests: `content-version.test.ts`, the
 
 Known gaps: an open file doesn't pick up another device's edits until it is
 reloaded, so typing in turn on two open devices makes a new "(other version)"
-file at each switch. An edit that never reached the account before the tab
-closed is reopened from IndexedDB as if it were the account's text, so the next
-save files the account's older text as an other version.
+file at each switch.
+
+## Edits that outlive the tab
+
+A body edit the account doesn't have yet is kept in its own IndexedDB database
+(`debate-ai-my-files-unsent`, `src/lib/my-files/unsent-saves.ts`). It can't stay
+in the My Files copy, which is replaced by the account's rows on every load.
+
+- **Written** through `DocumentSaveQueue`'s `onUnsent`: when a save fails, and
+  when the page is going away but the browser is offline, the body is over the
+  `keepalive` limit, another save of the file is still in flight, or an older
+  text of the file is already kept.
+- **On the way out** the text also goes to `localStorage`
+  (`debate-ai:my-files:unsent:<id>`), because Chromium usually closes a tab
+  before IndexedDB finishes writing a large file. The next IndexedDB write or
+  removal for that file drops that copy.
+- **Each entry** holds the text, its `baseVersions` and the account (`owner`).
+  Signed-out files aren't kept.
+- **On the next load** `withUnsentSaves` puts the text in the tree before any
+  file opens, and `startFromVersions` gives the queue its base versions. Once
+  the files are loaded and the session names the same account, `resume` sends
+  it. If the account's text changed meanwhile, that text is kept as
+  `(other version)`, as for any save.
+- **Removed** when a save of the file is confirmed, or the file is deleted. If
+  the file was deleted elsewhere, the text is offered as the unsaved copy.
+- The queue also sends everything waiting on the browser's `online` event,
+  instead of giving up after four attempts until the next edit.
+
+Known gaps: only text is kept, so a rename or move that never reached the account
+is still lost. A `.cmir` edit is kept only once it is encoded. A text too
+large for `localStorage` (about 5 MB for the whole site) that is kept only as the
+tab closes can still be lost, and so, rarely, can a smaller one when the browser
+kills the tab at once. If a save landed but its answer was
+lost, and the file was then changed on another device, the older text goes back
+in place and the newer one becomes the other version. A tab opened while another
+tab still holds a failed save sends that text too, with the same result if the
+first tab saves newer text in between. Entries stay in the browser after
+sign-out, until their account signs in there again.
+
+Tests: `test/lib/my-files/unsent-saves.test.ts`,
+`test/lib/reason-docs/save-queue-unsent.test.ts` and
+`test/docs/ReasonDocsProvider.unsent.test.tsx`.
 
 ## My Files list
 

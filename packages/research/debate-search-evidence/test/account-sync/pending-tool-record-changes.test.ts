@@ -24,7 +24,12 @@ import {
   stopToolRecordAutoSync,
   toolRecordsBeforeMerge,
 } from "../../src/account-sync/tool-record-auto-sync";
-import { hydrateToolRecords, setToolRecordSyncEnabled } from "../../src/account-sync/tool-record-mirror";
+import {
+  hydrateToolRecords,
+  isToolRecordSyncEnabled,
+  mirrorToolRecordSave,
+  setToolRecordSyncEnabled,
+} from "../../src/account-sync/tool-record-mirror";
 import { resetToolRecordWriteBackoff } from "../../src/account-sync/tool-records-client";
 import {
   MAX_TOOL_RECORDS_PER_PUSH,
@@ -40,7 +45,7 @@ const note = (id: string, text: string): Note => ({ [idField]: id, text });
 
 let account: Map<string, Note>;
 /** What the server does with a write: apply it, refuse it, or apply it and lose the answer. */
-let writes: "ok" | "down" | "answer-lost";
+let writes: "ok" | "down" | "answer-lost" | "signed-out";
 let requests: string[];
 /** Runs while a write is in flight. */
 let duringWrite: (() => void) | null;
@@ -108,6 +113,7 @@ beforeEach(async () => {
     }
     requests.push(id ? `${method} ${id}` : method);
     duringWrite?.();
+    if (writes === "signed-out") return Response.json({ error: "Sign in to sync" }, { status: 401 });
     if (writes === "down") return Response.json({ error: "down" }, { status: 503 });
     if (method === "DELETE") account.delete(id!);
     else {
@@ -319,6 +325,103 @@ describe("edits made while the account is still loading", () => {
     await loadPage();
     expect(requests).toEqual([]);
     expect(texts(readLocal())).toEqual({ a: "from phone", c: "new on phone" });
+  });
+});
+
+describe("changes made after the login expired mid-visit", () => {
+  let listeners: Map<string, (event?: unknown) => void>;
+
+  /** Runs the watcher's own listener, as the browser would. */
+  const fire = (type: string, event?: unknown) => listeners.get(type)!(event);
+
+  /** Another tab's write, whose `storage` event the browser delivers here. */
+  const otherTabWrites = (notes: Note[]) => {
+    const oldValue = localStorage.getItem(storageKey);
+    writeLocal(notes);
+    fire("storage", { key: storageKey, oldValue, newValue: localStorage.getItem(storageKey), isTrusted: true });
+  };
+
+  beforeEach(async () => {
+    listeners = new Map();
+    const target = {
+      addEventListener: (type: string, listener: () => void) => void listeners.set(type, listener),
+      removeEventListener: (type: string) => void listeners.delete(type),
+    };
+    vi.stubGlobal("window", target);
+    vi.stubGlobal("document", { ...target, visibilityState: "visible" });
+    startToolRecordAutoSync();
+    writes = "signed-out";
+  });
+
+  /** A save the account refuses, after which this page stops sending. */
+  async function expire() {
+    writeLocal([note("a", "a2"), note("b", "b1")]);
+    await flushToolRecords();
+    expect(isToolRecordSyncEnabled()).toBe(false);
+    requests = [];
+  }
+
+  it("keeps a later edit and delete, sends nothing meanwhile, and sends both after signing in", async () => {
+    await expire();
+    writeLocal([note("a", "a3")]);
+    fire("pagehide");
+    expect(requests).toEqual([]);
+    expect(pendingIds()).toEqual({ saves: ["a"], deletes: ["b"] });
+
+    writes = "ok";
+    await loadPage();
+    expect(texts(readLocal())).toEqual({ a: "a3" });
+    expect(accountTexts()).toEqual({ a: "a3" });
+    expect(pendingIds()).toEqual({ saves: [], deletes: [] });
+  });
+
+  it("keeps the edit whose own instant save found the login expired", async () => {
+    writeLocal([note("a", "a2"), note("b", "b1")]);
+    mirrorToolRecordSave(KEY, note("a", "a2"));
+    await vi.waitFor(() => expect(isToolRecordSyncEnabled()).toBe(false));
+    fire("pagehide");
+
+    writes = "ok";
+    await loadPage();
+    expect(accountTexts().a).toBe("a2");
+  });
+
+  it("doesn't list what another tab wrote, but does list its own edits around it", async () => {
+    await expire();
+    writeLocal([note("a", "a2")]); // This page deletes b, and hasn't ticked yet.
+    otherTabWrites([note("a", "a2"), note("c", "from the account")]);
+    fire("pagehide");
+    expect(pendingIds()).toEqual({ saves: ["a"], deletes: ["b"] });
+
+    writeLocal([note("a", "a2"), note("c", "edited here")]);
+    fire("pagehide");
+    expect(pendingIds()).toEqual({ saves: ["a", "c"], deletes: ["b"] });
+  });
+
+  it("lists an edit made between another tab's write and hearing of it", async () => {
+    await expire();
+    const oldValue = localStorage.getItem(storageKey);
+    const newValue = JSON.stringify([note("a", "a2"), note("b", "from the account")]);
+    writeLocal([note("a", "a2"), note("b", "edited here")]);
+    fire("storage", { key: storageKey, oldValue, newValue, isTrusted: true });
+    fire("pagehide");
+    expect(pendingIds()).toEqual({ saves: ["a", "b"], deletes: [] });
+  });
+
+  it("takes a panel's hand-made storage event for an edit made here", async () => {
+    await expire();
+    writeLocal([note("a", "a2"), note("b", "b2")]);
+    fire("storage", { key: storageKey, isTrusted: false });
+    expect(pendingIds().saves).toEqual(["a", "b"]);
+  });
+
+  it("doesn't take a cleared browser for a delete of every record", async () => {
+    await expire();
+    localStorage.removeItem(storageKey);
+    localStorage.removeItem(PENDING_TOOL_RECORD_CHANGES_KEY);
+    fire("storage", { key: null, oldValue: null, newValue: null, isTrusted: true });
+    fire("pagehide");
+    expect(pendingIds()).toEqual({ saves: [], deletes: [] });
   });
 });
 
