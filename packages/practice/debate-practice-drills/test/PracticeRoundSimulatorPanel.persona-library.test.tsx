@@ -57,6 +57,50 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("a delete the account didn't take", () => {
+  const alertText = () => document.querySelector('[role="alert"]')?.textContent ?? null;
+
+  it("is reported, also once the library is empty, until a retry gets through", async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([AMY]));
+    account.load.mockResolvedValue({ records: [AMY], accountId: "me" });
+    account.remove.mockRejectedValue(new Error("503"));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await render();
+    click(action("Delete Amy bot"));
+    await flush();
+    expect(stored()).toEqual([]);
+    expect(alertText()).toContain("1 persona couldn't be removed from your account.");
+
+    account.remove.mockResolvedValue(undefined);
+    click(button("Try again"));
+    await flush();
+    expect(alertText()).toBeNull();
+    expect(account.remove.mock.calls).toEqual([["p1"], ["p1"]]);
+  });
+
+  it("loads the account again on Try again when that is what failed, and shows what it holds", async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([AMY]));
+    localStorage.setItem("toolRecordSyncedIds", JSON.stringify({ accountId: "me", collections: {} }));
+    account.load.mockRejectedValue(new Error("offline"));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await render();
+    click(action("Delete Amy bot"));
+    await flush();
+    expect(alertText()).toContain("1 persona couldn't be removed from your account.");
+    expect(account.remove).not.toHaveBeenCalled();
+
+    signIn();
+    click(button("Try again"));
+    await flush();
+    expect(alertText()).toBeNull();
+    expect(account.load).toHaveBeenCalledTimes(2);
+    expect(account.remove.mock.calls).toEqual([["p1"]]);
+    expect(stored().map((entry) => entry.id)).toEqual(["p2"]);
+    expect(bodyText()).toContain("Ben bot");
+    expect(bodyText()).toContain("Synced to your account.");
+  });
+});
+
 describe("editing a saved persona", () => {
   it("saves the new name, style and sharing under the same id, here and in the account", async () => {
     signIn();

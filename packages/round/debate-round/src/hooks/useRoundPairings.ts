@@ -70,6 +70,10 @@ const accountDeletes = createAccountDeleteQueue(
   (roundId) => deleteSavedRoundPairingFromAccount(roundId),
   lastSyncedAccountId,
 );
+// Retrying deletes after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null;
+});
 
 /** The account this page load merged with, or null when the answer didn't name one. */
 let mergedAccountId: string | null = null;
@@ -175,7 +179,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         for (const local of unsaved) sendPairingSave(local);
         return changed;
       })
-      .catch(() => false);
+      .catch(() => {
+        accountDeletes.markLoadFailed();
+        return false;
+      });
   }
   return remoteMergePromise;
 }
@@ -209,11 +216,15 @@ export function useRoundPairings(): UseRoundPairingsResult {
 
   useEffect(() => {
     setPairings(buildRoundPairingsPanelView());
-    ensureRemoteMerged().then((changed) => {
-      setSynced(remoteAvailable);
-      setSettled(true);
-      if (changed) setPairings(buildRoundPairingsPanelView());
-    });
+    const mergeAccount = () => {
+      ensureRemoteMerged().then((changed) => {
+        setSynced(remoteAvailable);
+        setSettled(true);
+        if (changed) setPairings(buildRoundPairingsPanelView());
+      });
+    };
+    mergeAccount();
+    return accountDeletes.onReload(mergeAccount);
   }, []);
 
   /**
