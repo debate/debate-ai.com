@@ -15,6 +15,7 @@ const client = vi.hoisted(() => ({
   judgeDebate: vi.fn(),
   concedeDebate: vi.fn(),
   saveRoundDebrief: vi.fn(),
+  saveRoundTranscript: vi.fn(),
 }))
 vi.mock("../src/client", () => client)
 
@@ -60,6 +61,7 @@ beforeEach(() => {
   client.judgeDebate.mockResolvedValue({ result: JSON.stringify(scorecard("User")) })
   client.concedeDebate.mockResolvedValue({})
   client.saveRoundDebrief.mockResolvedValue({ saved: true })
+  client.saveRoundTranscript.mockResolvedValue({ saved: true })
   vi.spyOn(console, "error").mockImplementation(() => {})
   vi.spyOn(console, "warn").mockImplementation(() => {})
 })

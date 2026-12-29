@@ -37,7 +37,7 @@ import {
   isCoachPersonaPreferencesStorageEvent,
   saveCoachPersonaPreference,
 } from "@debate-ai/speech-writer/src/state/coachPersonaPreferences"
-import { concedeDebate, judgeDebate, saveRoundDebrief, sendDebateMessage } from "../client"
+import { concedeDebate, judgeDebate, saveRoundDebrief, saveRoundTranscript, sendDebateMessage } from "../client"
 import type { GamificationAward } from "../backend/gamification"
 import type { DebateMessage, DeciderOpinion, RoundPlan } from "../backend/types"
 import { findBot } from "./bots"
@@ -527,6 +527,14 @@ export function DebateRoom(props: DebateRoomProps) {
     }
     setState(updated)
     advanceTurn(updated)
+    // Saved now rather than with the bot's reply or the verdict, which come
+    // later, or never if the user leaves. A failure costs nothing more: the
+    // next request carries the whole transcript again.
+    if (debateId) {
+      saveRoundTranscript(debateId, updated.messages, { baseUrl: apiBaseUrl }).catch((error) =>
+        console.warn("Couldn't save the speech yet:", error),
+      )
+    }
     dispatchDebaterActivity("speech_delivered")
 
     setFinalInput("")
