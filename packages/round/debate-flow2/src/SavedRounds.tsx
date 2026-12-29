@@ -85,7 +85,8 @@ export function SavedRoundsPanel({
     <section id="f2-saved" className="f2-card no-print" aria-labelledby="f2-saved-title">
       <h2 id="f2-saved-title">Saved rounds</h2>
       <p className="f2-small">
-        Kept on this device, and in your Debate AI account when you're signed in, so you can open them anywhere.
+        Kept on this device, and in your Debate AI account when you're signed in, so you can open them anywhere. Once
+        a round is saved, your later edits to it save by themselves.
       </p>
       {linkedId !== null && !linkedFound ? (
         <p className="f2-small" role="status">

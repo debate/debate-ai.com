@@ -31,12 +31,14 @@ the app's `lib/api/__tests__/comments-routes.test.ts`.
   `src/forums/news-client.ts`.
 - Backed by `forum_news_stories` and `forum_news_story_votes` in D1
   (`apps/debate-web/migrations/0023_forum_news_stories.sql`, `lib/forums/news-queries.ts`,
-  `app/api/forums/news/`).
+  `app/api/forums/news/`). `0024_forum_news_story_dates.sql` moves the starter stories that
+  `0023` dated a year early into December 2026.
 
 Tests: `test/forums/news-validation.test.ts`, `test/forums/news-client.test.ts`,
 `test/forums/ui/ForumNewsVoteButton.test.tsx`, `test/forums/ui/ForumNewsFeed.test.tsx`, and the
 app's `lib/forums/__tests__/forum-news-queries.test.ts`,
-`lib/forums/__tests__/forum-news-migration.test.ts`, and
+`lib/forums/__tests__/forum-news-migration.test.ts`,
+`lib/forums/__tests__/forum-news-story-dates-migration.test.ts`, and
 `lib/api/__tests__/forums-news-routes.test.ts`.
 
 Known gaps:

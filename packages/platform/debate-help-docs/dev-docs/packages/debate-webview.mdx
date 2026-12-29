@@ -660,15 +660,18 @@ out.
 - A 404 on **Revoke** counts as revoked: the key is gone, usually from an earlier
   try whose answer was lost.
 - Revoking a key removes its secret and ready-made config from the page.
+- **Reset** and **Revoke** ask first, through one inline prompt
+  (`ConfirmKeyAction`) that opens on **Cancel**; Escape cancels too. Only one is
+  open at a time. A revoke that couldn't be confirmed leaves it open to try again.
 
-Tests: `test/components/settings/mcp-server-section.test.tsx`, and the app's
+Tests: `test/components/settings/mcp-server-section.test.tsx` and
+`mcp-server-section-extra.test.tsx`, and the app's
 `lib/api/__tests__/mcp-keys-route.test.ts`.
 
 Known gaps:
 
 - A create whose answer was lost isn't matched to its key, so creating again
   makes a second one. The message says to check the list first.
-- **Revoke** asks for no confirmation, unlike **Reset**.
 
 ## Organization pages
 
