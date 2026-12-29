@@ -22,8 +22,8 @@ import {
   debateStyles,
   debateStyleMap,
 } from "@debate-ai/timer/src/formats/debate-format-times";
-import { registerLiveRound } from "@debate-ai/timer/src/recorder/live-radio";
 import { liveRegistrationForRound } from "../../round/live-broadcast";
+import { dispatchLiveRegistration } from "../../round/live-registration";
 import { setBulkItem } from "@debate-ai/research-evidence/src/account-sync/bulk-storage";
 
 /** Return type of the {@link useRoundEditorForm} hook. */
@@ -306,6 +306,7 @@ export function useRoundEditorForm(
     if (roundId) {
       const previousRound = rounds.find((r) => r.id === roundId);
       const spectators = spectatorEmails.filter((s) => s.trim());
+      const hasLiveStreamed = liveStream || !!previousRound?.liveStream || !!previousRound?.hasLiveStreamed;
 
       updateRound(roundId, {
         tournamentName,
@@ -319,13 +320,16 @@ export function useRoundEditorForm(
         spectators,
         isPrivate,
         liveStream,
+        ...(hasLiveStreamed ? { hasLiveStreamed } : {}),
         winner: winner === "none" ? undefined : winner,
       });
 
       // Switching Live stream on — or off again — tells the server, so the
       // stream appears in (or leaves) the video library and invitees' browsers
-      // know to broadcast. A round that was never live has nothing to switch off.
-      if (previousRound && (liveStream || previousRound.liveStream)) {
+      // know to broadcast. A round streamed earlier is sent on every save: its
+      // replay is still up, and an earlier change may not have arrived. A round
+      // that was never live has nothing to switch off.
+      if (previousRound && hasLiveStreamed) {
         const registration = liveRegistrationForRound(
           {
             ...previousRound,
@@ -339,7 +343,7 @@ export function useRoundEditorForm(
           },
           liveStream,
         );
-        if (registration) void registerLiveRound(registration);
+        if (registration) dispatchLiveRegistration(registration);
       }
 
       if (previousRound) {
@@ -452,6 +456,7 @@ export function useRoundEditorForm(
       status: "active" as const,
       isPrivate,
       liveStream,
+      ...(liveStream ? { hasLiveStreamed: true } : {}),
     };
 
     const title = generateRoundTitle(roundData);
@@ -465,7 +470,8 @@ export function useRoundEditorForm(
 
     if (liveStream) {
       const registration = liveRegistrationForRound({ ...roundData, title, slug }, true);
-      if (registration) void registerLiveRound(registration);
+      // Nothing is public yet if this fails, and the broadcaster registers the stream again itself.
+      if (registration) dispatchLiveRegistration(registration, { quiet: true });
     }
 
     const archivedFlows = flows.map((f) => ({ ...f, archived: true }));
