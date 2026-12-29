@@ -147,7 +147,7 @@ export function HsAllTimeSchoolsList({
                 page&apos;s program strength
                 {span === "decade" && decadeFrom ? ` from ${seasonLabel(decadeFrom)} on` : ""} and the Top 20 chart:
                 Tournament of Champions finishes back to 1972 (champion 30, runner-up 18, semifinalist 12, top speaker
-                10) and NDCA, Cal, Harvard and Glenbrooks finishes scored alike, plus each season&apos;s two best
+                10) and NDCA, Cal, Harvard, Glenbrooks and NSDA finishes scored alike, plus each season&apos;s two best
                 top-100 entries and TOC qualifiers from 2015-16 on. Momentum (−9 to +9) compares a 3-year EMA of yearly
                 strength share to all-time, 30-year and 10-year baselines.
               </>

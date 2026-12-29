@@ -52,7 +52,7 @@ import {
  * The past high school team `slug` names once the school-seasons table has
  * been asked; `loading` stays true until then. Candidate schools are tried in
  * turn ({@link pastHighSchoolSchoolKeys}) and the first that lists the team wins.
- * The team's TOC, NDCA, Barkley, Cal and Glenbrooks finishes are added, and a
+ * The team's TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks and NSDA finishes are added, and a
  * team named only there (a nationals finish before 2015-16, say) still gets a
  * page.
  *
@@ -251,7 +251,7 @@ function NationalsFinishes({ rows, schoolHref: href }: { rows: readonly National
     <section className="mt-6">
       <h2 className="mb-1 text-lg font-semibold text-foreground">National finishes</h2>
       <p className="mb-2 text-sm text-muted-foreground">
-        The team&apos;s Tournament of Champions, NDCA, Barkley, Cal, Harvard and Glenbrooks finishes, as its{" "}
+        The team&apos;s Tournament of Champions, NDCA, Barkley, Cal, Harvard, Glenbrooks and NSDA finishes, as its{" "}
         <Link href={href} className="underline underline-offset-4">
           school page
         </Link>{" "}

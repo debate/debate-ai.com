@@ -77,7 +77,7 @@ export interface PastHighSchoolTeam {
   name: string
   /** Every listed season, newest first (empty for a team known only from nationals). */
   seasons: PastHighSchoolTeamSeason[]
-  /** The team's TOC, NDCA, Barkley, Cal and Glenbrooks finishes, newest first. */
+  /** The team's TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks and NSDA finishes, newest first. */
   nationals?: NationalsRow[]
 }
 

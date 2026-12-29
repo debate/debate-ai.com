@@ -1,11 +1,11 @@
 /**
  * @fileoverview Program strength section of a high school's profile, the
  * high school counterpart of {@link ProfileProgramStrength}: a stacked bar
- * chart of the school's score for every season from its first TOC, NDCA, Cal
- * or Glenbrooks finish (or
+ * chart of the school's score for every season from its first TOC, NDCA, Cal,
+ * Glenbrooks or NSDA finish (or
  * 2015-16, when ranked seasons begin) to now (by event), and
  * one sidebar list that merges national championship finishes (TOC, NDCA,
- * Barkley, Cal, Harvard, Glenbrooks) with the best one or two ranked entries per event
+ * Barkley, Cal, Harvard, Glenbrooks, NSDA) with the best one or two ranked entries per event
  * behind each season's score. Finished seasons come from
  * `/api/rankings/school-seasons`; the current one
  * from the rankings the page has loaded. Scoring is
@@ -161,7 +161,7 @@ function mergeHistoryYears(
 }
 
 /**
- * Championships (TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks) and best ranked entries
+ * Championships (TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks, NSDA) and best ranked entries
  * in one scrollable list beside the chart. Years with only nationals finishes
  * (before ranked seasons, or with no Elo top-100) still appear.
  */
@@ -286,7 +286,7 @@ function StrengthFormula() {
           TOC finishes: champion {w.toc.Champion}, runner-up {w.toc["Runner-up"]}, semifinalist{" "}
           {w.toc.Semifinalist}, top speaker {w.toc["Top speaker"]}
         </li>
-        <li>NDCA, Cal Invitational and Glenbrooks finishes score the same, a finalist as a runner-up</li>
+        <li>NDCA, Cal Invitational, Harvard, Glenbrooks and NSDA finishes score the same, a finalist as a runner-up</li>
       </ul>
       <p className="mt-2">
         Ranks are among every entry rated that season ({seasonLabel(SCHOOL_SEASON_FIRST_YEAR)} on), so
@@ -295,7 +295,7 @@ function StrengthFormula() {
       </p>
       <p className="mt-2">
         The all-time rank is the school&apos;s place on the Greatest of all time list for the event, the same points over every
-        finished season among every program with a TOC, NDCA, Cal or Glenbrooks finish or a ranked entry; the last decade
+        finished season among every program with a TOC, NDCA, Cal, Harvard, Glenbrooks or NSDA finish or a ranked entry; the last decade
         ranks those points over its seasons alone.
       </p>
     </details>
@@ -311,7 +311,7 @@ function useSchoolStrengthView(school: string, entries: readonly ProfileEntry[])
     const current = currentRankingSeasonYear()
     const seasons = [...past.seasons.filter((s) => s.year < current), ...schoolSeasonsFromEntries(entries, current)]
     const toc = findHsProgramRecord(school)
-    // Back to the school's first debate TOC, NDCA, Cal or Glenbrooks finish, else the first ranked season.
+    // Back to the school's first debate TOC, NDCA, Cal, Harvard, Glenbrooks or NSDA finish, else the first ranked season.
     const first = Math.min(
       SCHOOL_SEASON_FIRST_YEAR,
       ...(toc?.results ?? []).filter((r) => DEBATE_EVENTS.has(r.event)).map((r) => r.year),
@@ -411,7 +411,7 @@ function rankTile(
   )
 }
 
-/** Dialog with this school's TOC / NDCA / Barkley / Cal / Glenbrooks finishes. */
+/** Dialog with this school's TOC / NDCA / Barkley / Cal / Harvard / Glenbrooks / NSDA finishes. */
 function SchoolChampionshipsDialog({
   school,
   open,
@@ -457,7 +457,7 @@ function SchoolChampionshipsDialog({
                   Championships
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  {school}&apos;s TOC, NDCA, Barkley, Cal, Harvard and Glenbrooks finishes, newest first.
+                  {school}&apos;s TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks and NSDA finishes, newest first.
                 </p>
                 {stats && <p className="mt-1 text-sm tabular-nums text-foreground">{stats}</p>}
               </div>

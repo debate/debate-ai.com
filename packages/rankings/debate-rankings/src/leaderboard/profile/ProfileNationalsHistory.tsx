@@ -1,8 +1,8 @@
 /**
  * @fileoverview National championships section of a high school's profile:
  * one compact list of the school's Tournament of Champions, NDCA national
- * championship, Barkley Forum, Cal Invitational (UC Berkeley), Harvard National
- * and Glenbrooks finishes, newest season first, each row tagged with its
+ * championship, Barkley Forum, Cal Invitational (UC Berkeley), Harvard National,
+ * Glenbrooks and NSDA National Tournament finishes, newest season first, each row tagged with its
  * tournament (and its event when the school has more than one). Each team's
  * (or LD debater's) name links to its `@handle` profile, the same way NDT and
  * CEDA history rows do. A short stat line counts TOC titles, runner-ups and
@@ -23,6 +23,7 @@ import { useMemo } from "react"
 import { Trophy } from "lucide-react"
 import { isGlenbrooksTitle } from "../../sync/glenbrooks-champions"
 import { isHarvardTitle } from "../../sync/harvard-champions"
+import { isNsdaTitle } from "../../sync/nsda-champions"
 import { Badge } from "../ui/primitives/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/primitives/card"
 import { schoolNationals, type NationalsRow, type SchoolNationals } from "./nationalsHistory"
@@ -59,10 +60,11 @@ export const NATIONALS_TOURNAMENT_TAG: Record<NationalsRow["tournament"], string
   Cal: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
   Harvard: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
   Glenbrooks: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+  NSDA: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
 }
 
-/** "TOC, NDCA, Barkley, Cal, Harvard & Glenbrooks nationals": always names all six tournaments, whichever the school has finishes at. */
-export const NATIONALS_SECTION_TITLE = "TOC, NDCA, Barkley, Cal, Harvard & Glenbrooks nationals"
+/** "TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks & NSDA nationals": always names all seven tournaments, whichever the school has finishes at. */
+export const NATIONALS_SECTION_TITLE = "TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks & NSDA nationals"
 
 /** `1 TOC title`, `2 NDCA elim finishes`. */
 function count(n: number, one: string, many: string): string | null {
@@ -74,11 +76,12 @@ function count(n: number, one: string, many: string): string | null {
  * and the merged program-strength sidebar. Zero counts are left out.
  */
 export function nationalsStatsLine(nationals: SchoolNationals): string | null {
-  const { toc, ndca, barkley, cal, harvard, glenbrooks } = nationals
+  const { toc, ndca, barkley, cal, harvard, glenbrooks, nsda } = nationals
   const barkleyTitles = barkley.filter((r) => r.place === "Champion").length
   const calTitles = cal.filter((r) => r.place === "Champion").length
   const harvardTitles = harvard.filter(isHarvardTitle).length
   const glenbrooksTitles = glenbrooks.filter(isGlenbrooksTitle).length
+  const nsdaTitles = nsda.filter(isNsdaTitle).length
   const stats = [
     count(toc?.titles ?? 0, "TOC title", "TOC titles"),
     count(toc?.runnerUps ?? 0, "TOC runner-up", "TOC runner-ups"),
@@ -90,6 +93,7 @@ export function nationalsStatsLine(nationals: SchoolNationals): string | null {
     count(calTitles, "Cal title", "Cal titles"),
     count(harvardTitles, "Harvard title", "Harvard titles"),
     count(glenbrooksTitles, "Glenbrooks title", "Glenbrooks titles"),
+    count(nsdaTitles, "NSDA title", "NSDA titles"),
   ].filter((s): s is string => s !== null)
   return stats.length ? stats.join(" · ") : null
 }

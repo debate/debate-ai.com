@@ -23,6 +23,7 @@ describe("greatest high school teams of all time", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       toc: [
         { year: 2021, event: "Policy", place: "Champion", school: "Bellarmine College Preparatory (CA)", competitors: "Adarsh Hiremath & Surya Midha" },
         { year: 2021, event: "Policy", place: "Top speaker", school: "Bellarmine College Preparatory (CA)", competitors: "Surya Midha" },
@@ -43,6 +44,7 @@ describe("greatest high school teams of all time", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       toc: [
         { year: 2007, event: "Policy", place: "Runner-up", school: "The Westminster Schools (GA)", competitors: "Stephen Weil & Sanjena Anshu Sathian" },
         { year: 2007, event: "Policy", place: "Top speaker", school: "The Westminster Schools (GA)", competitors: "Stephen Weil" },
@@ -68,6 +70,7 @@ describe("greatest high school teams of all time", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       ndca: [],
       toc: [
         { year: 2010, event: "Policy", place: "Champion", school: "Harvard-Westlake (CA)", competitors: "Ann Lee & Bo Park" },
@@ -178,7 +181,7 @@ describe("greatest high school teams of all time", () => {
   })
 
   it("counts Barkley Forum titles", () => {
-    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], harvard: [], glenbrooks: [] })
+    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], harvard: [], glenbrooks: [], nsda: [] })
     const krishnan = lists["Lincoln-Douglas"].find((t) => t.debaters === "Shruthi Krishnan")
     expect(krishnan?.finishes.map((f) => f.tournament)).toEqual(["Barkley"])
     expect(lists.Policy.find((t) => t.lastNames === "Howard & Li")?.total).toBe(30)
@@ -189,7 +192,7 @@ describe("greatest high school teams of all time", () => {
   })
 
   it("counts Glenbrooks Policy, LD and PF finals, merging name variants with the TOC", () => {
-    const lists = buildHsAllTimeTeams({ ndca: [], barkley: [], cal: [], harvard: [] })
+    const lists = buildHsAllTimeTeams({ ndca: [], barkley: [], cal: [], harvard: [], nsda: [] })
     // "Anshu Sathian" at the Glenbrooks is "Sanjena Anshu Sathian" at the TOC: one team.
     const westminster = lists.Policy.filter((t) => t.lastNames === "Jegadeesh & Sathian" || t.lastNames === "Sathian & Jegadeesh")
     expect(westminster).toHaveLength(1)
@@ -204,7 +207,7 @@ describe("greatest high school teams of all time", () => {
   })
 
   it("counts Cal Invitational (UC Berkeley) LD and PF finals", () => {
-    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], barkley: [], harvard: [], glenbrooks: [] })
+    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], barkley: [], harvard: [], glenbrooks: [], nsda: [] })
     const wang = lists["Lincoln-Douglas"].find((t) => t.debaters === "Chris Wang")
     expect(wang?.finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`)).toEqual(["2017 Cal Champion"])
     const cisse = lists["Lincoln-Douglas"].find((t) => t.debaters === "Sekou Cisse")
@@ -213,8 +216,21 @@ describe("greatest high school teams of all time", () => {
     expect(lists.Policy).toHaveLength(0)
   })
 
+  it("counts NSDA National Tournament Policy, LD and PF titles, keeping early teams of 3 or 4", () => {
+    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], barkley: [], cal: [], harvard: [], glenbrooks: [] })
+    const reymann = lists.Policy.find((t) => t.lastNames === "Reymann & Reymann")
+    expect(reymann?.finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`)).toEqual(["1992 NSDA Champion"])
+    const miami = lists.Policy.find((t) => t.schoolKey === "miami" && t.debaters.includes("Yancey"))
+    expect(miami?.debaters.split(" & ")).toHaveLength(4)
+    expect(miami?.finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`)).toEqual(["1931 NSDA Champion"])
+    expect(lists["Lincoln-Douglas"].some((t) => t.debaters === "Benjamin Sprung-Keyser")).toBe(true)
+    expect(lists["Public Forum"].some((t) => t.lastNames === "Sharma & Chona")).toBe(true)
+    const mba = lists.Policy.filter((t) => t.schoolKey.includes("montgomery") || /Montgomery Bell/.test(t.school))
+    expect(mba.some((t) => t.finishes.some((f) => f.year === 2005 && f.place === "Co-champion"))).toBe(true)
+  })
+
   it("counts Harvard National LD and PF finals", () => {
-    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], barkley: [], cal: [], glenbrooks: [] })
+    const lists = buildHsAllTimeTeams({ toc: [], ndca: [], barkley: [], cal: [], glenbrooks: [], nsda: [] })
     const dixon = lists["Lincoln-Douglas"].find((t) => t.debaters === "Zion Dixon")
     expect(dixon?.finishes.map((f) => `${f.year} ${f.tournament} ${f.place}`)).toEqual(
       expect.arrayContaining(["2022 Harvard Champion", "2022 Harvard Top speaker", "2021 Harvard Top speaker"]),
@@ -239,6 +255,7 @@ describe("greatest high school teams of all time", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       ndca: [{ year: 2006, place: "Quarterfinalist", school: "Glenbrook North High School (IL)", competitors: "Matt Fisher & Stephanie Spies" }],
       college,
     })
@@ -255,6 +272,7 @@ describe("greatest high school teams of all time", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       ndca: [],
       toc: [{ year: 1997, event: "Policy", place: "Champion", school: "Caddo Magnet (LA)", competitors: "Andy Ryan & Kamal Ghali" }],
     })
@@ -270,6 +288,7 @@ describe("greatest high school teams of all time", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       ndca: [],
       toc: [
         { year: 2021, event: "Policy", place: "Champion", school: "Alpha (CA)", competitors: "Ann One & Bea Two" },
@@ -293,6 +312,7 @@ describe("greatest high school teams of all time", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       ndca: [],
       toc: [
         { year: 2021, event: "Policy", place: "Champion", school: "Alpha (CA)", competitors: "Ann One & Bea Two" },
@@ -407,6 +427,7 @@ describe("college NDT points on high school teams", () => {
     cal: [],
     harvard: [],
     glenbrooks: [],
+    nsda: [],
   })
   const years = { firstYear: 2015, lastYear: 2015 }
   const row = (team: string, total: number) =>
@@ -495,6 +516,7 @@ describe("college NDT points on high school teams", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       college: collegeLookupFromNdt({ debaters: [row("Ann One", 12)] }),
     })
     expect(lists["Public Forum"][0].collegeCredit).toBe(12)
@@ -510,6 +532,7 @@ describe("college NDT points on high school teams", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       college: collegeLookupFromNdt({ debaters: [row("Ann One", 20)] }),
     })
     expect(lists["Lincoln-Douglas"][0].college).toEqual([
@@ -539,6 +562,7 @@ describe("college NDT points on high school teams", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
     })
     expect(tied.Policy.map((t) => [t.lastNames, t.total, t.rank])).toEqual([
       ["One & Two", 30, 1],
@@ -568,6 +592,7 @@ describe("college NDT points on high school teams", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
     })
     for (const event of ["Policy", "Public Forum", "Lincoln-Douglas"] as const) {
       const [first, second] = lists[event]
@@ -588,6 +613,7 @@ describe("college NDT points on high school teams", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       college: collegeLookupFromNdt({ debaters: [row("Ann One", 1)] }),
     })
     // Runner-up 18 + Ann's own 1 NDT stays behind the champion's 30.
@@ -603,6 +629,7 @@ describe("college NDT points on high school teams", () => {
       cal: [],
       harvard: [],
       glenbrooks: [],
+    nsda: [],
       college: collegeLookupFromNdt({ debaters: [row("Ann One", 13)] }),
     })
     // Runner-up 18 + Ann's own 13 = 31 over champion 30.
