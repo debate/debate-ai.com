@@ -681,12 +681,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   border-left: 0;
 }
 
-/* Create Cite lives in Paste; Normal and Emphasis stay in the character panel. */
+/* Create Cite lives in Paste; Normal stays in the character panel.
+ * Emphasis moved into the Heading flyout. */
 #ribbon.dec-ribbon .ribbon-cite-panel-home > :has(#normal-btn) {
   order: 1;
-}
-#ribbon.dec-ribbon .ribbon-cite-panel-home > #emphasis-btn {
-  order: 2;
 }
 
 #ribbon.dec-ribbon .ribbon-group-font .ribbon-font-size-step.ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
