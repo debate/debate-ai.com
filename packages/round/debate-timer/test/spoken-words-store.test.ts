@@ -2,9 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   appendSpokenSegment,
   clearSpokenTranscript,
+  hasSpeechRecording,
+  loadSpeechRecording,
   loadSpokenTranscript,
   loadSpokenWordCount,
+  removeSpeechRecording,
   SPOKEN_WORDS_EVENT,
+  speechRecordingKey,
   spokenTranscriptKey,
 } from "../src/recorder/spoken-words-store"
 
@@ -79,5 +83,48 @@ describe("spoken-words-store", () => {
   it("stores no segments for untimed appends", () => {
     appendSpokenSegment("1NC", "no timing")
     expect(loadSpokenTranscript("1NC")?.segments).toBeUndefined()
+  })
+
+  describe("round-scoped transcripts", () => {
+    it("scopes keys under `debate-spoken-{roundId}:{speechName}`", () => {
+      expect(spokenTranscriptKey("1AC", "r7")).toBe("debate-spoken-r7:1AC")
+      expect(spokenTranscriptKey("1AC")).toBe("debate-spoken-1AC")
+    })
+
+    it("writes scoped transcripts to the round's key", () => {
+      appendSpokenSegment("1AC", "I affirm", undefined, "r7")
+      expect(store.has(spokenTranscriptKey("1AC", "r7"))).toBe(true)
+      expect(store.has(spokenTranscriptKey("1AC"))).toBe(false)
+      expect(loadSpokenTranscript("1AC", "r7")?.text).toBe("I affirm")
+      expect(loadSpokenTranscript("1AC")).toBeNull()
+    })
+
+    it("falls back to the unscoped legacy transcript", () => {
+      appendSpokenSegment("1AC", "legacy words")
+      expect(loadSpokenTranscript("1AC", "r7")?.text).toBe("legacy words")
+      expect(loadSpokenWordCount("1AC", "r7")).toBe(2)
+    })
+
+    it("keeps each round's transcript separate", () => {
+      appendSpokenSegment("1AC", "one", undefined, "r7")
+      appendSpokenSegment("1AC", "two words", undefined, "r9")
+      expect(loadSpokenTranscript("1AC", "r7")?.text).toBe("one")
+      expect(loadSpokenTranscript("1AC", "r9")?.text).toBe("two words")
+    })
+
+    it("resumes appends onto this round's transcript", () => {
+      appendSpokenSegment("1AC", "one two", undefined, "r7")
+      appendSpokenSegment("1AC", "three four", undefined, "r7")
+      expect(loadSpokenTranscript("1AC", "r7")?.text).toBe("one two three four")
+      expect(loadSpokenTranscript("1AC")).toBeNull()
+    })
+
+    it("clears only this round's transcript", () => {
+      appendSpokenSegment("1AC", "one two", undefined, "r7")
+      clearSpokenTranscript("1AC", "r7")
+      expect(store.has(spokenTranscriptKey("1AC", "r7"))).toBe(false)
+      expect(store.has(spokenTranscriptKey("1AC"))).toBe(false)
+      expect(loadSpokenWordCount("1AC", "r7")).toBe(0)
+    })
   })
 })
