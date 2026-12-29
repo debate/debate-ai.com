@@ -1,9 +1,10 @@
 /**
  * @fileoverview The rounds a judge chose to keep. The round being written lives
  * under `ROUND_STORAGE_KEY` and never leaves the device; **Save round** copies
- * it into this list, which the `flow2SavedRounds` entry of
- * `TOOL_RECORD_COLLECTIONS` (`debate-search-evidence`) syncs to a signed-in
- * user's account (`saved_tool_records`).
+ * it into this list, and later edits are then saved to that copy by themselves.
+ * The `flow2SavedRounds` entry of `TOOL_RECORD_COLLECTIONS`
+ * (`debate-search-evidence`) syncs the list to a signed-in user's account
+ * (`saved_tool_records`).
  *
  * A JSON array under {@link SAVED_ROUNDS_STORAGE_KEY}, one record per round.
  * Records this build can't read are left in place, so an older tab never drops
@@ -114,6 +115,23 @@ export function hasUnsavedWork(round: RoundState, saved: readonly SavedRound[]):
   if (!hasContent(round)) return false
   const copy = saved.find((s) => s.id === round.savedId)
   return !copy || contentKey(copy.round) !== contentKey(round)
+}
+
+/** Whether the saved copy of `round` has changed since it was saved or opened here (another tab or device). */
+export function savedCopyChanged(round: RoundState, saved: readonly SavedRound[]): boolean {
+  const copy = saved.find((s) => s.id === round.savedId)
+  return copy !== undefined && copy.updatedAt !== round.savedAt
+}
+
+/**
+ * Whether `round` has edits that can go into its saved copy without asking.
+ * Never true for a round the judge hasn't saved, one whose copy was deleted, one
+ * whose copy changed elsewhere, or one that has been emptied.
+ */
+export function canAutoSave(round: RoundState, saved: readonly SavedRound[]): boolean {
+  return (
+    saved.some((s) => s.id === round.savedId) && !savedCopyChanged(round, saved) && hasUnsavedWork(round, saved)
+  )
 }
 
 /**

@@ -18,7 +18,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { Minus, X } from "lucide-react";
+import { ArrowDown, Minus, X } from "lucide-react";
 import { Button } from "@debate-ai/round/src/ui/primitives/button";
 import { Input } from "@debate-ai/round/src/ui/primitives/input";
 import type { ContactUser } from "../lib/contacts";
@@ -39,6 +39,18 @@ export interface DirectMessageDockProps {
 
 /** Layout effect in the browser (no flash before the scroll is fixed), plain effect on the server. */
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** How far from the end (px) still counts as reading the newest messages. */
+const NEAR_BOTTOM_PX = 40;
+
+/** What the message list looked like at the last scroll fix. */
+interface ScrollAnchor {
+  oldestId: number | null;
+  newestId: number | null;
+  height: number;
+}
+
+const EMPTY_SCROLL_ANCHOR: ScrollAnchor = { oldestId: null, newestId: null, height: 0 };
 
 interface ChatWindowState {
   user: ContactUser;
@@ -63,27 +75,51 @@ function ChatWindow({
   const thread = useDirectMessageThread(user.id, enabled && !minimized, meId);
   const [draft, setDraft] = useState("");
   const scrollerRef = useRef<HTMLDivElement>(null);
-  /** The oldest message id and the content height at the last scroll fix. */
-  const scrollAnchorRef = useRef<{ oldestId: number | null; height: number }>({ oldestId: null, height: 0 });
+  const scrollAnchorRef = useRef<ScrollAnchor>(EMPTY_SCROLL_ANCHOR);
+  /** Messages arrived below while the reader was scrolled up. */
+  const [newBelow, setNewBelow] = useState(false);
   const display = thread.peer ?? user;
   const online = thread.online;
 
   useBrowserLayoutEffect(() => {
     const el = scrollerRef.current;
     if (!el || minimized) {
-      scrollAnchorRef.current = { oldestId: null, height: 0 };
+      scrollAnchorRef.current = EMPTY_SCROLL_ANCHOR;
+      setNewBelow(false);
       return;
     }
     const oldestId = thread.messages[0]?.id ?? null;
+    const newestId = thread.messages.at(-1)?.id ?? null;
     const prev = scrollAnchorRef.current;
+    const added = thread.messages.filter((m) => prev.newestId != null && m.id > prev.newestId);
+    // `scrollTop` is still where the reader left it, so measure against the height before this change.
+    const wasNearBottom = prev.height - el.scrollTop - el.clientHeight <= NEAR_BOTTOM_PX;
     if (prev.oldestId != null && oldestId != null && oldestId < prev.oldestId) {
       // Older messages were prepended: keep the message the reader was on in place.
       el.scrollTop += el.scrollHeight - prev.height;
-    } else {
+      if (added.length > 0) setNewBelow(true);
+    } else if (prev.newestId == null || wasNearBottom || added.some((m) => m.senderId === meId)) {
       el.scrollTop = el.scrollHeight;
+      setNewBelow(false);
+    } else if (added.length > 0) {
+      setNewBelow(true);
     }
-    scrollAnchorRef.current = { oldestId, height: el.scrollHeight };
-  }, [thread.messages, minimized]);
+    scrollAnchorRef.current = { oldestId, newestId, height: el.scrollHeight };
+  }, [thread.messages, minimized, meId]);
+
+  const onScroll = () => {
+    const el = scrollerRef.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_BOTTOM_PX) setNewBelow(false);
+  };
+
+  const jumpToNewest = () => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    // The button that had focus is about to go away.
+    el.focus();
+    setNewBelow(false);
+  };
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -133,45 +169,73 @@ function ChatWindow({
 
       {!minimized && (
         <>
-          <div ref={scrollerRef} className="flex h-[280px] flex-col gap-1.5 overflow-y-auto px-2.5 py-2">
-            {thread.hasOlder && thread.messages.length > 0 && (
+          <div className="relative">
+            <div
+              ref={scrollerRef}
+              onScroll={onScroll}
+              role="group"
+              aria-label={`Messages with ${display.name || display.email}`}
+              tabIndex={0}
+              className="flex h-[280px] flex-col gap-1.5 overflow-y-auto px-2.5 py-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              {thread.hasOlder && thread.messages.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 shrink-0 self-center text-xs text-muted-foreground"
+                  onClick={() => void thread.loadOlder()}
+                  disabled={thread.loadingOlder}
+                >
+                  {thread.loadingOlder ? "Loading older…" : "Load older messages"}
+                </Button>
+              )}
+              {thread.loading && thread.messages.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Loading…</p>
+              ) : thread.messages.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Say hello — messages stay between you two.</p>
+              ) : (
+                thread.messages.map((msg) => {
+                  const mine = meId != null && msg.senderId === meId;
+                  return (
+                    <div key={msg.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-2.5 py-1.5 text-sm leading-snug ${
+                          mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                        }`}
+                      >
+                        <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            {newBelow && (
               <Button
                 type="button"
                 size="sm"
-                variant="ghost"
-                className="h-7 shrink-0 self-center text-xs text-muted-foreground"
-                onClick={() => void thread.loadOlder()}
-                disabled={thread.loadingOlder}
+                variant="secondary"
+                className="absolute bottom-2 left-1/2 h-7 -translate-x-1/2 gap-1 rounded-full text-xs shadow-md"
+                onClick={jumpToNewest}
               >
-                {thread.loadingOlder ? "Loading older…" : "Load older messages"}
+                <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+                New messages
               </Button>
             )}
-            {thread.loading && thread.messages.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Loading…</p>
-            ) : thread.messages.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Say hello — messages stay between you two.</p>
-            ) : (
-              thread.messages.map((msg) => {
-                const mine = meId != null && msg.senderId === meId;
-                return (
-                  <div key={msg.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-2.5 py-1.5 text-sm leading-snug ${
-                        mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
-                      }`}
-                    >
-                      <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-            {thread.error && <p className="text-xs text-destructive">{thread.error}</p>}
           </div>
+          {thread.error && (
+            <p role="alert" className="border-t border-border px-2.5 py-1.5 text-xs text-destructive">
+              {thread.error}
+            </p>
+          )}
           <form onSubmit={(e) => void submit(e)} className="flex items-center gap-1 border-t border-border p-1.5">
             <Input
               value={draft}
-              onChange={(e) => setDraft(e.target.value.slice(0, MAX_DIRECT_MESSAGE_LENGTH))}
+              onChange={(e) => {
+                setDraft(e.target.value.slice(0, MAX_DIRECT_MESSAGE_LENGTH));
+                thread.dismissSendError();
+              }}
               onKeyDown={onKeyDown}
               placeholder="Aa"
               aria-label={`Message ${display.name || display.email}`}

@@ -43,6 +43,7 @@ import {
 import { SAVED_ROUND_LINK_PARAM, parseSavedRoundLinkId } from "./lib/saved-round-links"
 import {
   type SavedRound,
+  canAutoSave,
   deleteSavedRound,
   hasContent,
   hasUnsavedWork,
@@ -50,6 +51,7 @@ import {
   listSavedRounds,
   openSavedRound,
   saveRound,
+  savedCopyChanged,
 } from "./lib/saved-rounds"
 import {
   PREP_SECONDS,
@@ -88,6 +90,9 @@ function writeStorage(key: string, value: string | null): boolean {
     return false
   }
 }
+
+/** How long the judge must pause before edits to an already saved round are saved. */
+export const AUTO_SAVE_DELAY_MS = 2_000
 
 interface Flow2AppProps {
   /** Lets a host page with accounts show which saved rounds have reached the judge's. Keep it stable between renders. */
@@ -222,14 +227,35 @@ function Flow2Page({
     return () => window.removeEventListener("storage", refresh)
   }, [])
 
-  const save = () => {
+  /** Saves the round on screen; `null` when the browser wouldn't store it. */
+  const store = useCallback(() => {
     const result = saveRound(round)
     if (!result) {
       setSaveStatus("This browser wouldn't save the round. Its storage may be full or blocked.")
-      return
+      return null
     }
-    setRound(() => result.round)
+    const { savedId, savedAt } = result.round
+    // Written now, not after the usual delay: a page closed in between would
+    // come back with the old `savedAt` and take its own save for someone else's.
+    writeStorage(ROUND_STORAGE_KEY, JSON.stringify(result.round))
+    setRound((prev) => (prev ? { ...prev, savedId, savedAt } : prev))
     setSavedRounds(listSavedRounds())
+    return result
+  }, [round, setRound])
+
+  /** Saves edits to an already saved round. Checks storage, as another tab may have just written it. */
+  const autoSave = useCallback(() => canAutoSave(round, listSavedRounds()) && store() !== null, [round, store])
+
+  const autoSavable = useMemo(() => canAutoSave(round, savedRounds), [round, savedRounds])
+  useEffect(() => {
+    if (!autoSavable) return
+    const timer = setTimeout(autoSave, AUTO_SAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [autoSavable, autoSave])
+
+  const save = () => {
+    const result = store()
+    if (!result) return
     setSaveStatus(
       result.outcome === "copy"
         ? "The saved round was changed somewhere else, so yours was saved beside it."
@@ -239,13 +265,15 @@ function Flow2Page({
 
   /** Swaps the round on screen, asking first when that would lose work. */
   const replaceRound = (next: () => RoundState, question: string) => {
-    if (unsaved && !window.confirm(`${question} The round on screen isn't saved and will be lost.`)) return false
+    if (unsaved && !autoSave() && !window.confirm(`${question} The round on screen isn't saved and will be lost.`)) return false
     setRound(next)
     setSaveStatus("")
     return true
   }
   const openSaved = (saved: SavedRound) => {
-    if (replaceRound(() => openSavedRound(saved), `Open "${saved.title}"?`)) setShowSaved(false)
+    // Re-read: replacing the round may have just saved edits to this very entry.
+    const latest = () => listSavedRounds().find((s) => s.id === saved.id) ?? saved
+    if (replaceRound(() => openSavedRound(latest()), `Open "${saved.title}"?`)) setShowSaved(false)
   }
   const removeSaved = (saved: SavedRound) => {
     if (!window.confirm(`Delete "${saved.title}" from your saved rounds? If you're signed in, this also deletes it from your account.`)) return
@@ -303,6 +331,12 @@ function Flow2Page({
         ) : orStatus ? (
           <p className="f2-status no-print" role="status">
             {orStatus}
+          </p>
+        ) : null}
+        {unsaved && savedCopyChanged(round, savedRounds) ? (
+          <p className="f2-status no-print" role="status">
+            This saved round was changed in another tab or on another device, so your edits aren't being saved to it.
+            Press Save changes to keep both.
           </p>
         ) : null}
         {saveStatus ? (
