@@ -29,11 +29,10 @@
  * `flowEdits` is one of the generic `TOOL_RECORD_COLLECTIONS` (see
  * `tool-data-sync.mdx`'s "Coaching" section), synced to the account by
  * `debate-search-evidence`'s background watcher without this package knowing the
- * sync exists. Each logged edit's "Logged edits" row carries a "Synced" /
- * "Not yet synced" badge from `getToolRecordSyncStatus`, the same
- * per-record indicator `FlowHistoryList`'s History tab and Debate Editor's
- * personal dictionary already show — omitted entirely (not a third state)
- * before this collection has ever been baselined against the account.
+ * sync exists. Each logged edit's "Logged edits" row carries the same
+ * account badge as `FlowHistoryList`'s History tab
+ * (`hooks/useAccountCopyStatuses.ts`), left out while it isn't known whether
+ * the account has the edit.
  *
  * A `?flowEdit=<id>` deep link (`buildFlowEditOpenHref` in
  * `state/flowEditLinks.ts`, the link Settings → Saved data → **Flow Edit
@@ -74,9 +73,9 @@ import { isFlowEditLogPanelLiveUpdateStorageEvent } from "../flow/live-update"
 import { useFlowSyncPolling } from "../hooks/useFlowSyncPolling"
 import { useFlowPresencePolling } from "../hooks/useFlowPresencePolling"
 import { buildFlowPresenceSummaryText } from "../flow/flow-presence"
-import { getToolRecordSyncStatus } from "@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync"
 import { FLOW_EDIT_LINK_PARAM } from "../state/flowEditLinks"
 import { useLinkedItem } from "../hooks/useLinkedItem"
+import { ACCOUNT_COPY_BADGE, useAccountCopyStatuses } from "../hooks/useAccountCopyStatuses"
 import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 
 /** The `key` this store is registered under in `TOOL_RECORD_COLLECTIONS`. */
@@ -115,6 +114,7 @@ export function FlowEditLogPanel({ onChange }: FlowEditLogPanelProps = {}) {
   const [libraryCards, setLibraryCards] = useState<LibraryCard[]>([])
   const [syncEnabled, setSyncEnabled] = useState(false)
   const pull = useToolRecordPullStatus(FLOW_EDITS_COLLECTION_KEY)
+  const accountStatuses = useAccountCopyStatuses(FLOW_EDITS_COLLECTION_KEY, edits)
   const editIds = useMemo(() => (edits === null ? null : edits.map((edit) => edit.id)), [edits])
   const linked = useLinkedItem<HTMLDivElement>(FLOW_EDIT_LINK_PARAM, editIds, pull !== "pending")
 
@@ -326,7 +326,7 @@ export function FlowEditLogPanel({ onChange }: FlowEditLogPanelProps = {}) {
                 >
                   <div className="flex flex-col gap-2">
                     {flowEdits.map((edit) => {
-                      const syncStatus = getToolRecordSyncStatus(FLOW_EDITS_COLLECTION_KEY, edit)
+                      const accountStatus = accountStatuses.get(edit.id)
                       const isLinked = edit.id === linked.linkedId
                       return (
                         <div
@@ -342,12 +342,12 @@ export function FlowEditLogPanel({ onChange }: FlowEditLogPanelProps = {}) {
                             subtitle={edit.authorId}
                             trailing={
                               <>
-                                {syncStatus !== "unknown" ? (
+                                {accountStatus ? (
                                   <Pill
-                                    tone={syncStatus === "synced" ? "positive" : "neutral"}
+                                    tone={accountStatus === "saved" ? "positive" : "neutral"}
                                     className="text-[10px]"
                                   >
-                                    {syncStatus === "synced" ? "Synced" : "Not yet synced"}
+                                    {ACCOUNT_COPY_BADGE[accountStatus].label}
                                   </Pill>
                                 ) : null}
                                 <Pill>{new Date(edit.timestampMs).toLocaleTimeString()}</Pill>
