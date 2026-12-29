@@ -12,6 +12,7 @@ import {
   recordFlowRemovedFromAccount,
   recordFlowSavedToAccount,
   resetFlowAccountStatus,
+  restoreFlowAccountBaselines,
 } from "../src/state/flowAccountStatus";
 import type { Flow } from "../src/types/flow";
 
@@ -49,6 +50,32 @@ afterEach(() => {
 });
 
 describe("createFlowAutoSaver", () => {
+  it("tries a conflicting flow again once the account version it is based on becomes known", async () => {
+    const flow = makeFlow();
+    recordFlowSavedToAccount(flow, "t1");
+    const stored = localStorage.getItem("debate:account-save-baselines") ?? "";
+    // A reload the account couldn't confirm: mode "all" sends the edit with no base and conflicts.
+    resetFlowAccountStatus();
+    localStorage.setItem("debate:account-save-baselines", stored);
+    const edited = makeFlow({ content: "1AC edited" });
+    const save = vi
+      .fn()
+      .mockResolvedValueOnce({ conflict: true, current: summary("t1") })
+      .mockResolvedValue({ conflict: false, summary: summary("t2") });
+    const saver = createFlowAutoSaver({ save, delayMs: 1000, getMode: () => "all" });
+    saver.schedule([edited]);
+    await vi.advanceTimersByTimeAsync(1000);
+    saver.schedule([edited]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    restoreFlowAccountBaselines([{ clientId: 1, updatedAt: "t1" }]);
+    saver.schedule([edited]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenLastCalledWith(edited, { baseUpdatedAt: "t1", requireExisting: true });
+    expect(getFlowAccountStatus(edited)).toBe("saved");
+  });
+
   it("saves an edited, previously saved flow after the debounce and marks it saved", async () => {
     const flow = makeFlow();
     recordFlowSavedToAccount(flow, "t1");

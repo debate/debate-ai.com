@@ -322,6 +322,11 @@ interface SpeechRecordingMenuProps {
 interface SpeechRecordingPlayerProps {
     /** Name of the currently selected speech — used as localStorage key suffix */
     speechName: string
+    /**
+     * The round the speech belongs to: its recording is read from
+     * `debate-recording-{roundId}:{speech}` first. Omitted when no round is attached.
+     */
+    roundId?: string
     /** Full display label (e.g. "1AC — johnsmith") */
     speechLabel?: string
     className?: string
@@ -723,6 +728,7 @@ export function SpeechRecordingMenu({
 
 export function SpeechRecordingPlayer({
     speechName,
+    roundId,
     speechLabel,
     roundId,
     className,
