@@ -20,18 +20,19 @@ describe("fetchBrainstormSessionTimer", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
+      headers: new Headers({ "X-Account-Id": "alex" }),
       json: async () => ({ brainstormSessionTimer: RUNNING_TIMER }),
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await fetchBrainstormSessionTimer()).toEqual({ timer: RUNNING_TIMER });
+    expect(await fetchBrainstormSessionTimer()).toEqual({ timer: RUNNING_TIMER, accountId: "alex" });
   });
 
-  it("returns { timer: null } when the field is absent from the response", async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) })) as unknown as typeof fetch;
+  it("returns a null timer and no account id when the response has neither", async () => {
+    const fetchMock = vi.fn(async () => Response.json({})) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await fetchBrainstormSessionTimer()).toEqual({ timer: null });
+    expect(await fetchBrainstormSessionTimer()).toEqual({ timer: null, accountId: "" });
   });
 
   it("returns null when signed out (401)", async () => {

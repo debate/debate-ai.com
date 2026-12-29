@@ -57,7 +57,9 @@ boards and ranked by votes, with near-duplicates flagged for merging. An
 optional **Session timer** time-boxes a sprint for everyone. Open it from the
 **Sprint** tab of the [Teamwork](#research-collaboration). Signed in, the timer
 is saved to your account; if you start, pause or reset it while the page is
-still loading, your change is the one that's kept.
+still loading, your change is the one that's kept. A change that couldn't be
+saved stays on your device and is sent the next time you open the board, unless
+you've changed the timer on another device since.
 
 ## Research Progress Tracking [#research-progress-tracking]
 
@@ -149,6 +151,10 @@ you've loaded==.
   dropped: if the site can't check that you're signed in for a moment, your
   edit waits and goes through once it can, and a new file isn't created until
   then (it never lands outside your account).
+- ==Text you typed while offline isn't lost if you close the tab.== It is kept in
+  this browser, and the next time you open your files here while signed in, it's
+  there and saves to your account by itself. This covers a file's text, not a
+  rename or move, and needs an account.
 - ==Editing one file on two devices, or in two tabs, no longer loses either
   version.== Your latest save goes through, the text it would have replaced is
   kept in the same folder as `<name> (other version)`, and a line under

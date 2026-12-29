@@ -57,6 +57,7 @@ describe("/api/vsbot/* when the session lookup fails", () => {
     ["concede", { debateId: "7", history }],
     ["debrief", { debateId: "7", personaId: "socratic", text: "Nice" }],
     ["judge", { debateId: "7", history }],
+    ["transcript", { debateId: "7", history }],
     ["debate", { ...round, history }],
     ["create", null],
   ])("%s answers 503 busy instead of playing as a guest", async (name, body) => {

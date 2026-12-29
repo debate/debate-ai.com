@@ -68,6 +68,12 @@ debrief still reads the plan from the live round, not the saved one.
 The user's speeches reach the server only inside the `history` the browser
 sends, so that is what gets stored:
 
+- `POST /vsbot/transcript` stores the transcript as soon as the user sends a
+  speech (`saveRoundTranscript`), so one given just before leaving, or with no
+  bot turn after it, is kept. It answers `{ saved: false }` when nothing was
+  written: a signed-out player's round, one no longer in the account, or one
+  that already holds a longer transcript. Up to 32,000 bytes it is a `keepalive`
+  request, which can finish after the tab closes.
 - `POST /vsbot/debate` stores the sent transcript plus the bot's new turn
   (`DebateStore.saveHistory`). A shorter transcript than the stored one is
   ignored, so a late or restarted request can't cut a round short.
@@ -81,8 +87,10 @@ sends, so that is what gets stored:
   (`appendMessage`), so an oversized transcript never costs the outcome.
 
 Known gaps: rounds played before this was added (December 2026) hold only the
-opponent's turns, and the missing speeches can't be recovered. In a round left
-unfinished, a speech given after the last bot turn isn't stored.
+opponent's turns, and the missing speeches can't be recovered. When storing a
+speech fails (offline, say), the room only logs it: the next speech, bot turn or
+verdict sends the whole transcript again, but if the user leaves before that,
+the speech is lost. Text typed but not sent isn't stored.
 
 ### Two writes at once
 

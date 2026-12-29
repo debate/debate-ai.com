@@ -156,6 +156,8 @@ const SYNCED_ELSEWHERE = new Set([
 
 /** Stores that describe this browser rather than this user, or hold nothing worth syncing. */
 const DEVICE_LOCAL = new Set([
+  // REASON file text a closing tab couldn't save (`my-files/unsent-saves.ts`): sent to the account on the next visit.
+  "debate-ai:my-files:unsent:*",
   // apps/debate-web/lib/chunk-reload: when this tab last reloaded for a stale chunk.
   "dai-chunk-reload-at",
   // Drill ids whose win already paid Debater Level XP on this device; the drills themselves live in D1.
@@ -243,6 +245,8 @@ const DEVICE_LOCAL = new Set([
   "coachMaterials:pendingAccountDeletes",
   // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
   "sprintSessions:pendingAccountDeletes",
+  // The brainstorm timer change the account hasn't confirmed yet, per account (`pendingBrainstormTimerChange.ts`).
+  "brainstormSessionTimer:pendingAccountChange",
   // Reminder opt-ins/outs this device made that the account hasn't confirmed yet (`pendingLapseReminderChanges.ts`).
   "streakLapseReminders:pendingAccountChanges",
   // Flow editor settings changed here that the account hasn't confirmed yet, per account (`pendingAccountSettings.ts`).
