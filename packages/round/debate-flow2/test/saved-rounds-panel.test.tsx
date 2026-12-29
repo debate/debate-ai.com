@@ -143,6 +143,92 @@ describe("flow2 saved rounds", () => {
       expect(button(/^Saved ✓$/).disabled).toBe(true)
     })
 
+    describe("Undo changes", () => {
+      const offered = (name: string) => [...host.querySelectorAll("button")].some((b) => b.textContent === name)
+
+      it("puts an opened round, and its saved copy, back after auto-saves, and can redo", () => {
+        seed("Lincoln", 100)
+        mount()
+        click(/^Saved rounds \(1\)$/)
+        click(/^Open Lincoln vs Con$/)
+        expect(offered("Undo changes")).toBe(false)
+        typeProTeam("Lincoln A")
+        pause()
+        typeProTeam("Oops")
+        pause()
+        expect(titles()).toEqual(["Oops vs Con"])
+
+        click(/^Undo changes$/)
+        expect(proTeam().value).toBe("Lincoln")
+        expect(host.textContent).toContain("back to how it was when you opened it")
+        expect(offered("Undo changes")).toBe(false)
+        pause()
+        expect(titles()).toEqual(["Lincoln vs Con"])
+
+        click(/^Redo changes$/)
+        expect(proTeam().value).toBe("Oops")
+        pause()
+        expect(titles()).toEqual(["Oops vs Con"])
+        expect(offered("Redo changes")).toBe(false)
+        expect(offered("Undo changes")).toBe(true)
+      })
+
+      it("covers a saved round that was already on screen when the page loaded", () => {
+        openSeeded()
+        typeProTeam("Oops")
+        pause()
+        click(/^Undo changes$/)
+        expect(proTeam().value).toBe("Lincoln")
+      })
+
+      it("changes nothing when the judge says no", () => {
+        openSeeded()
+        typeProTeam("Mine")
+        confirm.mockReturnValue(false)
+        click(/^Undo changes$/)
+        expect(proTeam().value).toBe("Mine")
+      })
+
+      it("stays on the current speech, and moving between speeches isn't a change", () => {
+        openSeeded()
+        click(/^Next speech/)
+        expect(offered("Undo changes")).toBe(false)
+        const current = () => host.querySelector(".f2-step.is-current")?.textContent
+        const speech = current()
+        typeProTeam("Oops")
+        click(/^Undo changes$/)
+        expect(current()).toBe(speech)
+        click(/^Next speech/)
+        expect(offered("Redo changes")).toBe(true)
+      })
+
+      it("isn't offered for a round first saved here, or once another round is on screen", () => {
+        mount()
+        typeProTeam("Lincoln")
+        click(/^Save round$/)
+        typeProTeam("Lincoln AB")
+        expect(offered("Undo changes")).toBe(false)
+        pause()
+        click(/^Saved rounds \(1\)$/)
+        click(/^Open Lincoln AB vs Con$/)
+        typeProTeam("Lincoln CD")
+        expect(offered("Undo changes")).toBe(true)
+        click(/^New round$/)
+        typeProTeam("Other")
+        expect(offered("Undo changes")).toBe(false)
+      })
+
+      it("leaves a copy changed elsewhere alone", () => {
+        openSeeded()
+        typeProTeam("Mine")
+        changeElsewhere()
+        click(/^Undo changes$/)
+        pause()
+        expect(proTeam().value).toBe("Lincoln")
+        expect(titles()).toEqual(["Theirs vs Con"])
+      })
+    })
+
     it("says so when the browser won't store the edit, and still asks before losing it", () => {
       openSeeded()
       typeProTeam("Lincoln AB")
