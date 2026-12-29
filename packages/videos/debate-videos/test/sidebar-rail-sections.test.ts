@@ -49,7 +49,7 @@ describe("getSidebarRailApps", () => {
       ["AI Journal", RAIL_JOURNAL_HOME_HREF],
       ["Learn to Debate", RAIL_DOCS_HOME_HREF],
     ]);
-    expect(apps).toHaveLength(14);
+    expect(apps).toHaveLength(13);
   });
 
   it("gives every app a short label, description and icon", () => {
@@ -123,7 +123,7 @@ describe("getSidebarRailApps", () => {
   it("groups Debate, Research, then Learn stacks", () => {
     const groups = getSidebarRailAppGroups();
     expect(groups.map((group) => group.id)).toEqual(["debate", "research", "learn"]);
-    expect(groups[0].apps).toHaveLength(6);
+    expect(groups[0].apps).toHaveLength(5);
     expect(groups[1].apps).toHaveLength(4);
     expect(groups[2].apps).toHaveLength(4);
     expect(groups[0].apps.every((app) => app.group === "debate")).toBe(true);

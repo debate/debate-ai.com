@@ -126,7 +126,6 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).not.toContain("/practice/predictions");
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((link) => link.href)).toEqual([
       "/debate",
-      "/flow2",
       "/practice/debates",
       "/tournament",
       "/rank",
@@ -262,7 +261,7 @@ describe("the Research section", () => {
 });
 
 describe("the former Debates rows under Videos", () => {
-  it("leads with Live Debate then Flow2 then Practice then Tournaments, and is not a tool section", async () => {
+  it("leads with Live Debate then Practice then Tournaments among the Videos debate rows, and is not a tool section", async () => {
     const { SIDEBAR_TOOL_SECTIONS, VIDEOS_SECTION_DEBATE_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -272,10 +271,6 @@ describe("the former Debates rows under Videos", () => {
       title: "Live Debate",
     });
     expect(VIDEOS_SECTION_DEBATE_LINKS[1]).toMatchObject({
-      href: "/flow2",
-      title: "Flow2",
-    });
-    expect(VIDEOS_SECTION_DEBATE_LINKS[2]).toMatchObject({
       href: "/practice/debates",
       title: "Practice",
       aliases: [
@@ -288,7 +283,8 @@ describe("the former Debates rows under Videos", () => {
         "/research/topics",
       ],
     });
-    expect(VIDEOS_SECTION_DEBATE_LINKS[3]?.href).toBe("/tournament");
+    expect(VIDEOS_SECTION_DEBATE_LINKS[2]?.href).toBe("/tournament");
+    expect(VIDEOS_SECTION_DEBATE_LINKS.some((link) => link.href === "/flow2")).toBe(false);
     const hrefs = [
       ...SIDEBAR_TOOL_SECTIONS.flatMap((entry) => entry.tools.map((tool) => tool.href)),
       ...VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href),
