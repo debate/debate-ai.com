@@ -7,6 +7,7 @@
 
 import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { afterEach } from "vite-plus/test";
 
 // Tell React this is a test renderer so `act` flushes without warnings.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -20,7 +21,19 @@ export interface Mounted {
   unmount: () => Promise<void>;
 }
 
-/** Mounts `element` into a fresh detached container and runs its effects. */
+/** Everything `mount` rendered that has not been unmounted yet. */
+const live = new Set<Mounted>();
+
+// A root left mounted can still update after its test (an exit animation
+// ending, a timer firing). If jsdom is gone by then, React throws "window is
+// not defined" and the whole run fails with every test passing (#3380).
+// Emptying `document.body` does not unmount anything, so do it here for every
+// file that uses this harness.
+afterEach(async () => {
+  for (const mounted of live) await mounted.unmount();
+});
+
+/** Mounts `element` into a fresh container and runs its effects. Unmounted after the test if the test does not. */
 export async function mount(element: ReactElement): Promise<Mounted> {
   const container = document.createElement("div");
   document.body.append(container);
@@ -31,7 +44,7 @@ export async function mount(element: ReactElement): Promise<Mounted> {
     root.render(element);
   });
 
-  return {
+  const mounted: Mounted = {
     container,
     async rerender(next) {
       await act(async () => {
@@ -39,12 +52,15 @@ export async function mount(element: ReactElement): Promise<Mounted> {
       });
     },
     async unmount() {
+      live.delete(mounted);
       await act(async () => {
         root.unmount();
       });
       container.remove();
     },
   };
+  live.add(mounted);
+  return mounted;
 }
 
 /** Runs `fn` inside `act` so React flushes the state updates it triggers. */
