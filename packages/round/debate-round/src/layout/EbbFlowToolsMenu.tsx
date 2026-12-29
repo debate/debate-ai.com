@@ -1,12 +1,16 @@
 /**
  * @fileoverview "ebb Flow tools" quick-access menu — New flow / Open a flow /
- * Join with a code / Settings, plus a list of recent flows, for ebb's pinned
- * "ebb Flow" tab. These used to be ebb's own full-screen start screen, shown
- * only once that tab was selected with no flow open. Rendered here instead,
+ * Join with a code / Settings / Flow2, plus a list of recent flows, for ebb's
+ * pinned "ebb Flow" tab. These used to be ebb's own full-screen start screen,
+ * shown only once that tab was selected with no flow open. Rendered here instead,
  * in `layout/FlowPageSidebar.tsx`'s quick-action row,
  * so they're reachable in one click regardless of which tab is active —
  * choosing one switches to the ebb tab (mounting `EbbFlowEmbed` if it isn't
  * already) and queues the action for it to run once mounted.
+ *
+ * Flow2 (`/flow2`) is the exception: it's a separate web app page rather than an
+ * ebb start-screen action, so choosing it navigates directly instead of queuing
+ * an action for the ebb tab.
  *
  * Uses the host's own local UI primitives rather than ebb's UI kit: ebb's
  * kit is styled for `.ebb-scope` (see `EbbFlowEmbed.tsx`'s docstring) and
@@ -15,7 +19,11 @@
  * @module layout/EbbFlowToolsMenu
  */
 
-import { FilePlus, FolderOpen, LogIn, Settings, Workflow } from "lucide-react"
+"use client";
+
+import { useRouter } from "next/navigation";
+
+import { FilePlus, Flower2, FolderOpen, LogIn, Settings, Workflow } from "lucide-react"
 import { Button } from "../ui/primitives/button"
 import {
   DropdownMenu,
@@ -44,6 +52,7 @@ interface EbbFlowToolsMenuProps {
  */
 export function EbbFlowToolsMenu({ onAction }: EbbFlowToolsMenuProps) {
   const { entries, refresh } = useRecentFlows()
+  const router = useRouter()
 
   return (
     <DropdownMenu onOpenChange={(open) => open && refresh()}>
@@ -79,6 +88,10 @@ export function EbbFlowToolsMenu({ onAction }: EbbFlowToolsMenuProps) {
         <DropdownMenuItem onSelect={() => onAction({ type: "settings" })}>
           <Settings className="mr-2 h-4 w-4" />
           Settings
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/flow2")}>
+          <Flower2 className="mr-2 h-4 w-4" />
+          Flow2
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">

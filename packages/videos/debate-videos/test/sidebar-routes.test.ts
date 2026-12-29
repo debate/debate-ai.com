@@ -231,20 +231,18 @@ describe("Tournaments and Tabroom", () => {
     expect(hrefs).not.toContain("/practice/tabroom");
   });
 
-  it("list Live Debate above Flow2 above Practice above Tournaments among the Videos debate rows, and only there", () => {
+  it("list Live Debate above Practice above Tournaments among the Videos debate rows, and only there", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS[0]).toMatchObject({
       href: "/debate",
       title: "Live Debate",
     });
     expect(VIDEOS_SECTION_DEBATE_LINKS[1]).toMatchObject({
-      href: "/flow2",
-      title: "Flow2",
-    });
-    expect(VIDEOS_SECTION_DEBATE_LINKS[2]).toMatchObject({
       href: "/practice/debates",
       title: "Practice",
     });
-    expect(VIDEOS_SECTION_DEBATE_LINKS[3]?.href).toBe("/tournament");
+    expect(VIDEOS_SECTION_DEBATE_LINKS[2]?.href).toBe("/tournament");
+    expect(VIDEOS_SECTION_DEBATE_LINKS[3]?.href).toBe("/rank");
+    expect(VIDEOS_SECTION_DEBATE_LINKS.some((tool) => tool.href === "/flow2")).toBe(false);
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(section.tools.some((tool) => tool.href === "/tournament")).toBe(false);
       expect(section.tools.some((tool) => tool.href === "/debate")).toBe(false);
