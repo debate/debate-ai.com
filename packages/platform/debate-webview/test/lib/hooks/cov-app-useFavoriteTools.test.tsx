@@ -315,11 +315,63 @@ describe("useFavoriteTools", () => {
       expect(pending()).toEqual({ u1: { "/a": true } })
     })
 
-    it("records nothing for a signed-out visitor", async () => {
-      localStorage.setItem(PENDING, JSON.stringify({ "": { "/old": true } }))
+    it("adds stars made while signed out to the account that signs in, once", async () => {
       const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/mine"))
+      await flush(() => result.current.toggleFavorite("/a"))
+      expect(pending()).toEqual({ "signed-out": { "/mine": true, "/a": true } })
+      expect(sentOps()).toEqual([])
+
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: ["/a", "/b"], accountId: "u1" })
+      const next = await reload()
+      expect(next.result.current.favorites).toEqual(["/a", "/b", "/mine"])
+      expect(sentOps()).toEqual([{ addFavoriteTool: "/mine" }, { addFavoriteTool: "/a" }])
+      expect(pending()).toBeNull()
+
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: [], accountId: "u2" })
+      const other = await reload()
+      expect(other.result.current.favorites).toEqual([])
+      expect(sentOps()).toEqual([])
+    })
+
+    it("keeps a signed-out star for the account when its first save fails", async () => {
+      localStorage.setItem(PENDING, JSON.stringify({ "signed-out": { "/mine": true } }))
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: [], accountId: "u1" })
+      client.saveFavoriteToolOp.mockRejectedValue(new Error("offline"))
+      const { result } = await mountHook()
+      expect(result.current.favorites).toEqual(["/mine"])
+      expect(pending()).toEqual({ u1: { "/mine": true } })
+    })
+
+    it("lets a signed-out unstar take back a star, but never remove one from the account", async () => {
+      localStorage.setItem("favorite-tools", JSON.stringify(["/a"]))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/mine"))
+      await flush(() => result.current.toggleFavorite("/mine"))
       await flush(() => result.current.toggleFavorite("/a"))
       expect(pending()).toBeNull()
+
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: ["/a"], accountId: "u1" })
+      const next = await reload()
+      expect(next.result.current.favorites).toEqual(["/a"])
+      expect(sentOps()).toEqual([])
+    })
+
+    it("keeps stars made before the browser turned out to be signed out", async () => {
+      localStorage.setItem(
+        PENDING,
+        JSON.stringify({ "": { "/old": true, "/gone": false, "/b": false }, "signed-out": { "/gone": true } }),
+      )
+      await mountHook()
+      expect(pending()).toEqual({ "signed-out": { "/old": true } })
+    })
+
+    it("drops a signed-out star whose tool is pruned", async () => {
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/retired"))
+      await flush(() => result.current.pruneUnknown(["/b"]))
+      expect(pending()).toBeNull()
+      expect(sentOps()).toEqual([])
     })
 
     it("drops an unsaved star whose tool is pruned", async () => {
