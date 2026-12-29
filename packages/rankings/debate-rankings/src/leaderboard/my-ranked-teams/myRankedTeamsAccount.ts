@@ -10,8 +10,12 @@
  * Each entry also records what the account may have held when the change was
  * made (`replaces`). If the account holds something else by the next load,
  * another device has saved since, and that newer value stands. No clocks are
- * compared. Entries are filed by account, so one person's unsaved team isn't
- * sent to the next person who signs in.
+ * compared.
+ *
+ * Entries are filed by account, so one person's unsaved team isn't sent to the
+ * next person who signs in. One saved while signed out belongs to nobody yet:
+ * it goes to the next account that loads, but only if that account has no
+ * team, because on a shared browser that may be someone else's.
  *
  * `debate-round`'s `state/myTeamProfileAccount.ts` does the same for the round
  * dialog's profile; that package depends on this one, so this can't import it.
@@ -19,6 +23,7 @@
  */
 
 import {
+  EMPTY_MY_RANKED_TEAMS,
   fetchAccountMyRankedTeams,
   getMyRankedTeams,
   putAccountMyRankedTeams,
@@ -32,6 +37,9 @@ const PENDING_KEY = "myRankedTeams:pendingAccountChange"
 /** Where a change is filed while the account hasn't been read, so its id isn't known. */
 const UNKNOWN_ACCOUNT = ""
 
+/** Where a value saved while signed out waits for a sign-in. */
+const SIGNED_OUT = "signed-out"
+
 type PendingTeams = {
   value: MyRankedTeams
   /** Every value the account may have held before this one. Absent when the account was never read. */
@@ -39,8 +47,8 @@ type PendingTeams = {
 }
 
 /**
- * How a save ended: `saved` to the account; `signed-out`, so there was no
- * session to save with; `unsent`, kept here to try again; or `refused` by the
+ * How a save ended: `saved` to the account; `signed-out`, so it waits here
+ * for a sign-in; `unsent`, kept here to try again; or `refused` by the
  * server for good.
  */
 export type MyRankedTeamsSaveResult = "saved" | "signed-out" | "unsent" | "refused"
@@ -121,6 +129,33 @@ function notePending(value: MyRankedTeams): void {
   })
 }
 
+/** Keeps a change made while signed out for the next account; an empty one only takes the last back. */
+function refileAsSignedOut(): void {
+  updatePending((all) => {
+    const unknown = all.get(UNKNOWN_ACCOUNT)
+    if (!unknown) return
+    all.delete(UNKNOWN_ACCOUNT)
+    if (isSame(unknown.value, EMPTY_MY_RANKED_TEAMS)) all.delete(SIGNED_OUT)
+    // It may replace nothing, or a cleared form: any team the account already has stands.
+    else all.set(SIGNED_OUT, { value: unknown.value, replaces: [null, EMPTY_MY_RANKED_TEAMS] })
+  })
+}
+
+/** Files changes that belong to no account yet under the one that just loaded. */
+function claimUnfiled(id: string): void {
+  updatePending((all) => {
+    const unknown = all.get(UNKNOWN_ACCOUNT)
+    if (unknown && id !== UNKNOWN_ACCOUNT) {
+      all.set(id, unknown)
+      all.delete(UNKNOWN_ACCOUNT)
+    }
+    const guest = all.get(SIGNED_OUT)
+    // The account's own unsent change comes before a guest's.
+    if (guest && !all.has(id)) all.set(id, guest)
+    all.delete(SIGNED_OUT)
+  })
+}
+
 function clearPending(id: string, sent: MyRankedTeams): void {
   updatePending((all) => {
     const entry = all.get(id)
@@ -168,18 +203,13 @@ async function pull(): Promise<MyRankedTeamsSaveResult | null> {
   if (!remote) {
     accountId = null
     held = null
-    updatePending((all) => all.delete(UNKNOWN_ACCOUNT))
+    refileAsSignedOut()
     return "signed-out"
   }
   const id = remote.accountId ?? UNKNOWN_ACCOUNT
   accountId = id
   held = remote.value
-  updatePending((all) => {
-    const unknown = all.get(UNKNOWN_ACCOUNT)
-    if (!unknown || id === UNKNOWN_ACCOUNT) return
-    all.set(id, unknown)
-    all.delete(UNKNOWN_ACCOUNT)
-  })
+  claimUnfiled(id)
 
   const pending = readPending().get(id)
   if (pending) {
