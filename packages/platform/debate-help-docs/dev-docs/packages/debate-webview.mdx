@@ -171,10 +171,12 @@ tool-record collection, with `propagateRemoteDeletes`.
 - **Picks the account never got.** `color-theme-account` holds the last custom
   id this browser knows the account had. A selected custom theme that isn't it
   was picked signed out, or its save failed, so the account doesn't replace it.
+- **Picks whose save failed.** Kept and sent again, presets and light/dark mode included, by
+  `@debate-ai/round`'s `state/accountPreferences.ts` (see the `debate-round` page).
 
 Known gaps:
 
-- A custom theme the account never got isn't sent by itself: it stays on that
+- A custom theme picked while signed out isn't sent by itself: it stays on that
   device, and the account's theme isn't shown there, until the user picks again.
 - A theme picked on another device shows on the next page load, not live.
 - Two devices that already held copies of the same theme before this keep both,
