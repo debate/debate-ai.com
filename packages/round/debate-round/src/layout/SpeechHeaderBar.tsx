@@ -268,7 +268,7 @@ export function SpeechHeaderBar({
         actions={clarityRequest ? [clarityRequest, outcomeResponses.action] : [outcomeResponses.action]}
         uploadActions={[youtubeSpeech.action]}
         speechName={speechName}
-        speechLabel={speechLabel}
+        speechLabel={speechName}
         micDeviceId={micDeviceId}
         onMicDeviceChange={setMicDeviceId}
         recordingEnabled={recordingEnabled}

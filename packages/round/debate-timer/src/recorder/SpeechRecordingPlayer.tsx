@@ -119,6 +119,7 @@ function PlayerRow({
     rec,
     speechName,
     speechLabel,
+    roundId,
     micDeviceId,
     onMicDeviceChange,
     recordingEnabled,
@@ -316,8 +317,6 @@ interface SpeechRecordingMenuProps {
      * (`RoundRecordingDialog`). Omitted outside a round.
      */
     roundRecording?: { roundId: string; items: SpeechStartItem[]; loadSpeechDoc?: SpeechDocLoader }
-    /** The round this speech's recording belongs to, for reading/deleting its recording only. */
-    roundId?: string
 }
 
 interface SpeechRecordingPlayerProps {
@@ -346,6 +345,12 @@ interface SpeechRecordingPlayerProps {
     onRecordingEnabledChange?: (enabled: boolean) => void
     /** Host-supplied items shown right under "Upload Speech Audio" (e.g. "Select YouTube Start"). */
     uploadActions?: SpeechMenuAction[]
+    /**
+     * The round this speech belongs to — recordings are saved and read under
+     * it (`debate-recording-{roundId}:{speech}`), so another round's audio
+     * stays out. Omitted when no round is attached.
+     */
+    roundId?: string
     /** Whether to hide the inline menu button in player rows */
     hideInlineMenu?: boolean
 }
@@ -719,6 +724,7 @@ export function SpeechRecordingMenu({
 export function SpeechRecordingPlayer({
     speechName,
     speechLabel,
+    roundId,
     className,
     progressBarPortalRef,
     onPlayingChange,
