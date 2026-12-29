@@ -277,6 +277,7 @@ describe("DocsAppChrome", () => {
     const view = mount(<DocsAppChrome>docs</DocsAppChrome>)
     expect(state.attach).toHaveBeenCalledTimes(1)
     expect(present("ToolRecordSyncProvider")).toBe(true)
+    expect(present("Toaster")).toBe(true)
     view.unmount()
     expect(detach).toHaveBeenCalledTimes(1)
   })

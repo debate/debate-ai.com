@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   theme: { theme: "light" as string | undefined, resolvedTheme: "light" as string | undefined },
   loadAccountPreferences: vi.fn(),
   saveAccountPreferences: vi.fn(),
+  alertPreferenceSaveFailure: vi.fn(),
   resetFontFamilyToTheme: vi.fn(),
 }));
 
@@ -20,6 +21,7 @@ vi.mock("@debate-ai/round", async (importOriginal) => ({
   loadAccountPreferences: mocks.loadAccountPreferences,
   saveAccountPreferences: mocks.saveAccountPreferences,
   resetFontFamilyToTheme: mocks.resetFontFamilyToTheme,
+  alertPreferenceSaveFailure: mocks.alertPreferenceSaveFailure,
 }));
 
 import { formatThemeName, themeColors, themeNames, useThemeState } from "../../../src/components/theme/ThemeDropdown";
@@ -245,6 +247,16 @@ describe("useThemeState", () => {
     const { result } = await mountHook();
     await flush(() => result.current.handleThemeChange(custom.id));
     expect(localStorage.getItem("color-theme-account")).toBeNull();
+  });
+
+  it("reports a theme or mode the account failed to save, and keeps it here", async () => {
+    const failure = new Error("503");
+    mocks.saveAccountPreferences.mockRejectedValue(failure);
+    const { result } = await mountHook();
+    await flush(() => result.current.handleThemeChange("bubblegum"));
+    await flush(() => result.current.setMode("dark"));
+    expect(mocks.alertPreferenceSaveFailure.mock.calls).toEqual([[failure], [failure]]);
+    expect(result.current.colorTheme).toBe("bubblegum");
   });
 
   it("keeps a custom theme the account was never sent instead of adopting a remote preset", async () => {
