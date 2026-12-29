@@ -4,9 +4,7 @@
  * `hooks/useSpeechRecorder.ts`). Stored beside the audio recording under
  * the same per-speech naming (`debate-spoken-{speechName}` next to
  * `debate-recording-{speechName}`), so the timer bar can compare "words
- * spoken" with the words read from the speech doc. Like the recording, each
- * transcript names its round; `speech-recording-store.ts` moves it out with
- * the recording when the speech is recorded in another round.
+ * spoken" with the words read from the speech doc.
  *
  * When a recording belongs to a round, the keys are scoped by that round:
  * `debate-spoken-{roundId}:{speechName}` next to
@@ -21,7 +19,6 @@
  */
 
 import { countWords } from "../formats/word-count-format"
-import { belongsToRound, loadArchivedSpokenRaw, recordingOwner } from "./speech-recording-store"
 
 export const SPOKEN_WORDS_EVENT = "debate-spoken-words-updated"
 
@@ -45,17 +42,6 @@ export interface SpokenTranscript {
   updatedAt: string
   /** Timed segments, for captions — absent on transcripts saved before timings were kept. */
   segments?: SpokenSegment[]
-  /** The round it was spoken in, `null` for none; missing on transcripts saved before rounds were kept. */
-  roundId?: string | null
-}
-
-/**
- * Which round's transcript to read or add to. Leave it out to take whatever
- * is saved for the speech; with it, a transcript of another round counts as
- * none (and is started over on append).
- */
-export interface SpokenRoundOption {
-  roundId?: string | null
 }
 
 /**
@@ -158,32 +144,10 @@ export function loadSpokenTranscript(speechName: string, roundId?: string): Spok
       wordCount: typeof parsed.wordCount === "number" ? parsed.wordCount : countWords(parsed.text),
       updatedAt: parsed.updatedAt ?? "",
       ...(Array.isArray(parsed.segments) ? { segments: parsed.segments.filter(isSegment) } : {}),
-      ...(parsed.roundId !== undefined ? { roundId: parsed.roundId } : {}),
     }
   } catch {
     return null
   }
-}
-
-export function loadSpokenTranscript(speechName: string, round?: SpokenRoundOption): SpokenTranscript | null {
-  const transcript = parseSpokenTranscript(storage()?.getItem(spokenTranscriptKey(speechName)), speechName)
-  if (transcript && round && !belongsToRound(transcript, round.roundId)) return null
-  return transcript
-}
-
-/**
- * `roundId`'s transcript of a speech, also when it was moved out of
- * localStorage because the speech was recorded again in another round
- * (`speech-recording-store.ts`).
- */
-export async function loadRoundSpokenTranscript(
-  speechName: string,
-  roundId?: string | null,
-): Promise<SpokenTranscript | null> {
-  return (
-    loadSpokenTranscript(speechName, { roundId }) ??
-    parseSpokenTranscript(await loadArchivedSpokenRaw(speechName, roundId), speechName)
-  )
 }
 
 /** Words spoken in `speechName` so far, 0 when nothing was transcribed. */
@@ -213,7 +177,6 @@ export function appendSpokenSegment(
     text,
     wordCount: countWords(text),
     updatedAt: new Date().toISOString(),
-    ...(round ? { roundId: recordingOwner(round.roundId) } : previous?.roundId !== undefined ? { roundId: previous.roundId } : {}),
   }
   if (timing || previous?.segments) {
     next.segments = [...(previous?.segments ?? [])]

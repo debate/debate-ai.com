@@ -128,18 +128,6 @@ takes it as a prop and sends it in the `debate-recording-started` event, which t
 screen recorders read. `recordingClips` leaves out a clip from another round, so it is neither shown
 nor uploaded. A clip with no `roundId` may still be another round's.
 
-Speech audio is kept per round too (`recorder/speech-recording-store.ts`). The recorder still keeps
-one slot per speech name in localStorage (`debate-recording-<speech>`, transcript in
-`debate-spoken-<speech>`), and both now store `roundId` (`null` with no round). Before
-`useSpeechRecorder` records, or `saveSpeechAudioFile` saves an upload, `claimSpeechSlot` moves
-another round's audio and transcript to IndexedDB (`speech-audio:` / `speech-spoken:` keys, listed
-in `debate-recordings-archive`) and moves this round's back, so a new take never joins another
-round's audio. `useSpeechRecordingStatus`, `SpeechRecordingPlayer` and the word counts read only the
-current round's slot, and `restoreRoundSpeech` brings a round's moved-aside audio back when its
-speech is shown. `recordedSpeeches` and `joinRoundRecording` read the round's audio and captions
-from the slot or IndexedDB. A recording with no `roundId` field (saved before this) counts for
-every round, as clips do.
-
 A manifest opened from the cloud is marked `cloudCopy` (never uploaded), and `recordingClips` then
 uses only the clips it names. `loadClipBlob` downloads each one when its speech plays and keeps it
 in IndexedDB without adding it to the clip index. Saving a cloud copy again keeps those clips in the manifest.
@@ -169,12 +157,9 @@ Known gaps:
   still matched by speech name, so it can be saved with the wrong round.
 - This browser keeps one clip per speech and debater, so recording the same speech in a later round
   replaces the earlier round's clip. Save the earlier round to the cloud first to keep it.
-- Speech audio saved before recordings stored `roundId` counts for every round, so it can still be
-  joined into the wrong round once. It is tagged with the round the next time that speech is recorded.
-- Only the last 20 rounds' moved-aside speech audio is kept in IndexedDB (`MAX_ARCHIVED_ROUNDS`);
-  older rounds' audio is dropped without asking. Save a round to the cloud to keep it longer.
-- If IndexedDB is unavailable (some private windows), another round's speech can't be moved aside, so
-  recording the same speech replaces it instead of adding to it.
+- The speech audio (`debate-recording-<speech>`) isn't kept per round. Recording a speech again adds
+  to what is saved, even from another round, so a join can include an earlier round's audio unless
+  that recording was deleted.
 
 Tests: `test/round-recording-cloud.test.ts`, `test/RoundRecordingDialog.test.tsx`, the app's
 `lib/api/__tests__/round-recordings-and-unsubscribe-routes.test.ts`, `debate-webview`'s

@@ -24,9 +24,9 @@ vi.mock("../src/recorder/moonshine-model-cache", () => ({
   withMoonshineCache: (fn: () => unknown) => fn(),
 }))
 const transcripts = vi.hoisted(() => new Map<string, { segments: unknown[] }>())
-vi.mock("../src/recorder/spoken-words-store", () => ({
+vi.mock("../src/recorder/spoken-words-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/recorder/spoken-words-store")>()),
   loadSpokenTranscript: (key: string) => transcripts.get(key) ?? null,
-  loadRoundSpokenTranscript: async (key: string) => transcripts.get(key) ?? null,
 }))
 
 import {
@@ -95,15 +95,9 @@ class FakeOfflineAudioContext {
   }
 }
 
-/** Saves a recording whose data URL decodes to `seconds` of tone, for `roundId` when given (else one saved before rounds were kept). */
-function saveRecording(key: string, seconds: number, roundId?: string | null) {
-  localStorage.setItem(
-    `debate-recording-${key}`,
-    JSON.stringify({
-      audio: `data:audio/webm;base64,${btoa(String.fromCharCode(seconds))}`,
-      ...(roundId !== undefined ? { roundId } : {}),
-    }),
-  )
+/** Saves a recording whose data URL decodes to `seconds` of tone. */
+function saveRecording(key: string, seconds: number) {
+  localStorage.setItem(`debate-recording-${key}`, JSON.stringify({ audio: `data:audio/webm;base64,${btoa(String.fromCharCode(seconds))}` }))
 }
 
 const items = [
@@ -147,15 +141,6 @@ describe("recordedSpeeches", () => {
     expect(recordedSpeeches(items).map((i) => i.key)).toEqual(["1AC", "1NC"])
     localStorage.setItem("debate-recording-CX1", JSON.stringify({}))
     expect(recordedSpeeches(items).map((i) => i.key)).toEqual(["1AC", "1NC"])
-  })
-
-  it("leaves out a speech recorded in another round", () => {
-    saveRecording("1AC", 1, "7")
-    saveRecording("1NC", 1, "8")
-    expect(recordedSpeeches(items, "8").map((i) => i.key)).toEqual(["1NC"])
-    expect(recordedSpeeches(items, "7").map((i) => i.key)).toEqual(["1AC"])
-    // No round attached: only recordings made with no round.
-    expect(recordedSpeeches(items).map((i) => i.key)).toEqual([])
   })
 })
 
@@ -267,14 +252,6 @@ describe("joinRoundRecording", () => {
     expect(manifest.durationSeconds).toBeGreaterThanOrEqual(5)
     expect(manifest.videos).toEqual([{ speechKey: "1AC", url: "a" }])
     expect([...stages]).toEqual(["loading", "mixing", "encoding"])
-  })
-
-  it("joins only the round's own recordings, not another round's speech of the same name", async () => {
-    saveRecording("1AC", 2, "7")
-    saveRecording("1NC", 3, "8")
-    const { manifest } = await joinRoundRecording({ roundId: "8", items })
-    expect(manifest.speeches.map((s) => s.key)).toEqual(["1NC"])
-    await expect(joinRoundRecording({ roundId: "9", items })).rejects.toThrow("Record at least one speech first.")
   })
 
   it("reads each speech's name before it when announcements are on", async () => {

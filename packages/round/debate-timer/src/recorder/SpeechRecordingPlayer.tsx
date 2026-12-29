@@ -68,9 +68,7 @@ export async function shareRecording(emails: string[], speechName: string, audio
 /**
  * Save an uploaded audio file as a speech's recording, exactly as a live
  * recording is saved, and announce it with `debate-recording-saved`. Rejects
- * with a readable message when the file isn't audio. With `roundId`, it is
- * saved as that round's, and another round's recording of the speech is
- * kept aside (`speech-recording-store.ts`) rather than replaced.
+ * with a readable message when the file isn't audio.
  */
 export function saveSpeechAudioFile(file: File, speechName: string, speechLabel?: string, roundId?: string): Promise<void> {
     if (!file.type.startsWith("audio/")) return Promise.reject(new Error("Please select an audio file"))
@@ -86,13 +84,12 @@ export function saveSpeechAudioFile(file: File, speechName: string, speechLabel?
                 audio.onloadedmetadata = done
             })
 
-            const recording: StoredSpeechRecording = {
+            const recording = {
                 speechName,
                 speechLabel: speechLabel || speechName,
                 recordedAt: new Date().toISOString(),
                 audio: audioData,
                 durationSeconds: audio.duration,
-                roundId: recordingOwner(roundId),
             }
             localStorage.setItem(speechRecordingKey(speechName, roundId), JSON.stringify(recording))
             window.dispatchEvent(new CustomEvent("debate-recording-saved"))
@@ -122,6 +119,7 @@ function PlayerRow({
     rec,
     speechName,
     speechLabel,
+    roundId,
     micDeviceId,
     onMicDeviceChange,
     recordingEnabled,
@@ -319,14 +317,15 @@ interface SpeechRecordingMenuProps {
      * (`RoundRecordingDialog`). Omitted outside a round.
      */
     roundRecording?: { roundId: string; items: SpeechStartItem[]; loadSpeechDoc?: SpeechDocLoader }
-    /** The round this speech's recording belongs to, for reading/deleting its recording only. */
-    roundId?: string
 }
 
 interface SpeechRecordingPlayerProps {
     /** Name of the currently selected speech — used as localStorage key suffix */
     speechName: string
-    /** The round shown; only its recording of the speech plays. Omit when no round is attached. */
+    /**
+     * The round the speech belongs to: its recording is read from
+     * `debate-recording-{roundId}:{speech}` first. Omitted when no round is attached.
+     */
     roundId?: string
     /** Full display label (e.g. "1AC — johnsmith") */
     speechLabel?: string
@@ -758,10 +757,10 @@ export function SpeechRecordingPlayer({
             setRecordings(loadRecordings(speechName, roundId))
         }
         window.addEventListener("debate-recording-started", onStarted)
-        window.addEventListener(RECORDING_SAVED_EVENT, onSaved)
+        window.addEventListener("debate-recording-saved", onSaved)
         return () => {
             window.removeEventListener("debate-recording-started", onStarted)
-            window.removeEventListener(RECORDING_SAVED_EVENT, onSaved)
+            window.removeEventListener("debate-recording-saved", onSaved)
         }
     }, [speechName, roundId])
 

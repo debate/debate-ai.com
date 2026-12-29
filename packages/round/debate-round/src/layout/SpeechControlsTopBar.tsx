@@ -124,7 +124,7 @@ export function SpeechControlsTopBar({
   // `value.from` on first render, so `null` crashed the whole top bar.
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
   const outcomeResponses = useAiOutcomeResponsesAction(speechName)
-  const youtubeSpeech = useYouTubeSpeechAction(speechName, undefined, roundRecording?.roundId)
+  const youtubeSpeech = useYouTubeSpeechAction(speechName)
   const clarityRequest = useClarityRequestAction(speechName)
   // Desktop rounds park the view and recording controls in the sidebar, so
   // this bar is empty unless the host still supplies leadingActions.

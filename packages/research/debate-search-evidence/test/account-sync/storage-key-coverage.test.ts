@@ -276,8 +276,6 @@ const DEVICE_LOCAL = new Set([
   // One speech's recorded audio as a data URL: far too large for an account row.
   "debate-recording-*",
   "debate-recording-video",
-  // Which speeches' audio moved to this browser's IndexedDB when recorded again in another round.
-  "debate-recordings-archive",
   // Layout and navigation state of this window.
   "app-dock-hidden",
   "app-sidebar-collapsed",

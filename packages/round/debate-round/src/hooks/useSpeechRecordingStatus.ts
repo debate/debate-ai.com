@@ -1,11 +1,10 @@
 /**
  * @fileoverview Tracks whether a saved recording exists for a speech of the
- * current round (and its duration), reading from the same
- * `debate-recording-<speech>` localStorage entries that `SpeechRecordingPlayer`
- * writes, and refreshing whenever a recording is saved anywhere in the app.
- * A recording made in another round counts as none; when the round's own
- * recording was moved aside for another round, it is brought back
- * (`@debate-ai/timer`'s `speech-recording-store.ts`).
+ * current round (and its duration), reading from the same localStorage
+ * entries that `SpeechRecordingPlayer` writes: the round's own
+ * `debate-recording-<round>:<speech>`, else `debate-recording-<speech>` for
+ * one that names no round. Refreshes whenever a recording is saved anywhere
+ * in the app.
  *
  * @module hooks/useSpeechRecordingStatus
  */
@@ -13,46 +12,59 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { clearSpokenTranscript } from "@debate-ai/timer/src/recorder/spoken-words-store"
-import {
-  RECORDING_SAVED_EVENT,
-  belongsToRound,
-  readSpeechRecording,
-  restoreRoundSpeech,
-  speechRecordingKey,
-} from "@debate-ai/timer/src/recorder/speech-recording-store"
+import { clearSpokenTranscript, speechRecordingKey } from "@debate-ai/timer/src/recorder/spoken-words-store"
 
 const RECORDING_KEY_PREFIX = "debate-recording-"
 
-/** The speech's saved recording for `roundId`; an unreadable one still counts, with no duration. */
-function readStatus(speechName: string, roundId?: string): { has: boolean; duration: number | null } {
-  if (typeof window === "undefined" || localStorage.getItem(speechRecordingKey(speechName)) === null) {
-    return { has: false, duration: null }
+/**
+ * The key holding the speech's recording for this round: the round's own
+ * entry (`debate-recording-{roundId}:{speech}`) first, else one that names
+ * no round, or null when there is neither.
+ */
+function findRecordingKey(speechName: string, roundId?: string): string | null {
+  if (typeof window === "undefined") return null
+  try {
+    const scoped = roundId ? speechRecordingKey(speechName, roundId) : null
+    if (scoped && localStorage.getItem(scoped) !== null) return scoped
+    const plain = speechRecordingKey(speechName)
+    return localStorage.getItem(plain) !== null ? plain : null
+  } catch {
+    return null
   }
-  const rec = readSpeechRecording(speechName)
-  if (rec && !belongsToRound(rec, roundId)) return { has: false, duration: null }
-  return { has: true, duration: rec?.durationSeconds ?? null }
 }
 
+function getRecordingDurationSeconds(key: string | null): number | null {
+  if (!key) return null
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { durationSeconds?: number }
+    return parsed.durationSeconds ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * @param speechName - The speech, e.g. `"1AC"`.
+ * @param roundId - The round shown, so another round's recording isn't counted. Omit when no round is attached.
+ */
 export function useSpeechRecordingStatus(speechName: string, roundId?: string) {
+  const [recordingKey, setRecordingKey] = useState<string | null>(() => findRecordingKey(speechName, roundId))
   const [recordingDurationSec, setRecordingDurationSec] = useState<number | null>(() =>
-    typeof window !== "undefined" ? getRecordingDurationSeconds(speechName, roundId) : null
+    getRecordingDurationSeconds(findRecordingKey(speechName, roundId)),
   )
-  const [hasRecording, setHasRecording] = useState(() => {
-    if (typeof window === "undefined") return false
-    return localStorage.getItem(`debate-recording-${speechName}`) !== null
-  })
+  const hasRecording = recordingKey !== null
 
   useEffect(() => {
     const refresh = () => {
-      const status = readStatus(speechName, roundId)
-      setRecordingDurationSec(status.duration)
-      setHasRecording(status.has)
+      const key = findRecordingKey(speechName, roundId)
+      setRecordingKey(key)
+      setRecordingDurationSec(getRecordingDurationSeconds(key))
     }
     refresh()
-    void restoreRoundSpeech(speechName, roundId)
-    window.addEventListener(RECORDING_SAVED_EVENT, refresh)
-    return () => window.removeEventListener(RECORDING_SAVED_EVENT, refresh)
+    window.addEventListener("debate-recording-saved", refresh)
+    return () => window.removeEventListener("debate-recording-saved", refresh)
   }, [speechName, roundId])
 
   const deleteRecording = useCallback((key: string) => {
@@ -64,10 +76,10 @@ export function useSpeechRecordingStatus(speechName: string, roundId?: string) {
       if (colon !== -1) clearSpokenTranscript(rest.slice(colon + 1), rest.slice(0, colon))
       else clearSpokenTranscript(rest)
     }
-    setHasRecording(false)
+    setRecordingKey(null)
     setRecordingDurationSec(null)
-    window.dispatchEvent(new CustomEvent(RECORDING_SAVED_EVENT))
+    window.dispatchEvent(new CustomEvent("debate-recording-saved"))
   }, [])
 
-  return { hasRecording, recordingDurationSec, deleteRecording }
+  return { hasRecording, recordingKey, recordingDurationSec, deleteRecording }
 }

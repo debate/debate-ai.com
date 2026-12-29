@@ -28,11 +28,7 @@ interface UseSpeechRecorderOptions {
   currentSpeechName: string
   /** Display label for the recording (falls back to currentSpeechName) */
   speechLabel?: string
-  /**
-   * The round being recorded, saved with its audio, transcript and webcam
-   * clips, so recording the same speech in another round starts a new
-   * recording instead of adding to this one. Omit when no round is attached.
-   */
+  /** The round being recorded, saved with its webcam clips. Omit when no round is attached. */
   roundId?: string
   /** Controlled mic device ID */
   micDeviceId?: string
@@ -179,10 +175,8 @@ export function useSpeechRecorder({
   }
 
   /**
-   * Save a new segment to localStorage, merging it with the recording this
-   * round already has for the speech using proper audio decoding +
-   * re-encoding. Another round's recording is never added to: the slot was
-   * claimed for this round when recording started.
+   * Save a new segment to localStorage, merging it with any existing
+   * recording for this speech using proper audio decoding + re-encoding.
    */
   const saveRecordingToLocalStorage = useCallback((
     chunks: Blob[],
@@ -204,9 +198,8 @@ export function useSpeechRecorder({
             recordedAt: new Date().toISOString(),
             audio: reader.result as string,
             durationSeconds,
-            roundId: recordingOwner(recordedRoundId),
           }))
-          window.dispatchEvent(new Event(RECORDING_SAVED_EVENT))
+          window.dispatchEvent(new Event("debate-recording-saved"))
         } catch (e) {
           console.warn("Could not save recording to localStorage:", e)
         }
@@ -214,10 +207,7 @@ export function useSpeechRecorder({
       reader.readAsDataURL(finalBlob)
     }
 
-    const existing = readSpeechRecording(speechName)
-    // Only when IndexedDB couldn't take another round's recording is it still
-    // here; replace it rather than join two rounds' audio.
-    const existingRaw = existing && belongsToRound(existing, recordedRoundId) ? localStorage.getItem(key) : null
+    const existingRaw = localStorage.getItem(key)
     if (existingRaw) {
       try {
         const existing = JSON.parse(existingRaw) as { audio: string }
@@ -247,10 +237,9 @@ export function useSpeechRecorder({
    * {@link stopTranscription} clears the ref.
    *
    * Each final result is saved with its time in the recording, for captions:
-   * the new audio is appended after the round's earlier recording of this
-   * speech, so times start from that recording's saved length. Recognition
-   * doesn't report word times, so a segment spans from the previous result
-   * to now. `startedAt` is when the audio started recording.
+   * the new audio is appended after any earlier recording of this speech, so
+   * times start from that recording's saved length. Recognition doesn't
+   * report word times, so a segment spans from the previous result to now.
    */
   const startTranscription = useCallback((speechName: string, roundId?: string) => {
     if (!transcribe || typeof window === "undefined") return
@@ -329,9 +318,6 @@ export function useSpeechRecorder({
           recordedChunksRef.current.push(e.data)
         }
       }
-      // Move another round's recording of this speech out of the way (and
-      // this round's back in) while the microphone records.
-      const claimed = claimSpeechSlot(speechName, recordedRoundId)
       mr.onstop = () => {
         const label = speechLabel ?? speechName
         saveRecordingToLocalStorage(recordedChunksRef.current, speechName, label, recordedRoundId)
@@ -351,7 +337,6 @@ export function useSpeechRecorder({
         videoRecorderRef.current = vr
       }
       mr.start()
-      const startedAt = Date.now()
       mediaRecorderRef.current = mr
       activeSpeechRef.current = speechName
       setIsActivelyRecording(true)

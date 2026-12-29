@@ -1,9 +1,7 @@
 /// <reference path="./moonshine-js.d.ts" />
 /**
  * @fileoverview Builds the joined round MP3 in the browser: decodes every
- * speech recording the timer saved for the round (`debate-recording-{speech}`,
- * or IndexedDB when the speech was since recorded in another round; see
- * `speech-recording-store.ts`), lays them
+ * speech recording the timer saved (`debate-recording-{speech}`), lays them
  * end to end (optionally each after a Kokoro voice reading the speech's
  * name), encodes one MP3, and makes captions for it — from what the browser
  * heard while recording, or by transcribing the joined audio with Moonshine
@@ -263,8 +261,6 @@ export async function joinRoundRecording({
     decoded.push({ item, buffer, announcement })
   }
 
-  if (decoded.length === 0) throw new Error("Record at least one speech first.")
-
   const layout = layoutJoinedSpeeches(
     decoded.map(({ item, buffer, announcement }) => ({
       ...item,
@@ -291,9 +287,8 @@ export async function joinRoundRecording({
     onProgress?.("captioning", 0)
     cues = await transcribeWithMoonshine(joined, (f) => onProgress?.("captioning", f))
   } else if (options.captions) {
-    const transcripts = await Promise.all(layout.speeches.map((speech) => loadRoundSpokenTranscript(speech.key, roundId)))
     cues = shiftSpeechCaptions(
-      layout.speeches.map((speech, i) => ({
+      layout.speeches.map((speech) => ({
         start: speech.start,
         duration: speech.duration,
         segments: loadSpokenTranscript(speech.key, roundId)?.segments ?? [],

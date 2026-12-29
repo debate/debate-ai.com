@@ -50,13 +50,11 @@ export interface YouTubeSpeechDialogProps {
   speechName: string
   /** The round's joined recording, offered on the "Round audio" tab. */
   roundAudio?: RoundAudioRecording | null
-  /** The round an uploaded file is saved for. Omit when no round is attached. */
-  roundId?: string
 }
 
 type Tab = "youtube" | "audio" | "upload"
 
-export function YouTubeSpeechDialog({ open, onOpenChange, speechName, roundAudio, roundId }: YouTubeSpeechDialogProps) {
+export function YouTubeSpeechDialog({ open, onOpenChange, speechName, roundAudio }: YouTubeSpeechDialogProps) {
   const [tab, setTab] = useState<Tab>("youtube")
   const [query, setQuery] = useState("")
   const [searching, setSearching] = useState(false)
@@ -126,7 +124,7 @@ export function YouTubeSpeechDialog({ open, onOpenChange, speechName, roundAudio
     if (!file) return
     setUploading(true)
     setError(null)
-    saveSpeechAudioFile(file, speechName, speechName, roundId)
+    saveSpeechAudioFile(file, speechName, speechName)
       .then(() => setNote(`Uploaded ${file.name} as ${speechName}.`))
       .catch((e: Error) => setError(e.message))
       .finally(() => setUploading(false))
@@ -300,7 +298,6 @@ export function YouTubeSpeechDialog({ open, onOpenChange, speechName, roundAudio
 export function useYouTubeSpeechAction(
   speechName: string,
   roundAudio?: RoundAudioRecording | null,
-  roundId?: string,
 ): {
   action: SpeechMenuAction
   dialog: React.ReactNode
@@ -313,6 +310,6 @@ export function useYouTubeSpeechAction(
       icon: <MonitorPlay className="h-4 w-4 mr-2" />,
       onSelect: () => setOpen(true),
     },
-    dialog: <YouTubeSpeechDialog open={open} onOpenChange={setOpen} speechName={speechName} roundAudio={roundAudio} roundId={roundId} />,
+    dialog: <YouTubeSpeechDialog open={open} onOpenChange={setOpen} speechName={speechName} roundAudio={roundAudio} />,
   }
 }

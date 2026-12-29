@@ -14,7 +14,6 @@ import { Button } from "../ui/primitives/button"
 import { SpeechRecordingPlayer, SpeechRecordingMenu } from "@debate-ai/timer/src/recorder/SpeechRecordingPlayer"
 import { SpeechWordStats } from "@debate-ai/timer/src/timers/SpeechWordStats"
 import { useFlowStore } from "../state/store"
-import { speechRecordingKey } from "@debate-ai/timer/src/recorder/spoken-words-store"
 import { SpeechTimer } from "@debate-ai/timer/src/timers/SpeechTimer"
 import { debateStyles, debateStyleMap } from "@debate-ai/timer/src/formats/debate-format-times"
 import { useSpeechRecordingStatus } from "../hooks/useSpeechRecordingStatus"
@@ -192,8 +191,10 @@ export function SpeechHeaderBar({
   }
 
   // Track recording status/duration for this speech — re-read when a recording is saved
-  const recordingRoundId = currentRound ? String(currentRound.id) : undefined
-  const { hasRecording, recordingDurationSec, deleteRecording } = useSpeechRecordingStatus(speechName, recordingRoundId)
+  const { hasRecording, recordingKey, recordingDurationSec, deleteRecording } = useSpeechRecordingStatus(
+    speechName,
+    currentRound ? String(currentRound.id) : undefined,
+  )
 
   // Update local reset time when speech or debate style changes (for non-controlled mode)
   useEffect(() => {
@@ -261,7 +262,7 @@ export function SpeechHeaderBar({
     : 0
 
   const outcomeResponses = useAiOutcomeResponsesAction(speechName)
-  const youtubeSpeech = useYouTubeSpeechAction(speechName, undefined, recordingRoundId)
+  const youtubeSpeech = useYouTubeSpeechAction(speechName)
   const clarityRequest = useClarityRequestAction(speechName)
 
   const recordingMenu = (labeled: boolean) => (
@@ -269,7 +270,7 @@ export function SpeechHeaderBar({
         actions={clarityRequest ? [clarityRequest, outcomeResponses.action] : [outcomeResponses.action]}
         uploadActions={[youtubeSpeech.action]}
         speechName={speechName}
-        speechLabel={speechLabel}
+        speechLabel={speechName}
         micDeviceId={micDeviceId}
         onMicDeviceChange={setMicDeviceId}
         recordingEnabled={recordingEnabled}
@@ -287,7 +288,7 @@ export function SpeechHeaderBar({
         onResetPrepTimers={onResetPrepTimers}
         roundId={currentRound ? String(currentRound.id) : undefined}
         onDeleteRecording={hasRecording ? deleteRecording : undefined}
-        recordingKey={hasRecording ? speechRecordingKey(speechName, currentRound ? String(currentRound.id) : undefined) : undefined}
+        recordingKey={recordingKey ?? undefined}
         participantEmails={participantEmails}
         roundRecording={roundRecording}
         triggerLabel={labeled ? "Mic & recording" : undefined}
@@ -393,7 +394,7 @@ export function SpeechHeaderBar({
                 recordingEnabled={recordingEnabled}
                 onRecordingEnabledChange={setRecordingEnabled}
                 speechLabel={speechName}
-                roundId={recordingRoundId}
+                roundId={currentRound ? String(currentRound.id) : undefined}
               />
             </div>
           )}
