@@ -1,6 +1,6 @@
 /**
  * @fileoverview "ebb Flow tools" quick-access menu — New flow / Open a flow /
- * Join with a code / Settings / Flow2, plus a list of recent flows, for ebb's
+ * Settings / Flow2, plus a list of recent flows, for ebb's
  * pinned "ebb Flow" tab. These used to be ebb's own full-screen start screen,
  * shown only once that tab was selected with no flow open. Rendered here instead,
  * in `layout/FlowPageSidebar.tsx`'s quick-action row,
@@ -16,6 +16,10 @@
  * kit is styled for `.ebb-scope` (see `EbbFlowEmbed.tsx`'s docstring) and
  * would render unstyled out here in the sidebar.
  *
+ * The menu has no section titles, and the recent-flows list shows only when
+ * there are recent flows. "Join with a code" (desktop-only) was removed, since
+ * the menu lives in the web app.
+ *
  * @module layout/EbbFlowToolsMenu
  */
 
@@ -23,18 +27,17 @@
 
 import { useRouter } from "next/navigation";
 
-import { FilePlus, Flower2, FolderOpen, LogIn, Settings, Workflow } from "lucide-react"
+import { FilePlus, Flower2, FolderOpen, Settings, Workflow } from "lucide-react"
 import { Button } from "../ui/primitives/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/primitives/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/primitives/tooltip"
-import { isDesktop, useRecentFlows } from "@debate-ai/flow-ebb/tools"
+import { useRecentFlows } from "@debate-ai/flow-ebb/tools"
 import type { EbbFlowToolAction } from "@debate-ai/flow-ebb"
 
 /** Props for the EbbFlowToolsMenu component. */
@@ -45,7 +48,7 @@ interface EbbFlowToolsMenuProps {
 
 /**
  * Icon-button dropdown covering everything ebb's retired start screen
- * offered (New flow, Open a flow, Join with a code, Settings, recent flows),
+ * offered (New flow, Open a flow, Settings, recent flows) plus Flow2,
  * reachable whether or not the pinned ebb tab is currently selected.
  *
  * @param props.onAction - See {@link EbbFlowToolsMenuProps.onAction}.
@@ -69,8 +72,6 @@ export function EbbFlowToolsMenu({ onAction }: EbbFlowToolsMenuProps) {
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="start" className="w-72">
-        <DropdownMenuLabel>ebb Flow tools</DropdownMenuLabel>
-        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => onAction({ type: "new" })}>
           <FilePlus className="mr-2 h-4 w-4" />
           New flow
@@ -79,12 +80,6 @@ export function EbbFlowToolsMenu({ onAction }: EbbFlowToolsMenuProps) {
           <FolderOpen className="mr-2 h-4 w-4" />
           Open a flow
         </DropdownMenuItem>
-        {isDesktop() && (
-          <DropdownMenuItem onSelect={() => onAction({ type: "join" })}>
-            <LogIn className="mr-2 h-4 w-4" />
-            Join with a code
-          </DropdownMenuItem>
-        )}
         <DropdownMenuItem onSelect={() => onAction({ type: "settings" })}>
           <Settings className="mr-2 h-4 w-4" />
           Settings
@@ -93,26 +88,21 @@ export function EbbFlowToolsMenu({ onAction }: EbbFlowToolsMenuProps) {
           <Flower2 className="mr-2 h-4 w-4" />
           Flow2
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-          Recent flows
-        </DropdownMenuLabel>
-        {!entries || entries.length === 0 ? (
-          <div className="text-muted-foreground px-2 py-1.5 text-xs">
-            {entries === null ? "Loading…" : "No other flows yet."}
-          </div>
-        ) : (
-          entries.map((entry) => (
-            <DropdownMenuItem
-              key={entry.path}
-              onSelect={() => onAction({ type: "open-path", path: entry.path })}
-            >
-              <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-0.5">
-                <span className="truncate text-sm">{entry.label}</span>
-                <span className="text-muted-foreground truncate text-xs">{entry.display}</span>
-              </span>
-            </DropdownMenuItem>
-          ))
+        {entries && entries.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            {entries.map((entry) => (
+              <DropdownMenuItem
+                key={entry.path}
+                onSelect={() => onAction({ type: "open-path", path: entry.path })}
+              >
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-0.5">
+                  <span className="truncate text-sm">{entry.label}</span>
+                  <span className="text-muted-foreground truncate text-xs">{entry.display}</span>
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
