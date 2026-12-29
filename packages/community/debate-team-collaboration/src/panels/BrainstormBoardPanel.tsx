@@ -228,6 +228,8 @@ export function BrainstormBoardPanel({ signedInContributorId }: BrainstormBoardP
     pause: pauseTimer,
     reset: resetTimer,
     setDuration: setTimerDuration,
+    accountSave: timerAccountSave,
+    retryAccountSave: retryTimerAccountSave,
   } = useBrainstormSessionTimerSync(Boolean(signedInContributorId))
   const [timerNow, setTimerNow] = useState(() => Date.now())
   const [bumpedIdeaId, setBumpedIdeaId] = useState<string | null>(null)
@@ -482,6 +484,22 @@ export function BrainstormBoardPanel({ signedInContributorId }: BrainstormBoardP
               </Button>
             )}
           </div>
+          {timerAccountSave !== "ok" && (
+            <div
+              role="alert"
+              className="border-destructive/40 bg-destructive/5 text-destructive mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+            >
+              <span>Your timer change couldn&apos;t be saved to your account. It&apos;s kept on this device.</span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={timerAccountSave === "retrying"}
+                onClick={retryTimerAccountSave}
+              >
+                {timerAccountSave === "retrying" ? "Saving…" : "Try again"}
+              </Button>
+            </div>
+          )}
         </PanelSection>
       )}
 

@@ -166,6 +166,7 @@ import {
   saveArgumentTreeFilterSelection,
 } from "../state/argumentTreeFilters"
 import { useOutlineFilterPresets } from "../hooks/useOutlineFilterPresets"
+import { PresetRefusalNotice } from "@debate-ai/round/src/panels/PresetRefusalNotice"
 import { resolvePresetJumpRoundId } from "../state/outlineFilterPresetJump"
 import type { OutlineFilterPreset } from "@debate-ai/round/src/state/outlineFilterPresets"
 import { isArgumentTreePanelLiveUpdateStorageEvent } from "../state/live-update"
@@ -245,7 +246,7 @@ export function ArgumentTreePanel() {
   const [records, setRecords] = useState<ArgumentTreeRecord[] | null>(null)
   const [filters, setFilters] = useState<Record<string, ArgumentTreeFilter>>({})
   const [mounted, setMounted] = useState(false)
-  const { presets, addPreset, removePreset } = useOutlineFilterPresets()
+  const { presets, addPreset, removePreset, refusals, dismissRefusals } = useOutlineFilterPresets()
   const [presetNameDrafts, setPresetNameDrafts] = useState<Record<string, string>>({})
   const [presetErrors, setPresetErrors] = useState<Record<string, string>>({})
   const [taggingTarget, setTaggingTarget] = useState<{
@@ -504,6 +505,8 @@ export function ArgumentTreePanel() {
           </p>
         )}
       </div>
+
+      <PresetRefusalNotice refusals={refusals} onDismiss={dismissRefusals} />
 
       {presets.length > 0 && (
         <div className="rounded-lg border border-border p-4 space-y-2">

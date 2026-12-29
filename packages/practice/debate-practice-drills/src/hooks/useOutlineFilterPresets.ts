@@ -42,7 +42,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchUserSettings, saveOutlineFilterPresetOp } from "@debate-ai/round/src/round/user-settings-client";
-import { createAccountPresetStore } from "@debate-ai/round/src/state/accountPresetStore";
+import { createAccountPresetStore, type PresetRefusal } from "@debate-ai/round/src/state/accountPresetStore";
 import {
   isValidOutlineFilterPresetsList,
   MAX_OUTLINE_FILTER_PRESETS,
@@ -101,6 +101,9 @@ export type UseOutlineFilterPresetsResult = {
    */
   addPreset: (name: string, filter: ArgumentTreeFilter, roundId?: string) => boolean;
   removePreset: (name: string) => void;
+  /** Changes the account turned down, for `PresetRefusalNotice`. */
+  refusals: PresetRefusal[];
+  dismissRefusals: () => void;
 };
 
 /**
@@ -110,14 +113,19 @@ export type UseOutlineFilterPresetsResult = {
 export function useOutlineFilterPresets(): UseOutlineFilterPresetsResult {
   const [presets, setPresets] = useState<OutlineFilterPreset[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [refusals, setRefusals] = useState<PresetRefusal[]>([]);
 
   useEffect(() => {
     setPresets(store.read());
+    setRefusals(store.refusals());
     setLoaded(true);
 
     store.load().then(() => setPresets(store.read()));
 
-    const onExternalChange = () => setPresets(store.read());
+    const onExternalChange = () => {
+      setPresets(store.read());
+      setRefusals(store.refusals());
+    };
     window.addEventListener(CHANGE_EVENT, onExternalChange);
     return () => {
       window.removeEventListener(CHANGE_EVENT, onExternalChange);
@@ -165,5 +173,5 @@ export function useOutlineFilterPresets(): UseOutlineFilterPresetsResult {
     [presets, persistLocal],
   );
 
-  return { presets, loaded, addPreset, removePreset };
+  return { presets, loaded, addPreset, removePreset, refusals, dismissRefusals: store.dismissRefusals };
 }
