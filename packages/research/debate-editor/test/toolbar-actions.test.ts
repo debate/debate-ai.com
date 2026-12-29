@@ -75,7 +75,6 @@ const FORMATTING_PANEL_MAP: Record<string, string> = {
   "style-undertag-btn": "setUndertag",
   "cite-btn": "applyCite",
   "underline-btn": "applyUnderline",
-  "emphasis-btn": "applyEmphasis",
   "normal-btn": "clearToNormal",
 };
 

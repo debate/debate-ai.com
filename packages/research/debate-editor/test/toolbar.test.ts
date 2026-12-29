@@ -375,7 +375,13 @@ describe("style section", () => {
       [...ribbon().querySelectorAll("#cite-panel .formatting-panel-btn")].map(
         (b) => `${b.id}:${accessibleName(b)}`,
       ),
-    ).toEqual(["normal-btn:Normal", "emphasis-btn:Emphasis"]);
+    ).toEqual(["normal-btn:Normal"]);
+    expect(ribbon().querySelector("#emphasis-btn")).toBeNull();
+    expect(
+      [...ribbon().querySelectorAll("#heading-flyout .ribbon-flyout-item")].map(
+        (b) => b.getAttribute("data-ribbon-command"),
+      ),
+    ).toEqual(["setPocket", "setHat", "setBlock", "setTag", "setAnalytic", "setUndertag", "applyEmphasis"]);
     expect(ribbon().querySelector("#cite-btn")?.closest("[data-ribbon-panel='home']")).not.toBeNull();
     expect(ribbon().querySelector("#underline-btn")?.closest(".ribbon-group-marks")).not.toBeNull();
   });
@@ -400,7 +406,7 @@ describe("style section", () => {
 
   it("keeps the engine's per-style classes the previews hang off", () => {
     const host = ribbon();
-    for (const style of ["pocket", "tag", "hat", "block", "analytic", "undertag", "cite", "underline", "emphasis", "normal"]) {
+    for (const style of ["pocket", "tag", "hat", "block", "analytic", "undertag", "cite", "underline", "normal"]) {
       expect(host.querySelector(`.formatting-panel-btn.formatting-panel-${style}`), style).not.toBeNull();
     }
   });
