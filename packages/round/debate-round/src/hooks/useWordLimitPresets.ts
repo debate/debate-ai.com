@@ -15,9 +15,7 @@
  * one instance writes `localStorage` and dispatches a same-tab
  * `word-limit-presets-changed` window event so every other mounted instance
  * re-reads it and stays in sync, the same trick `useFavoriteTools` already
- * uses. The one-time account fetch on mount is deduped across instances via
- * a module-level `remoteLoadPromise`, mirroring `useFavoriteTools`'s dedup
- * for the same reason: several consumers can mount on one page.
+ * uses. The one-time account fetch on mount is shared by every instance.
  *
  * Also subscribes to the browser's `storage` event (via
  * `isWordLimitPresetsLiveUpdateStorageEvent`) so a *different* browser tab
@@ -39,11 +37,15 @@
  * docstring and `packages/platform/debate-help-docs/content/docs/features/app-ui#user-settings.mdx`'s
  * Known gaps.
  *
+ * A change the account hasn't confirmed is kept and sent again, on this page
+ * or the next load; see `state/accountPresetStore.ts`.
+ *
  * @module hooks/useWordLimitPresets
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchUserSettings, saveWordLimitPresetOp } from "../round/user-settings-client";
+import { createAccountPresetStore } from "../state/accountPresetStore";
 import {
   isValidWordLimitPresetsList,
   MAX_WORD_LIMIT_PRESETS,
@@ -53,24 +55,8 @@ import {
 } from "../state/wordLimitPresets";
 
 const STORAGE_KEY = "word-limit-presets";
+const PENDING_KEY = "word-limit-presets:pendingAccountChanges";
 const CHANGE_EVENT = "word-limit-presets-changed";
-
-function readLocal(): WordLimitPreset[] {
-  if (typeof localStorage === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return isValidWordLimitPresetsList(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocal(list: WordLimitPreset[]) {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-}
 
 /**
  * Whether a `storage` event should trigger `useWordLimitPresets` to refresh
@@ -85,31 +71,28 @@ export function isWordLimitPresetsLiveUpdateStorageEvent(event: { key: string | 
 }
 
 // Module-level (not per-hook-instance) so every mounted instance shares one
-// in-flight account fetch and one "is this browser signed in" flag, rather
-// than each firing its own GET /api/settings on mount.
-let remoteAvailable = false;
-let remoteLoadPromise: Promise<void> | null = null;
-
-function ensureRemoteLoaded(): Promise<void> {
-  if (!remoteLoadPromise) {
-    remoteLoadPromise = fetchUserSettings()
-      .then((remote) => {
-        if (!remote) return;
-        remoteAvailable = true;
-        if (Array.isArray(remote.wordLimitPresets)) {
-          writeLocal(remote.wordLimitPresets);
-          window.dispatchEvent(new Event(CHANGE_EVENT));
-        }
-      })
-      .catch(() => {
-        // Signed in but the load failed (network/server error) — keep the
-        // local presets already set above rather than blocking. Left as a
-        // resolved (not rejected) promise so a later mount doesn't retry
-        // within the same page load; a full reload tries again.
-      });
-  }
-  return remoteLoadPromise;
-}
+// account read and one queue of unsent changes, rather than each firing its
+// own GET /api/settings on mount.
+const store = createAccountPresetStore<WordLimitPreset, WordLimitPresetOp>({
+  storageKey: STORAGE_KEY,
+  pendingKey: PENDING_KEY,
+  changeEvent: CHANGE_EVENT,
+  maxPresets: MAX_WORD_LIMIT_PRESETS,
+  normalizeName: normalizePresetName,
+  isValidList: isValidWordLimitPresetsList,
+  fetchAccount: async () => {
+    const remote = await fetchUserSettings();
+    if (!remote) return null;
+    const presets = remote.wordLimitPresets;
+    return { accountId: remote.accountId, presets: Array.isArray(presets) ? presets : undefined };
+  },
+  saveOp: (op) => saveWordLimitPresetOp(op),
+  ops: {
+    add: (preset) => ({ addWordLimitPreset: preset }),
+    edit: ({ name, wordLimit }) => ({ updateWordLimitPreset: { name, wordLimit } }),
+    remove: (name) => ({ removeWordLimitPreset: name }),
+  },
+});
 
 export type UseWordLimitPresetsResult = {
   presets: WordLimitPreset[];
@@ -130,12 +113,12 @@ export function useWordLimitPresets(): UseWordLimitPresetsResult {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setPresets(readLocal());
+    setPresets(store.read());
     setLoaded(true);
 
-    ensureRemoteLoaded().then(() => setPresets(readLocal()));
+    store.load().then(() => setPresets(store.read()));
 
-    const onExternalChange = () => setPresets(readLocal());
+    const onExternalChange = () => setPresets(store.read());
     window.addEventListener(CHANGE_EVENT, onExternalChange);
     return () => {
       window.removeEventListener(CHANGE_EVENT, onExternalChange);
@@ -148,27 +131,16 @@ export function useWordLimitPresets(): UseWordLimitPresetsResult {
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (!isWordLimitPresetsLiveUpdateStorageEvent(event)) return;
-      setPresets(readLocal());
+      setPresets(store.read());
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  // Applies a change to local state/storage; `syncOp` below decides how that
-  // change reaches the account.
+  // Applies a change to local state/storage; `store.sync` below sends it to the account.
   const persistLocal = useCallback((next: WordLimitPreset[]) => {
     setPresets(next);
-    writeLocal(next);
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  }, []);
-
-  const syncOp = useCallback((op: WordLimitPresetOp) => {
-    if (!remoteAvailable) return;
-    saveWordLimitPresetOp(op).catch(() => {
-      // Best-effort — the change already applied locally above, matching
-      // useFavoriteTools's/UserSettingsPanel's "local apply is never
-      // blocked by a sync failure" convention.
-    });
+    store.write(next);
   }, []);
 
   const addPreset = useCallback(
@@ -178,10 +150,10 @@ export function useWordLimitPresets(): UseWordLimitPresetsResult {
       if (presets.length >= MAX_WORD_LIMIT_PRESETS) return false;
       const trimmedName = name.trim();
       persistLocal([...presets, { name: trimmedName, wordLimit }]);
-      syncOp({ addWordLimitPreset: { name: trimmedName, wordLimit } });
+      store.sync({ kind: "add", preset: { name: trimmedName, wordLimit } });
       return true;
     },
-    [presets, persistLocal, syncOp],
+    [presets, persistLocal],
   );
 
   const updatePreset = useCallback(
@@ -193,18 +165,18 @@ export function useWordLimitPresets(): UseWordLimitPresetsResult {
           normalizePresetName(preset.name) === normalized ? { ...preset, wordLimit } : preset,
         ),
       );
-      syncOp({ updateWordLimitPreset: { name, wordLimit } });
+      store.sync({ kind: "edit", preset: { name, wordLimit } });
     },
-    [presets, persistLocal, syncOp],
+    [presets, persistLocal],
   );
 
   const removePreset = useCallback(
     (name: string) => {
       const normalized = normalizePresetName(name);
       persistLocal(presets.filter((preset) => normalizePresetName(preset.name) !== normalized));
-      syncOp({ removeWordLimitPreset: name });
+      store.sync({ kind: "remove", name });
     },
-    [presets, persistLocal, syncOp],
+    [presets, persistLocal],
   );
 
   return { presets, loaded, addPreset, updatePreset, removePreset };

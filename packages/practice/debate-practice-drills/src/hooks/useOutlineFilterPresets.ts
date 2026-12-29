@@ -33,11 +33,16 @@
  * `packages/platform/debate-help-docs/content/docs/features/app-ui#user-settings.mdx`'s
  * Known gaps.
  *
+ * A change the account hasn't confirmed is kept and sent again, on this page
+ * or the next load; see `debate-round`'s
+ * `state/accountPresetStore.ts`.
+ *
  * @module hooks/useOutlineFilterPresets
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchUserSettings, saveOutlineFilterPresetOp } from "@debate-ai/round/src/round/user-settings-client";
+import { createAccountPresetStore } from "@debate-ai/round/src/state/accountPresetStore";
 import {
   isValidOutlineFilterPresetsList,
   MAX_OUTLINE_FILTER_PRESETS,
@@ -48,24 +53,8 @@ import {
 import type { ArgumentTreeFilter } from "@debate-ai/round/src/flow/argument-tree";
 
 const STORAGE_KEY = "outline-filter-presets";
+const PENDING_KEY = "outline-filter-presets:pendingAccountChanges";
 const CHANGE_EVENT = "outline-filter-presets-changed";
-
-function readLocal(): OutlineFilterPreset[] {
-  if (typeof localStorage === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return isValidOutlineFilterPresetsList(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocal(list: OutlineFilterPreset[]) {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-}
 
 /**
  * Whether a `storage` event should trigger `useOutlineFilterPresets` to
@@ -80,31 +69,27 @@ export function isOutlineFilterPresetsLiveUpdateStorageEvent(event: { key: strin
 }
 
 // Module-level (not per-hook-instance) so every mounted instance shares one
-// in-flight account fetch and one "is this browser signed in" flag, rather
-// than each firing its own GET /api/settings on mount.
-let remoteAvailable = false;
-let remoteLoadPromise: Promise<void> | null = null;
-
-function ensureRemoteLoaded(): Promise<void> {
-  if (!remoteLoadPromise) {
-    remoteLoadPromise = fetchUserSettings()
-      .then((remote) => {
-        if (!remote) return;
-        remoteAvailable = true;
-        if (Array.isArray(remote.outlineFilterPresets)) {
-          writeLocal(remote.outlineFilterPresets);
-          window.dispatchEvent(new Event(CHANGE_EVENT));
-        }
-      })
-      .catch(() => {
-        // Signed in but the load failed (network/server error) — keep the
-        // local presets already set above rather than blocking. Left as a
-        // resolved (not rejected) promise so a later mount doesn't retry
-        // within the same page load; a full reload tries again.
-      });
-  }
-  return remoteLoadPromise;
-}
+// account read and one queue of unsent changes, rather than each firing its
+// own GET /api/settings on mount.
+const store = createAccountPresetStore<OutlineFilterPreset, OutlineFilterPresetOp>({
+  storageKey: STORAGE_KEY,
+  pendingKey: PENDING_KEY,
+  changeEvent: CHANGE_EVENT,
+  maxPresets: MAX_OUTLINE_FILTER_PRESETS,
+  normalizeName: normalizeOutlineFilterPresetName,
+  isValidList: isValidOutlineFilterPresetsList,
+  fetchAccount: async () => {
+    const remote = await fetchUserSettings();
+    if (!remote) return null;
+    const presets = remote.outlineFilterPresets;
+    return { accountId: remote.accountId, presets: Array.isArray(presets) ? presets : undefined };
+  },
+  saveOp: (op) => saveOutlineFilterPresetOp(op),
+  ops: {
+    add: (preset) => ({ addOutlineFilterPreset: preset }),
+    remove: (name) => ({ removeOutlineFilterPreset: name }),
+  },
+});
 
 export type UseOutlineFilterPresetsResult = {
   presets: OutlineFilterPreset[];
@@ -127,12 +112,12 @@ export function useOutlineFilterPresets(): UseOutlineFilterPresetsResult {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setPresets(readLocal());
+    setPresets(store.read());
     setLoaded(true);
 
-    ensureRemoteLoaded().then(() => setPresets(readLocal()));
+    store.load().then(() => setPresets(store.read()));
 
-    const onExternalChange = () => setPresets(readLocal());
+    const onExternalChange = () => setPresets(store.read());
     window.addEventListener(CHANGE_EVENT, onExternalChange);
     return () => {
       window.removeEventListener(CHANGE_EVENT, onExternalChange);
@@ -145,27 +130,16 @@ export function useOutlineFilterPresets(): UseOutlineFilterPresetsResult {
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (!isOutlineFilterPresetsLiveUpdateStorageEvent(event)) return;
-      setPresets(readLocal());
+      setPresets(store.read());
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  // Applies a change to local state/storage; `syncOp` below decides how that
-  // change reaches the account.
+  // Applies a change to local state/storage; `store.sync` below sends it to the account.
   const persistLocal = useCallback((next: OutlineFilterPreset[]) => {
     setPresets(next);
-    writeLocal(next);
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  }, []);
-
-  const syncOp = useCallback((op: OutlineFilterPresetOp) => {
-    if (!remoteAvailable) return;
-    saveOutlineFilterPresetOp(op).catch(() => {
-      // Best-effort — the change already applied locally above, matching
-      // useWordLimitPresets's "local apply is never blocked by a sync
-      // failure" convention.
-    });
+    store.write(next);
   }, []);
 
   const addPreset = useCallback(
@@ -174,20 +148,21 @@ export function useOutlineFilterPresets(): UseOutlineFilterPresetsResult {
       if (presets.some((preset) => normalizeOutlineFilterPresetName(preset.name) === normalized)) return false;
       if (presets.length >= MAX_OUTLINE_FILTER_PRESETS) return false;
       const trimmedName = name.trim();
-      persistLocal([...presets, { name: trimmedName, filter, ...(roundId ? { roundId } : {}) }]);
-      syncOp({ addOutlineFilterPreset: { name: trimmedName, filter, ...(roundId ? { roundId } : {}) } });
+      const preset: OutlineFilterPreset = { name: trimmedName, filter, ...(roundId ? { roundId } : {}) };
+      persistLocal([...presets, preset]);
+      store.sync({ kind: "add", preset });
       return true;
     },
-    [presets, persistLocal, syncOp],
+    [presets, persistLocal],
   );
 
   const removePreset = useCallback(
     (name: string) => {
       const normalized = normalizeOutlineFilterPresetName(name);
       persistLocal(presets.filter((preset) => normalizeOutlineFilterPresetName(preset.name) !== normalized));
-      syncOp({ removeOutlineFilterPreset: name });
+      store.sync({ kind: "remove", name });
     },
-    [presets, persistLocal, syncOp],
+    [presets, persistLocal],
   );
 
   return { presets, loaded, addPreset, removePreset };
