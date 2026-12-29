@@ -39,6 +39,9 @@
  * palette prunes again on the next load. Ops go out one at a time, so an
  * unstar can't overtake the star before it.
  *
+ * A star made while signed out waits in the same place and is added to the
+ * account that signs in next.
+ *
  * @module lib/hooks/useFavoriteTools
  */
 
@@ -55,9 +58,11 @@ import { canonicalCategoryHref } from "@debate-ai/research-evidence/src/routes/c
 import {
   claimUnknownPendingFavoriteTools,
   clearPendingFavoriteTool,
-  forgetUnknownPendingFavoriteTools,
   getPendingFavoriteTools,
+  moveUnknownPendingFavoriteToolsToSignedOut,
   setPendingFavoriteTool,
+  setSignedOutFavoriteTool,
+  SIGNED_OUT,
   UNKNOWN_ACCOUNT,
 } from "../pending-favorite-tools"
 
@@ -143,7 +148,10 @@ function sendUnsent(): void {
 }
 
 function syncChange(href: string, starred: boolean): void {
-  if (signedOut) return
+  if (signedOut) {
+    setSignedOutFavoriteTool(href, starred)
+    return
+  }
   unsent.set(href, starred)
   setPendingFavoriteTool(accountId ?? UNKNOWN_ACCOUNT, href, starred)
   sendUnsent()
@@ -158,7 +166,7 @@ function ensureRemoteLoaded(): Promise<void> {
         if (!remote) {
           signedOut = true
           unsent.clear()
-          forgetUnknownPendingFavoriteTools()
+          moveUnknownPendingFavoriteToolsToSignedOut()
           return
         }
         accountId = remote.accountId ?? UNKNOWN_ACCOUNT
@@ -258,7 +266,7 @@ export function useFavoriteTools() {
       for (const href of stale) {
         // An unsent star would put the retired tool back.
         unsent.delete(href)
-        clearPendingFavoriteTool(accountId ?? UNKNOWN_ACCOUNT, href)
+        clearPendingFavoriteTool(accountId ?? (signedOut ? SIGNED_OUT : UNKNOWN_ACCOUNT), href)
       }
       if (accountId !== null) enqueue(() => saveFavoriteToolOp({ removeFavoriteTools: stale }))
     },
