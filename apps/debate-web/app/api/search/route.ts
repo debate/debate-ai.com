@@ -51,7 +51,7 @@ import {
 import { desc, or } from "drizzle-orm";
 import { getUserId } from "@/lib/auth/session";
 import { limitsFor } from "@debate-ai/webview/lib/stripe/limits";
-import { consumeDailyUsage, getUserTier, limitMessage, planLimitHeaders, usageSubject } from "@/lib/stripe/usage";
+import { consumeDailyUsage, getMeteredPlan, refusedUseResponse, usageSubject } from "@/lib/stripe/usage";
 import {
   buildCardSearchOrderBy,
   buildCardSearchWhere,
@@ -242,15 +242,10 @@ export async function GET(request: NextRequest) {
   try {
     const db = await getCorpusDBFromContext();
     const userId = await getUserId();
-    const tier = await getUserTier(db, userId);
-    const limits = limitsFor(tier);
+    const plan = await getMeteredPlan(db, userId);
+    const limits = limitsFor(plan.tier);
     const usage = await consumeDailyUsage(db, usageSubject(userId, request), "cardSearches", limits);
-    if (!usage.allowed) {
-      return NextResponse.json(
-        { results: [], total: 0, error: limitMessage("cardSearches", usage, tier), limit: usage.limit, tier },
-        { status: 429, headers: planLimitHeaders("cardSearches") },
-      );
-    }
+    if (!usage.allowed) return refusedUseResponse("cardSearches", usage, plan, { results: [], total: 0 });
 
     const cached = await cachedSearchResponse(request, limits.cardSearchResults);
     if (cached) return cached;

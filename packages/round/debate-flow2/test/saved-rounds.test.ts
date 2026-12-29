@@ -10,9 +10,11 @@ import {
   hasUnsavedWork,
   listSavedRounds,
   openSavedRound,
+  sameWork,
   saveRound,
   savedCopyChanged,
   savedRoundTitle,
+  withWorkOf,
 } from "../src/lib/saved-rounds"
 
 const stored = () => JSON.parse(localStorage.getItem(SAVED_ROUNDS_STORAGE_KEY) ?? "[]")
@@ -20,6 +22,18 @@ const round = (proTeam = "Lincoln", conTeam = "Roosevelt") => ({ ...newRound("Re
 
 beforeEach(() => localStorage.clear())
 afterEach(() => vi.restoreAllMocks())
+
+describe("withWorkOf", () => {
+  it("takes every part of the judge's work, and keeps their place and the saved link", () => {
+    const base = round("Before")
+    const before = { ...updateCell(base, "pro", base.sheets.pro[0]!.id, "pro-constructive", { text: "Jobs" }), notes: "n", rfd: "r", vote: "pro" as const, firstSide: "con" as const }
+    const now = { ...round("After"), topic: "Other", topicSource: "", speechIndex: 3, view: "both" as const, focus: false, savedId: "a", savedAt: 5 }
+    const result = withWorkOf(now, before)
+    expect(sameWork(result, before)).toBe(true)
+    expect(sameWork(result, now)).toBe(false)
+    expect(result).toMatchObject({ topicSource: "NSDA", speechIndex: 3, view: "both", focus: false, savedId: "a", savedAt: 5 })
+  })
+})
 
 describe("saveRound", () => {
   it("adds a round, then updates the same entry", () => {

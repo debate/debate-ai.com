@@ -51,12 +51,12 @@ describe("toolbar buttons use the shadcn Button", () => {
     expect(host.querySelector("#style-pocket-btn")?.classList.contains("formatting-panel-btn")).toBe(true);
     expect(host.querySelector("#highlight-btn")?.classList.contains("ribbon-color-main")).toBe(true);
     expect(host.querySelector("#undo-btn")).not.toBeNull();
-    expect(host.querySelector("#export-btn")?.hasAttribute("disabled")).toBe(true);
+    expect(host.querySelector("#export-btn")).toBeNull();
   });
 
   it("styles pressed toggles from aria-pressed", () => {
-    const autosave = ribbon().querySelector("#autosave-btn")!;
-    expect(autosave.className).toContain("aria-pressed:bg-accent");
+    const comments = ribbon().querySelector("#comments-toggle-btn")!;
+    expect(comments.className).toContain("aria-pressed:bg-accent");
   });
 
   it("only touches the toolbar, not the status bar", () => {
@@ -114,7 +114,7 @@ describe("tooltip content table", () => {
     // Commands that are menu-only by design have no key; the tip then simply
     // omits the shortcut chip. Guard the common ones so a typo in a command id
     // doesn't silently drop a shortcut.
-    for (const id of ["undo-btn", "redo-btn", "export-btn", "open-btn", "highlight-btn"]) {
+    for (const id of ["undo-btn", "redo-btn", "highlight-btn"]) {
       expect(withoutKey, id).not.toContain(id);
     }
   });
@@ -161,9 +161,6 @@ describe("Lucide icon sheet", () => {
     for (const n of [
       "undo",
       "redo",
-      "open",
-      "save",
-      "save-as",
       "mic",
       "bold",
       "italic",

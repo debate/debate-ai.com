@@ -475,25 +475,11 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   flex-wrap: nowrap;
 }
 
-#ribbon.dec-ribbon #file-stack .ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
-  min-width: 3.15rem;
-}
-
-#ribbon.dec-ribbon #file-stack .ribbon-btn-label {
-  max-width: none;
-}
-
 #ribbon.dec-ribbon #undo-redo-stack {
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-start;
   gap: 0.15rem;
-}
-
-/* File sits on More. A nowrap flex row left the group's second grid
-   row empty, which painted as a wide blank under the File buttons. */
-#ribbon.dec-ribbon #file-stack {
-  display: contents;
 }
 
 #ribbon.dec-ribbon .ribbon-button-stack-labeled,

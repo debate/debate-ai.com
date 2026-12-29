@@ -50,8 +50,10 @@ import {
   isSavedRoundsStorageEvent,
   listSavedRounds,
   openSavedRound,
+  sameWork,
   saveRound,
   savedCopyChanged,
+  withWorkOf,
 } from "./lib/saved-rounds"
 import {
   PREP_SECONDS,
@@ -218,6 +220,18 @@ function Flow2Page({
   const unsaved = useMemo(() => hasUnsavedWork(round, savedRounds), [round, savedRounds])
   const isSaved = !unsaved && hasContent(round)
 
+  // Auto-save replaces what was saved, so the saved round is kept here as it was
+  // when opened (or when the page loaded with it), for **Undo changes**. A round
+  // first saved on this page has none: undoing would wipe the flow being written.
+  const [opened, setOpened] = useState<RoundState | null>(() => {
+    const copy = savedRounds.find((s) => s.id === round.savedId)
+    return copy && !savedCopyChanged(round, savedRounds) ? openSavedRound(copy) : null
+  })
+  const [undone, setUndone] = useState<RoundState | null>(null)
+  const original = opened?.savedId === round.savedId ? opened : null
+  const changedSinceOpened = useMemo(() => original !== null && !sameWork(original, round), [original, round])
+  const canRedo = original !== null && !changedSinceOpened && undone !== null
+
   // Another tab, or the account sync (which dispatches the same event here).
   useEffect(() => {
     const refresh = (event: StorageEvent) => {
@@ -263,17 +277,35 @@ function Flow2Page({
     )
   }
 
-  /** Swaps the round on screen, asking first when that would lose work. */
+  /** Swaps the round on screen, asking first when that would lose work. `null` when the judge says no. */
   const replaceRound = (next: () => RoundState, question: string) => {
-    if (unsaved && !autoSave() && !window.confirm(`${question} The round on screen isn't saved and will be lost.`)) return false
-    setRound(next)
+    if (unsaved && !autoSave() && !window.confirm(`${question} The round on screen isn't saved and will be lost.`)) return null
+    const replacement = next()
+    setRound(() => replacement)
     setSaveStatus("")
-    return true
+    return replacement
   }
   const openSaved = (saved: SavedRound) => {
     // Re-read: replacing the round may have just saved edits to this very entry.
     const latest = () => listSavedRounds().find((s) => s.id === saved.id) ?? saved
-    if (replaceRound(() => openSavedRound(latest()), `Open "${saved.title}"?`)) setShowSaved(false)
+    const next = replaceRound(() => openSavedRound(latest()), `Open "${saved.title}"?`)
+    if (!next) return
+    setOpened(next)
+    setUndone(null)
+    setShowSaved(false)
+  }
+  const undoChanges = () => {
+    if (!original) return
+    if (!window.confirm("Undo every change made since you opened this round?")) return
+    setUndone(round)
+    update((r) => withWorkOf(r, original))
+    setSaveStatus("The round is back to how it was when you opened it.")
+  }
+  const redoChanges = () => {
+    if (!undone) return
+    update((r) => withWorkOf(r, undone))
+    setUndone(null)
+    setSaveStatus("Your changes are back.")
   }
   const removeSaved = (saved: SavedRound) => {
     if (!window.confirm(`Delete "${saved.title}" from your saved rounds? If you're signed in, this also deletes it from your account.`)) return
@@ -304,6 +336,15 @@ function Flow2Page({
           <button type="button" className="f2-btn f2-btn-strong" onClick={save} disabled={!unsaved}>
             {isSaved ? "Saved ✓" : savedRounds.some((s) => s.id === round.savedId) ? "Save changes" : "Save round"}
           </button>
+          {changedSinceOpened ? (
+            <button type="button" className="f2-btn" onClick={undoChanges}>
+              Undo changes
+            </button>
+          ) : canRedo ? (
+            <button type="button" className="f2-btn" onClick={redoChanges}>
+              Redo changes
+            </button>
+          ) : null}
           <button
             type="button"
             className="f2-btn"
