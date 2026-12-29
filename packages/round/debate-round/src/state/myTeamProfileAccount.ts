@@ -14,7 +14,10 @@
  * clocks are compared.
  *
  * Entries are filed by account, so one person's unsaved profile, which has
- * email addresses in it, isn't sent to the next person who signs in.
+ * email addresses in it, isn't sent to the next person who signs in. One saved
+ * while signed out belongs to nobody yet: it goes to the next account that
+ * loads, but only if that account has no profile, because on a shared browser
+ * that may be someone else's.
  *
  * @module state/myTeamProfileAccount
  */
@@ -28,6 +31,11 @@ const PENDING_MY_TEAM_PROFILE_KEY = "myTeamProfile:pendingAccountChange";
 /** Where a change is filed while the account hasn't been read, so its id isn't known. */
 const UNKNOWN_ACCOUNT = "";
 
+/** Where a profile saved while signed out waits for a sign-in. */
+const SIGNED_OUT = "signed-out";
+
+const EMPTY_PROFILE: MyTeamProfile = { school: "", email1: "", email2: "" };
+
 type PendingProfile = {
   profile: MyTeamProfile;
   /** Every profile the account may have held before this one. Absent when the account was never read. */
@@ -35,8 +43,8 @@ type PendingProfile = {
 };
 
 /**
- * How a save ended: `saved` to the account; `signed-out`, so there was no
- * account to save to; `unsent`, kept here to try again; or `refused` by the
+ * How a save ended: `saved` to the account; `signed-out`, so it waits here for
+ * the next account; `unsent`, kept here to try again; or `refused` by the
  * server for good.
  */
 export type MyTeamProfileSaveResult = "saved" | "signed-out" | "unsent" | "refused";
@@ -106,6 +114,30 @@ function notePending(profile: MyTeamProfile): void {
   });
 }
 
+/** Keeps a profile saved while signed out for the next account; an empty one only takes the last back. */
+function noteSignedOut(profile: MyTeamProfile): void {
+  updatePending((all) => {
+    if (isSame(profile, EMPTY_PROFILE)) all.delete(SIGNED_OUT);
+    // `replaces: [null]`: any profile the account already has stands.
+    else all.set(SIGNED_OUT, { profile, replaces: [null] });
+  });
+}
+
+/** Files changes that belong to no account yet under the one that just loaded. */
+function claimUnfiled(id: string): void {
+  updatePending((all) => {
+    const unknown = all.get(UNKNOWN_ACCOUNT);
+    if (unknown && id !== UNKNOWN_ACCOUNT) {
+      all.set(id, unknown);
+      all.delete(UNKNOWN_ACCOUNT);
+    }
+    const guest = all.get(SIGNED_OUT);
+    // The account's own unsent change comes before a guest's.
+    if (guest && !all.has(id)) all.set(id, guest);
+    all.delete(SIGNED_OUT);
+  });
+}
+
 function clearPending(id: string, sent: MyTeamProfile): void {
   updatePending((all) => {
     const entry = all.get(id);
@@ -140,18 +172,17 @@ async function pull(): Promise<void> {
   signedOut = remote === null;
   if (!remote) {
     accountId = null;
-    updatePending((all) => all.delete(UNKNOWN_ACCOUNT));
+    const unknown = readPending().get(UNKNOWN_ACCOUNT);
+    if (unknown) {
+      noteSignedOut(unknown.profile);
+      updatePending((all) => all.delete(UNKNOWN_ACCOUNT));
+    }
     return;
   }
   const id = remote.accountId ?? UNKNOWN_ACCOUNT;
   accountId = id;
   held = remote.myTeamProfile ?? null;
-  updatePending((all) => {
-    const unknown = all.get(UNKNOWN_ACCOUNT);
-    if (!unknown || id === UNKNOWN_ACCOUNT) return;
-    all.set(id, unknown);
-    all.delete(UNKNOWN_ACCOUNT);
-  });
+  claimUnfiled(id);
 
   const pending = readPending().get(id);
   if (pending) {
@@ -190,7 +221,10 @@ export async function loadMyTeamProfile(): Promise<MyTeamProfile> {
  * try again if it doesn't arrive. Never rejects.
  */
 export async function syncMyTeamProfile(profile: MyTeamProfile): Promise<MyTeamProfileSaveResult> {
-  if (signedOut) return "signed-out";
+  if (signedOut) {
+    noteSignedOut(profile);
+    return "signed-out";
+  }
   notePending(profile);
   return enqueue(async (): Promise<MyTeamProfileSaveResult> => {
     // The account hasn't been read, or couldn't be, so whose it is isn't known yet.
