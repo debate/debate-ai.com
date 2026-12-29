@@ -38,6 +38,20 @@ const USER_REFERENCES: UserReference[] = (Object.values(schema) as unknown[])
     }),
   );
 
+/**
+ * Tables of the user's own data that `USER_REFERENCES` can't find: they are
+ * created on first use by their own stores, outside the schema and with no
+ * foreign key onto `user.id`, so neither the lookup above nor a cascade reaches
+ * them. A new table like that has to be added here. Only the column the delete
+ * needs is declared.
+ */
+const UNLINKED_USER_TABLES = [
+  // The user's Tabroom email, sealed password and session (`lib/user-tabroom-login/store.ts`).
+  sqliteTable("user_tabroom_logins", { userId: text("user_id").primaryKey() }),
+  // The username made from their name (`lib/users/user-handles.ts`).
+  sqliteTable("user_handles", { userId: text("user_id").primaryKey() }),
+];
+
 const sqliteMaster = sqliteTable("sqlite_master", { name: text("name"), type: text("type") });
 
 export interface DeletedUser {
@@ -93,6 +107,11 @@ export async function deleteUserAccount(db: AdminDB, id: string): Promise<Delete
         : db.delete(table).where(eq(column, id)),
   );
 
-  await (db as any).batch([...cleanup, db.delete(user).where(eq(user.id, id))]);
+  // Built with drizzle, not raw SQL: D1's `batch` can't bind a raw statement's parameters.
+  const unlinked = UNLINKED_USER_TABLES.filter((table) => existing.has(getTableConfig(table).name)).map((table) =>
+    db.delete(table).where(eq(table.userId, id)),
+  );
+
+  await (db as any).batch([...cleanup, ...unlinked, db.delete(user).where(eq(user.id, id))]);
   return target;
 }
