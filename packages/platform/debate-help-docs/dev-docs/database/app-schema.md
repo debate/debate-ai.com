@@ -26,7 +26,10 @@ Locally the same schema runs on SQLite through libSQL.
   `mode: "timestamp"` to JavaScript `Date` (stored as Unix seconds) and
   `mode: "boolean"` to `true`/`false` (stored as 1/0). JSON columns are `text`.
 - **Conventions:** `user_id` always references `user.id` and almost always cascades
-  on delete, so deleting an account removes its data. Files in R2 have no foreign key:
+  on delete, so deleting an account removes its data. `user_tabroom_logins` and
+  `user_handles` are created outside the schema with no foreign key, so
+  `deleteUserAccount` names them itself (`UNLINKED_USER_TABLES`); a new table like
+  them has to be added there. `site_feedback` messages are kept. Files in R2 have no foreign key:
   `deleteUserAccount` first calls `lib/admin/delete-user-files.ts`, which removes the
   user's `round-recordings/<userId>/` folder and the take of every rebuttal redo whose
   row is about to go. If R2 fails, the route answers 500 and the account stays, so the

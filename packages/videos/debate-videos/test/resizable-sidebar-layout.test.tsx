@@ -92,6 +92,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   await mounted?.unmount();
   mounted = undefined;
   localStorage.clear();
@@ -332,6 +333,135 @@ describe("ResizableSidebarLayout autoCollapse", () => {
     expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
     expect(aside(container).hasAttribute("data-peek")).toBe(false);
     expect(showTab(container)).toBeNull();
+  });
+});
+
+describe("ResizableSidebarLayout below md", () => {
+  /** Stands in for the viewport: `setPhone` flips what the layout's media query matches. */
+  function viewport(phone: boolean) {
+    const state = { phone };
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(width < 48rem)" && state.phone }));
+    return { setPhone: (next: boolean) => void (state.phone = next) };
+  }
+
+  it("makes the content panel fill the row in CSS, so the server's markup already does", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(
+      <ResizableSidebarLayout sidebar={<nav>tree</nav>}>
+        <main>page</main>
+      </ResizableSidebarLayout>,
+    );
+    const group = new DOMParser().parseFromString(html, "text/html").querySelector('[data-testid="group"]')!;
+    const classes = group.className.split(/\s+/);
+    expect(classes).toContain("max-md:[&>[data-panel]:first-child]:hidden!");
+    expect(classes).toContain("max-md:[&>[data-panel]~[data-panel]]:grow!");
+    // Nothing unprefixed: desktop sizing stays the library's.
+    expect(classes.filter((name) => name.includes("grow") && !name.startsWith("max-md:"))).toEqual([]);
+    const panels = [...group.children].filter((child) => child.hasAttribute("data-panel"));
+    expect(panels.map((child) => child.getAttribute("data-panel"))).toEqual(["app-sidebar", "app-content"]);
+  });
+
+  it("renders the same markup on a phone as on the server", async () => {
+    viewport(false);
+    const desktop = (await render()).innerHTML;
+    await mounted!.unmount();
+    viewport(true);
+    expect((await render()).innerHTML).toBe(desktop);
+  });
+
+  it("keeps the choice and the width when the window shrinks to a phone's and back", async () => {
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, "400");
+    const screen = viewport(false);
+    const container = await render();
+    panel.api.resize.mockClear();
+
+    screen.setPhone(true);
+    await flush(() => resize(0, 400));
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBeNull();
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(false);
+
+    screen.setPhone(false);
+    // The library fits the column to the row it finds, which is not a drag.
+    await flush(() => resize(371, 0));
+    expect(localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("400");
+    expect(panel.api.resize).not.toHaveBeenCalled();
+    expect(panel.api.collapse).not.toHaveBeenCalled();
+    expect(sound.playUISoundEffect).not.toHaveBeenCalled();
+
+    await flush(() => resize(300, 371));
+    expect(localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("300");
+  });
+
+  it("keeps a hidden column hidden across the same trip", async () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
+    const screen = viewport(false);
+    const container = await render();
+    screen.setPhone(true);
+    await flush(() => resize(0, 0));
+    screen.setPhone(false);
+    await flush(() => resize(137, 0));
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
+    expect(panel.api.collapse).toHaveBeenCalled();
+  });
+
+  it("applies the stored width once the panel is first drawn, not on a phone's row", async () => {
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, "400");
+    const screen = viewport(true);
+    await render();
+    expect(panel.api.resize).not.toHaveBeenCalled();
+    screen.setPhone(false);
+    await flush(() => resize(137, undefined));
+    expect(panel.api.resize).toHaveBeenCalledExactlyOnceWith(400);
+    expect(localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("400");
+  });
+
+  it("applies the stored width before hiding, so showing the column later opens it that wide", async () => {
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, "400");
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
+    const screen = viewport(true);
+    await render();
+    expect(panel.api.collapse).not.toHaveBeenCalled();
+    screen.setPhone(false);
+    await flush(() => resize(137, undefined));
+    expect(panel.api.resize).toHaveBeenCalledExactlyOnceWith(400);
+    expect(panel.api.collapse.mock.invocationCallOrder[0]).toBeGreaterThan(panel.api.resize.mock.invocationCallOrder[0]!);
+  });
+
+  it("holds a change made on a phone until the panel is drawn", async () => {
+    const screen = viewport(false);
+    await render();
+    screen.setPhone(true);
+    await flush(() => resize(0, 137));
+    await flush(() => {
+      key({ key: "b", ctrlKey: true });
+    });
+    expect(panel.api.collapse).not.toHaveBeenCalled();
+    screen.setPhone(false);
+    await flush(() => resize(137, 0));
+    expect(panel.api.collapse).toHaveBeenCalled();
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
+  });
+
+  it("leaves an autoCollapse page's column hidden and unsized", async () => {
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, "400");
+    const screen = viewport(true);
+    const container = await render({ autoCollapse: true });
+    screen.setPhone(false);
+    await flush(() => resize(0, undefined));
+    expect(panel.api.resize).not.toHaveBeenCalled();
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
+  });
+
+  it("survives a panel that is not registered when it is drawn again", async () => {
+    const screen = viewport(true);
+    const container = await render();
+    screen.setPhone(false);
+    panel.api.resize.mockImplementationOnce(() => {
+      throw new Error("not registered");
+    });
+    await flush(() => resize(137, undefined));
+    expect(aside(container)).toBeTruthy();
   });
 });
 
