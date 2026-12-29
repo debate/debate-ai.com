@@ -132,6 +132,10 @@ records saved or deleted here that the account hasn't confirmed in `localStorage
 - Every tick, and hiding or closing the tab, lists each collection's unsent changes before the
   first request goes out (`notePendingToolRecordChanges`). `useToolRecordSync`'s `resync` does
   the same before it merges.
+- Writes use `keepalive`, so one sent as the page closes can still finish, unless more than 32,000
+  bytes of them would be in flight (`tool-records-client.ts`): browsers refuse keepalive requests
+  past 64 KiB. Collections are sent one after another, so a closing page usually gets only the
+  first changed one out; the list covers the rest on the next visit.
 - `hydrateToolRecords` keeps this browser's side of a listed record and sends it again, instead of
   taking the account's older copy or adopting a deleted record back. A collection with `merge` or
   `prefer` still decides between two copies itself; `propagateRemoteDeletes` still wins over an edit.

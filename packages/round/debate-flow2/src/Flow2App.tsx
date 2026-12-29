@@ -11,7 +11,7 @@
  * @module debate-flow2/Flow2App
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { type ReadAccountStatuses, SavedRoundsPanel } from "./SavedRounds"
 import { exampleRound } from "./lib/example-round"
 import {
@@ -69,6 +69,7 @@ import {
 } from "./lib/speeches"
 import { currentPfTopic } from "./lib/topic"
 import { formatClock, playChime, useCountdown } from "./lib/use-countdown"
+import { useOnLeave } from "./lib/use-on-leave"
 
 function freshRound(): RoundState {
   const topic = currentPfTopic()
@@ -108,6 +109,8 @@ export function Flow2App({ readAccountStatuses }: Flow2AppProps = {}) {
   const [orKey, setOrKey] = useState<string | null>(null)
   const [orPanel, setOrPanel] = useState(false)
   const [orStatus, setOrStatus] = useState<string>("")
+  /** The round this browser hasn't stored yet; `null` once it has. */
+  const unwritten = useRef<RoundState | null>(null)
 
   // Load the saved round and finish an OpenRouter sign-in after mount, so the
   // server render and the first client render match.
@@ -146,7 +149,11 @@ export function Flow2App({ readAccountStatuses }: Flow2AppProps = {}) {
 
   useEffect(() => {
     if (!round) return
-    const handle = setTimeout(() => setSaveFailed(!writeStorage(ROUND_STORAGE_KEY, JSON.stringify(round))), 300)
+    unwritten.current = round
+    const handle = setTimeout(() => {
+      unwritten.current = null
+      setSaveFailed(!writeStorage(ROUND_STORAGE_KEY, JSON.stringify(round)))
+    }, 300)
     return () => clearTimeout(handle)
   }, [round])
 
@@ -162,6 +169,7 @@ export function Flow2App({ readAccountStatuses }: Flow2AppProps = {}) {
     <Flow2Page
       round={round}
       setRound={setRound}
+      unwritten={unwritten}
       saveFailed={saveFailed}
       orKey={orKey}
       setOrKey={setOrKey}
@@ -179,6 +187,7 @@ type SetRound = (update: (prev: RoundState | null) => RoundState | null) => void
 interface PageProps {
   round: RoundState
   setRound: SetRound
+  unwritten: RefObject<RoundState | null>
   saveFailed: boolean
   orKey: string | null
   setOrKey: (key: string | null) => void
@@ -192,6 +201,7 @@ interface PageProps {
 function Flow2Page({
   round,
   setRound,
+  unwritten,
   saveFailed,
   orKey,
   setOrKey,
@@ -241,6 +251,9 @@ function Flow2Page({
     return () => window.removeEventListener("storage", refresh)
   }, [])
 
+  /** The round last put in the saved list, as it was before it got its new `savedAt`. */
+  const stored = useRef<RoundState | null>(null)
+
   /** Saves the round on screen; `null` when the browser wouldn't store it. */
   const store = useCallback(() => {
     const result = saveRound(round)
@@ -252,10 +265,12 @@ function Flow2Page({
     // Written now, not after the usual delay: a page closed in between would
     // come back with the old `savedAt` and take its own save for someone else's.
     writeStorage(ROUND_STORAGE_KEY, JSON.stringify(result.round))
+    stored.current = round
+    unwritten.current = null
     setRound((prev) => (prev ? { ...prev, savedId, savedAt } : prev))
     setSavedRounds(listSavedRounds())
     return result
-  }, [round, setRound])
+  }, [round, setRound, unwritten])
 
   /** Saves edits to an already saved round. Checks storage, as another tab may have just written it. */
   const autoSave = useCallback(() => canAutoSave(round, listSavedRounds()) && store() !== null, [round, store])
@@ -266,6 +281,15 @@ function Flow2Page({
     const timer = setTimeout(autoSave, AUTO_SAVE_DELAY_MS)
     return () => clearTimeout(timer)
   }, [autoSavable, autoSave])
+
+  // Leaving within the pause would drop both timers. Only what is still waiting
+  // is written: another tab may have written its own round since this one's.
+  useOnLeave(() => {
+    // Just saved, but not rendered again yet: its `savedAt` here is out of date.
+    if (stored.current === round || autoSave() || !unwritten.current) return
+    writeStorage(ROUND_STORAGE_KEY, JSON.stringify(unwritten.current))
+    unwritten.current = null
+  })
 
   const save = () => {
     const result = store()
