@@ -321,6 +321,19 @@ describe("SpeechHeaderBar speech-timer-tick broadcast", () => {
   })
 })
 
+describe("SpeechHeaderBar round being recorded", () => {
+  it("tells the timer which round the flow belongs to, and nothing when it has none", async () => {
+    useFlowStore.setState({ rounds: [{ id: 7, debaters: { aff: [], neg: [] } }], flows: [{ id: 1, roundId: 7, index: 0 }], selected: 0 } as never)
+    await mount(createElement(SpeechHeaderBar, { speechName: "1AC" }))
+    expect(timerProps.current.roundId).toBe("7")
+    cleanup()
+
+    useFlowStore.setState({ rounds: [], flows: [{ id: 1, index: 0 }], selected: 0 } as never)
+    await mount(createElement(SpeechHeaderBar, { speechName: "1AC" }))
+    expect(timerProps.current.roundId).toBeUndefined()
+  })
+})
+
 describe("SpeechHeaderBar speaker lookup", () => {
   it("renders for a flow attached to a round with debaters on both sides", async () => {
     const round = { id: 7, debaters: { aff: ["a1@x.com", "a2@x.com"], neg: ["n1@x.com", "n2@x.com"] } }

@@ -147,6 +147,39 @@ describe("useScreenRecorder", () => {
     expect(stops[0]).toHaveBeenCalled()
   })
 
+  it("saves the clip under the round being recorded, also for a window picked before the speech or by hand", async () => {
+    timer.readRecordScreen.mockReturnValue(true)
+    let allow = true
+    stubDisplayMedia(async () => {
+      if (!allow) throw new Error("NotAllowedError")
+      return makeStream().stream
+    })
+    const hook = await renderHook(() => useScreenRecorder("1AC"))
+    const stopAndReadRound = async () => {
+      FakeRecorder.instances.at(-1)!.emit(5)
+      await dispatch("debate-recording-stopped", { speechName: "1AC" })
+      await flush()
+      return (timer.saveClip.mock.calls.at(-1) as unknown[])[3]
+    }
+
+    await dispatch("debate-recording-started", { speechName: "1AC", roundId: "7" })
+    expect(await stopAndReadRound()).toBe("7")
+
+    // Picked before the speech: the last speech's round must not stick to it.
+    await run(() => hook.result.current.selectWindow())
+    await dispatch("debate-recording-started", { speechName: "1AC", roundId: "8" })
+    expect(await stopAndReadRound()).toBe("8")
+
+    allow = false
+    await dispatch("debate-recording-started", { speechName: "1AC", roundId: "9" })
+    allow = true
+    await run(() => hook.result.current.selectWindow())
+    expect(await stopAndReadRound()).toBe("9")
+
+    await run(() => hook.result.current.selectWindow())
+    expect(await stopAndReadRound()).toBeUndefined()
+  })
+
   it("does not save an empty recording, and survives a failing clip store", async () => {
     timer.readRecordScreen.mockReturnValue(true)
     stubDisplayMedia(async () => makeStream().stream)
@@ -258,17 +291,17 @@ describe("useRoomSpeechRecorder", () => {
     const a = makeStream()
     const b = makeStream()
     await renderHook(() => useRoomSpeechRecorder([participant("p1", "Alice", a.stream), participant("p2", "Bob", b.stream), participant("p3", "Idle", null)]))
-    await dispatch("debate-recording-started", { speechName: "1AC", video: true })
+    await dispatch("debate-recording-started", { speechName: "1AC", video: true, roundId: "7" })
     expect(FakeRecorder.instances).toHaveLength(2)
     FakeRecorder.instances[0].emit(4)
     FakeRecorder.instances[1].emit(7)
     await dispatch("debate-recording-stopped", { speechName: "1AC" })
     await flush()
     expect(timer.saveClip).toHaveBeenCalledTimes(2)
-    const saved = (timer.saveClip.mock.calls as unknown as Array<[string, string, Blob]>).map(([s, n, blob]) => [s, n, blob.size])
+    const saved = (timer.saveClip.mock.calls as unknown as Array<[string, string, Blob, string]>).map(([s, n, blob, round]) => [s, n, blob.size, round])
     expect(saved).toEqual([
-      ["1AC", "Alice", 4],
-      ["1AC", "Bob", 7],
+      ["1AC", "Alice", 4, "7"],
+      ["1AC", "Bob", 7, "7"],
     ])
   })
 

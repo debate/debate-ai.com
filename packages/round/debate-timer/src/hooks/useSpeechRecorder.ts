@@ -27,6 +27,8 @@ interface UseSpeechRecorderOptions {
   currentSpeechName: string
   /** Display label for the recording (falls back to currentSpeechName) */
   speechLabel?: string
+  /** The round being recorded, saved with its webcam clips. Omit when no round is attached. */
+  roundId?: string
   /** Controlled mic device ID */
   micDeviceId?: string
   /** Callback when mic device changes */
@@ -120,6 +122,7 @@ export function useSpeechRecorder({
   timerState,
   currentSpeechName,
   speechLabel,
+  roundId,
   micDeviceId: controlledMicDeviceId,
   onMicDeviceIdChange,
   recordingEnabled: controlledRecordingEnabled,
@@ -132,6 +135,9 @@ export function useSpeechRecorder({
   const videoRecorderRef = useRef<MediaRecorder | null>(null)
   /** The speech being recorded right now, for the stopped event. */
   const activeSpeechRef = useRef<string | null>(null)
+  /** A ref, so a round that loads mid-speech doesn't restart the recording. */
+  const roundIdRef = useRef(roundId)
+  roundIdRef.current = roundId
   const [recordVideo, setRecordVideoState] = useState(false)
   useEffect(() => {
     const sync = () => setRecordVideoState(readRecordVideo())
@@ -293,6 +299,7 @@ export function useSpeechRecorder({
         stream = await getUserMedia({ audio })
       }
       const speechName = currentSpeechName
+      const recordedRoundId = roundIdRef.current
       const audioStream = withVideo ? new MediaStream(stream.getAudioTracks()) : stream
       const mr = new MediaRecorder(audioStream)
       mr.ondataavailable = (e) => {
@@ -311,7 +318,9 @@ export function useSpeechRecorder({
         const vr = new MediaRecorder(stream, { videoBitsPerSecond: VIDEO_BITS_PER_SECOND })
         vr.ondataavailable = (e) => { if (e.data.size > 0) videoChunks.push(e.data) }
         vr.onstop = () => {
-          if (videoChunks.length) void saveClip(speechName, "You", new Blob(videoChunks, { type: vr.mimeType || "video/webm" }))
+          if (videoChunks.length) {
+            void saveClip(speechName, "You", new Blob(videoChunks, { type: vr.mimeType || "video/webm" }), recordedRoundId)
+          }
         }
         vr.start(1000)
         videoRecorderRef.current = vr
@@ -322,7 +331,7 @@ export function useSpeechRecorder({
       setIsActivelyRecording(true)
       startTranscription(speechName)
       window.dispatchEvent(
-        new CustomEvent("debate-recording-started", { detail: { speechName, video: recordVideo } })
+        new CustomEvent("debate-recording-started", { detail: { speechName, video: recordVideo, roundId: recordedRoundId } })
       )
     } catch (err) {
       console.warn("Microphone access denied or unavailable:", err)

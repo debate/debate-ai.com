@@ -137,10 +137,23 @@ describe("recordingClips", () => {
 
   it("adds cloud clips only for debaters this browser has none for", () => {
     const videos = [{ ...local, id: "old", remoteKey: "k/old" }, cloud, { ...cloud, id: "c", participant: "Cy", remoteKey: undefined }]
-    expect(recordingClips({ speeches, videos }, [local, { ...local, id: "x", speechKey: "2AC" }])).toEqual([local, cloud])
+    expect(recordingClips({ roundId: "r1", speeches, videos }, [local, { ...local, id: "x", speechKey: "2AC" }])).toEqual([local, cloud])
+  })
+
+  it("leaves out a clip recorded in another round, and shows this round's cloud clip instead", () => {
+    const mine = { ...local, roundId: "r1" }
+    const other = { ...local, id: "other", roundId: "r2" }
+    const saved = { ...local, id: "old", remoteKey: "k/old" }
+    expect(recordingClips({ roundId: "r1", speeches, videos: [] }, [mine])).toEqual([mine])
+    expect(recordingClips({ roundId: "r1", speeches, videos: [saved] }, [other])).toEqual([saved])
+    expect(recordingClips({ roundId: "practice", speeches, videos: [] }, [other])).toEqual([])
+  })
+
+  it("still matches a clip that names no round by its speech", () => {
+    expect(recordingClips({ roundId: "r1", speeches, videos: [] }, [local])).toEqual([local])
   })
 
   it("uses only its own clips for a recording opened from the cloud", () => {
-    expect(recordingClips({ speeches, videos: [cloud], cloudCopy: true }, [local])).toEqual([cloud])
+    expect(recordingClips({ roundId: "r1", speeches, videos: [cloud], cloudCopy: true }, [local])).toEqual([cloud])
   })
 })

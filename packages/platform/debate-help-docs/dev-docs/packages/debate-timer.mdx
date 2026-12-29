@@ -123,11 +123,14 @@ offered nothing. Any other failure shows "Couldn't check for a cloud copy" with 
 leaves this device's recording as it was. Captions come from the key the manifest names, because an
 earlier save's `captions.vtt` stays in the folder.
 
-Webcam clips are indexed in this browser by speech name only, so a clip listed as "1AC" may belong
-to another round. A manifest opened from the cloud is therefore marked `cloudCopy` (never uploaded),
-and `recordingClips` then uses only the clips it names. `loadClipBlob` downloads each one when its
-speech plays and keeps it in IndexedDB without adding it to the clip index. Saving a cloud copy
-again keeps those clips in the manifest.
+Each webcam and screen clip stores the `roundId` it was recorded in (`StoredClip`). `SpeechTimer`
+takes it as a prop and sends it in the `debate-recording-started` event, which the webcam room and
+screen recorders read. `recordingClips` leaves out a clip from another round, so it is neither shown
+nor uploaded. A clip with no `roundId` may still be another round's.
+
+A manifest opened from the cloud is marked `cloudCopy` (never uploaded), and `recordingClips` then
+uses only the clips it names. `loadClipBlob` downloads each one when its speech plays and keeps it
+in IndexedDB without adding it to the clip index. Saving a cloud copy again keeps those clips in the manifest.
 
 `listCloudRecordings` and `deleteCloudRecording` back **Settings → Privacy → Your saved round
 recordings** (`SavedRecordingsBox` in `debate-webview`). `GET /api/round-recordings` without a
@@ -150,8 +153,13 @@ Known gaps:
   (Deleting an account removes them: `lib/admin/delete-user-files.ts`.)
 - A save running on another device during a delete can leave some of its files behind.
 - A clip that can't be downloaded shows an empty tile.
-- On the device that recorded them, clips are still matched by speech name, so a clip from an
-  earlier round can be saved with this one.
+- A clip that names no round (recorded before clips stored `roundId`, or with no round attached) is
+  still matched by speech name, so it can be saved with the wrong round.
+- This browser keeps one clip per speech and debater, so recording the same speech in a later round
+  replaces the earlier round's clip. Save the earlier round to the cloud first to keep it.
+- The speech audio (`debate-recording-<speech>`) isn't kept per round. Recording a speech again adds
+  to what is saved, even from another round, so a join can include an earlier round's audio unless
+  that recording was deleted.
 
 Tests: `test/round-recording-cloud.test.ts`, `test/RoundRecordingDialog.test.tsx`, the app's
 `lib/api/__tests__/round-recordings-and-unsubscribe-routes.test.ts`, `debate-webview`'s

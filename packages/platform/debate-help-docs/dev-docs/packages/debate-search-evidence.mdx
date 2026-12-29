@@ -140,6 +140,11 @@ records saved or deleted here that the account hasn't confirmed in `localStorage
   as `before` (`toolRecordsBeforeMerge`) and compares it with the store once the account answers, or
   fails to. A record that already equals the account's copy isn't listed, because another frame's
   merge may have just adopted it. Edits made while the merge is sending are listed the same way.
+- A 401 mid-visit (an expired login) switches sending off but leaves the watcher attached, so each
+  tick still lists what changed. When the session then ends, `useToolRecordSync` lists the last edits
+  before it forgets the account. While sending is off, a write from another document
+  (`skipOtherDocumentsWrite`) isn't listed: that document handles its own, and after a new sign-in it
+  may be a copy its merge just took from the account.
 - An id leaves the list only when its write is confirmed and the record hasn't changed since.
 - The list belongs to one account. Another account on the same browser never sends or deletes
   anything because of it.
@@ -151,7 +156,9 @@ leaves them out of the baseline, so the next tick retries them and the sync badg
 Known gaps:
 
 - A listed change has no time, so it wins over a newer edit of the same record on another device.
-- Changes made after a session expired mid-visit aren't listed, because the watcher stops then.
+- After a 401 this page doesn't send again until it reloads or its session changes, even if the user
+  signs in from another tab. What it lists goes up then, or at its next merge.
+- Edits made once the app shows the user as signed out aren't listed.
 - An edit made while the account is loading is listed only once the account answers, so it is lost
   if the tab closes before then.
 - The ten-minute window that should let a page load skip the merge never applies to one: every load
