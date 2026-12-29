@@ -13,6 +13,7 @@ export {
   saveAccountPreferences,
   type AccountPreferencesPatch,
 } from "./state/accountPreferences";
+export { alertPreferenceSaveFailure } from "./state/accountPreferenceAlerts";
 export * from "./state/fontSettings";
 export * from "./state/myTeamProfileSync";
 export * from "./state/favoriteTools";

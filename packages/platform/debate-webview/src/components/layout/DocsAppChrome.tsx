@@ -39,10 +39,14 @@
  * `localStorage`; the account mirror (`ToolRecordSyncProvider`) is mounted
  * here too, so for a signed-in reader the star reaches their account from the
  * docs rather than at the next app page.
+ *
+ * The docs have their own document, so they need their own `Toaster`: without
+ * one, the Appearance menu's "couldn't save" message has nowhere to show.
  */
 
 import type React from "react"
 import { useCallback, useEffect } from "react"
+import { Toaster } from "sonner"
 
 import { CategoryDockProvider } from "@debate-ai/videos"
 import { AppSidebarShell } from "./AppSidebarShell"
@@ -80,6 +84,7 @@ export function DocsAppChrome({ children }: { children: React.ReactNode }) {
           <ToolRecordSyncProvider />
         </ChromeErrorBoundary>
       </div>
+      <Toaster position="top-center" richColors closeButton />
     </CategoryDockProvider>
   )
 }

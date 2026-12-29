@@ -65,6 +65,7 @@ let clock = 0;
 let confirmed: Partial<Record<PreferenceKey, { value: PreferenceValue; at: number }>> = {};
 /** Tail of the one-at-a-time save queue, so an older choice can't land after a newer one. Never rejects. */
 let queue: Promise<unknown> = Promise.resolve();
+const settledListeners = new Set<() => void>();
 
 /** Clears what this page knows about the account, as a reload would. */
 export function resetAccountPreferencesForTests(): void {
@@ -74,6 +75,7 @@ export function resetAccountPreferencesForTests(): void {
   clock = 0;
   confirmed = {};
   queue = Promise.resolve();
+  settledListeners.clear();
   if (typeof window !== "undefined") window.removeEventListener("online", retryPending);
 }
 
@@ -156,6 +158,12 @@ function enqueue<T>(request: () => Promise<T>): Promise<T> {
   return result;
 }
 
+/** Tells listeners when the account has every choice made here. */
+function notifyIfSettled(): void {
+  if (accountId === null || readPending().has(accountId)) return;
+  for (const listener of settledListeners) listener();
+}
+
 async function send(patch: AccountPreferencesPatch): Promise<FullUserSettingsPayload> {
   const id = accountId ?? UNKNOWN_ACCOUNT;
   try {
@@ -166,6 +174,7 @@ async function send(patch: AccountPreferencesPatch): Promise<FullUserSettingsPay
       confirmed[key] = { value, at };
     }
     clearPending(id, patch);
+    notifyIfSettled();
     return saved;
   } catch (error) {
     if (!isPreferenceSaveRetried(error)) clearPending(id, patch);
@@ -214,18 +223,45 @@ async function read(): Promise<AccountSettings | null> {
   return shown as AccountSettings;
 }
 
-/** Sends the signed-in account every choice it hasn't confirmed. */
-async function sendPending(): Promise<void> {
-  if (accountId === null) return;
+/** Sends the signed-in account every choice it hasn't confirmed. Resolves to whether there were any. */
+async function sendPending(): Promise<boolean> {
+  if (accountId === null) return false;
   const patch: Record<string, PreferenceValue> = {};
   for (const [key, choice] of Object.entries(readPending().get(accountId) ?? {})) patch[key] = choice.value;
-  if (Object.keys(patch).length > 0) await send(patch as AccountPreferencesPatch);
+  if (Object.keys(patch).length === 0) return false;
+  await send(patch as AccountPreferencesPatch);
+  return true;
+}
+
+/**
+ * Reads the account again and sends what it hasn't confirmed. `nothing-to-send`
+ * covers choices that got there another way, and ones another device has
+ * replaced since. Rejects when the account can't be reached or refuses.
+ */
+export function retryAccountPreferences(): Promise<"sent" | "nothing-to-send" | "signed-out"> {
+  return enqueue(async () => {
+    if (readPending().size > 0) {
+      if (!(await read())) return "signed-out";
+      if (await sendPending()) return "sent";
+    }
+    notifyIfSettled();
+    return "nothing-to-send";
+  });
 }
 
 function retryPending(): void {
-  void enqueue(async () => {
-    if (readPending().size > 0 && (await read())) await sendPending();
-  }).catch(() => {});
+  void retryAccountPreferences().catch(() => {});
+}
+
+/** Whether an account has answered on this page, and was still signed in when last read. */
+export function hasReadPreferenceAccount(): boolean {
+  return accountId !== null;
+}
+
+/** Calls `listener` each time the account turns out to have every choice made here. Returns an unsubscribe. */
+export function onAccountPreferencesSettled(listener: () => void): () => void {
+  settledListeners.add(listener);
+  return () => settledListeners.delete(listener);
 }
 
 /** Whether a save that threw `error` is kept to send again: anything but the server refusing the value. */
