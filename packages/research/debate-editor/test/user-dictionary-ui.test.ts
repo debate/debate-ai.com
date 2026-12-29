@@ -18,15 +18,19 @@ import {
   markToolRecordsSynced,
   resetToolRecordAutoSync,
 } from '@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync';
+import { markToolRecordCollectionPulled, resetToolRecordPull } from '@debate-ai/research-evidence/src/account-sync/tool-record-pull-state';
 
 beforeEach(() => {
   localStorage.clear();
   resetToolRecordAutoSync();
+  resetToolRecordPull();
+  markToolRecordCollectionPulled('spellcheckDictionary', true);
 });
 
 afterEach(() => {
   localStorage.clear();
   resetToolRecordAutoSync();
+  resetToolRecordPull();
 });
 
 function words(section: HTMLElement): string[] {
@@ -135,6 +139,15 @@ describe('buildUserDictionarySection sync status badge', () => {
     const badge = rowFor(element, 'critique').querySelector('.pmd-dictionary-sync-badge');
     expect(badge?.textContent).toBe('Synced');
     expect(badge?.className).toContain('pmd-dictionary-sync-badge--synced');
+    destroy();
+  });
+
+  it('shows no badge on a word when the account could not be read', () => {
+    saveUserDictionary(new Set(['critique']));
+    markToolRecordCollectionPulled('spellcheckDictionary', false);
+    markToolRecordsSynced('spellcheckDictionary');
+    const { element, destroy } = buildUserDictionarySection();
+    expect(rowFor(element, 'critique').querySelector('.pmd-dictionary-sync-badge')).toBeNull();
     destroy();
   });
 
