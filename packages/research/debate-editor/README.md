@@ -236,8 +236,9 @@ with one row of grouped icon buttons labeled underneath
 group that holds Paste, Formatting, Advanced, and File Search, with
 `@debate-ai/icons/editor` glyphs and flyouts for the dropdown commands.
 Standard is its own tab: font, paragraph, and the Font / Paragraph / Page /
-Style dialogs. File and Undo / Redo sit on More so Debate stays one row.
-Quick Cards left the More strip; those commands stay on the Card menu. The
+Style dialogs. Undo / Redo sit on Debate after Main. The File strip group
+(Open, New, Save, Save as, Autosave) left the ribbon; those commands stay
+on the File menu. Quick Cards left the More strip; those commands stay on the Card menu. The
 dropdown `MenuBar` above it still lists every command (including ones with no ribbon
 button). Debate Editor's settings
 categories are exported for host pages (`@debate-ai/editor/settings-tabs`,

@@ -614,9 +614,9 @@ export function attachClickBelowToEnd(
 // own per-record surface in `buildDocRecord`.
 attachClickBelowToEnd(editorEl, () => view);
 const navEl = document.getElementById('nav-panel')!;
-const openBtn = document.getElementById('open-btn') as HTMLButtonElement;
+const openBtn = document.getElementById('open-btn') as HTMLButtonElement | null;
 const newBtn = document.getElementById('new-btn') as HTMLButtonElement | null;
-const exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
+const exportBtn = document.getElementById('export-btn') as HTMLButtonElement | null;
 const autosaveBtn = document.getElementById('autosave-btn') as HTMLButtonElement | null;
 const settingsBtn = document.getElementById('settings-btn') as HTMLButtonElement;
 const referenceBtn = document.getElementById('reference-btn') as HTMLButtonElement | null;
@@ -1492,7 +1492,8 @@ export function enableMultiDocMode(opts: {
   document.body.classList.add('pmd-multi-doc');
   // The shared exportBtn is enabled by the multi-pane shell once
   // any pane has a view focused — for safety, enable it here too.
-  exportBtn.disabled = false;
+  // The product strip omits Save; the File menu still runs the command.
+  if (exportBtn) exportBtn.disabled = false;
 }
 
 /** All mark names any formatting-panel button cares about — the fused
@@ -2622,10 +2623,12 @@ const ribbonContext: RibbonContext = {
 // the flows these trigger end by focusing the mounted doc, and a
 // focused button would otherwise hold the keyboard if any async step
 // in between dropped the ball (2026-07-27 focus audit).
-openBtn.addEventListener('mousedown', (e) => e.preventDefault());
-openBtn.addEventListener('click', () => {
-  void runOpenFlow();
-});
+if (openBtn) {
+  openBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  openBtn.addEventListener('click', () => {
+    void runOpenFlow();
+  });
+}
 if (newBtn) {
   newBtn.addEventListener('mousedown', (e) => e.preventDefault());
   newBtn.addEventListener('click', () => {
@@ -6650,7 +6653,7 @@ function mountView(doc: PMNode, threads: Thread[] = [], prebuilt?: EditorState):
   // settings subscriber). Deliberately NOT a ResizeObserver — see
   // the doc comment on `syncCardIntrinsicWidth` for why.
   setupCardIntrinsicWidthSync();
-  exportBtn.disabled = false;
+  if (exportBtn) exportBtn.disabled = false;
   // Initial paint: do the heavy update synchronously so the user sees
   // the right thing immediately on doc load.
   navPanel.update(doc);
@@ -9470,7 +9473,7 @@ function setSaveInProgress(on: boolean): void {
     if (savingDepth > 1) return;
     savingStateTimer = window.setTimeout(() => {
       savingStateTimer = null;
-      exportBtn.classList.add('pmd-save-saving');
+      exportBtn?.classList.add('pmd-save-saving');
     }, SAVING_STATE_DELAY_MS);
   } else {
     savingDepth = Math.max(0, savingDepth - 1);
@@ -9479,7 +9482,7 @@ function setSaveInProgress(on: boolean): void {
       window.clearTimeout(savingStateTimer);
       savingStateTimer = null;
     }
-    exportBtn.classList.remove('pmd-save-saving');
+    exportBtn?.classList.remove('pmd-save-saving');
   }
 }
 
@@ -9823,9 +9826,11 @@ async function runSaveFlowInner(): Promise<boolean> {
 // when no handle exists or the host can't do silent in-place saves,
 // so the first save of a new doc still prompts for a location and
 // format.
-exportBtn.addEventListener('click', () => {
-  void runSaveFlow();
-});
+if (exportBtn) {
+  exportBtn.addEventListener('click', () => {
+    void runSaveFlow();
+  });
+}
 
 // ─── Save visual feedback ──────────────────────────────────────────
 // On every successful save (manual or autosave) we briefly swap the
@@ -9873,7 +9878,7 @@ function flashSavedGlyph(el: HTMLElement): void {
  *  consulted in addition to the single-doc transient setting. */
 export function flashSaveSuccess(): void {
   if (quietSaveFlash) return;
-  flashSavedGlyph(exportBtn);
+  if (exportBtn) flashSavedGlyph(exportBtn);
   if (autosaveBtn && autosaveStateForActive()) {
     flashSavedGlyph(autosaveBtn);
   }

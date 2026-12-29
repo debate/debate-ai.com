@@ -18,7 +18,8 @@ lives at [`/flow2`](https://debate-ai.com/flow2).
 The round being written is saved only in the browser (`localStorage` key
 `debate-ai:flow2:round-v1`), and the page says so. **Save round** copies it to a
 second store (`flow2SavedRounds`), which syncs to a signed-in judge's account; later
-edits to a saved round save by themselves. AI feedback runs on the judge's own OpenRouter
+edits to a saved round save by themselves, and **Undo changes** puts an opened
+round back to how it was. AI feedback runs on the judge's own OpenRouter
 account (OAuth PKCE sign-in or a pasted key) and always uses `openrouter/free`.
 
 ```tsx
