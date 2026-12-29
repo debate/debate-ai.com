@@ -247,6 +247,9 @@ const DEVICE_LOCAL = new Set([
   "sprintSessions:pendingAccountDeletes",
   // The brainstorm timer change the account hasn't confirmed yet, per account (`pendingBrainstormTimerChange.ts`).
   "brainstormSessionTimer:pendingAccountChange",
+  // Argument Library collections changed here that the account hasn't confirmed yet, per account
+  // (`savedArgumentCollectionsSync.ts`).
+  "saved-argument-collections:pendingAccountChanges",
   // Reminder opt-ins/outs this device made that the account hasn't confirmed yet (`pendingLapseReminderChanges.ts`).
   "streakLapseReminders:pendingAccountChanges",
   // Flow editor settings changed here that the account hasn't confirmed yet, per account (`pendingAccountSettings.ts`).

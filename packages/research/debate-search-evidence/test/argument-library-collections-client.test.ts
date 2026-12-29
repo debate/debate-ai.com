@@ -10,24 +10,25 @@ afterEach(() => {
 });
 
 describe("fetchSavedArgumentCollections", () => {
-  it("returns the saved collections list from a successful response", async () => {
+  it("returns the saved collections list and the account it belongs to from a successful response", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
+      headers: new Headers({ "X-Account-Id": "user-1" }),
       json: async () => ({ savedArgumentCollections: [{ name: "Topicality", tags: ["t"] }] }),
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await fetchSavedArgumentCollections();
 
-    expect(result).toEqual([{ name: "Topicality", tags: ["t"] }]);
+    expect(result).toEqual({ accountId: "user-1", collections: [{ name: "Topicality", tags: ["t"] }] });
   });
 
   it("returns an empty list when the field is absent from the response", async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await fetchSavedArgumentCollections()).toEqual([]);
+    expect(await fetchSavedArgumentCollections()).toEqual({ collections: [] });
   });
 
   it("returns null when signed out (401)", async () => {
@@ -111,6 +112,6 @@ describe("sendSavedArgumentCollectionOp", () => {
 
     await expect(
       sendSavedArgumentCollectionOp({ addSavedArgumentCollection: { name: "Warming", tags: ["a"] } }),
-    ).rejects.toThrow('A collection named "Warming" already exists.');
+    ).rejects.toMatchObject({ message: 'A collection named "Warming" already exists.', status: 400 });
   });
 });

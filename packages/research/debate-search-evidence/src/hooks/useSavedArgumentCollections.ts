@@ -4,9 +4,9 @@
  * @fileoverview Shared named Argument-Library-collection state — the "saved
  * custom collections per user" follow-up named under the "📚 Common
  * Argument Library" bullet (Research Crowdsourcing Organizer Features) in
- * `TODO.md`. Local-first (works fully signed out), best-effort synced to the
- * account via the `/api/settings` `savedArgumentCollections` field, mirroring
- * `debate-round`'s `hooks/useOutlineFilterPresets.ts` exactly.
+ * `TODO.md`. Local-first (works fully signed out), synced to the
+ * account via the `/api/settings` `savedArgumentCollections` field, like
+ * `debate-practice-drills`' `hooks/useOutlineFilterPresets.ts`.
  *
  * `ArgumentLibraryPanel` mounts this hook to render a "Saved collections"
  * bar: applying a collection sets that panel's own `activeTags` state to the
@@ -22,10 +22,13 @@
  * `lib/argument-library-collections.ts#applySavedArgumentCollectionOp`'s
  * docstring.
  *
+ * A change the account hasn't confirmed is kept and sent again, on this page
+ * or the next load; see `state/savedArgumentCollectionsSync.ts`.
+ *
  * Also subscribes to the browser's `storage` event (via
  * `isSavedArgumentCollectionsLiveUpdateStorageEvent`) so a *different*
  * browser tab saving, renaming, updating, or removing a collection refreshes
- * this one too — the same-tab `CHANGE_EVENT` listener below never fires for
+ * this one too — the same-tab change-event listener below never fires for
  * another tab's write. This closes the same "every `use*Presets`-shaped hook
  * has no cross-tab `storage` listener yet" gap
  * `packages/platform/debate-help-docs/content/docs/internals/argument-tree-outline.mdx` named for this hook's
@@ -37,7 +40,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchSavedArgumentCollections, sendSavedArgumentCollectionOp } from "../lib/argument-library-collections-client";
 import {
-  isValidSavedArgumentCollectionsList,
   normalizeSavedArgumentCollectionName,
   validateNewSavedArgumentCollection,
   validateSavedArgumentCollectionRename,
@@ -46,26 +48,11 @@ import {
   type SavedArgumentCollectionOp,
   type SavedArgumentCollectionSaveFailure,
 } from "../lib/argument-library-collections";
-
-const STORAGE_KEY = "saved-argument-collections";
-const CHANGE_EVENT = "saved-argument-collections-changed";
-
-function readLocal(): SavedArgumentCollection[] {
-  if (typeof localStorage === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return isValidSavedArgumentCollectionsList(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocal(list: SavedArgumentCollection[]) {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-}
+import {
+  createSavedArgumentCollectionsSync,
+  SAVED_COLLECTIONS_CHANGE_EVENT,
+  SAVED_COLLECTIONS_STORAGE_KEY,
+} from "../state/savedArgumentCollectionsSync";
 
 /**
  * Whether a `storage` event should trigger `useSavedArgumentCollections` to
@@ -76,33 +63,16 @@ function writeLocal(list: SavedArgumentCollection[]) {
  * write doesn't force a needless refresh.
  */
 export function isSavedArgumentCollectionsLiveUpdateStorageEvent(event: { key: string | null }): boolean {
-  return event.key === null || event.key === STORAGE_KEY;
+  return event.key === null || event.key === SAVED_COLLECTIONS_STORAGE_KEY;
 }
 
 // Module-level (not per-hook-instance) so every mounted instance shares one
-// in-flight account fetch and one "is this browser signed in" flag, rather
-// than each firing its own GET /api/settings on mount.
-let remoteAvailable = false;
-let remoteLoadPromise: Promise<void> | null = null;
-
-function ensureRemoteLoaded(): Promise<void> {
-  if (!remoteLoadPromise) {
-    remoteLoadPromise = fetchSavedArgumentCollections()
-      .then((remote) => {
-        if (remote === null) return;
-        remoteAvailable = true;
-        writeLocal(remote);
-        window.dispatchEvent(new Event(CHANGE_EVENT));
-      })
-      .catch(() => {
-        // Signed in but the load failed (network/server error) — keep the
-        // local collections already set above rather than blocking. Left as
-        // a resolved (not rejected) promise so a later mount doesn't retry
-        // within the same page load; a full reload tries again.
-      });
-  }
-  return remoteLoadPromise;
-}
+// account read and one log of unsent changes, rather than each firing its own
+// GET /api/settings on mount.
+const store = createSavedArgumentCollectionsSync({
+  fetchAccount: () => fetchSavedArgumentCollections(),
+  sendOp: (op) => sendSavedArgumentCollectionOp(op),
+});
 
 export type UseSavedArgumentCollectionsResult = {
   collections: SavedArgumentCollection[];
@@ -125,49 +95,39 @@ export function useSavedArgumentCollections(): UseSavedArgumentCollectionsResult
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setCollections(readLocal());
+    setCollections(store.read());
     setLoaded(true);
 
-    ensureRemoteLoaded().then(() => setCollections(readLocal()));
+    store.load().then(() => setCollections(store.read()));
 
-    const onExternalChange = () => setCollections(readLocal());
-    window.addEventListener(CHANGE_EVENT, onExternalChange);
+    const onExternalChange = () => setCollections(store.read());
+    window.addEventListener(SAVED_COLLECTIONS_CHANGE_EVENT, onExternalChange);
     return () => {
-      window.removeEventListener(CHANGE_EVENT, onExternalChange);
+      window.removeEventListener(SAVED_COLLECTIONS_CHANGE_EVENT, onExternalChange);
     };
   }, []);
 
   // A `storage` event never fires in the tab that made the write, only in
-  // other same-origin tabs — the `CHANGE_EVENT` listener above only covers
+  // other same-origin tabs — the change-event listener above only covers
   // this tab's own instances.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (!isSavedArgumentCollectionsLiveUpdateStorageEvent(event)) return;
-      setCollections(readLocal());
+      setCollections(store.read());
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   // Applies a locally-validated change to local state/storage immediately,
-  // then best-effort syncs it to the account as a single op resolved
-  // server-side against the row's *current* stored value — never a
-  // whole-list replace of `next`, which is this browser's own snapshot and
-  // may already be stale by the time the PUT lands (the race
-  // `packages/platform/debate-help-docs/content/docs/features/argument-library-collections.mdx`'s
-  // Known gaps named). Mirrors `useFavoriteTools.ts`'s `persistLocal`/`syncOp`
-  // split.
+  // then sends it to the account as a single op resolved server-side against
+  // the row's *current* stored value — never a whole-list replace of `next`,
+  // which is this browser's own snapshot and may already be stale by the time
+  // the PUT lands.
   const persist = useCallback((next: SavedArgumentCollection[], op: SavedArgumentCollectionOp) => {
     setCollections(next);
-    writeLocal(next);
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-    if (remoteAvailable) {
-      sendSavedArgumentCollectionOp(op).catch(() => {
-        // Best-effort — the change already applied locally above, matching
-        // useOutlineFilterPresets's "local apply is never blocked by a sync
-        // failure" convention.
-      });
-    }
+    store.write(next);
+    store.sync(op);
   }, []);
 
   const addCollection = useCallback(
