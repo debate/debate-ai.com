@@ -2,10 +2,10 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { Flow2App } from "../src/Flow2App"
+import { AUTO_SAVE_DELAY_MS, Flow2App } from "../src/Flow2App"
 import { ACCOUNT_STATUS_POLL_MS, type SavedRoundAccountStatus } from "../src/SavedRounds"
-import { newRound } from "../src/lib/round-state"
-import { SAVED_ROUNDS_STORAGE_KEY, listSavedRounds, saveRound } from "../src/lib/saved-rounds"
+import { ROUND_STORAGE_KEY, newRound, parseRound } from "../src/lib/round-state"
+import { SAVED_ROUNDS_STORAGE_KEY, listSavedRounds, openSavedRound, saveRound } from "../src/lib/saved-rounds"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -56,6 +56,107 @@ describe("flow2 saved rounds", () => {
     expect(host.textContent).not.toContain("Round saved.")
     click(/^Save changes$/)
     expect(listSavedRounds().map((r) => r.title)).toEqual(["Lincoln AB vs Con"])
+  })
+
+  describe("auto-save", () => {
+    beforeEach(() => void vi.useFakeTimers())
+    afterEach(() => void vi.useRealTimers())
+    const pause = (ms = AUTO_SAVE_DELAY_MS) => act(() => void vi.advanceTimersByTime(ms))
+    const titles = () => listSavedRounds().map((r) => r.title).sort()
+    const openSeeded = () => {
+      const id = seed("Lincoln", 100)
+      localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(openSavedRound(listSavedRounds()[0]!)))
+      mount()
+      return id
+    }
+    /** Another tab, or the account sync, saves its own version of the open round. */
+    const changeElsewhere = () =>
+      act(() => {
+        saveRound({ ...openSavedRound(listSavedRounds()[0]!), proTeam: "Theirs" }, Date.now())
+        window.dispatchEvent(new StorageEvent("storage", { key: SAVED_ROUNDS_STORAGE_KEY }))
+      })
+
+    it("saves edits to a saved round after a pause, again and again, in one entry", () => {
+      openSeeded()
+      typeProTeam("Lincoln A")
+      pause(AUTO_SAVE_DELAY_MS - 1)
+      typeProTeam("Lincoln AB")
+      pause(AUTO_SAVE_DELAY_MS - 1)
+      expect(titles()).toEqual(["Lincoln vs Con"])
+      pause(1)
+      expect(titles()).toEqual(["Lincoln AB vs Con"])
+      expect(button(/^Saved ✓$/).disabled).toBe(true)
+      typeProTeam("Lincoln CD")
+      pause()
+      expect(titles()).toEqual(["Lincoln CD vs Con"])
+    })
+
+    it("never saves a round the judge didn't", () => {
+      mount()
+      typeProTeam("Lincoln")
+      pause(AUTO_SAVE_DELAY_MS * 5)
+      expect(localStorage.getItem(SAVED_ROUNDS_STORAGE_KEY)).toBeNull()
+    })
+
+    it("keeps the round on screen linked to what it just saved, even if the page closes right then", () => {
+      openSeeded()
+      typeProTeam("Lincoln AB")
+      pause()
+      expect(parseRound(localStorage.getItem(ROUND_STORAGE_KEY))?.savedAt).toBe(listSavedRounds()[0]!.updatedAt)
+    })
+
+    it("stops and says so when the saved round changed elsewhere; Save changes keeps both", () => {
+      openSeeded()
+      changeElsewhere()
+      typeProTeam("Mine")
+      pause(AUTO_SAVE_DELAY_MS * 5)
+      expect(titles()).toEqual(["Theirs vs Con"])
+      expect(host.textContent).toContain("was changed in another tab or on another device")
+      click(/^Save changes$/)
+      expect(titles()).toEqual(["Mine vs Con", "Theirs vs Con"])
+      expect(host.textContent).not.toContain("was changed in another tab")
+    })
+
+    it("notices a change elsewhere even before being told of it", () => {
+      openSeeded()
+      typeProTeam("Mine")
+      saveRound({ ...openSavedRound(listSavedRounds()[0]!), proTeam: "Theirs" }, Date.now())
+      pause()
+      expect(titles()).toEqual(["Theirs vs Con"])
+    })
+
+    it("saves pending edits instead of asking when the round is replaced", () => {
+      openSeeded()
+      typeProTeam("Lincoln AB")
+      click(/^New round$/)
+      expect(confirm).not.toHaveBeenCalled()
+      expect(proTeam().value).toBe("")
+      expect(titles()).toEqual(["Lincoln AB vs Con"])
+    })
+
+    it("reopens the round on screen with the edits it just saved", () => {
+      openSeeded()
+      typeProTeam("Lincoln AB")
+      click(/^Saved rounds \(1\)$/)
+      click(/^Open Lincoln vs Con$/)
+      expect(proTeam().value).toBe("Lincoln AB")
+      expect(button(/^Saved ✓$/).disabled).toBe(true)
+    })
+
+    it("says so when the browser won't store the edit, and still asks before losing it", () => {
+      openSeeded()
+      typeProTeam("Lincoln AB")
+      const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("QuotaExceededError")
+      })
+      pause()
+      expect(host.textContent).toContain("This browser wouldn't save the round.")
+      confirm.mockReturnValue(false)
+      click(/^New round$/)
+      spy.mockRestore()
+      expect(confirm).toHaveBeenCalledTimes(1)
+      expect(proTeam().value).toBe("Lincoln AB")
+    })
   })
 
   it("asks before replacing unsaved work, and not once it is saved", () => {

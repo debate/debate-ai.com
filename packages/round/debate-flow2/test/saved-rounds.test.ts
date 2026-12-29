@@ -4,12 +4,14 @@ import { newRound, parseRound, updateCell } from "../src/lib/round-state"
 import { buildSavedRoundOpenHref, parseSavedRoundLinkId } from "../src/lib/saved-round-links"
 import {
   SAVED_ROUNDS_STORAGE_KEY,
+  canAutoSave,
   deleteSavedRound,
   hasContent,
   hasUnsavedWork,
   listSavedRounds,
   openSavedRound,
   saveRound,
+  savedCopyChanged,
   savedRoundTitle,
 } from "../src/lib/saved-rounds"
 
@@ -106,6 +108,28 @@ describe("unsaved work", () => {
     expect(hasUnsavedWork({ ...linked, speechIndex: 3, view: "both", focus: false }, listSavedRounds())).toBe(false)
     expect(hasUnsavedWork({ ...linked, notes: "more" }, listSavedRounds())).toBe(true)
     expect(hasUnsavedWork(openSavedRound(listSavedRounds()[0]!), listSavedRounds())).toBe(false)
+  })
+})
+
+describe("canAutoSave", () => {
+  it("covers edits to a saved round only", () => {
+    expect(canAutoSave(round(), [])).toBe(false)
+    const { round: linked } = saveRound(round(), 100)!
+    expect(canAutoSave(linked, listSavedRounds())).toBe(false)
+    expect(canAutoSave({ ...linked, notes: "more" }, listSavedRounds())).toBe(true)
+  })
+
+  it("leaves a copy that changed elsewhere, was deleted, or would be blanked", () => {
+    const { round: linked } = saveRound(round(), 100)!
+    const edited = { ...linked, notes: "mine" }
+    expect(savedCopyChanged(edited, listSavedRounds())).toBe(false)
+    expect(canAutoSave({ ...newRound("Resolved: test", "NSDA"), savedId: linked.savedId, savedAt: 100 }, listSavedRounds())).toBe(false)
+    saveRound({ ...linked, notes: "theirs" }, 200)
+    expect(savedCopyChanged(edited, listSavedRounds())).toBe(true)
+    expect(canAutoSave(edited, listSavedRounds())).toBe(false)
+    deleteSavedRound(linked.savedId!)
+    expect(savedCopyChanged(edited, listSavedRounds())).toBe(false)
+    expect(canAutoSave(edited, listSavedRounds())).toBe(false)
   })
 })
 

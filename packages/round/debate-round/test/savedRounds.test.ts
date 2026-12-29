@@ -94,6 +94,11 @@ describe("isValidRound", () => {
     expect(isValidRound(makeRound({ spectators: ["a@b.com", 2 as unknown as string] }))).toBe(false);
   });
 
+  it("accepts a hasLiveStreamed flag only when it is a boolean", () => {
+    expect(isValidRound(makeRound({ hasLiveStreamed: true }))).toBe(true);
+    expect(isValidRound(makeRound({ hasLiveStreamed: "yes" as unknown as boolean }))).toBe(false);
+  });
+
   it("rejects a round whose isPrivate is not a boolean", () => {
     expect(isValidRound(makeRound({ isPrivate: "yes" as unknown as boolean }))).toBe(false);
   });

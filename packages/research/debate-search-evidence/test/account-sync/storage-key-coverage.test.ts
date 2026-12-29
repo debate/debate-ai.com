@@ -243,6 +243,8 @@ const DEVICE_LOCAL = new Set([
   "coachMaterials:pendingAccountDeletes",
   // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
   "sprintSessions:pendingAccountDeletes",
+  // The brainstorm timer change the account hasn't confirmed yet, per account (`pendingBrainstormTimerChange.ts`).
+  "brainstormSessionTimer:pendingAccountChange",
   // Reminder opt-ins/outs this device made that the account hasn't confirmed yet (`pendingLapseReminderChanges.ts`).
   "streakLapseReminders:pendingAccountChanges",
   // Flow editor settings changed here that the account hasn't confirmed yet, per account (`pendingAccountSettings.ts`).
