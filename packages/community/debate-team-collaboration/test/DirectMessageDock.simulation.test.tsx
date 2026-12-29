@@ -600,9 +600,9 @@ describe("direct messages simulation", () => {
     expect(chatWindow("bob").textContent).not.toContain("Could not load older messages.");
   });
 
-  it("keeps the reader's place when older messages are prepended", async () => {
-    // jsdom has no layout: each bubble is 20px tall, and scrollTop is a plain field.
-    const BUBBLE_PX = 20;
+  /** jsdom has no layout: makes each bubble 20px tall and scrollTop a plain field while `run` runs. */
+  const BUBBLE_PX = 20;
+  async function withFakeLayout(run: () => Promise<void>) {
     const tops = new WeakMap<Element, number>();
     const heightDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
     const topDesc = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
@@ -622,10 +622,35 @@ describe("direct messages simulation", () => {
       },
     });
     try {
+      await run();
+    } finally {
+      if (heightDesc) Object.defineProperty(HTMLElement.prototype, "scrollHeight", heightDesc);
+      else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+      if (topDesc) Object.defineProperty(Element.prototype, "scrollTop", topDesc);
+    }
+  }
+
+  function scrollerOf(peerId: string) {
+    return chatWindow(peerId).querySelector<HTMLElement>(".overflow-y-auto")!;
+  }
+
+  function newMessagesButton(peerId: string) {
+    return Array.from(chatWindow(peerId).querySelectorAll("button")).find((b) => b.textContent === "New messages");
+  }
+
+  async function scrollTo(peerId: string, top: number) {
+    await flush(() => {
+      scrollerOf(peerId).scrollTop = top;
+      scrollerOf(peerId).dispatchEvent(new Event("scroll", { bubbles: true }));
+    });
+  }
+
+  it("keeps the reader's place when older messages are prepended", () =>
+    withFakeLayout(async () => {
       seedThread("alice", DIRECT_MESSAGE_PAGE_SIZE + 10);
       await dock();
       await openChat("alice");
-      const scroller = chatWindow("alice").querySelector<HTMLElement>(".overflow-y-auto")!;
+      const scroller = scrollerOf("alice");
       // Opens at the bottom.
       expect(scroller.scrollTop).toBe(DIRECT_MESSAGE_PAGE_SIZE * BUBBLE_PX);
 
@@ -637,15 +662,112 @@ describe("direct messages simulation", () => {
       expect(bubbles("alice")).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE + 10);
       expect(scroller.scrollTop).toBe(10 * BUBBLE_PX);
 
-      // A new message still scrolls to the bottom.
+      // A new message doesn't pull them away from the older ones either.
       addRow("alice", ME, "fresh");
       await tick();
-      expect(scroller.scrollTop).toBe((DIRECT_MESSAGE_PAGE_SIZE + 11) * BUBBLE_PX);
-    } finally {
-      if (heightDesc) Object.defineProperty(HTMLElement.prototype, "scrollHeight", heightDesc);
-      else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
-      if (topDesc) Object.defineProperty(Element.prototype, "scrollTop", topDesc);
-    }
+      expect(scroller.scrollTop).toBe(10 * BUBBLE_PX);
+      expect(newMessagesButton("alice")).toBeTruthy();
+    }));
+
+  it("follows new messages while the reader is at the bottom", () =>
+    withFakeLayout(async () => {
+      seedThread("alice", 20);
+      await dock();
+      await openChat("alice");
+      // Slightly off the end still counts as the bottom.
+      await scrollTo("alice", 19 * BUBBLE_PX);
+      addRow("alice", ME, "fresh");
+      await tick();
+      expect(scrollerOf("alice").scrollTop).toBe(21 * BUBBLE_PX);
+      expect(newMessagesButton("alice")).toBeUndefined();
+    }));
+
+  it("offers New messages to a reader who scrolled up, and jumps on click", () =>
+    withFakeLayout(async () => {
+      seedThread("alice", 20);
+      await dock();
+      await openChat("alice");
+      await scrollTo("alice", 100);
+      // A poll with nothing new changes nothing.
+      await tick();
+      expect(newMessagesButton("alice")).toBeUndefined();
+
+      addRow("alice", ME, "fresh");
+      await tick();
+      expect(scrollerOf("alice").scrollTop).toBe(100);
+
+      await click(newMessagesButton("alice")!);
+      expect(scrollerOf("alice").scrollTop).toBe(21 * BUBBLE_PX);
+      expect(document.activeElement).toBe(scrollerOf("alice"));
+      expect(newMessagesButton("alice")).toBeUndefined();
+
+      // Scrolling down by hand clears it too.
+      await scrollTo("alice", 100);
+      addRow("alice", ME, "fresh again");
+      await tick();
+      expect(newMessagesButton("alice")).toBeTruthy();
+      await scrollTo("alice", 22 * BUBBLE_PX);
+      expect(newMessagesButton("alice")).toBeUndefined();
+    }));
+
+  it("scrolls to the reader's own message when they send from further up", () =>
+    withFakeLayout(async () => {
+      seedThread("alice", 20);
+      await dock();
+      await openChat("alice");
+      await scrollTo("alice", 0);
+      await sendText("alice", "my reply");
+      expect(scrollerOf("alice").scrollTop).toBe(21 * BUBBLE_PX);
+      expect(newMessagesButton("alice")).toBeUndefined();
+    }));
+
+  it("forgets New messages when the window is minimized, and reopens at the bottom", () =>
+    withFakeLayout(async () => {
+      seedThread("alice", 20);
+      await dock();
+      await openChat("alice");
+      await scrollTo("alice", 0);
+      addRow("alice", ME, "fresh");
+      await tick();
+      expect(newMessagesButton("alice")).toBeTruthy();
+
+      await click(chatWindow("alice").querySelector('button[aria-label="Minimize"]')!);
+      await click(chatWindow("alice").querySelector('button[aria-label="Expand chat with Alice"]')!);
+      await settle();
+      expect(newMessagesButton("alice")).toBeUndefined();
+      expect(scrollerOf("alice").scrollTop).toBe(21 * BUBBLE_PX);
+    }));
+
+  it("keeps a failed send's error through polls until the draft is edited", async () => {
+    await dock();
+    await openChat("alice");
+    server.fail.POST = { status: 429, error: "Slow down — too many messages." };
+    await sendText("alice", "hello?");
+    addRow("alice", ME, "you there?");
+    await tick();
+    await tick();
+    expect(bubbles("alice").map((b) => b.text)).toEqual(["you there?"]);
+    const alert = chatWindow("alice").querySelector('[role="alert"]')!;
+    expect(alert.textContent).toBe("Slow down — too many messages.");
+    // Outside the scrolling list, so it shows wherever the reader is.
+    expect(scrollerOf("alice").contains(alert)).toBe(false);
+
+    await type(input("alice"), "hello");
+    expect(chatWindow("alice").querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("keeps a failed older page's error through polls until it is retried", async () => {
+    seedThread("alice", DIRECT_MESSAGE_PAGE_SIZE + 1);
+    await dock();
+    await openChat("alice");
+    server.fail.GET = { status: 500 };
+    await click(olderButton("alice")!);
+    await settle();
+    await tick();
+    expect(chatWindow("alice").textContent).toContain("Could not load older messages.");
+    await click(olderButton("alice")!);
+    await settle();
+    expect(chatWindow("alice").querySelector('[role="alert"]')).toBeNull();
   });
 
   it("drops an older page that answers after the thread switched peers", async () => {
