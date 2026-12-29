@@ -41,6 +41,7 @@ vi.mock("../src/dialogs/JudgeGradeDialog", () => ({
 }))
 
 import { FlowHistoryDialog } from "../src/dialogs/FlowHistoryDialog"
+import { createFlowAutoSaver } from "../src/state/flowAutoSave"
 import {
   getFlowAccountStatus,
   getRoundAccountStatus,
@@ -1065,6 +1066,67 @@ describe("FlowHistoryDialog — alongside auto-save", () => {
     const local = useFlowStore.getState().rounds[0]
     expect(getRoundAccountStatus(local)).toBe("saved")
     expect(getRoundAccountUpdatedAt(local)).toBe(ISO)
+  })
+
+  /** Runs a real auto-saver over the store's flows and answers what it sent. */
+  async function autoSaveStoreFlows() {
+    const save = vi.fn().mockResolvedValue({ conflict: false, summary: { clientId: 0, label: "", updatedAt: NEW } })
+    const saver = createFlowAutoSaver({ save, getMode: () => "saved" })
+    saver.schedule(useFlowStore.getState().flows)
+    await saver.flush()
+    saver.dispose()
+    return save.mock.calls.map(([flow, opts]) => [flow.id, flow.content, opts.baseUpdatedAt])
+  }
+
+  it("auto-saves edits to a flow loaded from the account, but not the load itself", async () => {
+    seed([makeFlow(1, "Local only")], [])
+    flowsClient.listSavedFlows.mockResolvedValue([{ clientId: 7, label: "AC", updatedAt: ISO }])
+    flowsClient.fetchSavedFlow.mockResolvedValue(makeFlow(7, "AC"))
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Load into this browser"))
+    expect(await autoSaveStoreFlows()).toEqual([])
+    useFlowStore.getState().updateFlowById(7, () => ({ content: "AC edited here" }))
+    expect(await autoSaveStoreFlows()).toEqual([[7, "AC edited here", ISO]])
+  })
+
+  it("opens a flow that was saved while archived un-archived, so its edits auto-save too", async () => {
+    flowsClient.listSavedFlows.mockResolvedValue([{ clientId: 7, label: "AC", updatedAt: ISO }])
+    flowsClient.fetchSavedFlow.mockResolvedValue(makeFlow(7, "AC", { archived: true }))
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Load into this browser"))
+    expect(useFlowStore.getState().flows[0].archived).toBe(false)
+    expect(await autoSaveStoreFlows()).toEqual([])
+    useFlowStore.getState().updateFlowById(7, () => ({ content: "edited" }))
+    expect(await autoSaveStoreFlows()).toEqual([[7, "edited", ISO]])
+  })
+
+  it("auto-saves edits to flows a loaded round brought in, not to a flow that was already here", async () => {
+    seed([makeFlow(1, "Local, maybe different")], [])
+    flowsClient.listSavedFlows.mockResolvedValue([1, 2, 3].map((clientId) => ({ clientId, label: `F${clientId}`, updatedAt: OLD })))
+    roundsClient.listSavedRounds.mockResolvedValue([{ clientId: 20, label: "Cloud round", updatedAt: ISO }])
+    roundsClient.fetchSavedRound.mockResolvedValue(makeRound(20, { flowIds: [1, 2, 3] }))
+    flowsClient.fetchSavedFlow.mockImplementation(async (id: number) => makeFlow(id, `Fetched ${id}`, id === 3 ? { archived: true } : {}))
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byLabel('Load "Cloud round" into this browser'))
+    expect(await autoSaveStoreFlows()).toEqual([])
+    for (const id of [1, 2, 3]) useFlowStore.getState().updateFlowById(id, () => ({ content: `Edited ${id}` }))
+    expect(await autoSaveStoreFlows()).toEqual([
+      [2, "Edited 2", OLD],
+      [3, "Edited 3", OLD],
+    ])
+  })
+
+  it("records no version for a round's flow the saved flows list doesn't have", async () => {
+    roundsClient.listSavedRounds.mockResolvedValue([{ clientId: 20, label: "Cloud round", updatedAt: ISO }])
+    roundsClient.fetchSavedRound.mockResolvedValue(makeRound(20, { flowIds: [2] }))
+    flowsClient.fetchSavedFlow.mockResolvedValue(makeFlow(2, "Fetched"))
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Load into this browser"))
+    expect(getFlowAccountStatus(useFlowStore.getState().flows[0])).toBe("unknown")
   })
 })
 

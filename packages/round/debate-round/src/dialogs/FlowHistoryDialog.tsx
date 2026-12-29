@@ -390,9 +390,28 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
   }
 
   /**
+   * Records flows just loaded from the account as saved, so edits on this
+   * device auto-save on top of the version opened. Pass each flow as it went
+   * into the store: opening one may change `archived`, and a baseline without
+   * that change would count as an edit. The versions come from the list, which
+   * was read before the flows were fetched: if it is older than a copy fetched,
+   * the next save conflicts instead of overwriting. A flow the list doesn't
+   * have gets no baseline.
+   */
+  const recordLoadedFlows = (loaded: readonly Flow[]) => {
+    if (cloudList.kind !== "loaded") return
+    for (const flow of loaded) {
+      const listed = cloudList.flows.find((f) => f.clientId === flow.id)
+      if (listed) recordFlowSavedToAccount(flow, listed.updatedAt)
+    }
+  }
+
+  /**
    * Loads a saved flow from the account into the local flow list —
    * replacing the local flow of the same id if one exists, or appending it
-   * — then switches to it and closes the dialog.
+   * — then switches to it and closes the dialog. A flow saved while archived
+   * opens un-archived, like one restored from history: archived flows are
+   * never auto-saved.
    */
   const handleLoadCloudFlow = async (clientId: number) => {
     const failLoad = (failure: unknown) => {
@@ -401,13 +420,15 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
     }
     setCloudActions((prev) => ({ ...prev, [clientId]: "loading" }))
     try {
-      const flow = await fetchSavedFlow(clientId)
-      if (!flow) {
+      const saved = await fetchSavedFlow(clientId)
+      if (!saved) {
         failLoad("missing")
         return
       }
+      const flow = saved.archived ? { ...saved, archived: false } : saved
       const existingIndex = flows.findIndex((f) => f.id === flow.id)
       const newFlows = existingIndex === -1 ? [...flows, flow] : flows.map((f, i) => (i === existingIndex ? flow : f))
+      recordLoadedFlows([flow])
       setFlows(newFlows)
       setSelected(existingIndex === -1 ? newFlows.length - 1 : existingIndex)
       onFlowOpened?.()
@@ -644,7 +665,9 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
       const listed = cloudRoundList.kind === "loaded" ? cloudRoundList.rounds.find((r) => r.clientId === clientId) : undefined
       if (listed) recordRoundSavedToAccount(round, listed.updatedAt)
 
-      handleLoadRoundFlows(round, mergedFlows)
+      const openedFlows = handleLoadRoundFlows(round, mergedFlows)
+      // Only the flows fetched just now: one already in this browser may differ from the account's.
+      recordLoadedFlows(openedFlows.filter((flow) => fetchedFlows.some((fetched) => fetched.id === flow.id)))
     } catch (error) {
       failLoad(error)
     }
@@ -788,8 +811,9 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
    * @param flowsOverride - The flow list to derive the archived/visible split from, defaulting to the
    *   store's current `flows`. Passed explicitly by `handleLoadCloudRound`, which merges freshly-fetched
    *   flows into `flows` in the same tick it calls this, before that update has re-rendered the closure.
+   * @returns The round's flows as they went into the store.
    */
-  const handleLoadRoundFlows = (round: Round, flowsOverride: Flow[] = flows) => {
+  const handleLoadRoundFlows = (round: Round, flowsOverride: Flow[] = flows): Flow[] => {
     const roundFlowIds = round.flowIds
 
     // Archive all flows except this round's flows
@@ -814,6 +838,7 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
         onOpenChange(false)
       }
     }
+    return roundFlows
   }
 
   /**
