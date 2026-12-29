@@ -88,6 +88,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+async function saveProfile() {
+  await act(async () => container.querySelector<HTMLButtonElement>('[title="Configure My Team profile"]')!.click())
+  const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Save Profile")
+  await act(async () => button!.click())
+}
+
 describe("TeamSection My Team profile sync", () => {
   it("renders normally when signed out, keeping the local profile", async () => {
     stubFetchSignedOut()
@@ -139,11 +145,6 @@ describe("TeamSection My Team profile sync", () => {
     )
     await renderSection()
 
-    const saveProfile = async () => {
-      await act(async () => container.querySelector<HTMLButtonElement>('[title="Configure My Team profile"]')!.click())
-      const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Save Profile")
-      await act(async () => button!.click())
-    }
     await saveProfile()
     await vi.waitFor(() =>
       expect(container.querySelector("[role=status]")?.textContent).toContain("didn't reach your account"),
@@ -155,6 +156,15 @@ describe("TeamSection My Team profile sync", () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     expect(container.querySelector("[role=status]")).toBeNull()
+  })
+
+  it("says a profile saved while signed out is in this browser only", async () => {
+    stubFetchSignedOut()
+    await renderSection()
+    await saveProfile()
+    await vi.waitFor(() =>
+      expect(container.querySelector("[role=status]")?.textContent).toContain("You're signed out"),
+    )
   })
 })
 

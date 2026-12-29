@@ -750,8 +750,17 @@ the profile is sent again; if it holds anything else, another device saved one s
 stands. It is also retried on `online`. A profile saved before the account could be read goes to
 the next account that loads, and always wins there. A `400` drops the change.
 
-Known gaps: a profile saved while signed out isn't sent to the account that signs in, and is
-replaced if that account has one.
+A profile saved while signed out (a `401`) is filed under `signed-out` with `replaces: [null]`, so
+the next account that loads gets it only if it has no profile and no unsent change of its own.
+Otherwise it is dropped. Saving an empty profile while signed out takes the waiting one back.
+
+Known gaps:
+
+- On a shared browser, a profile saved while signed out goes to whoever signs in next, if they
+  have none.
+- When the account already has a profile, the signed-out one is dropped without a message.
+- Profiles saved while signed out before this was added weren't recorded, so they are shown but
+  not sent.
 
 Tests: `test/myTeamProfileAccount.test.ts` and `test/TeamSection.test.tsx`.
 

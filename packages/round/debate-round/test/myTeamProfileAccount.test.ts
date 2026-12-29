@@ -40,6 +40,10 @@ function reply(status: number, body: unknown) {
   };
 }
 
+function pending() {
+  return JSON.parse(localStorage.getItem(PENDING_KEY) ?? "null");
+}
+
 /** Saves the way the dialog does: this browser first, then the account. */
 function save(value: MyTeamProfile) {
   saveMyTeamProfile(value);
@@ -170,7 +174,7 @@ describe("My Team profile account sync", () => {
     await vi.waitFor(() => expect(server.stored.u1).toEqual(NEW));
   });
 
-  it("only saves in this browser when signed out", async () => {
+  it("keeps a profile saved while signed out for later, and sends nothing", async () => {
     server.user = null;
     const loading = loadMyTeamProfile();
     expect(await save(NEW)).toBe("signed-out");
@@ -178,7 +182,72 @@ describe("My Team profile account sync", () => {
     expect(await save(OTHER)).toBe("signed-out");
     expect(getMyTeamProfile()).toEqual(OTHER);
     expect(server.puts).toEqual([]);
-    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    expect(pending()).toEqual({ "signed-out": { profile: OTHER, replaces: [null] } });
+  });
+
+  describe("saved while signed out", () => {
+    beforeEach(async () => {
+      server.user = null;
+      await loadMyTeamProfile();
+      await save(NEW);
+      server.user = "u1";
+    });
+
+    it("goes to the account that signs in, once", async () => {
+      server.stored.u1 = null;
+      expect(await loadMyTeamProfile()).toEqual(NEW);
+      expect(server.stored.u1).toEqual(NEW);
+      expect(pending()).toBeNull();
+
+      server.user = "u2";
+      await loadMyTeamProfile();
+      expect(server.puts).toEqual([NEW]);
+    });
+
+    it("never replaces a profile the account already has", async () => {
+      expect(await loadMyTeamProfile()).toEqual(OLD);
+      expect(server.puts).toEqual([]);
+      expect(pending()).toBeNull();
+    });
+
+    it("is kept for that account when its first save fails", async () => {
+      server.stored.u1 = null;
+      server.putStatus = 500;
+      expect(await loadMyTeamProfile()).toEqual(NEW);
+      expect(Object.keys(pending())).toEqual(["u1"]);
+
+      server.putStatus = 200;
+      await loadMyTeamProfile();
+      expect(server.stored.u1).toEqual(NEW);
+      expect(pending()).toBeNull();
+    });
+
+    it("comes after the account's own unsent profile", async () => {
+      server.stored.u1 = null;
+      localStorage.setItem(
+        PENDING_KEY,
+        JSON.stringify({ ...pending(), u1: { profile: OTHER, replaces: [null] } }),
+      );
+      expect(await loadMyTeamProfile()).toEqual(OTHER);
+      expect(server.puts).toEqual([OTHER]);
+      expect(pending()).toBeNull();
+    });
+
+    it("is taken back by saving an empty one", async () => {
+      server.user = null;
+      await save({ school: "", email1: "", email2: "" });
+      expect(pending()).toBeNull();
+    });
+  });
+
+  it("refiles a profile saved before the browser turned out to be signed out", async () => {
+    server.getStatus = 500;
+    await save(NEW);
+    expect(Object.keys(pending())).toEqual([""]);
+
+    server.user = null;
+    await loadMyTeamProfile();
+    expect(pending()).toEqual({ "signed-out": { profile: NEW, replaces: [null] } });
   });
 
   it("ignores a corrupt pending entry", async () => {
