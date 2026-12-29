@@ -349,13 +349,14 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
 
     async saveHistory(id, history) {
       const numericId = Number(id)
-      if (!Number.isInteger(numericId)) return
+      if (!Number.isInteger(numericId)) return false
       const db = await getDBFromContext()
-      await updateOwnDebate(db, userId, numericId, (record) => {
+      const written = await updateOwnDebate(db, userId, numericId, (record) => {
         if (history.length < record.history.length) return false
         record.history = history
         return {}
       })
+      return written === "saved"
     },
 
     async setDebrief(id, debrief) {

@@ -885,9 +885,9 @@ describe("createPracticeVsAiStore transcripts", () => {
   it("keeps the user's speeches beside the bot's, and never a shorter transcript", async () => {
     const store = createPracticeVsAiStore("user-1")
     const id = await store.createDebate(round)
-    await store.saveHistory!(id, [user, bot])
+    expect(await store.saveHistory!(id, [user, bot])).toBe(true)
     expect((await store.getDebate(id))?.history).toEqual([user, bot])
-    await store.saveHistory!(id, [bot])
+    expect(await store.saveHistory!(id, [bot])).toBe(false)
     expect((await store.getDebate(id))?.history).toEqual([user, bot])
   })
 
@@ -902,7 +902,7 @@ describe("createPracticeVsAiStore transcripts", () => {
   it("ignores another user's round, a missing one and a malformed id", async () => {
     const id = await createPracticeVsAiStore("user-1").createDebate(round)
     const other = createPracticeVsAiStore("user-2")
-    for (const target of [id, "999", "abc"]) await other.saveHistory!(target, [user])
+    for (const target of [id, "999", "abc"]) expect(await other.saveHistory!(target, [user])).toBe(false)
     expect((await createPracticeVsAiStore("user-1").getDebate(id))?.history).toEqual([])
   })
 })

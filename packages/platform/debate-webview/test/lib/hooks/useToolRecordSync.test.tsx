@@ -49,6 +49,7 @@ import { useToolRecordSync } from "../../../src/lib/hooks/useToolRecordSync"
 import {
   PENDING_TOOL_RECORD_CHANGES_KEY,
   readPendingToolRecordChanges,
+  updatePendingToolRecordChanges,
 } from "@debate-ai/research-evidence/src/account-sync/pending-tool-record-changes"
 import { getToolSyncSnapshot } from "../../../src/lib/tools/tool-sync-store"
 import {
@@ -220,6 +221,36 @@ describe("useToolRecordSync", () => {
     expect(autoSync.notePendingToolRecordChanges.mock.invocationCallOrder[0]).toBeLessThan(
       mirror.hydrateToolRecords.mock.invocationCallOrder[0]!,
     )
+  })
+
+  it("lists the last edits when the session ends, before forgetting the account and its baseline", async () => {
+    localStorage.removeItem(PENDING_TOOL_RECORD_CHANGES_KEY)
+    session.current = { isAuthenticated: true, isLoading: false, user: { id: "user-1" } }
+    const hook = await render()
+    autoSync.resetToolRecordAutoSync.mockClear()
+    autoSync.notePendingToolRecordChanges.mockImplementationOnce(() => {
+      expect(autoSync.resetToolRecordAutoSync).not.toHaveBeenCalled()
+      updatePendingToolRecordChanges("drillSets", { saved: ["set-1"] })
+    })
+
+    session.current = { isAuthenticated: false, isLoading: false, user: null }
+    await hook.rerender(undefined)
+    await flush()
+    expect(JSON.parse(localStorage.getItem(PENDING_TOOL_RECORD_CHANGES_KEY)!)).toEqual({
+      accountId: "user-1",
+      collections: { drillSets: { saves: ["set-1"], deletes: [] } },
+    })
+    localStorage.removeItem(PENDING_TOOL_RECORD_CHANGES_KEY)
+  })
+
+  it("doesn't take a merge's own writes for edits when the session ends during it", async () => {
+    mirror.hydrateToolRecords.mockImplementation(() => new Promise(() => {}))
+    session.current = { isAuthenticated: true, isLoading: false, user: { id: "user-1" } }
+    const hook = await render()
+    session.current = { isAuthenticated: false, isLoading: false, user: null }
+    await hook.rerender(undefined)
+    await flush()
+    expect(autoSync.notePendingToolRecordChanges).not.toHaveBeenCalled()
   })
 
   it("skips the merge when this tab reconciled recently", async () => {
