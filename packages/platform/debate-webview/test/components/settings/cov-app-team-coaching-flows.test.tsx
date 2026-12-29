@@ -69,11 +69,40 @@ describe("TeamCoachingSection — visibility", () => {
     expect(view.container.innerHTML).toBe("");
   });
 
-  it("renders nothing when the plan lookup and every route fail", async () => {
+  it("says so when nothing could be loaded, and Try again brings the roster in", async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error("offline")) as unknown as typeof fetch;
+    mount(<TeamCoachingSection />);
+    await flush();
+    expect(document.querySelector("[role=alert]")!.textContent).toContain("Couldn't check for team tools");
+    expect(bodyText()).not.toContain("Students (");
+
+    mockFetch(routes());
+    click(button("Try again"));
+    await flush();
+    expect(document.querySelector("[role=alert]")).toBeNull();
+    expect(bodyText()).toContain("Students (2 / 3)");
+  });
+
+  it("asks a busy plan lookup again by itself", async () => {
+    const busy = () => new Response("{}", { status: 503, headers: { "Retry-After": "0" } });
+    await render("research-team", [{ match: "/api/stripe/subscription", respond: busy, once: true }]);
+    await flush();
+    expect(document.querySelector("[role=alert]")).toBeNull();
+    expect(bodyText()).toContain("Students (2 / 3)");
+  });
+
+  it("renders nothing for a signed-out visitor", async () => {
+    mockFetch([{ match: "/api/team/my-assignments", respond: { error: "Sign in" }, status: 401 }, ...routes("free")]);
     const view = mount(<TeamCoachingSection />);
     await flush();
     expect(view.container.innerHTML).toBe("");
+  });
+
+  it("tells a student when their assignments couldn't be loaded", async () => {
+    mockFetch([{ match: "/api/team/my-assignments", respond: { busy: true }, status: 503 }, ...routes("free")]);
+    mount(<TeamCoachingSection />);
+    await flush();
+    expect(document.querySelector("[role=alert]")!.textContent).toContain("Couldn't check for team tools");
   });
 
   it("shows only 'Assigned to you' for a student on a free plan", async () => {
@@ -110,6 +139,7 @@ describe("TeamCoachingSection — visibility", () => {
     await flush();
     expect(bodyText()).toContain("Assigned to you");
     expect(bodyText()).not.toContain("Students (");
+    expect(document.querySelector("[role=alert]")!.textContent).toContain("Some of this couldn't be loaded");
   });
 });
 
@@ -155,6 +185,23 @@ describe("TeamCoachingSection — roster", () => {
     click(button("Assign"));
     await flush();
     expect(calls.find((c) => c.method === "POST" && c.url === "/api/team/assignments")!.body).toMatchObject({ studentEmails: null });
+  });
+
+  it("keeps the roster on screen, marked out of date, when the reload after a change fails", async () => {
+    await render();
+    mockFetch([{ method: "GET", match: "/api/", respond: { error: "x" }, status: 500 }, ...routes()]);
+    click(button("Remove"));
+    await flush();
+    expect(bodyText()).toContain("Students (2 / 3)");
+    expect(document.querySelector("[role=alert]")!.textContent).toContain("out of date");
+  });
+
+  it("drops the roster once the plan is read and has lapsed", async () => {
+    await render();
+    mockFetch(routes("free"));
+    click(button("Remove"));
+    await flush();
+    expect(bodyText()).not.toContain("Students (");
   });
 
   it("shows the server's error when adding fails and keeps the email", async () => {
