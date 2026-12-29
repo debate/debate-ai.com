@@ -421,24 +421,45 @@ export async function uploadLiveSegment(
   return data.seq
 }
 
-/** Switches a round's stream on or off. Never throws; returns the stream id or null. */
-export async function registerLiveRound(
+/**
+ * Why a stream change wasn't confirmed: `signed-out` (401), `not-allowed`
+ * (403, the stream belongs to other people), or `failed` (offline, busy, an
+ * answer that was lost or unreadable), where asking again may work.
+ */
+export type LiveRegistrationFailure = "signed-out" | "not-allowed" | "failed"
+
+export type LiveRegistrationOutcome = { ok: true; id: string } | { ok: false; reason: LiveRegistrationFailure }
+
+/** Switches a round's stream on or off, or updates its details. Never throws. */
+export async function sendLiveRegistration(
   registration: LiveRoundRegistration,
   endpoint = LIVE_ROUNDS_ENDPOINT,
   fetchImpl: typeof fetch = fetch,
-): Promise<string | null> {
+): Promise<LiveRegistrationOutcome> {
   try {
     const res = await fetchImpl(endpoint, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(registration),
     })
-    if (!res.ok) return null
+    if (!res.ok) {
+      return { ok: false, reason: res.status === 401 ? "signed-out" : res.status === 403 ? "not-allowed" : "failed" }
+    }
     const data = (await res.json().catch(() => ({}))) as { id?: string }
-    return isLiveStreamId(data.id) ? data.id : null
+    return isLiveStreamId(data.id) ? { ok: true, id: data.id } : { ok: false, reason: "failed" }
   } catch {
-    return null
+    return { ok: false, reason: "failed" }
   }
+}
+
+/** {@link sendLiveRegistration} for callers that only need the stream id: null when it wasn't confirmed. */
+export async function registerLiveRound(
+  registration: LiveRoundRegistration,
+  endpoint = LIVE_ROUNDS_ENDPOINT,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string | null> {
+  const outcome = await sendLiveRegistration(registration, endpoint, fetchImpl)
+  return outcome.ok ? outcome.id : null
 }
 
 /** Reads one stream (and its segments after `after`), or null when it can't be read. */
