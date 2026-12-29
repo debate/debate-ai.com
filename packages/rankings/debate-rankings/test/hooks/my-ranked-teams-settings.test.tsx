@@ -105,7 +105,7 @@ describe("MyRankedTeamsSettings", () => {
   });
 
   it("saves the edited draft and says it reached the account", async () => {
-    m.mine.save.mockResolvedValue(true);
+    m.mine.save.mockResolvedValue("saved");
     const root = await show();
     await choose(root.querySelector("select") as HTMLSelectElement, "assistant");
     await type(root.querySelector('input[maxlength="160"]') as HTMLInputElement, "Sam");
@@ -118,16 +118,41 @@ describe("MyRankedTeamsSettings", () => {
   });
 
   it("says when the save only reached this browser", async () => {
-    m.mine.save.mockResolvedValue(false);
+    m.mine.save.mockResolvedValue("signed-out");
     const root = await show();
     await type(root.querySelector('input[maxlength="160"]') as HTMLInputElement, "Sam");
     await click(saveButton(root));
     expect(root.textContent).toContain("Saved in this browser — sign in to keep it on every device.");
   });
 
+  it.each([
+    ["unsent", "It will be sent again when you're back online"],
+    ["refused", "Your account didn't accept this team."],
+  ])("explains a save that ended %s", async (result, message) => {
+    m.mine.save.mockResolvedValue(result);
+    const root = await show();
+    await type(root.querySelector('input[maxlength="160"]') as HTMLInputElement, "Sam");
+    await click(saveButton(root));
+    expect(root.querySelector('[role="status"]')?.textContent).toContain(message);
+  });
+
+  it("keeps an edit made while a save is on its way", async () => {
+    let finish = (_result: string) => {};
+    m.mine.save.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const root = await show();
+    const partner = root.querySelector('input[maxlength="160"]') as HTMLInputElement;
+    await type(partner, "Sam");
+    await click(saveButton(root));
+    await type(partner, "Sam Lee");
+    await flush(() => finish("saved"));
+    expect(partner.value).toBe("Sam Lee");
+    expect(saveButton(root).disabled).toBe(false);
+    expect(root.textContent).not.toContain("Saved to your account.");
+  });
+
   it("clears a division's team when the empty choice is picked", async () => {
     m.mine.value = { role: "debater", partner: "", teams: { hspf: teamSlug(AW), hsld: teamSlug(SC) } };
-    m.mine.save.mockResolvedValue(true);
+    m.mine.save.mockResolvedValue("saved");
     const root = await show();
     await choose(select(root, "HS PF"), "");
     await click(saveButton(root));
