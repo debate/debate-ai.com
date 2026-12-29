@@ -7,7 +7,8 @@
  * Saved to `localStorage` for every visitor and mirrored to the account as
  * `/api/settings`' `myRankedTeams` field (column `my_ranked_teams`) when
  * signed in — a whole-value replace, like `myTeamProfile`. This module holds
- * the shape, the validation the route runs, and the client calls.
+ * the shape, the validation the route runs, and the client calls;
+ * `myRankedTeamsAccount.ts` decides which copy wins and retries failed saves.
  * @module leaderboard/my-ranked-teams/my-ranked-teams
  */
 
@@ -125,25 +126,24 @@ export function saveMyRankedTeams(value: MyRankedTeams): void {
   globalThis.dispatchEvent?.(new Event(MY_RANKED_TEAMS_EVENT))
 }
 
-/**
- * The account's copy: the value, `null` when the account has none, or
- * `undefined` when signed out or offline (keep the local copy).
- */
-export async function fetchAccountMyRankedTeams(): Promise<MyRankedTeams | null | undefined> {
-  try {
-    const res = await fetch("/api/settings", { credentials: "same-origin" })
-    if (!res.ok) return undefined
-    const body = (await res.json()) as { myRankedTeams?: unknown }
-    if (body.myRankedTeams == null) return null
-    const result = validateMyRankedTeams(body.myRankedTeams)
-    return result.ok ? result.value : null
-  } catch {
-    return undefined
-  }
+/** What `/api/settings` answered: whose account it is, and its value (`null` when it has none). */
+export interface AccountMyRankedTeams {
+  accountId: string | null
+  value: MyRankedTeams | null
 }
 
-/** Mirrors `value` to the account; `false` when signed out or the save failed. */
-export async function saveAccountMyRankedTeams(value: MyRankedTeams): Promise<boolean> {
+/** The account's copy, or `null` when signed out. Rejects when it couldn't be read. */
+export async function fetchAccountMyRankedTeams(): Promise<AccountMyRankedTeams | null> {
+  const res = await fetch("/api/settings", { credentials: "same-origin" })
+  if (res.status === 401) return null
+  if (!res.ok) throw new Error(`Failed to load account settings (${res.status}).`)
+  const body = (await res.json()) as { myRankedTeams?: unknown }
+  const result = validateMyRankedTeams(body.myRankedTeams)
+  return { accountId: res.headers.get("X-Account-Id"), value: result.ok ? result.value : null }
+}
+
+/** Sends `value` to the account. Resolves to the HTTP status, or `0` when no answer came. */
+export async function putAccountMyRankedTeams(value: MyRankedTeams): Promise<number> {
   try {
     const res = await fetch("/api/settings", {
       method: "PUT",
@@ -151,8 +151,8 @@ export async function saveAccountMyRankedTeams(value: MyRankedTeams): Promise<bo
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ myRankedTeams: value }),
     })
-    return res.ok
+    return res.status
   } catch {
-    return false
+    return 0
   }
 }

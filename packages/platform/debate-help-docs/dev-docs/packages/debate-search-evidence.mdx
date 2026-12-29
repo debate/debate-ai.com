@@ -170,6 +170,30 @@ Known gaps:
   every page and dock frame loads the whole catalog. Before fixing that, keep the watcher's baseline
   across loads, or a page that skips the merge uploads every local record over newer copies.
 
+## Saved Argument Library collections
+
+`useSavedArgumentCollections` keeps the list in this browser and in
+`user_settings.saved_argument_collections`. `src/state/savedArgumentCollectionsSync.ts` reads the
+account once per page load and sends each add, remove, rename or tag change as one op.
+
+An op the account hasn't confirmed is kept in `localStorage`
+(`saved-argument-collections:pendingAccountChanges`), in order, filed by the `X-Account-Id` that
+`GET /api/settings` answers with. Each page load replays those ops over the account's list with
+`applySavedArgumentCollectionOp`, the reducer the route uses, and sends them again; within the page
+they go out with the next change or on `online`. Sending stops at the first op that fails, since a
+later one may depend on it. A `400` (name taken, list full, collection gone) drops the op.
+
+An op made before the account answered, or while it couldn't be read, goes to the next account that
+loads. It isn't kept in a signed-out browser.
+
+Known gaps:
+
+- Collections saved while signed out aren't sent to the account that signs in, whose list replaces them.
+- The page doesn't say when a change is waiting to be sent. A change the account refuses stays in
+  the list until the next page load, with no message.
+
+Tests: `test/savedArgumentCollectionsSync.test.ts`, `test/useSavedArgumentCollections.hook.test.ts`.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

@@ -8,7 +8,7 @@ import {
   getMyRankedTeams,
   normalizeMyRankedTeamsPatch,
   parseMyRankedTeams,
-  saveAccountMyRankedTeams,
+  putAccountMyRankedTeams,
   saveMyRankedTeams,
   serializeMyRankedTeams,
   validateMyRankedTeams,
@@ -103,36 +103,41 @@ describe("local storage copy", () => {
 });
 
 describe("account copy", () => {
-  it("fetches a valid saved value", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ myRankedTeams: saved })));
-    expect(await fetchAccountMyRankedTeams()).toEqual(saved);
+  it("fetches a valid saved value and whose account it is", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ myRankedTeams: saved }), { headers: { "X-Account-Id": "u1" } })),
+    );
+    expect(await fetchAccountMyRankedTeams()).toEqual({ accountId: "u1", value: saved });
   });
 
-  it("is null when the account has none or an invalid one", async () => {
+  it("has no value when the account has none or an invalid one", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({})));
-    expect(await fetchAccountMyRankedTeams()).toBeNull();
+    expect(await fetchAccountMyRankedTeams()).toEqual({ accountId: null, value: null });
     vi.stubGlobal("fetch", vi.fn(async () => json({ myRankedTeams: { role: "bad" } })));
-    expect(await fetchAccountMyRankedTeams()).toBeNull();
+    expect(await fetchAccountMyRankedTeams()).toEqual({ accountId: null, value: null });
   });
 
-  it("is undefined when signed out, failing or offline, so the local copy stays", async () => {
+  it("is null when signed out, and rejects when failing or offline", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({}, 401)));
-    expect(await fetchAccountMyRankedTeams()).toBeUndefined();
+    expect(await fetchAccountMyRankedTeams()).toBeNull();
+    vi.stubGlobal("fetch", vi.fn(async () => json({}, 503)));
+    await expect(fetchAccountMyRankedTeams()).rejects.toThrow("503");
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
-    expect(await fetchAccountMyRankedTeams()).toBeUndefined();
+    await expect(fetchAccountMyRankedTeams()).rejects.toThrow("offline");
   });
 
-  it("PUTs the value and reports success or failure", async () => {
+  it("PUTs the value and reports the status, or 0 without an answer", async () => {
     const impl = vi.fn(async () => json({}));
     vi.stubGlobal("fetch", impl);
-    expect(await saveAccountMyRankedTeams(saved)).toBe(true);
+    expect(await putAccountMyRankedTeams(saved)).toBe(200);
     const [url, init] = impl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/settings");
     expect(init.method).toBe("PUT");
     expect(JSON.parse(init.body as string)).toEqual({ myRankedTeams: saved });
     vi.stubGlobal("fetch", vi.fn(async () => json({}, 401)));
-    expect(await saveAccountMyRankedTeams(saved)).toBe(false);
+    expect(await putAccountMyRankedTeams(saved)).toBe(401);
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
-    expect(await saveAccountMyRankedTeams(saved)).toBe(false);
+    expect(await putAccountMyRankedTeams(saved)).toBe(0);
   });
 });

@@ -247,6 +247,9 @@ const DEVICE_LOCAL = new Set([
   "sprintSessions:pendingAccountDeletes",
   // The brainstorm timer change the account hasn't confirmed yet, per account (`pendingBrainstormTimerChange.ts`).
   "brainstormSessionTimer:pendingAccountChange",
+  // Argument Library collections changed here that the account hasn't confirmed yet, per account
+  // (`savedArgumentCollectionsSync.ts`).
+  "saved-argument-collections:pendingAccountChanges",
   // Reminder opt-ins/outs this device made that the account hasn't confirmed yet (`pendingLapseReminderChanges.ts`).
   "streakLapseReminders:pendingAccountChanges",
   // Flow editor settings changed here that the account hasn't confirmed yet, per account (`pendingAccountSettings.ts`).
@@ -259,6 +262,8 @@ const DEVICE_LOCAL = new Set([
   "outline-filter-presets:pendingAccountChanges",
   // The "My Team" profile saved here that the account hasn't confirmed yet, per account (`myTeamProfileAccount.ts`).
   "myTeamProfile:pendingAccountChange",
+  // The same for the ranked "My team" picked on `/settings` (`myRankedTeamsAccount.ts`).
+  "myRankedTeams:pendingAccountChange",
   // The same for the Debate Editor settings changed on `/settings` (`pending-editor-preferences.ts`).
   "debate-editor-preferences-pending",
   // Research-goal edits this device made that the account hasn't confirmed yet (`pendingResearchGoalChanges.ts`).

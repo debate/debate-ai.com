@@ -99,6 +99,8 @@
     "./src/leaderboard/lib/schoolMascots.ts": "./src/leaderboard/lib/schoolMascots.ts",
     "./src/leaderboard/my-ranked-teams/my-ranked-teams": "./src/leaderboard/my-ranked-teams/my-ranked-teams.ts",
     "./src/leaderboard/my-ranked-teams/my-ranked-teams.ts": "./src/leaderboard/my-ranked-teams/my-ranked-teams.ts",
+    "./src/leaderboard/my-ranked-teams/myRankedTeamsAccount": "./src/leaderboard/my-ranked-teams/myRankedTeamsAccount.ts",
+    "./src/leaderboard/my-ranked-teams/myRankedTeamsAccount.ts": "./src/leaderboard/my-ranked-teams/myRankedTeamsAccount.ts",
     "./src/leaderboard/my-ranked-teams/useMyRankedTeams": "./src/leaderboard/my-ranked-teams/useMyRankedTeams.ts",
     "./src/leaderboard/my-ranked-teams/useMyRankedTeams.ts": "./src/leaderboard/my-ranked-teams/useMyRankedTeams.ts",
     "./src/leaderboard/network/headToHeadNetwork": "./src/leaderboard/network/headToHeadNetwork.ts",
