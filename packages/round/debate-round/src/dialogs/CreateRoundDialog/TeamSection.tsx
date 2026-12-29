@@ -11,7 +11,7 @@ import { Autocomplete } from "../../ui/primitives/autocomplete"
 import { debateStyles, debateStyleMap } from "@debate-ai/timer/src/formats/debate-format-times"
 import { IconAffBubble, IconNegBubble } from "@debate-ai/icons/app-icons"
 import { getMyTeamProfile, saveMyTeamProfile, type MyTeamProfile } from "../../state/myTeamProfile"
-import { fetchUserSettings, saveUserSettings } from "../../round/user-settings-client"
+import { loadMyTeamProfile, syncMyTeamProfile, type MyTeamProfileSaveResult } from "../../state/myTeamProfileAccount"
 import { searchSchools } from "../../cache/client-cache"
 import { loadFieldForTournamentName, mergeSchoolOptions, type TournamentField } from "../../round/tournament-field"
 import { UserAutocomplete } from "./UserAutocomplete"
@@ -280,7 +280,7 @@ export function TeamSection({
   const [showAffConfig, setShowAffConfig] = useState(false)
   const [showNegConfig, setShowNegConfig] = useState(false)
   const [profile, setProfile] = useState<MyTeamProfile>(() => getMyTeamProfile())
-  const remoteAvailableRef = useRef(false)
+  const [profileSave, setProfileSave] = useState<MyTeamProfileSaveResult | null>(null)
   const tournamentField = useTournamentField(tournamentName, styleKey)
 
   /** School suggestions: the tournament's schools first, then the usual list. */
@@ -293,29 +293,13 @@ export function TeamSection({
   const affFilled = affDebater1.trim() !== "" && (isOnePerson || affDebater2.trim() !== "")
   const negFilled = negDebater1.trim() !== "" && (isOnePerson || negDebater2.trim() !== "")
 
-  // Account-linked "My Team" profile — TODO.md idea #17's "create user
-  // settings and link user db" follow-up. Local-first (the profile above
-  // already works fully signed out): on mount, best-effort pull the
-  // account's saved profile (if any) and let it win over whatever was
-  // already in this browser's localStorage, mirroring
-  // `useResearchProgressGoalSync`'s same "merge in the account's synced
-  // value on mount" shape. A failed/signed-out load just keeps the local
-  // profile, matching `UserSettingsPanel`'s same tolerance.
+  // The account's "My Team" profile wins over this browser's when the dialog
+  // opens, except for a change the account never got (`myTeamProfileAccount.ts`).
   useEffect(() => {
     let cancelled = false
-    fetchUserSettings()
-      .then((remote) => {
-        if (cancelled || remote === null) return
-        remoteAvailableRef.current = true
-        if (remote.myTeamProfile) {
-          saveMyTeamProfile(remote.myTeamProfile)
-          setProfile(remote.myTeamProfile)
-        }
-      })
-      .catch(() => {
-        // Signed in but the load failed (network/server error) — keep
-        // whatever's already local rather than blocking the dialog.
-      })
+    loadMyTeamProfile().then((loaded) => {
+      if (!cancelled) setProfile(loaded)
+    })
     return () => {
       cancelled = true
     }
@@ -379,15 +363,19 @@ export function TeamSection({
     setProfile(updated)
     if (affMyTeam) applyProfile(setAffSchool, setAffDebater1, setAffDebater2, true, updated)
     if (negMyTeam) applyProfile(setNegSchool, setNegDebater1, setNegDebater2, true, updated)
-    if (remoteAvailableRef.current) {
-      saveUserSettings({ myTeamProfile: updated }).catch(() => {
-        // Best-effort — the local save above already succeeded.
-      })
-    }
+    setProfileSave(null)
+    void syncMyTeamProfile(updated).then(setProfileSave)
   }
 
   return (
     <div className="grid grid-cols-2 gap-4">
+      {(profileSave === "unsent" || profileSave === "refused") && (
+        <p role="status" className="col-span-2 text-xs text-muted-foreground">
+          {profileSave === "unsent"
+            ? "Your My Team profile is saved in this browser, but didn't reach your account. It will be sent again when you're back online or next open this window."
+            : "Your account didn't accept your My Team profile. Shorten the school or emails and save it again."}
+        </p>
+      )}
       {/* Affirmative Team */}
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-blue-500 flex items-center gap-1.5">

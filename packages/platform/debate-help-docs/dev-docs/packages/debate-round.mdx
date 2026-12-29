@@ -737,6 +737,24 @@ devices until it is retried.
 Tests: `test/accountPresetStore.test.ts`, `test/useWordLimitPresets.hook.test.ts` and
 `debate-practice-drills`' `test/useOutlineFilterPresets.coverage.test.tsx`.
 
+## My Team profile saved to the account
+
+The round dialog's **My Team** profile (`user_settings.my_team_profile`) lives in `localStorage`
+(`state/myTeamProfile.ts`) and is sent whole. `state/myTeamProfileAccount.ts` reads the account
+each time the dialog opens and runs its requests one at a time.
+
+A profile the account hasn't confirmed is kept in `localStorage`
+(`myTeamProfile:pendingAccountChange`), filed by `X-Account-Id`, with every value the account may
+have held before it. The next load compares: if the account still holds one of those, or nothing,
+the profile is sent again; if it holds anything else, another device saved one since and that one
+stands. It is also retried on `online`. A profile saved before the account could be read goes to
+the next account that loads, and always wins there. A `400` drops the change.
+
+Known gaps: a profile saved while signed out isn't sent to the account that signs in, and is
+replaced if that account has one.
+
+Tests: `test/myTeamProfileAccount.test.ts` and `test/TeamSection.test.tsx`.
+
 ## Tests
 
 ```bash
