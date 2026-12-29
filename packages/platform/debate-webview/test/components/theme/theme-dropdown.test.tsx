@@ -6,8 +6,8 @@ import { flush, renderHook, type RenderedHook } from "../../helpers/render-hook"
 const mocks = vi.hoisted(() => ({
   setTheme: vi.fn(),
   theme: { theme: "light" as string | undefined, resolvedTheme: "light" as string | undefined },
-  fetchUserSettings: vi.fn(),
-  saveUserSettings: vi.fn(),
+  loadAccountPreferences: vi.fn(),
+  saveAccountPreferences: vi.fn(),
   resetFontFamilyToTheme: vi.fn(),
 }));
 
@@ -17,8 +17,8 @@ vi.mock("next-themes", () => ({
 
 vi.mock("@debate-ai/round", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/round")>()),
-  fetchUserSettings: mocks.fetchUserSettings,
-  saveUserSettings: mocks.saveUserSettings,
+  loadAccountPreferences: mocks.loadAccountPreferences,
+  saveAccountPreferences: mocks.saveAccountPreferences,
   resetFontFamilyToTheme: mocks.resetFontFamilyToTheme,
 }));
 
@@ -38,8 +38,8 @@ beforeEach(() => {
   document.documentElement.className = "";
   mocks.theme.theme = "light";
   mocks.theme.resolvedTheme = "light";
-  mocks.fetchUserSettings.mockResolvedValue(null);
-  mocks.saveUserSettings.mockResolvedValue(undefined);
+  mocks.loadAccountPreferences.mockResolvedValue(null);
+  mocks.saveAccountPreferences.mockResolvedValue({});
   mocks.resetFontFamilyToTheme.mockReturnValue(false);
 });
 
@@ -93,7 +93,7 @@ describe("useThemeState", () => {
   });
 
   it("adopts the account's theme and mode when they differ from this device", async () => {
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "dark" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "dark" });
     const { result } = await mountHook();
     expect(result.current.colorTheme).toBe("cyberpunk");
     expect(localStorage.getItem("color-theme")).toBe("cyberpunk");
@@ -103,41 +103,58 @@ describe("useThemeState", () => {
   });
 
   it("ignores invalid values from the account and survives a failed load", async () => {
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "bogus", themeMode: "sepia" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "bogus", themeMode: "sepia" });
     const { result } = await mountHook();
     expect(result.current.colorTheme).toBe("nature");
     expect(mocks.setTheme).not.toHaveBeenCalled();
     await rendered!.unmount();
 
-    mocks.fetchUserSettings.mockRejectedValue(new Error("offline"));
+    mocks.loadAccountPreferences.mockRejectedValue(new Error("offline"));
     const again = await mountHook();
     expect(again.result.current.colorTheme).toBe("nature");
   });
 
-  it("picks a theme: saves locally, swaps the root class, and does not sync when signed out", async () => {
+  it("picks a theme: saves locally, swaps the root class, and works signed out", async () => {
+    mocks.saveAccountPreferences.mockResolvedValue(null);
     const { result } = await mountHook();
     await flush(() => result.current.handleThemeChange("bubblegum"));
     expect(result.current.colorTheme).toBe("bubblegum");
     expect(localStorage.getItem("color-theme")).toBe("bubblegum");
     expect(document.documentElement.classList.contains("theme-bubblegum")).toBe(true);
     expect(document.documentElement.classList.contains("theme-nature")).toBe(false);
-    expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+  });
+
+  it("hands over a theme and mode picked before the account has answered", async () => {
+    mocks.loadAccountPreferences.mockReturnValue(new Promise(() => {}));
+    const { result } = await mountHook();
+    await flush(() => result.current.handleThemeChange("bubblegum"));
+    await flush(() => result.current.setMode("dark"));
+    expect(mocks.saveAccountPreferences.mock.calls).toEqual([[{ colorTheme: "bubblegum" }], [{ themeMode: "dark" }]]);
+  });
+
+  it("doesn't record a custom theme picked signed out as the account's", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
+    const custom = upsertCustomTheme(createDefaultCustomTheme("Guest"));
+    mocks.saveAccountPreferences.mockResolvedValue(null);
+    const { result } = await mountHook();
+    await flush(() => result.current.handleThemeChange(custom.id));
+    expect(localStorage.getItem("color-theme-account")).toBeNull();
   });
 
   it("syncs a picked theme to the account when signed in, resetting the font if one was overridden", async () => {
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
     const { result } = await mountHook();
     await flush(() => result.current.handleThemeChange("new-york"));
-    expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ colorTheme: "new-york" });
+    expect(mocks.saveAccountPreferences).toHaveBeenLastCalledWith({ colorTheme: "new-york" });
 
     mocks.resetFontFamilyToTheme.mockReturnValue(true);
     await flush(() => result.current.handleThemeChange("twitter"));
-    expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ colorTheme: "twitter", fontFamily: "system-default" });
+    expect(mocks.saveAccountPreferences).toHaveBeenLastCalledWith({ colorTheme: "twitter", fontFamily: "system-default" });
   });
 
   it("ignores a failed account sync", async () => {
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
-    mocks.saveUserSettings.mockRejectedValue(new Error("500"));
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
+    mocks.saveAccountPreferences.mockRejectedValue(new Error("500"));
     const { result } = await mountHook();
     await flush(() => result.current.handleThemeChange("new-york"));
     expect(result.current.colorTheme).toBe("new-york");
@@ -191,11 +208,11 @@ describe("useThemeState", () => {
   });
 
   it("sets the mode explicitly and syncs it when signed in", async () => {
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
     const { result } = await mountHook();
     await flush(() => result.current.setMode("system"));
     expect(mocks.setTheme).toHaveBeenLastCalledWith("system");
-    expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ themeMode: "system" });
+    expect(mocks.saveAccountPreferences).toHaveBeenLastCalledWith({ themeMode: "system" });
   });
 
   it("applies a custom theme's CSS variables and saves the pick to the account", async () => {
@@ -210,21 +227,21 @@ describe("useThemeState", () => {
         primary: "#abcdef",
       },
     });
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "nature", themeMode: "light" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "nature", themeMode: "light" });
     const { result } = await mountHook();
     await flush(() => result.current.handleThemeChange(custom.id));
     expect(localStorage.getItem("color-theme")).toBe(custom.id);
     expect(document.documentElement.classList.contains(`theme-${custom.id}`)).toBe(true);
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#abcdef");
-    expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ colorTheme: custom.id });
+    expect(mocks.saveAccountPreferences).toHaveBeenLastCalledWith({ colorTheme: custom.id });
     expect(localStorage.getItem("color-theme-account")).toBe(custom.id);
   });
 
   it("doesn't record a custom pick the account failed to save", async () => {
     const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
     const custom = upsertCustomTheme(createDefaultCustomTheme("Unsaved"));
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "nature", themeMode: "light" });
-    mocks.saveUserSettings.mockRejectedValue(new Error("500"));
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "nature", themeMode: "light" });
+    mocks.saveAccountPreferences.mockRejectedValue(new Error("500"));
     const { result } = await mountHook();
     await flush(() => result.current.handleThemeChange(custom.id));
     expect(localStorage.getItem("color-theme-account")).toBeNull();
@@ -234,7 +251,7 @@ describe("useThemeState", () => {
     const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
     const custom = upsertCustomTheme(createDefaultCustomTheme("Keep Me"));
     localStorage.setItem("color-theme", custom.id);
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "dark" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "dark" });
     const { result } = await mountHook();
     expect(result.current.colorTheme).toBe(custom.id);
     expect(document.documentElement.classList.contains(`theme-${custom.id}`)).toBe(true);
@@ -245,7 +262,7 @@ describe("useThemeState", () => {
     const custom = upsertCustomTheme(createDefaultCustomTheme("Old pick"));
     localStorage.setItem("color-theme", custom.id);
     localStorage.setItem("color-theme-account", custom.id);
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
     const { result } = await mountHook();
     expect(result.current.colorTheme).toBe("cyberpunk");
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("");
@@ -257,7 +274,7 @@ describe("useThemeState", () => {
     const next = upsertCustomTheme(createDefaultCustomTheme("Next"));
     localStorage.setItem("color-theme", old.id);
     localStorage.setItem("color-theme-account", old.id);
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: next.id, themeMode: "light" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: next.id, themeMode: "light" });
     const both = await renderHook(() => [useThemeState(), useThemeState()]);
     await flush();
     expect(both.result.current.map((menu) => menu.colorTheme)).toEqual([next.id, next.id]);
@@ -290,7 +307,7 @@ describe("useThemeState", () => {
       const { createDefaultCustomTheme } = await import("@debate-ai/round");
       const base = createDefaultCustomTheme("From laptop");
       const theme = { ...base, light: { ...base.light, primary: "#123456" } };
-      mocks.fetchUserSettings.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
+      mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
       const { result } = await mountHook();
       expect(result.current.colorTheme).toBe("nature");
 
@@ -299,13 +316,13 @@ describe("useThemeState", () => {
       expect(localStorage.getItem("color-theme")).toBe(theme.id);
       expect(localStorage.getItem("color-theme-account")).toBe(theme.id);
       expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#123456");
-      expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+      expect(mocks.saveAccountPreferences).not.toHaveBeenCalled();
     });
 
     it("keeps a theme picked while waiting, in this menu or another", async () => {
       const { createDefaultCustomTheme } = await import("@debate-ai/round");
       const theme = createDefaultCustomTheme("From laptop");
-      mocks.fetchUserSettings.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
+      mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
       const first = await mountHook();
       await flush(() => first.result.current.handleThemeChange("twitter"));
       await flush(() => adopt([theme]));
@@ -322,7 +339,7 @@ describe("useThemeState", () => {
     it("uses the default when the account's own custom theme was deleted", async () => {
       const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
       const theme = upsertCustomTheme(createDefaultCustomTheme("Deleted"));
-      mocks.fetchUserSettings.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
+      mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: theme.id, themeMode: "light" });
       const { result } = await mountHook();
       expect(result.current.colorTheme).toBe(theme.id);
       await flush(() => adopt([]));
@@ -334,7 +351,7 @@ describe("useThemeState", () => {
       const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
       const theme = upsertCustomTheme(createDefaultCustomTheme("Deleted"));
       localStorage.setItem("color-theme", theme.id);
-      mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
+      mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
       const { result } = await mountHook();
       expect(result.current.colorTheme).toBe(theme.id);
 
@@ -343,7 +360,7 @@ describe("useThemeState", () => {
       expect(localStorage.getItem("color-theme")).toBe("cyberpunk");
       expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(true);
       expect(document.documentElement.style.getPropertyValue("--primary")).toBe("");
-      expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+      expect(mocks.saveAccountPreferences).not.toHaveBeenCalled();
     });
   });
 
@@ -351,11 +368,11 @@ describe("useThemeState", () => {
     const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
     const theme = upsertCustomTheme(createDefaultCustomTheme("Mine"));
     localStorage.setItem("color-theme", theme.id);
-    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
+    mocks.loadAccountPreferences.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "light" });
     const { result } = await mountHook();
     await flush(() => result.current.removeCustomTheme(theme.id));
     expect(result.current.customThemes).toEqual([]);
     expect(result.current.colorTheme).toBe("nature");
-    expect(mocks.saveUserSettings).toHaveBeenCalledWith({ colorTheme: "nature" });
+    expect(mocks.saveAccountPreferences).toHaveBeenCalledWith({ colorTheme: "nature" });
   });
 });

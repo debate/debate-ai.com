@@ -22,7 +22,7 @@
  *
  * The icon is Lucide's `swatch-book`.
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Check, Monitor, Moon, Sun, SwatchBook } from 'lucide-react';
 import {
@@ -30,11 +30,10 @@ import {
   DEFAULT_FONT_FAMILY,
   DEFAULT_THEME_SETTINGS,
   FONT_OPTIONS,
-  fetchUserSettings,
   isCustomColorThemeId,
   readCustomThemes,
   readLocalFontFamily,
-  saveUserSettings,
+  saveAccountPreferences,
   setLocalFontFamily,
 } from '@debate-ai/round';
 import {
@@ -148,8 +147,6 @@ export function ThemesMenu({
   } = useThemeState();
   const colorTheme = useActiveColorTheme();
   const fontFamily = useActiveFontFamily();
-  // Whether `/api/settings` resolved (signed in), so font picks can sync like Settings.
-  const remoteAvailable = useRef(false);
   // The theme in force when the menu opened. <html> carries the previewed theme
   // while hovering, so the checkmark must not follow it.
   const [committedTheme, setCommittedTheme] = useState<string | null>(null);
@@ -166,21 +163,6 @@ export function ThemesMenu({
     setCommittedTheme(saved.id);
   });
 
-  useEffect(() => {
-    let cancelled = false;
-    fetchUserSettings()
-      .then((remote) => {
-        if (cancelled || !remote) return;
-        remoteAvailable.current = true;
-      })
-      .catch(() => {
-        // Signed out or unreachable — font stays local-only.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const handleOpenChange = (open: boolean) => {
     if (open) {
       setCommittedTheme(readActiveColorTheme(document.documentElement));
@@ -196,11 +178,10 @@ export function ThemesMenu({
   const handleFontChange = (value: string) => {
     committedFontRef.current = value;
     setLocalFontFamily(value);
-    if (remoteAvailable.current) {
-      saveUserSettings({ fontFamily: value }).catch(() => {
-        // Best-effort — the change already applied locally.
-      });
-    }
+    // Does nothing signed out.
+    saveAccountPreferences({ fontFamily: value }).catch(() => {
+      // Already applied here, and kept to send again.
+    });
   };
 
   /** Live-preview a font without writing storage — only a click commits. */
