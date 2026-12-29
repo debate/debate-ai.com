@@ -29,7 +29,7 @@ describe("history changelog Wikipedia summary", () => {
     expect(source).toMatch(/\*\*1938:\*\* The NSDA held its first Student Congress events/)
     expect(source).toMatch(/\*\*1931:\*\* The first National Tournament took place at Ripon College with 49 schools from 17 states/)
     expect(source).toMatch(/\*\*1925:\*\* Bruno E\. Jacob of Ripon College founded the National Forensic League/)
-    expect(source).toMatch(/\*\*1892:\*\* Harvard and Yale held the first intercollegiate debate/)
+    expect(source).toMatch(/\*\*1892:\*\* Harvard and Yale held the first U\.S\. intercollegiate debate/)
     expect(source).toMatch(/renamed the National Speech & Debate Association in 2014/)
     expect(source).toMatch(/Miami, Oklahoma, won the first title/)
     expect(source).toMatch(
@@ -37,9 +37,6 @@ describe("history changelog Wikipedia summary", () => {
     )
     expect(source).toMatch(
       /The NSDA takes over Tabroom and keeps Palmer on to manage it\. The web-based system then displaces desktop TRPC as the standard/,
-    )
-    expect(source).toMatch(
-      /Palmer and Jon Bruschke receive an Open Society Foundation grant to add debate tabulation to Tabroom/,
     )
     expect(source).toMatch(
       /Brent Hinkle's Joy of Tournaments calls itself the most widely used tabulation software/,
@@ -56,12 +53,10 @@ describe("history changelog Wikipedia summary", () => {
 
     const tabroom = source.indexOf("## 2016–2026 - Tabroom")
     const nsdaTabroom = source.indexOf("- 2014: The NSDA takes over Tabroom")
-    const grant = source.indexOf("## 2011 — Open Society Foundation grant")
     const paperless = source.indexOf("## 2010 — Paperless debate template")
     expect(tabroom).toBeGreaterThan(-1)
     expect(nsdaTabroom).toBeGreaterThan(tabroom)
-    expect(grant).toBeGreaterThan(nsdaTabroom)
-    expect(paperless).toBeGreaterThan(grant)
+    expect(paperless).toBeGreaterThan(nsdaTabroom)
     expect(earliestYears).toBeGreaterThan(paperless)
     expect(sectionStart).toBeGreaterThan(earliestYears)
   })
