@@ -350,6 +350,12 @@ interface SpeechRecordingPlayerProps {
     onRecordingEnabledChange?: (enabled: boolean) => void
     /** Host-supplied items shown right under "Upload Speech Audio" (e.g. "Select YouTube Start"). */
     uploadActions?: SpeechMenuAction[]
+    /**
+     * The round this speech belongs to — recordings are saved and read under
+     * it (`debate-recording-{roundId}:{speech}`), so another round's audio
+     * stays out. Omitted when no round is attached.
+     */
+    roundId?: string
     /** Whether to hide the inline menu button in player rows */
     hideInlineMenu?: boolean
 }
@@ -724,6 +730,7 @@ export function SpeechRecordingPlayer({
     speechName,
     roundId,
     speechLabel,
+    roundId,
     className,
     progressBarPortalRef,
     onPlayingChange,
