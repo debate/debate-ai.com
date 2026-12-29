@@ -10,6 +10,8 @@
  * one request at a time and a failure is retried on the next change instead
  * of surfacing as an unhandled rejection. `loadOlder` prepends the page before
  * the oldest message held (one request at a time, same generation rule).
+ * An error remembers which request it came from, and only that kind of request
+ * clears it: a poll succeeding says nothing about a send that failed.
  *
  * @module hooks/useDirectMessageThread
  */
@@ -28,6 +30,11 @@ import {
 
 const POLL_INTERVAL_MS = 4_000;
 
+interface ThreadError {
+  source: "load" | "older" | "send";
+  message: string;
+}
+
 export interface UseDirectMessageThreadResult {
   peer: ContactUser | null;
   online: boolean;
@@ -43,6 +50,8 @@ export interface UseDirectMessageThreadResult {
   send: (body: string) => Promise<void>;
   /** Prepends the page before the oldest message held. No-op while one is in flight. */
   loadOlder: () => Promise<void>;
+  /** Clears a failed send's error, once the user has moved on from that draft. */
+  dismissSendError: () => void;
 }
 
 /** Polls `/api/contacts/messages?with=` while `enabled` and the peer id is set. */
@@ -56,7 +65,7 @@ export function useDirectMessageThread(
   const [messages, setMessages] = useState<DirectMessageEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ThreadError | null>(null);
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const lastIdRef = useRef(0);
@@ -64,6 +73,11 @@ export function useDirectMessageThread(
   const loadingOlderRef = useRef(false);
   const generationRef = useRef(0);
   const markingReadRef = useRef(false);
+
+  const clearError = useCallback((source: ThreadError["source"]) => {
+    setError((prev) => (prev?.source === source ? null : prev));
+  }, []);
+  const dismissSendError = useCallback(() => clearError("send"), [clearError]);
 
   const mergeMessages = useCallback((incoming: DirectMessageEntry[], replace: boolean) => {
     setMessages((prev) => {
@@ -92,16 +106,16 @@ export function useDirectMessageThread(
       if (generation !== generationRef.current) return;
       setLoading(false);
       if (!page) {
-        if (!incremental) setError("Could not load messages.");
+        if (!incremental) setError({ source: "load", message: "Could not load messages." });
         return;
       }
-      setError(null);
+      clearError("load");
       setPeer(page.peer);
       setOnline(page.online);
       mergeMessages(page.messages, !incremental);
       if (!incremental) setHasOlder(pageHasOlder(page.hasOlder, page.messages.length));
     },
-    [peerId, mergeMessages],
+    [peerId, mergeMessages, clearError],
   );
 
   const refresh = useCallback(() => load(false), [load]);
@@ -121,10 +135,10 @@ export function useDirectMessageThread(
       const page = await fetchDirectMessages(peerId, { beforeId: oldest });
       if (generation !== generationRef.current) return;
       if (!page) {
-        setError("Could not load older messages.");
+        setError({ source: "older", message: "Could not load older messages." });
         return;
       }
-      setError(null);
+      clearError("older");
       setHasOlder(pageHasOlder(page.hasOlder, page.messages.length));
       mergeMessages(page.messages, false);
     } finally {
@@ -133,7 +147,7 @@ export function useDirectMessageThread(
         setLoadingOlder(false);
       }
     }
-  }, [peerId, mergeMessages]);
+  }, [peerId, mergeMessages, clearError]);
 
   useEffect(() => {
     generationRef.current += 1;
@@ -192,20 +206,33 @@ export function useDirectMessageThread(
         const message = await sendDirectMessage(peerId, body);
         if (generation !== generationRef.current) return;
         mergeMessages([message], false);
-        setError(null);
+        clearError("send");
       } catch (err) {
         if (generation === generationRef.current) {
-          setError(err instanceof Error ? err.message : "Could not send that message.");
+          setError({ source: "send", message: err instanceof Error ? err.message : "Could not send that message." });
         }
         throw err;
       } finally {
         setSending(false);
       }
     },
-    [peerId, mergeMessages],
+    [peerId, mergeMessages, clearError],
   );
 
-  return { peer, online, messages, loading, sending, error, hasOlder, loadingOlder, refresh, send, loadOlder };
+  return {
+    peer,
+    online,
+    messages,
+    loading,
+    sending,
+    error: error?.message ?? null,
+    hasOlder,
+    loadingOlder,
+    refresh,
+    send,
+    loadOlder,
+    dismissSendError,
+  };
 }
 
 /** The server's `hasOlder`, or (from a server that predates it) "the page was full". */

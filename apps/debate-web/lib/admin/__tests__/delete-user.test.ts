@@ -5,13 +5,20 @@
  * the helper discovers actually exists and carries its real constraints.
  */
 import { createClient } from "@libsql/client";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/api";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import * as schema from "../../database/schema";
 import { cardAiAnalyses, contacts, savedFlows, session, user } from "../../database/schema";
+import {
+  ensureUserTabroomLoginsTable,
+  readUserTabroomLoginRow,
+  resetUserTabroomLoginsTable,
+  saveUserTabroomCredentials,
+} from "@/lib/user-tabroom-login/store";
+import { CREATE_USER_HANDLES_SQL } from "@/lib/users/user-handles";
 import { deleteUserAccount } from "../delete-user";
 
 const access = vi.hoisted(() => ({ email: null as string | null, db: null as unknown }));
@@ -105,6 +112,29 @@ describe("deleteUserAccount", () => {
       expect(analysis.userId).toBeNull();
     });
   }
+
+  it("removes the saved Tabroom login and username, which no foreign key links to the account", async () => {
+    const db = await freshDb({ foreignKeys: true });
+    resetUserTabroomLoginsTable();
+    await ensureUserTabroomLoginsTable(db as never);
+    await db.run(sql.raw(CREATE_USER_HANDLES_SQL));
+    for (const id of ["doomed", "keeper"]) {
+      await seedUser(db, id);
+      await saveUserTabroomCredentials(
+        db as never,
+        id,
+        { email: `${id}@tabroom.example`, password: "not-a-real-password" },
+        "test-secret",
+      );
+      await db.run(sql`INSERT INTO user_handles (user_id, handle) VALUES (${id}, ${id})`);
+    }
+
+    await deleteUserAccount(db, "doomed");
+
+    expect(await readUserTabroomLoginRow(db as never, "doomed")).toBeNull();
+    expect(await readUserTabroomLoginRow(db as never, "keeper")).toMatchObject({ email: "keeper@tabroom.example" });
+    expect(await db.all(sql`SELECT user_id AS id FROM user_handles`)).toEqual([{ id: "keeper" }]);
+  });
 
   it("returns null and changes nothing for an unknown id", async () => {
     const db = await freshDb();
