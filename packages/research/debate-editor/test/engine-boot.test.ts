@@ -109,7 +109,7 @@ describe("engine boot inside the embed markup", () => {
       expect(root.querySelector(`#${id}`)?.textContent?.trim(), id).toBe(label);
     }
     // The marks are icon-only: writing their names at boot would delete the icons.
-    for (const id of ["cite-btn", "underline-btn", "normal-btn", "emphasis-btn"]) {
+    for (const id of ["cite-btn", "underline-btn", "normal-btn"]) {
       const btn = root.querySelector(`#${id}`)!;
       expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
       expect(btn.getAttribute("aria-label"), id).toBeTruthy();

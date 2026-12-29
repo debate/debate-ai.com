@@ -16,6 +16,8 @@ export interface RibbonFlyoutItem {
   title: string;
   description: string;
   icon?: VerbatimIconName;
+  /** Engine `pmd-icon-*` glyph name, for rows whose icon is not a Verbatim image. */
+  pmdIcon?: string;
 }
 
 export interface RibbonFlyout {
@@ -105,11 +107,10 @@ export const RIBBON_FLYOUTS: readonly RibbonFlyout[] = [
     menuId: "heading-flyout",
     items: [
       {
-        id: "heading-cmd-block-btn",
-        command: "setBlock",
-        title: "Heading",
-        description: "Make this line a Block, a group of cards on one argument.",
-        icon: "heading",
+        id: "heading-cmd-pocket-btn",
+        command: "setPocket",
+        title: "Pocket",
+        description: "Make this line a Pocket, the top-level section of a file.",
       },
       {
         id: "heading-cmd-hat-btn",
@@ -117,6 +118,38 @@ export const RIBBON_FLYOUTS: readonly RibbonFlyout[] = [
         title: "Hat",
         description: "Make this line a Hat, the heading under a Pocket.",
         icon: "hat",
+      },
+      {
+        id: "heading-cmd-block-btn",
+        command: "setBlock",
+        title: "Block",
+        description: "Make this line a Block, a group of cards on one argument.",
+        icon: "heading",
+      },
+      {
+        id: "heading-cmd-tag-btn",
+        command: "setTag",
+        title: "Tag",
+        description: "Make this line a Tag, the claim a card proves.",
+      },
+      {
+        id: "heading-cmd-analytic-btn",
+        command: "setAnalytic",
+        title: "Analytic",
+        description: "Make this line an Analytic, an argument you wrote yourself.",
+      },
+      {
+        id: "heading-cmd-undertag-btn",
+        command: "setUndertag",
+        title: "Undertag",
+        description: "Make this line an Undertag, a note directly under a tag.",
+      },
+      {
+        id: "heading-cmd-emphasis-btn",
+        command: "applyEmphasis",
+        title: "Emphasis",
+        description: "Bold and box the words you stress when reading.",
+        pmdIcon: "emphasis",
       },
     ],
   },

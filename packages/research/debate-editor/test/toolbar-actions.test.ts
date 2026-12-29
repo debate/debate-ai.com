@@ -10,7 +10,7 @@ import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import { RIBBON_BUTTON_INFO } from "../src/editor/ribbon-button-info.js";
 import { RIBBON_COMMAND_IDS, type RibbonCommandId } from "../src/editor/ribbon-commands.js";
 import { RIBBON_GROUPS } from "../src/editor/ribbon-groups.js";
-import { MENU_BAR_CATEGORIES } from "../src/react/menu-bar-categories.js";
+import { HIDDEN_GROUP_TITLES, MENU_BAR_CATEGORIES } from "../src/react/menu-bar-categories.js";
 
 function ribbon(): HTMLElement {
   const host = document.createElement("div");
@@ -75,7 +75,6 @@ const FORMATTING_PANEL_MAP: Record<string, string> = {
   "style-undertag-btn": "setUndertag",
   "cite-btn": "applyCite",
   "underline-btn": "applyUnderline",
-  "emphasis-btn": "applyEmphasis",
   "normal-btn": "clearToNormal",
 };
 
@@ -284,7 +283,7 @@ describe("status bar companions", () => {
     }
     expect(host.querySelector("#nav-pane-pull-tab")).not.toBeNull();
     expect(host.querySelector("#doc-name-chip")).not.toBeNull();
-    expect(host.querySelector("#timer-panel")).not.toBeNull();
+    expect(host.querySelector("#timer-panel")).toBeNull();
   });
 
   it("routes word-count and zoom through the engine source", () => {
@@ -299,7 +298,7 @@ describe("status bar companions", () => {
 describe("menu bar reaches every ribbon group", () => {
   it("places every RIBBON_GROUPS title under exactly one category", () => {
     const placed = MENU_BAR_CATEGORIES.flatMap((c) => c.groupTitles);
-    expect([...placed].sort()).toEqual(RIBBON_GROUPS.map((g) => g.title).sort());
+    expect([...placed, ...HIDDEN_GROUP_TITLES].sort()).toEqual(RIBBON_GROUPS.map((g) => g.title).sort());
   });
 
   it("keeps View as the only Read-aloud host and Plugins as the only plugin host", () => {

@@ -39,6 +39,9 @@ describe("history changelog Wikipedia summary", () => {
       /The NSDA takes over Tabroom and keeps Palmer on to manage it\. The web-based system then displaces desktop TRPC as the standard/,
     )
     expect(source).toMatch(
+      /It began as two projects: Jon Bruschke's CAT and debateresults\.com, and Chris Palmer's side project, Tabroom/,
+    )
+    expect(source).toMatch(
       /Brent Hinkle's Joy of Tournaments calls itself the most widely used tabulation software/,
     )
     expect(source).toMatch(
