@@ -20,6 +20,8 @@ const client = vi.hoisted(() => ({
   saveCounselPanelAssessmentToAccount: vi.fn<(record: CounselPanelAssessmentRecord) => Promise<void>>(),
   deleteSavedCounselPanelAssessmentFromAccount: vi.fn<(id: string) => Promise<void>>(),
 }));
+/** Whose account answers. */
+const account = vi.hoisted(() => ({ id: "alex" }));
 const listOverride = vi.hoisted(() => ({
   current: null as null | (() => Promise<CounselPanelAssessmentRecord[] | null>),
 }));
@@ -31,7 +33,7 @@ vi.mock("../src/flow/counsel-panel-assessments-client", () => ({
     const assessments = await (listOverride.current
       ? listOverride.current()
       : client.listSavedCounselPanelAssessments());
-    return assessments && { assessments, accountId: "alex" };
+    return assessments && { assessments, accountId: account.id };
   },
 }));
 
@@ -58,6 +60,7 @@ beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
   listOverride.current = null;
+  account.id = "alex";
   client.saveCounselPanelAssessmentToAccount.mockResolvedValue(undefined);
   client.deleteSavedCounselPanelAssessmentFromAccount.mockResolvedValue(undefined);
   vi.resetModules();
@@ -180,7 +183,9 @@ describe("useCounselPanelAssessments live update", () => {
 });
 
 describe("useCounselPanelAssessments deletes the account hasn't confirmed", () => {
-  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_COUNSEL_PANEL_ASSESSMENT_DELETES_KEY) ?? "[]");
+  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_COUNSEL_PANEL_ASSESSMENT_DELETES_KEY) ?? "[]").map(
+      (entry: string | { id: string }) => (typeof entry === "string" ? entry : entry.id),
+    );
 
   /** A new page load in the same browser: fresh modules, same `localStorage`. */
   async function reload() {
@@ -232,6 +237,44 @@ describe("useCounselPanelAssessments deletes the account hasn't confirmed", () =
     const result = await render();
     await flush(() => result.current.deleteAssessment("gone"));
     expect(pending()).toEqual([]);
+  });
+
+  it("keeps a failed delete for the account it was made on when someone else signs in first", async () => {
+    client.listSavedCounselPanelAssessments.mockResolvedValue([{ id: "gone", roundId: "round-1", result: RESULT, generatedAt: 1 }]);
+    client.deleteSavedCounselPanelAssessmentFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteAssessment("gone"));
+    client.deleteSavedCounselPanelAssessmentFromAccount.mockReset().mockResolvedValue(undefined);
+
+    account.id = "blair";
+    client.listSavedCounselPanelAssessments.mockResolvedValue([{ id: "blairs", roundId: "round-1", result: RESULT, generatedAt: 1 }]);
+    await reload();
+    expect(client.deleteSavedCounselPanelAssessmentFromAccount).not.toHaveBeenCalled();
+    expect(pending()).toEqual(["gone"]);
+
+    account.id = "alex";
+    client.listSavedCounselPanelAssessments.mockResolvedValue([{ id: "gone", roundId: "round-1", result: RESULT, generatedAt: 1 }]);
+    await reload();
+    expect(state.listCounselPanelAssessments().some(({ id }) => id === "gone")).toBe(false);
+    expect(client.deleteSavedCounselPanelAssessmentFromAccount.mock.calls).toEqual([["gone"]]);
+    expect(pending()).toEqual([]);
+  });
+
+  it("doesn't push back one that another account on this browser also holds", async () => {
+    client.listSavedCounselPanelAssessments.mockResolvedValue([{ id: "gone", roundId: "round-1", result: RESULT, generatedAt: 1 }]);
+    client.deleteSavedCounselPanelAssessmentFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteAssessment("gone"));
+
+    account.id = "blair";
+    await reload();
+    expect(state.listCounselPanelAssessments().map(({ id }) => id)).toEqual(["gone"]);
+
+    account.id = "alex";
+    const back = await reload();
+    expect(state.listCounselPanelAssessments()).toEqual([]);
+    expect(back.current.groups).toEqual([]);
+    expect(client.saveCounselPanelAssessmentToAccount).not.toHaveBeenCalled();
   });
 
   it("remembers a cleared round's and a trimmed assessment's failed deletes too", async () => {
