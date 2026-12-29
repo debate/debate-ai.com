@@ -26,6 +26,7 @@ import { useRef, useState, useSyncExternalStore } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Check, Monitor, Moon, Sun, SwatchBook } from 'lucide-react';
 import {
+  alertPreferenceSaveFailure,
   applyFontFamily,
   DEFAULT_FONT_FAMILY,
   DEFAULT_THEME_SETTINGS,
@@ -178,10 +179,8 @@ export function ThemesMenu({
   const handleFontChange = (value: string) => {
     committedFontRef.current = value;
     setLocalFontFamily(value);
-    // Does nothing signed out.
-    saveAccountPreferences({ fontFamily: value }).catch(() => {
-      // Already applied here, and kept to send again.
-    });
+    // Does nothing signed out. One that fails is already applied here, and kept to send again.
+    saveAccountPreferences({ fontFamily: value }).catch(alertPreferenceSaveFailure);
   };
 
   /** Live-preview a font without writing storage — only a click commits. */

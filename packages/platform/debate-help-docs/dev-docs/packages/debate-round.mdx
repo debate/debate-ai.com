@@ -790,9 +790,19 @@ the choice, and so does deleting the custom theme it named. Signed out, nothing 
 Saves run one at a time, so quick picks land in order. Loads don't wait for them: one that began
 before a save was confirmed takes the saved value.
 
+When a pick from a theme or font menu fails, `alertPreferenceSaveFailure`
+(`state/accountPreferenceAlerts.ts`) shows a toast. **Try again** runs `retryAccountPreferences`,
+which reads the account first and then sends everything still waiting. The toast goes away once
+nothing is (`onAccountPreferencesSettled`), so a save on `online` clears it too. A `400` gives the
+server's reason, with no retry. `UserSettingsPanel` shows failures beside its form instead. The docs
+pages mount their own `Toaster` (`DocsAppChrome`).
+
 Known gaps:
 
-- Only `UserSettingsPanel` says when a save failed; the theme and font menus don't.
+- No toast is shown until an account has answered on that page, because a guest who is offline looks
+  the same. The pick is still kept and sent.
+- When **Try again** finds a newer choice from another device, the toast closes without saying so,
+  and that choice shows on the next page load.
 - A preset theme, mode or font picked while signed out is still replaced by the account's on
   sign-in.
 - A value changed on another device and then put back looks unchanged, so the unsent choice wins.
@@ -800,7 +810,8 @@ Known gaps:
   after the other saved a different value, is dropped as if another device had chosen.
 - `flowAutoSave` isn't covered: it is only seeded from this browser, with no control to change it.
 
-Tests: `test/accountPreferences.test.ts`, `test/UserSettingsPanel.test.tsx`, `debate-webview`'s
+Tests: `test/accountPreferences.test.ts`, `test/accountPreferenceAlerts.test.ts`,
+`test/UserSettingsPanel.test.tsx`, `debate-webview`'s
 `test/components/theme/theme-dropdown.test.tsx` and `debate-help-docs`' `test/themes-menu.test.tsx`.
 
 ## Tests

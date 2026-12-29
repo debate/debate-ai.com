@@ -6,7 +6,7 @@
  * account via `/api/settings` (TODO.md idea #17, follow-up (2)) so it follows
  * the user to another device, falling back to the local-only behavior below
  * when signed out. A pick whose save failed is kept and sent again
- * (`state/accountPreferences.ts` in `debate-round`). Custom themes (`custom-*`) are stored beside the presets in
+ * (`state/accountPreferences.ts` in `debate-round`), and a toast says so. Custom themes (`custom-*`) are stored beside the presets in
  * localStorage and applied as inline CSS variables. Their palettes reach the
  * account through the tool-record sync (`customThemes`), apart from which one is
  * selected, so a selection can arrive first: it is applied once its palette does.
@@ -26,6 +26,7 @@ import {
   isValidThemeMode,
   loadAccountPreferences,
   saveAccountPreferences,
+  alertPreferenceSaveFailure,
   resetFontFamilyToTheme,
   isCustomColorThemeId,
   readCustomThemes,
@@ -270,9 +271,8 @@ export function useThemeState() {
       .then((saved) => {
         if (saved && picked && colorThemeRef.current === picked) markColorThemeOnAccount(picked)
       })
-      .catch(() => {
-        // Already applied here, and kept to send again.
-      })
+      // Already applied here, and kept to send again.
+      .catch(alertPreferenceSaveFailure)
   }
 
   const handleThemeChange = (newTheme: string) => {

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   loadAccountPreferences: vi.fn(),
   saveAccountPreferences: vi.fn(),
   resetFontFamilyToTheme: vi.fn(),
+  alertPreferenceSaveFailure: vi.fn(),
 }));
 
 // Lean mock: the `@debate-ai/round` barrel pulls editor/rankings graphs that
@@ -27,6 +28,7 @@ vi.mock("@debate-ai/round", async () => {
     loadAccountPreferences: mocks.loadAccountPreferences,
     saveAccountPreferences: mocks.saveAccountPreferences,
     resetFontFamilyToTheme: mocks.resetFontFamilyToTheme,
+    alertPreferenceSaveFailure: mocks.alertPreferenceSaveFailure,
   };
 });
 
@@ -209,6 +211,19 @@ describe("ThemesMenu zoom and font", () => {
     expect(localStorage.getItem("fontFamily")).toBe("Inter");
     expect(mocks.saveAccountPreferences).toHaveBeenCalledWith({ fontFamily: "Inter" });
     expect(menu()).not.toBeNull();
+    expect(mocks.alertPreferenceSaveFailure).not.toHaveBeenCalled();
+  });
+
+  it("reports a font the account failed to save, and keeps it here", async () => {
+    const failure = new Error("503");
+    mocks.saveAccountPreferences.mockRejectedValue(failure);
+    await mount(<ThemesMenu />);
+    await openWithKeyboard();
+    await act(async () => {
+      document.querySelector<HTMLElement>('[data-font-family="Inter"]')!.click();
+    });
+    expect(mocks.alertPreferenceSaveFailure).toHaveBeenCalledWith(failure);
+    expect(localStorage.getItem("fontFamily")).toBe("Inter");
   });
 });
 
