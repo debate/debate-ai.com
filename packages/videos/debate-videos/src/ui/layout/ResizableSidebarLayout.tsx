@@ -28,6 +28,14 @@
  *   Tailwind sheet (`debate-help-docs`' `docs.css`) that re-emits `.hidden`
  *   after the app's CSS and may omit `md:flex`, which would leave the column
  *   at `display: none` on desktop while the panel still reserved its width.
+ *   The library cannot see that the panel is hidden and keeps giving it a
+ *   share of the row, so CSS also makes the content panel fill the row there.
+ *   Without that the content shrank by the hidden share, the library re-measured
+ *   the narrower row, dropped the sidebar and grew it back, on every frame.
+ *   CSS rather than state, so the server's markup is already right.
+ * - **Crossing `md` is not a choice.** Hiding the panel reports a width of 0,
+ *   the same as dragging it shut, so reports are ignored while it is hidden and
+ *   the hidden/shown choice and saved width come back as they were.
  *
  * - **It can be hidden.** The button at the foot of the column, Ctrl/Cmd+B
  *   (outside text fields, where it means bold), or dragging the handle past
@@ -103,6 +111,13 @@ function readStoredWidth(): number | null {
   }
 }
 
+/** Tailwind's `max-md`, the range in which CSS hides the panel. */
+const BELOW_MD_QUERY = "(width < 48rem)"
+
+function isBelowMd(): boolean {
+  return window.matchMedia?.(BELOW_MD_QUERY).matches ?? false
+}
+
 function writeStoredWidth(px: number) {
   try {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, String(Math.round(px)))
@@ -169,7 +184,19 @@ export function ResizableSidebarLayout({
   // stored width is applied when it is first shown instead.
   const mountedCollapsed = useRef(autoCollapse)
 
+  // Set while the panel is hidden below `md`, until its first report back above.
+  const hiddenBelowMd = useRef(false)
+  // The sidebar's width does not fit a phone's row, so the library would clamp
+  // it. A mount or a change of choice there waits until the panel is drawn.
+  const restorePending = useRef(false)
+
   useLayoutEffect(() => {
+    if (isBelowMd()) {
+      hiddenBelowMd.current = true
+      restorePending.current = true
+      restored.current = true
+      return
+    }
     const stored = readStoredWidth()
     if (stored !== null && !mountedCollapsed.current) {
       try {
@@ -196,6 +223,8 @@ export function ResizableSidebarLayout({
   // The resize handler is created once; it reads the current setter here.
   const setCollapsedRef = useRef(setCollapsed)
   setCollapsedRef.current = setCollapsed
+  const collapsedRef = useRef(collapsed)
+  collapsedRef.current = collapsed
   const asideRef = useRef<HTMLElement>(null)
   // Every icon in the column wiggles, bounces, pulses, spins or shakes on hover.
   useSidebarIconHover(asideRef)
@@ -206,6 +235,10 @@ export function ResizableSidebarLayout({
   useLayoutEffect(() => {
     const panel = panelRef.current
     if (!panel) return
+    if (isBelowMd()) {
+      restorePending.current = true
+      return
+    }
     try {
       if (collapsed) panel.collapse()
       else if (panel.isCollapsed()) {
@@ -249,7 +282,36 @@ export function ResizableSidebarLayout({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [autoCollapse])
 
+  /** Puts the panel back to the reader's choice when it is drawn again above `md`. */
+  const syncAfterBelowMd = useCallback(() => {
+    const panel = panelRef.current
+    if (!panel) return
+    try {
+      const hide = collapsedRef.current
+      // With nothing pending, the library still has the width from before.
+      if (restorePending.current && !(hide && mountedCollapsed.current)) {
+        mountedCollapsed.current = false
+        if (panel.isCollapsed()) panel.expand()
+        // Also before hiding, so showing the column later opens it this wide.
+        panel.resize(clampedSidebarWidth(readStoredWidth()))
+      }
+      restorePending.current = false
+      if (hide) panel.collapse()
+    } catch {
+      // Not registered with its group yet; the next change applies it.
+    }
+  }, [panelRef])
+
   const handleResize = useCallback((size: PanelSize, _id: unknown, prev: PanelSize | undefined) => {
+    if (isBelowMd()) {
+      hiddenBelowMd.current = true
+      return
+    }
+    if (hiddenBelowMd.current) {
+      hiddenBelowMd.current = false
+      syncAfterBelowMd()
+      return
+    }
     if (!restored.current || !prev) return
     // A drag past the collapse threshold, or back out of it, is the same
     // choice as the button. Transitions only: the mount-time reports go from
@@ -260,7 +322,7 @@ export function ResizableSidebarLayout({
     }
     if (prev.inPixels <= 0) setCollapsedRef.current(false)
     writeStoredWidth(size.inPixels)
-  }, [])
+  }, [syncAfterBelowMd])
 
   const group = (
     <Group
@@ -271,9 +333,11 @@ export function ResizableSidebarLayout({
       style={{ height: "auto", minHeight: "100vh", overflow: "visible" }}
       className={cn(
         "min-h-screen",
-        // Below md: no sidebar, no handle — the content panel is then the only
-        // flex item growing, so it takes the full width.
+        // Below md: no sidebar, no handle. The content panel's own `flex-grow`
+        // is under 1 while the library counts the hidden sidebar, and flex
+        // leaves the rest of the row empty, so it is forced to fill the row.
         "max-md:[&>[data-panel]:first-child]:hidden! max-md:[&>[data-separator]]:hidden!",
+        "max-md:[&>[data-panel]~[data-panel]]:grow!",
         (rail !== undefined || hasStrip) && "min-w-0 flex-1",
         className,
       )}
