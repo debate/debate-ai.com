@@ -735,16 +735,22 @@ it couldn't be read, goes to the next account that loads. A signed-out browser r
 
 - **Refused for good:** a `400` (name taken, list full, edited preset gone) drops the change.
   `SettingsSaveError.status` tells it from a failure worth retrying.
+  The store then reads the account again and puts its list back, with the changes still waiting
+  on top. The refusal is kept in memory (`refusals()`) until it is dismissed or that preset is
+  changed again; `panels/PresetRefusalNotice` shows it with the account's reason in
+  `WordLimitPresetsPanel` and `ArgumentTreePanel`.
 - **Add, edit or replace:** an unsent edit never brings back a preset another device removed,
   and an unsent add gives way to one another device added under that name. Several unsent
   changes to one name that end in a preset become a `replace`, sent as a remove and an add.
 
-Known gaps: a refused preset stays in this browser's list until the next page load, with no
-message. A `replace` is two requests, so if the second fails the preset is missing on other
-devices until it is retried.
+Known gaps: if the account can't be read right after it refuses a change, the list is only
+corrected on the next page load (the message still shows). A failed save that will be retried
+says nothing. A `replace` is two requests, so if the second fails the preset is missing on other
+devices until it is retried, or for good if it is refused.
 
-Tests: `test/accountPresetStore.test.ts`, `test/useWordLimitPresets.hook.test.ts` and
-`debate-practice-drills`' `test/useOutlineFilterPresets.coverage.test.tsx`.
+Tests: `test/accountPresetStore.test.ts`, `test/useWordLimitPresets.hook.test.ts`,
+`test/WordLimitPresetsPanel.test.tsx`, and `debate-practice-drills`'
+`test/useOutlineFilterPresets.coverage.test.tsx` and `test/ArgumentTreePanel.refusal.test.tsx`.
 
 ## My Team profile saved to the account
 

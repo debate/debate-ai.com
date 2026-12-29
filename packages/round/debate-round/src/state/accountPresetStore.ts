@@ -14,7 +14,8 @@
  * This is what `debate-webview`'s `useFavoriteTools` does for starred tools,
  * with two differences, both because a preset has a value and a star doesn't:
  * the account can refuse a preset for good (name taken, list full), so a `400`
- * drops the change instead of retrying it; and a pending change remembers what
+ * drops the change instead of retrying it, puts the account's list back on
+ * screen and is listed in `refusals()` for the panel to explain; and a pending change remembers what
  * kind it is, since "add" and "edit" are refused in opposite cases.
  *
  * Pending changes are filed by account, so one person's unsaved presets aren't
@@ -33,6 +34,15 @@
 export type PresetChange<P> =
   | { kind: "add" | "edit" | "replace"; preset: P }
   | { kind: "remove"; name: string };
+
+/** A change the account turned down for good. */
+export type PresetRefusal = {
+  /** The preset's name, as typed. */
+  name: string;
+  kind: PresetChange<unknown>["kind"];
+  /** The account's own explanation, or "" if it gave none. */
+  reason: string;
+};
 
 export type AccountPresetStoreOptions<P extends { name: string }, Op> = {
   /** `localStorage` key of the list. */
@@ -63,6 +73,9 @@ export type AccountPresetStore<P> = {
   sync: (change: PresetChange<P>) => void;
   /** Reads the account once per page load, however many callers there are. Never rejects. */
   load: () => Promise<void>;
+  /** Refused changes nobody has dismissed yet. The same array until that changes. */
+  refusals: () => PresetRefusal[];
+  dismissRefusals: () => void;
 };
 
 /** Where a change is filed while the account hasn't been read, so its id isn't known. */
@@ -99,10 +112,12 @@ export function createAccountPresetStore<P extends { name: string }, Op>(
   let signedOut = false;
   /** Held in memory too, so a change is still sent when `localStorage` refuses it. */
   const unsent: Changes = new Map();
+  let refused: PresetRefusal[] = [];
   /** Tail of the one-at-a-time op queue, so a remove can't overtake the add before it. Never rejects. */
   let queue: Promise<void> = Promise.resolve();
 
-  const keyOf = (change: Change) => normalizeName(change.kind === "remove" ? change.name : change.preset.name);
+  const nameOf = (change: Change) => (change.kind === "remove" ? change.name : change.preset.name);
+  const keyOf = (change: Change) => normalizeName(nameOf(change));
 
   function read(): P[] {
     if (typeof localStorage === "undefined") return [];
@@ -164,8 +179,8 @@ export function createAccountPresetStore<P extends { name: string }, Op>(
   }
 
   /** Removes first, so an add isn't refused by a full list the remove makes room in. */
-  function unsentInOrder(): [string, Change][] {
-    return [...unsent].sort(([, a], [, b]) => Number(b.kind === "remove") - Number(a.kind === "remove"));
+  function inSendOrder(changes: Changes): [string, Change][] {
+    return [...changes].sort(([, a], [, b]) => Number(b.kind === "remove") - Number(a.kind === "remove"));
   }
 
   async function send(change: Change): Promise<void> {
@@ -178,27 +193,53 @@ export function createAccountPresetStore<P extends { name: string }, Op>(
     }
   }
 
+  /**
+   * Puts the account's list back after it refused a change, with the changes
+   * still waiting on top. If the account can't be read, the next page load does it.
+   */
+  async function restoreFromAccount(account: string): Promise<void> {
+    const answer = await options.fetchAccount().catch(() => null);
+    if (!answer?.presets || (answer.accountId ?? UNKNOWN_ACCOUNT) !== account) return;
+    // Another tab's unsent changes are only in storage; this tab's may only be in memory.
+    const waiting: Changes = new Map([...(readPending().get(account) ?? []), ...unsent]);
+    write(inSendOrder(waiting).reduce((list, [, change]) => applyChange(list, change), answer.presets));
+  }
+
+  function setRefused(next: PresetRefusal[]): void {
+    refused = next;
+    window.dispatchEvent(new Event(changeEvent));
+  }
+
   /** Sends every change the account hasn't confirmed. Does nothing until the account has been read. */
   function sendUnsent(): void {
     const account = accountId;
     if (account === null) return;
-    for (const [key] of unsentInOrder()) {
+    for (const [key] of inSendOrder(unsent)) {
       queue = queue.then(async () => {
         // Read when the op runs, so several quick edits send only the latest.
         const change = unsent.get(key);
         if (!change) return;
+        let refusal: PresetRefusal | null = null;
         try {
           await send(change);
         } catch (error) {
           // The change already applied locally. Unless it was refused, it waits for the next try.
           if (!isRefusal(error)) return;
+          const reason = error instanceof Error ? error.message : "";
+          refusal = { name: nameOf(change), kind: change.kind, reason };
         }
-        if (unsent.get(key) === change) unsent.delete(key);
+        // A change made to the same preset meanwhile gets its own answer.
+        const isLatest = unsent.get(key) === change;
+        if (isLatest) unsent.delete(key);
         updatePending((all) => {
           // Another tab, or a change made while this one was sent, may have recorded something newer.
           const changes = all.get(account);
           if (isSame(changes?.get(key), change)) changes?.delete(key);
         });
+        if (!refusal || !isLatest) return;
+        setRefused([...refused.filter((other) => normalizeName(other.name) !== key), refusal]);
+        // Browser storage can refuse the list too; the queue has to go on regardless.
+        await restoreFromAccount(account).catch(() => {});
       });
     }
   }
@@ -207,6 +248,9 @@ export function createAccountPresetStore<P extends { name: string }, Op>(
     if (signedOut) return;
     const key = keyOf(change);
     const combined = combine(unsent.get(key), change);
+    if (refused.some((refusal) => normalizeName(refusal.name) === key)) {
+      setRefused(refused.filter((refusal) => normalizeName(refusal.name) !== key));
+    }
     unsent.set(key, combined);
     updatePending((all) => {
       const account = accountId ?? UNKNOWN_ACCOUNT;
@@ -254,7 +298,7 @@ export function createAccountPresetStore<P extends { name: string }, Op>(
         accountId = account.accountId ?? UNKNOWN_ACCOUNT;
         adoptPending(accountId);
         if (account.presets) {
-          write(unsentInOrder().reduce((list, [, change]) => applyChange(list, change), account.presets));
+          write(inSendOrder(unsent).reduce((list, [, change]) => applyChange(list, change), account.presets));
         }
         sendUnsent();
       },
@@ -267,5 +311,14 @@ export function createAccountPresetStore<P extends { name: string }, Op>(
     return loading;
   }
 
-  return { read, write, sync, load };
+  return {
+    read,
+    write,
+    sync,
+    load,
+    refusals: () => refused,
+    dismissRefusals: () => {
+      if (refused.length > 0) setRefused([]);
+    },
+  };
 }

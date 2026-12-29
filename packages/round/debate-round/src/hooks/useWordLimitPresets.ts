@@ -45,7 +45,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchUserSettings, saveWordLimitPresetOp } from "../round/user-settings-client";
-import { createAccountPresetStore } from "../state/accountPresetStore";
+import { createAccountPresetStore, type PresetRefusal } from "../state/accountPresetStore";
 import {
   isValidWordLimitPresetsList,
   MAX_WORD_LIMIT_PRESETS,
@@ -102,6 +102,9 @@ export type UseWordLimitPresetsResult = {
   /** Replaces one preset's word limit. No-op if `name` doesn't match an existing preset. */
   updatePreset: (name: string, wordLimit: number) => void;
   removePreset: (name: string) => void;
+  /** Changes the account turned down, for `PresetRefusalNotice`. */
+  refusals: PresetRefusal[];
+  dismissRefusals: () => void;
 };
 
 /**
@@ -111,14 +114,19 @@ export type UseWordLimitPresetsResult = {
 export function useWordLimitPresets(): UseWordLimitPresetsResult {
   const [presets, setPresets] = useState<WordLimitPreset[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [refusals, setRefusals] = useState<PresetRefusal[]>([]);
 
   useEffect(() => {
     setPresets(store.read());
+    setRefusals(store.refusals());
     setLoaded(true);
 
     store.load().then(() => setPresets(store.read()));
 
-    const onExternalChange = () => setPresets(store.read());
+    const onExternalChange = () => {
+      setPresets(store.read());
+      setRefusals(store.refusals());
+    };
     window.addEventListener(CHANGE_EVENT, onExternalChange);
     return () => {
       window.removeEventListener(CHANGE_EVENT, onExternalChange);
@@ -179,5 +187,5 @@ export function useWordLimitPresets(): UseWordLimitPresetsResult {
     [presets, persistLocal],
   );
 
-  return { presets, loaded, addPreset, updatePreset, removePreset };
+  return { presets, loaded, addPreset, updatePreset, removePreset, refusals, dismissRefusals: store.dismissRefusals };
 }
