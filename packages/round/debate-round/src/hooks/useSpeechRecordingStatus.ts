@@ -16,11 +16,6 @@ import { clearSpokenTranscript, speechRecordingKey } from "@debate-ai/timer/src/
 
 const RECORDING_KEY_PREFIX = "debate-recording-"
 
-<<<<<<< HEAD
-function getRecordingDurationSeconds(speechName: string, roundId?: string): number | null {
-  try {
-    const raw = localStorage.getItem(speechRecordingKey(speechName, roundId))
-=======
 /**
  * The key holding the speech's recording for this round: the round's own
  * entry (`debate-recording-{roundId}:{speech}`) first, else one that names
@@ -42,7 +37,6 @@ function getRecordingDurationSeconds(key: string | null): number | null {
   if (!key) return null
   try {
     const raw = localStorage.getItem(key)
->>>>>>> e560d65ce4ed06b078c054f5e9362a260e6aa6c6
     if (!raw) return null
     const parsed = JSON.parse(raw) as { durationSeconds?: number }
     return parsed.durationSeconds ?? null
@@ -51,33 +45,15 @@ function getRecordingDurationSeconds(key: string | null): number | null {
   }
 }
 
-<<<<<<< HEAD
-function hasRecordingFor(speechName: string, roundId?: string): boolean {
-  return localStorage.getItem(speechRecordingKey(speechName, roundId)) !== null
-}
-
-=======
 /**
  * @param speechName - The speech, e.g. `"1AC"`.
  * @param roundId - The round shown, so another round's recording isn't counted. Omit when no round is attached.
  */
->>>>>>> e560d65ce4ed06b078c054f5e9362a260e6aa6c6
 export function useSpeechRecordingStatus(speechName: string, roundId?: string) {
   const [recordingKey, setRecordingKey] = useState<string | null>(() => findRecordingKey(speechName, roundId))
   const [recordingDurationSec, setRecordingDurationSec] = useState<number | null>(() =>
     getRecordingDurationSeconds(findRecordingKey(speechName, roundId)),
   )
-<<<<<<< HEAD
-  const [hasRecording, setHasRecording] = useState(() => {
-    if (typeof window === "undefined") return false
-    return hasRecordingFor(speechName, roundId)
-  })
-
-  useEffect(() => {
-    const refresh = () => {
-      setRecordingDurationSec(getRecordingDurationSeconds(speechName, roundId))
-      setHasRecording(hasRecordingFor(speechName, roundId))
-=======
   const hasRecording = recordingKey !== null
 
   useEffect(() => {
@@ -85,7 +61,6 @@ export function useSpeechRecordingStatus(speechName: string, roundId?: string) {
       const key = findRecordingKey(speechName, roundId)
       setRecordingKey(key)
       setRecordingDurationSec(getRecordingDurationSeconds(key))
->>>>>>> e560d65ce4ed06b078c054f5e9362a260e6aa6c6
     }
     refresh()
     window.addEventListener("debate-recording-saved", refresh)

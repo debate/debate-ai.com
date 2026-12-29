@@ -264,6 +264,8 @@ const DEVICE_LOCAL = new Set([
   "myTeamProfile:pendingAccountChange",
   // The same for the ranked "My team" picked on `/settings` (`myRankedTeamsAccount.ts`).
   "myRankedTeams:pendingAccountChange",
+  // Theme, mode, font, font size and debate style picked here that the account hasn't confirmed yet (`accountPreferences.ts`).
+  "accountPreferences:pendingAccountChanges",
   // The same for the Debate Editor settings changed on `/settings` (`pending-editor-preferences.ts`).
   "debate-editor-preferences-pending",
   // Research-goal edits this device made that the account hasn't confirmed yet (`pendingResearchGoalChanges.ts`).
