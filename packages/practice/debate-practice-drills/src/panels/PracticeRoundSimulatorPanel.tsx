@@ -173,6 +173,7 @@ import {
   buildPracticeRoundSetup,
   resolvePracticeRoundOpponentPersonaChoice,
 } from "@debate-ai/round/src/round/practice-round-simulator"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import { PersonaLibraryRow } from "./PersonaLibraryRow"
 import { useCustomOpponentPersonaLibrary } from "../hooks/useCustomOpponentPersonaLibrary"
 import { useLinkedItem } from "../hooks/useLinkedItem"
@@ -261,7 +262,15 @@ export function PracticeRoundSimulatorPanel() {
   const [feedbackSideKeyByRound, setFeedbackSideKeyByRound] = useState<Record<string, string>>({})
   const [replayStepByRound, setReplayStepByRound] = useState<Record<string, number>>({})
   const [mounted, setMounted] = useState(false)
-  const { library, settled: librarySettled, synced, sharedByTeam, saveEntry, deleteEntry } = useCustomOpponentPersonaLibrary()
+  const {
+    library,
+    settled: librarySettled,
+    synced,
+    sharedByTeam,
+    saveEntry,
+    deleteEntry,
+    deleteFailures,
+  } = useCustomOpponentPersonaLibrary()
   const linkedPersona = useLinkedItem<HTMLDivElement>(
     OPPONENT_PERSONA_LINK_PARAM,
     library === null ? null : library.map((entry) => entry.id),
@@ -707,6 +716,9 @@ export function PracticeRoundSimulatorPanel() {
                 : "The linked persona isn't in your persona library on this device, and your account couldn't be checked (signed out or offline)."}
           </p>
         )}
+
+        {/* Outside the library list, which goes away with its last persona. */}
+        <AccountDeleteFailuresNotice failures={deleteFailures} singular="persona" plural="personas" />
 
         {library !== null && library.length > 0 && (
           <div className="space-y-1.5">

@@ -94,6 +94,10 @@ const accountDeletes = createAccountDeleteQueue(
   (id) => deleteSavedStrategyRecommendationFromAccount(id),
   lastSyncedAccountId,
 );
+// Retrying deletes after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null;
+});
 
 /** The account this page load merged with, or null when the answer didn't name one. */
 let mergedAccountId: string | null = null;
@@ -203,7 +207,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         for (const local of unsaved) sendRecommendationSave(local);
         return changed;
       })
-      .catch(() => false);
+      .catch(() => {
+        accountDeletes.markLoadFailed();
+        return false;
+      });
   }
   return remoteMergePromise;
 }
@@ -241,11 +248,15 @@ export function useStrategyRecommendations(): UseStrategyRecommendationsResult {
 
   useEffect(() => {
     setGroups(buildStrategyRecommendationsPanelView());
-    ensureRemoteMerged().then((changed) => {
-      setSynced(remoteAvailable);
-      setSettled(true);
-      if (changed) setGroups(buildStrategyRecommendationsPanelView());
-    });
+    const mergeAccount = () => {
+      ensureRemoteMerged().then((changed) => {
+        setSynced(remoteAvailable);
+        setSettled(true);
+        if (changed) setGroups(buildStrategyRecommendationsPanelView());
+      });
+    };
+    mergeAccount();
+    return accountDeletes.onReload(mergeAccount);
   }, []);
 
   /**

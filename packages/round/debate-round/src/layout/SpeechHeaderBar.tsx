@@ -390,6 +390,7 @@ export function SpeechHeaderBar({
                 recordingEnabled={recordingEnabled}
                 onRecordingEnabledChange={setRecordingEnabled}
                 speechLabel={speechName}
+                roundId={currentRound ? String(currentRound.id) : undefined}
               />
             </div>
           )}

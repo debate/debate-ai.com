@@ -81,6 +81,10 @@ const accountDeletes = createAccountDeleteQueue(
   (id) => deleteSavedCounselPanelAssessmentFromAccount(id),
   lastSyncedAccountId,
 );
+// Retrying deletes after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null;
+});
 
 /** Which assessments the account is known to hold, so the merge can spot ones deleted on another device. */
 const accountBaseline = createSyncedHistoryBaseline("counselPanelAssessments");
@@ -134,7 +138,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         }
         return changed;
       })
-      .catch(() => false);
+      .catch(() => {
+        accountDeletes.markLoadFailed();
+        return false;
+      });
   }
   return remoteMergePromise;
 }
@@ -163,10 +170,14 @@ export function useCounselPanelAssessments(): UseCounselPanelAssessmentsResult {
 
   useEffect(() => {
     setGroups(buildCounselPanelAssessmentsPanelView());
-    ensureRemoteMerged().then((changed) => {
-      setSynced(remoteAvailable);
-      if (changed) setGroups(buildCounselPanelAssessmentsPanelView());
-    });
+    const mergeAccount = () => {
+      ensureRemoteMerged().then((changed) => {
+        setSynced(remoteAvailable);
+        if (changed) setGroups(buildCounselPanelAssessmentsPanelView());
+      });
+    };
+    mergeAccount();
+    return accountDeletes.onReload(mergeAccount);
   }, []);
 
   /**

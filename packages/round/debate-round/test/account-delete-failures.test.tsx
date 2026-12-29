@@ -10,15 +10,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { buttonByText, cleanup, click, flush, mount } from "./dom-helpers"
 
 const remove = vi.hoisted(() => vi.fn<(id: string) => Promise<void>>())
+/** Rejects while the account can't be loaded. */
+const load = vi.hoisted(() => vi.fn<() => Promise<void>>())
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }))
 vi.mock("../src/ui/primitives/select", () => import("./select-mock"))
 vi.mock("../src/round/round-pairings-client", () => ({
-  loadSavedRoundPairings: async () => ({ pairings: [], accountId: "alex" }),
+  loadSavedRoundPairings: () => load().then(() => ({ pairings: [], accountId: "alex" })),
   saveRoundPairingToAccount: async () => undefined,
   deleteSavedRoundPairingFromAccount: remove,
 }))
 vi.mock("../src/round/strategy-recommendations-client", () => ({
-  loadSavedStrategyRecommendations: async () => ({ recommendations: [], accountId: "alex" }),
+  loadSavedStrategyRecommendations: () => load().then(() => ({ recommendations: [], accountId: "alex" })),
   saveStrategyRecommendationToAccount: async () => undefined,
   deleteSavedStrategyRecommendationFromAccount: remove,
 }))
@@ -45,6 +47,8 @@ const strategy = (id: string) => ({
 beforeEach(() => {
   localStorage.clear()
   vi.resetModules()
+  load.mockReset()
+  load.mockResolvedValue(undefined)
   remove.mockReset()
   remove.mockRejectedValue(new Error("503"))
 })
@@ -93,5 +97,53 @@ describe("a delete the account didn't take", () => {
         { id: "s2", accountId: "alex" },
       ]),
     )
+  })
+})
+
+describe("a delete made after the account load failed", () => {
+  beforeEach(() => {
+    localStorage.setItem("toolRecordSyncedIds", JSON.stringify({ accountId: "alex", collections: {} }))
+    load.mockRejectedValue(new Error("offline"))
+    remove.mockResolvedValue(undefined)
+  })
+
+  it("is reported in the pairing schedule, and sent once the account loads", async () => {
+    localStorage.setItem(
+      "roundPairings",
+      JSON.stringify([
+        { roundId: "4", tournamentName: "Glenbrooks", division: "LD", roundLabel: "Round 4", side: "aff", updatedAt: 1 },
+      ]),
+    )
+    const { PreRoundBriefingsPanel } = await import("../src/panels/PreRoundBriefingsPanel")
+    await mount(createElement(PreRoundBriefingsPanel))
+    await flush(5)
+    const row = [...document.querySelectorAll("li")].find((li) => li.textContent?.startsWith("Round 4 —"))!
+    await click([...row.querySelectorAll("button")].at(-1))
+    expect(alertText()).toContain("1 pairing couldn't be removed from your account.")
+    expect(remove).not.toHaveBeenCalled()
+
+    load.mockResolvedValue(undefined)
+    await click(buttonByText("Try again"))
+    await flush(5)
+    expect(alertText()).toBeNull()
+    expect(remove.mock.calls).toEqual([["4"]])
+  })
+
+  it("is reported by Scout-to-Strategy again when the retry can't load the account either", async () => {
+    localStorage.setItem("strategyRecommendations", JSON.stringify([strategy("s1")]))
+    const { StrategyPanel } = await import("../src/panels/StrategyPanel")
+    await mount(createElement(StrategyPanel))
+    await flush(5)
+    await click(buttonByText("Clear all history for this matchup"))
+    await click(buttonByText("Try again"))
+    await flush(5)
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(alertText()).toContain("1 strategy recommendation couldn't be removed from your account.")
+
+    load.mockResolvedValue(undefined)
+    await click(buttonByText("Try again"))
+    await flush(5)
+    expect(alertText()).toBeNull()
+    expect(remove.mock.calls).toEqual([["s1"]])
   })
 })

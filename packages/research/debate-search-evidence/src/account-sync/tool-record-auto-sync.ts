@@ -50,6 +50,7 @@ import {
   oversizedToolRecordsMessage,
   setToolRecordSyncEnabled,
   snapshotLocalToolRecords,
+  snapshotStoredToolRecords,
 } from "./tool-record-mirror";
 import {
   ToolRecordSyncError,
@@ -122,11 +123,39 @@ function rawOf(collection: ToolRecordCollection): string {
 function notePendingChanges(collection: ToolRecordCollection): void {
   const before = opened.get(collection.key) ?? snapshots.get(collection.key);
   if (!before || rawSnapshots.get(collection.key) === rawOf(collection)) return;
-  const current = snapshotLocalToolRecords(collection);
+  noteDifference(collection, before, snapshotLocalToolRecords(collection));
+}
+
+/** Lists what differs between two copies of a store as changed or deleted here. */
+function noteDifference(
+  collection: ToolRecordCollection,
+  before: ReadonlyMap<string, string>,
+  after: ReadonlyMap<string, string>,
+): void {
   updatePendingToolRecordChanges(collection.key, {
-    saved: [...current].filter(([id, data]) => before.get(id) !== data).map(([id]) => id),
-    deleted: [...before.keys()].filter((id) => !current.has(id)),
+    saved: [...after].filter(([id, data]) => before.get(id) !== data).map(([id]) => id),
+    deleted: [...before.keys()].filter((id) => !after.has(id)),
   });
+}
+
+/**
+ * Leaves another document's write to a store out of the changes this one lists,
+ * while this one can't send anything.
+ *
+ * That document lists or sends its own changes. If it has signed in again, the
+ * write may be records its merge just took from the account; listed as edits
+ * made here, they would later win over newer copies from another device. This
+ * page's own changes up to that write are listed first.
+ */
+function skipOtherDocumentsWrite(collection: ToolRecordCollection, event: StorageEvent): void {
+  const before = opened.get(collection.key) ?? snapshots.get(collection.key);
+  if (!before) return;
+  // A cleared browser (`key` is null) carries no old value, and isn't a delete of every record.
+  if (event.key !== null) {
+    noteDifference(collection, before, snapshotStoredToolRecords(collection, event.oldValue));
+  }
+  opened.set(collection.key, snapshotStoredToolRecords(collection, event.newValue));
+  rawSnapshots.delete(collection.key);
 }
 
 /**
@@ -391,15 +420,13 @@ export async function flushToolRecordCollection(
     }
   } catch (caught: unknown) {
     writeError = caught instanceof Error ? caught.message : String(caught);
-    // A session that expired mid-visit. Detaching the watcher's listeners is
-    // not enough on its own — a flush already scheduled, or one the app calls
-    // directly, would go on pushing every remaining collection at an endpoint
-    // that will keep refusing it. So switch mirroring off as well, exactly as
-    // `tool-record-mirror` does on its own 401, and let the app's next session
-    // change turn both back on.
+    // A session that expired mid-visit. Switch sending off, exactly as
+    // `tool-record-mirror` does on its own 401, rather than pushing every
+    // remaining collection at an endpoint that will keep refusing it. The
+    // watcher stays attached: from here its ticks only list what changes, so
+    // signing in again sends it instead of reverting it.
     if (caught instanceof ToolRecordSyncError && caught.status === 401) {
       setToolRecordSyncEnabled(false);
-      stopToolRecordAutoSync();
     }
   }
 
@@ -454,14 +481,15 @@ export async function flushToolRecordCollection(
  * hydrates sequentially: a tab that has been open a while should not answer a
  * visibility change with ninety simultaneous writes.
  *
+ * With sending switched off by an expired session, it only lists the changes.
+ *
  * @returns One result per collection that had something to send.
  */
 export async function flushToolRecords(): Promise<ToolRecordFlushResult[]> {
-  if (!isToolRecordSyncEnabled()) return [];
   // All of them before the first request, and even while an earlier flush is
   // still running: a closing page gets no further than its first `await`.
   notePendingToolRecordChanges();
-  if (flushing) return [];
+  if (!isToolRecordSyncEnabled() || flushing) return [];
   flushing = true;
   try {
     const results: ToolRecordFlushResult[] = [];
@@ -514,7 +542,12 @@ export function startToolRecordAutoSync(
     // `null` is `localStorage.clear()` per the StorageEvent spec, which can
     // have emptied any store; anything else only matters if it is a store the
     // catalog names.
-    if (event.key !== null && !TOOL_RECORD_COLLECTIONS.some((c) => c.storageKey === event.key)) {
+    const written = TOOL_RECORD_COLLECTIONS.filter((c) => event.key === null || c.storageKey === event.key);
+    if (written.length === 0) return;
+    // Panels dispatch this event by hand after their own writes; only the
+    // browser's own events come from another document.
+    if (!isToolRecordSyncEnabled() && event.isTrusted) {
+      for (const collection of written) skipOtherDocumentsWrite(collection, event);
       return;
     }
     tick();
