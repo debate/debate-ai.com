@@ -25,6 +25,8 @@ import type {
   RoundDebriefRecord,
   SaveDebriefRequestBody,
   SaveDebriefResponse,
+  SaveTranscriptRequestBody,
+  SaveTranscriptResponse,
   StoredPhaseTiming,
 } from "../backend/types"
 import type { CaseBrief, PrepCard, PrepCaseDocument, PrepareCaseInput } from "../backend/case-prep"
@@ -48,6 +50,12 @@ export interface CreateDebateInput extends Omit<DebateRequestBody, "phaseTimings
 export interface CreateDebateResult extends Omit<CreateDebateResponse, "phaseTimings"> {
   phaseTimings?: PhaseTiming[]
 }
+
+/**
+ * Largest body, in bytes, sent with `keepalive`. Browsers refuse keepalive
+ * requests once 64 KiB of them are in flight; half leaves room for another.
+ */
+const MAX_KEEPALIVE_BYTES = 32_000
 
 /** Tries after the first when the host answers `503 busy`. */
 const BUSY_RETRIES = 2
@@ -85,7 +93,7 @@ function retryDelayMs(response: Response): number {
 async function postJson<T>(
   path: string,
   body: object,
-  options: VsBotClientOptions,
+  options: VsBotClientOptions & { keepalive?: boolean },
   failure: string,
   lastTry: object = {},
 ): Promise<T> {
@@ -98,6 +106,7 @@ async function postJson<T>(
       credentials: "include",
       body: JSON.stringify(isLastTry ? { ...body, ...lastTry } : body),
       signal: options.signal,
+      ...(options.keepalive ? { keepalive: true } : {}),
     })
     if (response.ok) return (await response.json()) as T
 
@@ -176,6 +185,23 @@ export async function sendDebateMessage(
     "Failed to send debate message",
   )
   return { response: result.response }
+}
+
+/**
+ * Keep the round's transcript so far in the signed-in user's account.
+ * `keepalive` lets the request finish when the tab closes right after a
+ * speech; a transcript too big for that is sent as an ordinary request.
+ * Resolves `{ saved: false }` when nothing was written
+ * (`SaveTranscriptResponse`).
+ */
+export async function saveRoundTranscript(
+  debateId: string,
+  history: DebateMessage[],
+  options: VsBotClientOptions = {},
+): Promise<SaveTranscriptResponse> {
+  const body: SaveTranscriptRequestBody = { debateId, history }
+  const keepalive = new TextEncoder().encode(JSON.stringify(body)).length <= MAX_KEEPALIVE_BYTES
+  return postJson<SaveTranscriptResponse>("/transcript", body, { ...options, keepalive }, "Failed to save the transcript")
 }
 
 /** Concede the round. Counts as a loss, as it did on the Go server. */

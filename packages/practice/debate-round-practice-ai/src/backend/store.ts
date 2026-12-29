@@ -112,9 +112,11 @@ export interface DebateStore {
    * the user's speeches only ever reach the server that way. Keeps the stored
    * one when it is longer, so a late or restarted request can't cut a round
    * short. Not part of the Go port. Optional: without it, only the bot's
-   * turns are stored (`appendMessage`) until the round finishes.
+   * turns are stored (`appendMessage`) until the round finishes. Resolves
+   * `false` when it wrote nothing (no such round, or a longer transcript is
+   * already stored); `true` or nothing otherwise.
    */
-  saveHistory?(id: string, history: DebateMessage[]): Promise<void>
+  saveHistory?(id: string, history: DebateMessage[]): Promise<boolean | void>
   /**
    * Record a debate's outcome. Go: `UpdateDebateVsBotOutcome`. `details`
    * (not part of the Go port) carries the Judge feedback style the verdict
@@ -236,7 +238,9 @@ export function createInMemoryDebateStore(): DebateStore {
     },
     async saveHistory(id, history) {
       const debate = debates.get(id)
-      if (debate && history.length >= debate.history.length) debate.history = [...history]
+      if (!debate || history.length < debate.history.length) return false
+      debate.history = [...history]
+      return true
     },
     async setOutcome(id, outcome, details) {
       const debate = debates.get(id)
