@@ -26,7 +26,7 @@ const create = server<typeof Config, import("fumadocs-mdx/runtime/types").Intern
   }
 }>();
 
-export const docs = await create.docsLazy("docs", "../../packages/platform/debate-help-docs/content/docs", import.meta.glob(["./**/{*.{json,yaml},meta{,.*}.{js,ts}}"], {
+export const docs = await create.docsLazy("docs", "content/docs", import.meta.glob(["./**/{*.{json,yaml},meta{,.*}.{js,ts}}"], {
   "base": "./../content/docs",
   "query": "?collection=docs",
   "import": "default",
@@ -42,7 +42,7 @@ export const docs = await create.docsLazy("docs", "../../packages/platform/debat
   "eager": false
 }));
 
-export const devDocs = await create.docsLazy("devDocs", "../../packages/platform/debate-help-docs/dev-docs", import.meta.glob(["./**/{*.{json,yaml},meta{,.*}.{js,ts}}"], {
+export const devDocs = await create.docsLazy("devDocs", "dev-docs", import.meta.glob(["./**/{*.{json,yaml},meta{,.*}.{js,ts}}"], {
   "base": "./../dev-docs",
   "query": "?collection=devDocs",
   "import": "default",
@@ -58,7 +58,7 @@ export const devDocs = await create.docsLazy("devDocs", "../../packages/platform
   "eager": false
 }));
 
-export const blog = await create.doc("blog", "../../packages/platform/debate-help-docs/content/blog", import.meta.glob(["./**/*.{mdx,md}"], {
+export const blog = await create.doc("blog", "content/blog", import.meta.glob(["./**/*.{mdx,md}"], {
   "base": "./../content/blog",
   "query": "?collection=blog",
   "eager": true
