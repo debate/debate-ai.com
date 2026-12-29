@@ -272,6 +272,16 @@ list; expanding reloads it.
   covered, and a failure is swallowed and retried the next time the list
   changes. Before this, a failed `PATCH` was an unhandled rejection, and every
   poll during a slow `PATCH` fired another one.
+- **New messages don't move a reader who scrolled up.** `ChatWindow` follows the
+  list only when the reader was within `NEAR_BOTTOM_PX` (40) of the end before
+  the change, or when one of the new messages is their own. Otherwise it shows
+  **New messages**, which jumps to the end; scrolling there clears it too.
+  Before this, every list change went to the bottom, including a mark-read.
+- **An error is cleared only by its own kind of request.** The hook keeps the
+  error's source (`load`, `older` or `send`), so a successful poll clears a
+  failed first load but not a failed send. Editing the draft calls
+  `dismissSendError()`. The error is drawn under the list, not inside it, so it
+  shows wherever the reader has scrolled.
 
 Covered by `test/DirectMessageDock.simulation.test.tsx` (an in-memory route with
 the 50-message page cap, fake timers) and `test/DirectMessageDock.test.tsx`.
@@ -280,10 +290,8 @@ the 50-message page cap, fake timers) and `test/DirectMessageDock.test.tsx`.
 
 - Older pages are dropped when the window is minimized or reloaded (expanding
   reopens on the newest page).
-- A new message still scrolls the window to the bottom, even when the reader
-  had scrolled up into older pages.
-- A send error is cleared by the next successful poll (within 4s), though the
-  restored draft stays in the box.
+- A message that arrives while the reader is scrolled up is marked read at once,
+  before they have scrolled down to it.
 
 ## Round-wide prep note links
 

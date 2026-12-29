@@ -149,8 +149,8 @@ Known gaps:
 
 - The dialog doesn't compare dates, so it can't say whether the cloud copy is newer than this
   device's recording.
-- Deleting a round, or an account, leaves its recordings in R2. After an account is deleted nobody
-  can list or remove them from the app.
+- Deleting a round leaves its recordings in R2 until they are deleted in Settings → Privacy.
+  (Deleting an account removes them: `lib/admin/delete-user-files.ts`.)
 - A save running on another device during a delete can leave some of its files behind.
 - A clip that can't be downloaded shows an empty tile.
 - A clip that names no round (recorded before clips stored `roundId`, or with no round attached) is
