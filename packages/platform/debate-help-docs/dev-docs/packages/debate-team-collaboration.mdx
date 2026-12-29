@@ -207,11 +207,15 @@ account's copy:
   timer, so it needs nothing from the load. After a `401`, nothing is sent.
 - Saves go out one at a time and skip to the newest change, so a quick Start
   then Pause can't arrive in the wrong order.
+- `accountSave` (`"ok"`, `"failed"`, `"retrying"`) drives the notice in the
+  **Session timer** section. `retryAccountSave` (its **Try again**) and the
+  browser's `online` event run the account load again before sending, so the
+  rules below decide whether the change still applies.
 
 A change the account hasn't confirmed is also kept in `localStorage`
 (`state/pendingBrainstormTimerChange.ts`, key
 `brainstormSessionTimer:pendingAccountChange`, device-local) with the timers the
-account may hold from before it (`bases`). On the next page load:
+account may hold from before it (`bases`). On a retry or the next page load:
 
 - the account holds one of those, or no timer: the change never arrived, so it is
   shown and sent again;
@@ -226,8 +230,10 @@ out.
 
 Known gaps:
 
-- A failed save is sent again on the next visit to the board or with the next
-  change, not when the connection returns, and the panel doesn't say it failed.
+- A save refused while the browser stays online (a busy server) isn't retried on
+  a timer; it waits for **Try again**, the next change or the next visit.
+- When another device's timer wins on a retry, the panel shows it without saying
+  that this browser's change was dropped.
 - Timers are compared by value. If the account's timer was changed and then put
   back to exactly what it was, the unsent change still counts as the newer one.
 - On a shared browser, a change made while the account couldn't be read goes to
