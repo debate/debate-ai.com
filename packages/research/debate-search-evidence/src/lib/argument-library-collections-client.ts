@@ -27,6 +27,20 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
+/** The account's collections, and which account answered (`X-Account-Id`), so unsent changes can be filed under it. */
+export type AccountArgumentCollections = { accountId?: string; collections: SavedArgumentCollection[] };
+
+/** A refused or failed save. `status` tells a refusal (`400`) from a failure worth retrying. */
+export class ArgumentCollectionSaveError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ArgumentCollectionSaveError";
+  }
+}
+
 /**
  * Fetches the current user's saved Argument Library collections. Returns
  * `null` when signed out (a `401` response) rather than throwing, since
@@ -34,14 +48,15 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
  */
 export async function fetchSavedArgumentCollections(
   endpoint = "/api/settings",
-): Promise<SavedArgumentCollection[] | null> {
+): Promise<AccountArgumentCollections | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load account settings."));
   }
   const payload = (await res.json()) as { savedArgumentCollections?: SavedArgumentCollection[] };
-  return payload.savedArgumentCollections ?? [];
+  const accountId = res.headers?.get("X-Account-Id");
+  return { ...(accountId ? { accountId } : {}), collections: payload.savedArgumentCollections ?? [] };
 }
 
 /**
@@ -77,12 +92,11 @@ export async function saveSavedArgumentCollections(
  * `packages/platform/debate-help-docs/content/docs/features/argument-library-collections.mdx`'s
  * Known gaps named: a whole-list `saveSavedArgumentCollections` PUT from a
  * stale snapshot silently drops whatever the other tab/device just added,
- * renamed, or removed. Throws (with the server's `{ error }` message when
+ * renamed, or removed. Throws an {@link ArgumentCollectionSaveError} (with the server's `{ error }` message when
  * present, e.g. a business-rule refusal like a duplicate name introduced by
  * the other device in between) on a `401`/`400`/other failure — the caller
- * has already applied the change locally, so a failed sync is reported but
- * not fatal to the UI, matching {@link saveSavedArgumentCollections}'s own
- * convention.
+ * has already applied the change locally, so a failed sync is not
+ * fatal to the UI: `state/savedArgumentCollectionsSync.ts` keeps it and sends it again.
  */
 export async function sendSavedArgumentCollectionOp(
   op: SavedArgumentCollectionOp,
@@ -94,6 +108,6 @@ export async function sendSavedArgumentCollectionOp(
     body: JSON.stringify(op),
   });
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to save account settings."));
+    throw new ArgumentCollectionSaveError(await readErrorMessage(res, "Failed to save account settings."), res.status);
   }
 }
