@@ -11,7 +11,7 @@ import { renderHook, type RenderedHook } from "./helpers/render-hook";
 import { act } from "react";
 
 const client = vi.hoisted(() => ({
-  fetchUserSettings: vi.fn<() => Promise<{ outlineFilterPresets?: unknown } | null>>(),
+  fetchUserSettings: vi.fn<() => Promise<{ outlineFilterPresets?: unknown; accountId?: string } | null>>(),
   saveOutlineFilterPresetOp: vi.fn<(op: unknown) => Promise<void>>(),
 }));
 vi.mock("@debate-ai/round/src/round/user-settings-client", () => client);
@@ -166,6 +166,25 @@ describe("useOutlineFilterPresets", () => {
       result.current.removePreset("Account");
     });
     expect(client.saveOutlineFilterPresetOp).toHaveBeenLastCalledWith({ removeOutlineFilterPreset: "Account" });
+  });
+
+  it("keeps a preset whose save failed through a reload, and sends it again", async () => {
+    client.fetchUserSettings.mockResolvedValue({ outlineFilterPresets: [], accountId: "u1" });
+    client.saveOutlineFilterPresetOp.mockRejectedValueOnce(new Error("offline"));
+    const { result } = await render();
+    const preset = { name: "Drops", filter: { onlyUnanswered: true }, roundId: "r1" };
+    await flush(() => {
+      result.current.addPreset(preset.name, preset.filter, preset.roundId);
+    });
+    await rendered?.unmount();
+
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useOutlineFilterPresets");
+    const second = await render();
+    expect(second.result.current.presets).toEqual([preset]);
+    expect(client.saveOutlineFilterPresetOp).toHaveBeenCalledTimes(2);
+    expect(client.saveOutlineFilterPresetOp).toHaveBeenLastCalledWith({ addOutlineFilterPreset: preset });
+    expect(localStorage.getItem("outline-filter-presets:pendingAccountChanges")).toBeNull();
   });
 
   it("keeps local presets when the signed-in settings carry no preset list", async () => {
