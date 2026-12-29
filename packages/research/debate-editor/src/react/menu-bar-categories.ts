@@ -47,11 +47,10 @@ export const MENU_BAR_CATEGORIES: MenuBarCategory[] = [
   { title: 'Edit', groupTitles: ['Editing utilities', 'Find', 'Navigate', 'Search', 'Select', 'Comments'] },
   { title: 'Format', groupTitles: ['Character styles', 'Inline formatting'] },
   { title: 'Color', groupTitles: ['Highlight tools', 'Color pickers & menus'] },
-  { title: 'Insert', groupTitles: ['Table'] },
   { title: 'AI', groupTitles: ['AI'] },
   { title: 'View', groupTitles: ['View', 'Reading'], includesReadAloud: true },
   { title: 'Panes', groupTitles: ['Multi-pane workspace', 'Window', 'Zoom & scale'] },
-  { title: 'Tools', groupTitles: ['Timer', 'Diagnostics', 'Learn', 'Cleanup', 'Voice'] },
+  { title: 'Tools', groupTitles: ['Table', 'Diagnostics', 'Learn', 'Cleanup', 'Voice'] },
   { title: 'Flow', groupTitles: ['Flow'] },
   { title: 'Plugins', groupTitles: [], includesPluginCommands: true },
 ];
