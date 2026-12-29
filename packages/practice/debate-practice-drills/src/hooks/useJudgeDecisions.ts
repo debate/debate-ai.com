@@ -88,6 +88,10 @@ let remoteMergePromise: Promise<boolean> | null = null;
 const accountDeletes = createAccountDeleteQueue(PENDING_JUDGE_DECISION_DELETES_KEY, (id) =>
   deleteSavedJudgeDecisionFromAccount(id),
 );
+// Retrying deletes after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null;
+});
 /** Which decisions the account is known to hold, so the merge can spot ones deleted on another device. */
 const accountBaseline = createSyncedHistoryBaseline("judgeDecisions");
 /** Each mounted hook's re-render, called when an account save trims decisions this device still had. */
@@ -170,7 +174,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         }
         return changed;
       })
-      .catch(() => false);
+      .catch(() => {
+        accountDeletes.markLoadFailed();
+        return false;
+      });
   }
   return remoteMergePromise;
 }
@@ -214,11 +221,15 @@ export function useJudgeDecisions(): UseJudgeDecisionsResult {
 
   useEffect(() => {
     setGroups(buildJudgeDecisionsPanelView());
-    ensureRemoteMerged().then((changed) => {
-      setSynced(remoteAvailable);
-      if (changed) setGroups(buildJudgeDecisionsPanelView());
-      setSettled(true);
-    });
+    const mergeAccount = () => {
+      ensureRemoteMerged().then((changed) => {
+        setSynced(remoteAvailable);
+        if (changed) setGroups(buildJudgeDecisionsPanelView());
+        setSettled(true);
+      });
+    };
+    mergeAccount();
+    return accountDeletes.onReload(mergeAccount);
   }, []);
 
   // `storage` never fires in the tab that made the write — only in other

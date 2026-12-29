@@ -85,6 +85,10 @@ const accountDeletes = createAccountDeleteQueue(
   (id) => deleteSavedDrillSetFromAccount(id),
   lastSyncedAccountId,
 );
+// Retrying deletes after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null;
+});
 /** Which copies the account is known to hold, so the merge can spot drill sets deleted on another device. */
 const accountBaseline = createSyncedRecordBaseline("drillSets");
 const versionOf = ({ roundId, updatedAt }: DrillSetRecord) => ({ id: roundId, updatedAt });
@@ -124,7 +128,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         for (const local of pushLocal) sendToAccount(local);
         return adopt.length > 0 || deletedElsewhere.size > 0;
       })
-      .catch(() => false);
+      .catch(() => {
+        accountDeletes.markLoadFailed();
+        return false;
+      });
   }
   return remoteMergePromise;
 }
@@ -176,11 +183,15 @@ export function useDrillSets(): UseDrillSetsResult {
 
   useEffect(() => {
     setDrillSets(buildDrillSetsPanelView());
-    ensureRemoteMerged().then((changed) => {
-      setSynced(remoteAvailable);
-      setSettled(true);
-      if (changed) setDrillSets(buildDrillSetsPanelView());
-    });
+    const mergeAccount = () => {
+      ensureRemoteMerged().then((changed) => {
+        setSynced(remoteAvailable);
+        setSettled(true);
+        if (changed) setDrillSets(buildDrillSetsPanelView());
+      });
+    };
+    mergeAccount();
+    return accountDeletes.onReload(mergeAccount);
   }, []);
 
   /**
