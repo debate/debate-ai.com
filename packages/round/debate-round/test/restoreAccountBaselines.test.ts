@@ -6,6 +6,7 @@ import {
   resetFlowAccountStatus,
 } from "../src/state/flowAccountStatus";
 import { resetRestoreAccountBaselines, restoreAccountBaselinesOnce } from "../src/state/restoreAccountBaselines";
+import { SavedFlowRequestError } from "../src/round/saved-flows-client";
 import type { Round } from "../src/types/flow";
 
 const round: Round = {
@@ -75,7 +76,7 @@ describe("restoreAccountBaselinesOnce", () => {
 
   it("retries after being signed out", async () => {
     const signedOut = { listFlows: async () => null, listRounds: async () => null };
-    await expect(restoreAccountBaselinesOnce(signedOut)).resolves.toBeUndefined();
+    await expect(restoreAccountBaselinesOnce(signedOut)).resolves.toBe("unavailable");
     const sources = { listFlows: vi.fn(async () => []), listRounds: vi.fn(async () => []) };
     await restoreAccountBaselinesOnce(sources);
     expect(sources.listFlows).toHaveBeenCalledTimes(1);
@@ -88,9 +89,22 @@ describe("restoreAccountBaselinesOnce", () => {
       },
       listRounds: async () => [],
     };
-    await expect(restoreAccountBaselinesOnce(failing)).resolves.toBeUndefined();
+    await expect(restoreAccountBaselinesOnce(failing)).resolves.toBe("unreachable");
     const sources = { listFlows: vi.fn(async () => []), listRounds: vi.fn(async () => []) };
     await restoreAccountBaselinesOnce(sources);
     expect(sources.listRounds).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the list that answered when the other one failed", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    saveThenReload("2026-01-01T00:00:00Z");
+    const result = await restoreAccountBaselinesOnce({
+      listFlows: async () => {
+        throw new SavedFlowRequestError("busy", 503);
+      },
+      listRounds: async () => [{ clientId: 7, updatedAt: "2026-01-01T00:00:00Z" }],
+    });
+    expect(result).toBe("unreachable");
+    expect(getRoundAccountStatus(round)).toBe("saved");
   });
 });
