@@ -16,6 +16,7 @@ import { createRoot, type Root } from "react-dom/client"
 
 import { TeamSection } from "../src/dialogs/CreateRoundDialog/TeamSection"
 import { getMyTeamProfile } from "../src/state/myTeamProfile"
+import { resetMyTeamProfileAccountForTests } from "../src/state/myTeamProfileAccount"
 
 vi.mock("../src/round/school-teams", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/round/school-teams")>()
@@ -74,6 +75,7 @@ function stubFetchSignedIn(remote: Record<string, unknown>) {
 
 beforeEach(() => {
   localStorage.clear()
+  resetMyTeamProfileAccountForTests()
   container = document.createElement("div")
   document.body.appendChild(container)
   root = createRoot(container)
@@ -124,6 +126,35 @@ describe("TeamSection My Team profile sync", () => {
     const html = await renderSection()
 
     expect(html).toContain("My Team")
+  })
+
+  it("says when a saved profile didn't reach the account, and stays quiet when it did", async () => {
+    let putStatus = 500
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const status = init?.method === "PUT" ? putStatus : 200
+        return { ok: status < 400, status, json: async () => ({ myTeamProfile: null }) }
+      }) as unknown as typeof fetch,
+    )
+    await renderSection()
+
+    const saveProfile = async () => {
+      await act(async () => container.querySelector<HTMLButtonElement>('[title="Configure My Team profile"]')!.click())
+      const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Save Profile")
+      await act(async () => button!.click())
+    }
+    await saveProfile()
+    await vi.waitFor(() =>
+      expect(container.querySelector("[role=status]")?.textContent).toContain("didn't reach your account"),
+    )
+
+    putStatus = 200
+    await saveProfile()
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(container.querySelector("[role=status]")).toBeNull()
   })
 })
 
