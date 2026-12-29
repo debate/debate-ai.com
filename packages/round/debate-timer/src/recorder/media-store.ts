@@ -73,6 +73,8 @@ export interface StoredClip {
   speechKey: string
   participant: string
   recordedAt: string
+  /** The round it was recorded in. Missing on older clips, and when no round was attached. */
+  roundId?: string
 }
 
 const CLIP_INDEX_KEY = "debate-video-clips"
@@ -89,15 +91,22 @@ export function listClips(): StoredClip[] {
 
 /**
  * Saves a clip for a speech. A participant has one clip per speech: a
- * resumed speech replaces the earlier clip rather than stacking them.
+ * resumed speech replaces the earlier clip rather than stacking them, and so
+ * does the same speech in a later round, which keeps storage bounded.
  */
-export async function saveClip(speechKey: string, participant: string, blob: Blob): Promise<StoredClip> {
+export async function saveClip(
+  speechKey: string,
+  participant: string,
+  blob: Blob,
+  roundId?: string,
+): Promise<StoredClip> {
   const previous = listClips().filter((c) => c.speechKey === speechKey && c.participant === participant)
   const clip: StoredClip = {
     id: `${speechKey}:${participant}:${Date.now()}`,
     speechKey,
     participant,
     recordedAt: new Date().toISOString(),
+    ...(roundId ? { roundId } : {}),
   }
   await putMedia(clipKey(clip.id), blob)
   for (const old of previous) await deleteMedia(clipKey(old.id))
