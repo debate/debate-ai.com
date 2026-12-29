@@ -4,6 +4,8 @@ import type { getDBFromContext } from "@/lib/database/context";
 import { deleteUserFiles } from "@/lib/admin/delete-user-files";
 import * as schema from "@/lib/database/schema";
 import { rebuttalRedos, user } from "@/lib/database/schema";
+import { anonymiseFeedbackForUser } from "@/lib/feedback/store";
+import { deleteFeedbackRecording } from "@/lib/feedback/recording-storage";
 
 type AdminDB = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -99,6 +101,11 @@ export async function deleteUserAccount(db: AdminDB, id: string): Promise<Delete
         .where(or(eq(rebuttalRedos.judgeId, id), eq(rebuttalRedos.studentId, id)))
     : [];
   await deleteUserFiles(id, redos.map((redo) => redo.id));
+
+  // Clear personal data from any site feedback the account sent, while keeping
+  // the messages in the admin inbox.
+  const keys = await anonymiseFeedbackForUser(db, id, target.email);
+  await Promise.all(keys.map((key) => deleteFeedbackRecording(key)));
 
   const cleanup = USER_REFERENCES.filter(({ table }) => existing.has(getTableConfig(table).name)).map(
     ({ table, column, key, setNull }) =>

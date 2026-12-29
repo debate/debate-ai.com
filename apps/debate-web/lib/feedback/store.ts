@@ -172,6 +172,46 @@ export async function deleteFeedback(db: Database, id: number): Promise<string |
   return recordingKey;
 }
 
+/**
+ * Anonymises all site feedback tied to a user being deleted, so personal data
+ * is removed while the messages stay visible in the admin inbox.
+ *
+ * Rows the user submitted while signed in match on `user_id`; rows they sent
+ * while signed out match on `email` (feedback sent anonymously has no account
+ * id, and an email address is the only identifier available). For every row
+ * cleared, `email`, `user_id`, `ip_hash` and `recording_key` are nulled and
+ * the message body is kept. Returns the recording keys that were cleared, so
+ * the caller can delete the objects from R2.
+ */
+export async function anonymiseFeedbackForUser(
+  db: Database,
+  userId: string,
+  email: string,
+): Promise<string[]> {
+  const cleared: string[] = [];
+  if (userId) {
+    const rows = (await db.all(
+      sql`SELECT recording_key AS recordingKey FROM site_feedback WHERE user_id = ${userId}`,
+    )) as { recordingKey: string | null }[];
+    await db.run(
+      sql`UPDATE site_feedback SET email = '', user_id = NULL, ip_hash = NULL, recording_key = NULL WHERE user_id = ${userId}`,
+    );
+    cleared.push(...rows.map((row) => row.recordingKey).filter((key): key is string => key != null));
+  }
+  if (email) {
+    const rows = (await db.all(
+      sql`SELECT recording_key AS recordingKey FROM site_feedback
+          WHERE email = ${email} AND user_id IS NULL`,
+    )) as { recordingKey: string | null }[];
+    await db.run(
+      sql`UPDATE site_feedback SET email = '', ip_hash = NULL, recording_key = NULL
+          WHERE email = ${email} AND user_id IS NULL`,
+    );
+    cleared.push(...rows.map((row) => row.recordingKey).filter((key): key is string => key != null));
+  }
+  return cleared;
+}
+
 /** Test-only: forget that the table was already created. */
 export function resetEnsuredFeedbackTable(): void {
   ensured = null;
