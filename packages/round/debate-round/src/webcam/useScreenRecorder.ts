@@ -21,6 +21,7 @@ const VIDEO_BITS_PER_SECOND = 500_000
 
 interface ActiveScreenRecording {
   speechName: string
+  roundId?: string
   recorder: MediaRecorder | null
   stream: MediaStream | null
   chunks: Blob[]
@@ -31,6 +32,8 @@ export function useScreenRecorder(currentSpeechName: string) {
   const [isScreenRecording, setIsScreenRecording] = useState(false)
   const [awaitingSelection, setAwaitingSelection] = useState(false)
   const activeRef = useRef<ActiveScreenRecording | null>(null)
+  /** The speech being recorded now, so a window picked by hand is saved under its round. */
+  const speechRef = useRef<{ speechName: string; roundId?: string } | null>(null)
 
   const stopActive = useCallback(() => {
     const active = activeRef.current
@@ -51,14 +54,14 @@ export function useScreenRecorder(currentSpeechName: string) {
   )
 
   const startCapture = useCallback(
-    async (stream: MediaStream, speechName: string): Promise<void> => {
+    async (stream: MediaStream, speechName: string, roundId?: string): Promise<void> => {
       const chunks: Blob[] = []
       const recorder = new MediaRecorder(stream, { videoBitsPerSecond: VIDEO_BITS_PER_SECOND })
       recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data) }
       recorder.onstop = async () => {
         if (chunks.length) {
           try {
-            await saveClip(speechName, "Screen", new Blob(chunks, { type: recorder.mimeType || "video/webm" }))
+            await saveClip(speechName, "Screen", new Blob(chunks, { type: recorder.mimeType || "video/webm" }), active.roundId)
           } catch {
             // IndexedDB unavailable; clip not persisted this session.
           }
@@ -69,7 +72,7 @@ export function useScreenRecorder(currentSpeechName: string) {
         }
         stream.getTracks().forEach((t) => t.stop())
       }
-      const active: ActiveScreenRecording = { speechName, recorder, stream, chunks }
+      const active: ActiveScreenRecording = { speechName, roundId, recorder, stream, chunks }
       activeRef.current = active
       recorder.start(1000)
       setIsScreenRecording(true)
@@ -85,7 +88,8 @@ export function useScreenRecorder(currentSpeechName: string) {
     }
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: "window" } })
-      await startCapture(stream, currentSpeechName)
+      const speech = speechRef.current
+      await startCapture(stream, currentSpeechName, speech?.speechName === currentSpeechName ? speech.roundId : undefined)
     } catch {
       setAwaitingSelection(false)
     }
@@ -99,24 +103,29 @@ export function useScreenRecorder(currentSpeechName: string) {
 
   useEffect(() => {
     const onStarted = async (e: Event) => {
-      const detail = (e as CustomEvent<{ speechName: string; video?: boolean }>).detail
+      const detail = (e as CustomEvent<{ speechName: string; video?: boolean; roundId?: string }>).detail
       if (!detail?.speechName) return
+      const { speechName, roundId } = detail
+      speechRef.current = { speechName, roundId }
       if (!recordScreen) return
-      const speechName = detail.speechName
       const active = activeRef.current
-      // Already capturing a window for this speech; nothing to do.
-      if (active && active.speechName === speechName && active.recorder?.state === "recording") return
+      // Already capturing a window for this speech, picked before it started: only its round is new.
+      if (active && active.speechName === speechName && active.recorder?.state === "recording") {
+        active.roundId = roundId
+        return
+      }
       // Stop a previous speech's capture and start a fresh clip for this one.
       stopActive()
       try {
         const stream = await navigator.mediaDevices?.getDisplayMedia?.({ video: { displaySurface: "window" } })
-        if (stream) await startCapture(stream, speechName)
+        if (stream) await startCapture(stream, speechName, roundId)
       } catch {
         // getDisplayMedia needs a user gesture; let the user pick a window manually.
         setAwaitingSelection(true)
       }
     }
     const onStopped = (e: Event) => {
+      speechRef.current = null
       const detail = (e as CustomEvent<{ speechName: string }>).detail
       if (detail?.speechName && activeRef.current && activeRef.current.speechName === detail.speechName) {
         stopActive()

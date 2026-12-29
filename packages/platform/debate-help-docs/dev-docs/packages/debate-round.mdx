@@ -525,8 +525,8 @@ and `StrategyPanel` show `AccountDeleteFailuresNotice` with **Try again** and
 
 Known gaps:
 
-- A delete made after the page's account merge itself failed isn't sent until the
-  next page load, and the panel doesn't say so.
+- A delete made after a failed account load isn't reported in a browser that has
+  never synced with an account, only sent on the next page load.
 - A pairing deleted elsewhere goes away here on the next page load, not live.
   One deleted before this browser's first merge with a baseline, or whose copy
   here differed from the account's at that merge, is still pushed back up.
@@ -565,6 +565,27 @@ account was checked. Tests: `test/FlowEditLogPanel.deep-link.test.tsx`.
 Known gaps: `createFlowEdit` rejects a non-integer `flowId`, so only an entry
 written by hand or by an older build reaches this link; entries aren't
 shared between accounts, so a teammate opening it sees the "not here" note.
+
+## Account badges on Flow History and the Flow Edit Log
+
+`hooks/useAccountCopyStatuses.ts` gives both lists each entry's badge from
+`debate-search-evidence`'s `getAccountCopyStatuses`: **Synced**, **Not yet
+synced**, or **Too big to sync** for a record over `MAX_TOOL_RECORD_BYTES`,
+which never leaves the device. An entry whose state isn't known (signed out, or
+the account couldn't be read) has no badge.
+
+The hook re-reads when the list or the account pull changes, and every
+`ACCOUNT_COPY_POLL_MS` (5 seconds) only while an entry on screen is unsettled,
+because each read parses the whole store.
+
+Known gaps:
+
+- After a failed account load, an entry sent later loses its **Not yet synced**
+  badge but doesn't show **Synced** until the next successful load.
+- Splitting an oversized flow so it can sync isn't supported; the badge only
+  says it stayed behind.
+
+Tests: `test/FlowHistoryList.test.tsx`, `test/FlowEditLogPanel.test.tsx`.
 
 ## Opponent team profile deep links
 

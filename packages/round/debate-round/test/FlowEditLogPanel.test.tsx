@@ -13,7 +13,7 @@
  * loaded list at all.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -21,6 +21,8 @@ import { createRoot, type Root } from "react-dom/client"
 import { FlowEditLogPanel } from "../src/panels/FlowEditLogPanel"
 import type { FlowEdit } from "../src/flow/shared-flow-sync"
 import { markToolRecordsSynced, resetToolRecordAutoSync } from "@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync"
+import { markToolRecordCollectionPulled, resetToolRecordPull } from "@debate-ai/research-evidence/src/account-sync/tool-record-pull-state"
+import { ACCOUNT_COPY_POLL_MS } from "../src/hooks/useAccountCopyStatuses"
 
 const STORAGE_KEY = "flowEdits"
 
@@ -53,6 +55,8 @@ function renderPanel(): string {
 beforeEach(() => {
   localStorage.clear()
   resetToolRecordAutoSync()
+  resetToolRecordPull()
+  markToolRecordCollectionPulled("flowEdits", true)
   container = document.createElement("div")
   document.body.appendChild(container)
   root = createRoot(container)
@@ -63,6 +67,8 @@ afterEach(() => {
   container.remove()
   localStorage.clear()
   resetToolRecordAutoSync()
+  resetToolRecordPull()
+  vi.useRealTimers()
 })
 
 describe("FlowEditLogPanel sync status badge", () => {
@@ -109,6 +115,47 @@ describe("FlowEditLogPanel sync status badge", () => {
     const html = renderPanel()
 
     expect(html).toContain("Not yet synced")
+  })
+
+  it("doesn't call an edit synced when the account couldn't be read", () => {
+    seedEdits([makeEdit()])
+    markToolRecordCollectionPulled("flowEdits", false)
+    markToolRecordsSynced("flowEdits")
+
+    const html = renderPanel()
+
+    expect(html).toContain("New 1AC block")
+    expect(html).not.toContain("Synced")
+  })
+
+  it("updates the badge while the panel is open, then stops checking", () => {
+    vi.useFakeTimers()
+    markToolRecordsSynced("flowEdits")
+    seedEdits([makeEdit()])
+    expect(renderPanel()).toContain("Not yet synced")
+
+    // The watcher's own flush lands the edit.
+    markToolRecordsSynced("flowEdits")
+    act(() => void vi.advanceTimersByTime(ACCOUNT_COPY_POLL_MS))
+
+    expect(container.innerHTML).toContain("Synced")
+    expect(container.innerHTML).not.toContain("Not yet synced")
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it("shows the badge once the account has loaded, for a panel opened before that", () => {
+    vi.useFakeTimers()
+    resetToolRecordPull()
+    seedEdits([makeEdit()])
+    expect(renderPanel()).not.toContain("Synced")
+    expect(vi.getTimerCount()).toBe(0)
+
+    // The sync reports the pull just before it sets the baseline.
+    act(() => markToolRecordCollectionPulled("flowEdits", true))
+    markToolRecordsSynced("flowEdits")
+    act(() => void vi.advanceTimersByTime(ACCOUNT_COPY_POLL_MS))
+
+    expect(container.innerHTML).toContain("Synced")
   })
 
   it("renders no badge when there are no logged edits", () => {

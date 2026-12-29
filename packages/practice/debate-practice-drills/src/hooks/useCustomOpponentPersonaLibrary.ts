@@ -40,7 +40,10 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import {
+  createAccountDeleteQueue,
+  type AccountDeleteFailures,
+} from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import { lastSyncedAccountId } from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
 import { createSyncedRecordBaseline } from "@debate-ai/research-evidence/src/account-sync/synced-record-baseline";
 import {
@@ -74,6 +77,10 @@ const accountDeletes = createAccountDeleteQueue(
   (id) => deleteCustomOpponentPersonaFromAccount(id),
   lastSyncedAccountId,
 );
+// Retrying deletes after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null;
+});
 /** Which copies the account is known to hold, so the merge can spot personas deleted on another device. */
 const accountBaseline = createSyncedRecordBaseline("customOpponentPersonaLibrary");
 
@@ -108,7 +115,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         for (const local of pushLocal) sendToAccount(local);
         return adopt.length > 0 || deletedElsewhere.size > 0;
       })
-      .catch(() => false);
+      .catch(() => {
+        accountDeletes.markLoadFailed();
+        return false;
+      });
   }
   return remoteMergePromise;
 }
@@ -138,6 +148,8 @@ export type UseCustomOpponentPersonaLibraryResult = {
   saveEntry: (input: CustomOpponentPersonaLibraryEntryInput) => SavedCustomOpponentPersona;
   deleteEntry: (id: string) => void;
   refreshSharedByTeam: () => void;
+  /** Deletes the account didn't take, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures;
 };
 
 /**
@@ -160,12 +172,16 @@ export function useCustomOpponentPersonaLibrary(): UseCustomOpponentPersonaLibra
 
   useEffect(() => {
     setLibrary(buildCustomOpponentPersonaLibraryPanelView());
-    ensureRemoteMerged().then((changed) => {
-      setSynced(remoteAvailable);
-      setSettled(true);
-      if (changed) setLibrary(buildCustomOpponentPersonaLibraryPanelView());
-    });
+    const mergeAccount = () => {
+      ensureRemoteMerged().then((changed) => {
+        setSynced(remoteAvailable);
+        setSettled(true);
+        if (changed) setLibrary(buildCustomOpponentPersonaLibraryPanelView());
+      });
+    };
+    mergeAccount();
     refreshSharedByTeam();
+    return accountDeletes.onReload(mergeAccount);
   }, [refreshSharedByTeam]);
 
   const saveEntry = useCallback((input: CustomOpponentPersonaLibraryEntryInput) => {
@@ -181,5 +197,14 @@ export function useCustomOpponentPersonaLibrary(): UseCustomOpponentPersonaLibra
     accountDeletes.request([id]);
   }, []);
 
-  return { library, settled, synced, sharedByTeam, saveEntry, deleteEntry, refreshSharedByTeam };
+  return {
+    library,
+    settled,
+    synced,
+    sharedByTeam,
+    saveEntry,
+    deleteEntry,
+    refreshSharedByTeam,
+    deleteFailures: accountDeletes.failures,
+  };
 }
