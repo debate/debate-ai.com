@@ -557,7 +557,6 @@ const RIBBON_MARKUP = `
     <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
   <div id="ribbon-strip" class="ribbon-strip">
-  <section id="timer-panel" class="ribbon-section pmd-timer-panel" hidden></section>
   <div class="ribbon-tab-panels">
   ${HOME_PANEL}
   ${STANDARD_PANEL}

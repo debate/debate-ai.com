@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { MENU_BAR_CATEGORIES, isMenuBarCategoryPopulated } from "../src/react/menu-bar-categories.js";
+import { HIDDEN_GROUP_TITLES, MENU_BAR_CATEGORIES, isMenuBarCategoryPopulated } from "../src/react/menu-bar-categories.js";
 import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import { RIBBON_GROUPS } from "../src/editor/ribbon-groups.js";
 import {
@@ -226,7 +226,7 @@ describe("toolbar strip", () => {
     for (const id of ["timer-toggle-btn", "manage-flashcards-btn", "create-flashcard-btn"]) {
       expect(strip.querySelector(`#${id}`), `#${id} should not be in the strip`).toBeNull();
     }
-    expect(strip.querySelector("#timer-panel")).not.toBeNull();
+    expect(ribbon().querySelector("#timer-panel")).toBeNull();
     expect(strip.textContent).not.toMatch(/Debate Timer|Flashcards|New card/);
   });
 });
@@ -500,7 +500,13 @@ describe("menu bar categories", () => {
   it("places every ribbon group in exactly one dropdown", () => {
     const placed = MENU_BAR_CATEGORIES.flatMap((c) => c.groupTitles);
     expect(new Set(placed).size).toBe(placed.length);
-    expect([...placed].sort()).toEqual(RIBBON_GROUPS.map((g) => g.title).sort());
+    expect([...placed, ...HIDDEN_GROUP_TITLES].sort()).toEqual(RIBBON_GROUPS.map((g) => g.title).sort());
+  });
+
+  it("keeps the timer and the Insert menu off the toolbar", () => {
+    expect(HIDDEN_GROUP_TITLES).toEqual(["Timer"]);
+    expect(MENU_BAR_CATEGORIES.map((c) => c.title)).not.toContain("Insert");
+    expect(MENU_BAR_CATEGORIES.find((c) => c.title === "Tools")?.groupTitles).toContain("Table");
   });
 
   it("gives every category a unique title and something to list", () => {
