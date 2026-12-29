@@ -418,13 +418,21 @@ export function UserSettingsPanel({
     if (show("colorTheme") || show("themeMode")) {
       applyThemeLocally(form.colorTheme, form.themeMode, setTheme)
     }
-    const loadedColorTheme = baselineRef.current?.colorTheme
+    const loaded = baselineRef.current
+    const loadedColorTheme = loaded?.colorTheme
     // These values are now what's actually persisted locally, so a later
     // cross-tab refresh should treat them as the new baseline rather than
     // as an unsaved edit relative to whatever was loaded before this Save.
     baselineRef.current = form
 
     const accountPatch: Partial<FormState> = { ...localPatch }
+    // The account hasn't loaded, so the rows left alone hold this browser's
+    // values, not the account's: send only what was changed here.
+    if (!remoteAvailable) {
+      for (const key of Object.keys(accountPatch) as (keyof FormState)[]) {
+        if (form[key] === loaded?.[key]) delete accountPatch[key]
+      }
+    }
     // The account's theme can't be shown here yet and the user didn't pick another: leave it.
     const waitingFor = waitingForThemeRef.current
     if (waitingFor && !getCustomTheme(waitingFor) && form.colorTheme === loadedColorTheme) {
@@ -433,7 +441,12 @@ export function UserSettingsPanel({
       waitingForThemeRef.current = null
     }
     if (Object.keys(accountPatch).length === 0) {
-      setStatus({ kind: "saved-local", message: "Nothing to save. Your account's theme is still loading here." })
+      setStatus({
+        kind: "saved-local",
+        message: remoteAvailable
+          ? "Nothing to save. Your account's theme is still loading here."
+          : "Saved on this device. Sign in to sync your settings across devices.",
+      })
       return
     }
 

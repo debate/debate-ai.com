@@ -274,6 +274,21 @@ describe("UserSettingsPanel", () => {
       expect(row.colorTheme).toBe("nature")
     })
 
+    it("sends only what was changed when the account couldn't be loaded", async () => {
+      const row = stubAccount("cyberpunk")
+      const account = fetch
+      row.fontSize = 20
+      localStorage.setItem("color-theme", "twitter")
+      vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 503, json: async () => ({ error: "Busy." }) })))
+      await renderPanel()
+      vi.stubGlobal("fetch", account)
+      await click("Reset to defaults")
+      await click("Save")
+      expect(row).toMatchObject({ colorTheme: "nature", fontSize: 20 })
+      const puts = vi.mocked(account).mock.calls.flatMap(([, init]) => (init?.method === "PUT" ? [JSON.parse(String(init.body))] : []))
+      expect(puts).toEqual([{ fontFamily: "system-default" }, { colorTheme: "nature" }])
+    })
+
     it("doesn't promise to resend a value the account refused", async () => {
       stubAccount("cyberpunk")
       await renderPanel()
