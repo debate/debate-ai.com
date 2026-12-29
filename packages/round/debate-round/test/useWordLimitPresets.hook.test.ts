@@ -211,4 +211,25 @@ describe("useWordLimitPresets", () => {
     expect(a.result.current.presets).toEqual([{ name: "OTHER", wordLimit: 10 }])
     expect(b.result.current.presets).toEqual([{ name: "OTHER", wordLimit: 10 }])
   })
+
+  it("puts the account's list back when it refuses an add, and reports it to every instance", async () => {
+    const theirs = [{ name: "ac", wordLimit: 700 }]
+    fetchUserSettings.mockResolvedValueOnce({ wordLimitPresets: [], accountId: "u1" })
+    fetchUserSettings.mockResolvedValue({ wordLimitPresets: theirs, accountId: "u1" })
+    saveWordLimitPresetOp.mockRejectedValueOnce(Object.assign(new Error("Taken."), { status: 400 }))
+    const { renderHook, run, flush, useWordLimitPresets } = await load()
+    const a = await renderHook(() => useWordLimitPresets())
+    const b = await renderHook(() => useWordLimitPresets())
+    await flush(5)
+    await run(() => {
+      a.result.current.addPreset("AC", 500)
+    })
+    await flush(5)
+    for (const { result } of [a, b]) {
+      expect(result.current.presets).toEqual(theirs)
+      expect(result.current.refusals).toEqual([{ name: "AC", kind: "add", reason: "Taken." }])
+    }
+    await run(() => a.result.current.dismissRefusals())
+    expect(b.result.current.refusals).toEqual([])
+  })
 })

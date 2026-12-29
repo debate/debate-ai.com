@@ -5,6 +5,7 @@
  * account timer merges in on mount, signed-out browsers stay local-only, and
  * the newest click survives a slow account load, a failed one, leaving the
  * page early, saves that overlap, and a save that failed on an earlier visit.
+ * A failed save is reported, and a retry or reconnecting sends it again.
  */
 
 import { act } from "react";
@@ -239,6 +240,134 @@ describe("useBrainstormSessionTimerSync", () => {
       expect(await visit(account)).toEqual(STARTED);
       expect(m.saveTimer.mock.calls).toEqual([[STARTED]]);
       expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+  });
+
+  describe("reporting and retrying a failed save", () => {
+    const account: Load = { timer: ACCOUNT_TIMER, accountId: "alex" };
+    const RESUMED = { ...ACCOUNT_TIMER, status: "running", endsAt: NOW + 42_000, remainingSecondsWhenPaused: null };
+    const goOnline = () => act(async () => void window.dispatchEvent(new Event("online")));
+
+    /** Opens the board and resumes the account's timer while saving is down. */
+    async function openWithFailedSave() {
+      m.fetchTimer.mockResolvedValueOnce(account);
+      const hook = await renderHook(() => useBrainstormSessionTimerSync(true));
+      await settle();
+      expect(hook.result.current.accountSave).toBe("ok");
+      m.saveTimer.mockRejectedValueOnce(new Error("busy"));
+      await act(async () => hook.result.current.start(NOW));
+      expect(hook.result.current.accountSave).toBe("failed");
+      m.saveTimer.mockClear();
+      m.fetchTimer.mockClear();
+      return hook;
+    }
+
+    it("sends the change again on retry and says so while it runs", async () => {
+      const hook = await openWithFailedSave();
+      m.fetchTimer.mockResolvedValueOnce(account);
+      const save = deferred<void>();
+      m.saveTimer.mockReturnValueOnce(save.promise);
+      await act(async () => hook.result.current.retryAccountSave());
+      expect(hook.result.current.accountSave).toBe("retrying");
+
+      // A second press while the first is running sends nothing extra.
+      await act(async () => hook.result.current.retryAccountSave());
+      await act(async () => save.resolve());
+      expect(hook.result.current.accountSave).toBe("ok");
+      expect(hook.result.current.timer).toEqual(RESUMED);
+      expect(m.saveTimer.mock.calls).toEqual([[RESUMED]]);
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+      await hook.unmount();
+    });
+
+    it("sends it when the browser comes back online, and does nothing online once saved", async () => {
+      const hook = await openWithFailedSave();
+      m.fetchTimer.mockResolvedValueOnce(account);
+      await goOnline();
+      expect(m.saveTimer.mock.calls).toEqual([[RESUMED]]);
+      expect(hook.result.current.accountSave).toBe("ok");
+      await goOnline();
+      expect(m.fetchTimer).toHaveBeenCalledTimes(1);
+      await hook.unmount();
+      await goOnline();
+      expect(m.fetchTimer).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps reporting a retry that fails, whether reading or saving", async () => {
+      const hook = await openWithFailedSave();
+      m.fetchTimer.mockRejectedValueOnce(new Error("offline"));
+      await act(async () => hook.result.current.retryAccountSave());
+      expect(hook.result.current.accountSave).toBe("failed");
+      expect(m.saveTimer).not.toHaveBeenCalled();
+
+      m.fetchTimer.mockResolvedValueOnce(account);
+      m.saveTimer.mockRejectedValueOnce(new Error("busy"));
+      await act(async () => hook.result.current.retryAccountSave());
+      expect(hook.result.current.accountSave).toBe("failed");
+      expect(hook.result.current.timer).toEqual(RESUMED);
+      await hook.unmount();
+    });
+
+    it("doesn't overwrite a timer changed on another device since", async () => {
+      const hook = await openWithFailedSave();
+      const elsewhere = { ...ACCOUNT_TIMER, remainingSecondsWhenPaused: 7 };
+      m.fetchTimer.mockResolvedValueOnce({ timer: elsewhere, accountId: "alex" });
+      await act(async () => hook.result.current.retryAccountSave());
+      expect(hook.result.current.timer).toEqual(elsewhere);
+      expect(hook.result.current.accountSave).toBe("ok");
+      expect(m.saveTimer).not.toHaveBeenCalled();
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+      await hook.unmount();
+    });
+
+    it("sends a click made during the retry instead of the older change", async () => {
+      const hook = await openWithFailedSave();
+      const load = deferred<Load>();
+      m.fetchTimer.mockReturnValueOnce(load.promise);
+      await act(async () => hook.result.current.retryAccountSave());
+      await act(async () => hook.result.current.reset());
+      await act(async () => load.resolve(account));
+      expect(m.saveTimer.mock.calls).toEqual([[expect.objectContaining({ status: "idle" })]]);
+      expect(hook.result.current.timer?.status).toBe("idle");
+      expect(hook.result.current.accountSave).toBe("ok");
+      await hook.unmount();
+    });
+
+    it("clears the report when the next change is saved", async () => {
+      const hook = await openWithFailedSave();
+      await act(async () => hook.result.current.reset());
+      expect(hook.result.current.accountSave).toBe("ok");
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+      await hook.unmount();
+    });
+
+    it("keeps the newest change for the account when the login has ended", async () => {
+      const hook = await openWithFailedSave();
+      m.fetchTimer.mockResolvedValueOnce(null);
+      await act(async () => hook.result.current.retryAccountSave());
+      expect(hook.result.current.accountSave).toBe("failed");
+      await act(async () => hook.result.current.reset());
+      expect(m.saveTimer).not.toHaveBeenCalled();
+      expect(hook.result.current.accountSave).toBe("failed");
+
+      // Signed in again from another tab.
+      m.fetchTimer.mockResolvedValueOnce(account);
+      await act(async () => hook.result.current.retryAccountSave());
+      expect(m.saveTimer.mock.calls).toEqual([[expect.objectContaining({ status: "idle" })]]);
+      expect(hook.result.current.accountSave).toBe("ok");
+      await hook.unmount();
+    });
+
+    it("reads the account again online after a failed load, with nothing to report", async () => {
+      m.fetchTimer.mockRejectedValueOnce(new Error("offline"));
+      const hook = await renderHook(() => useBrainstormSessionTimerSync(true));
+      await settle();
+      expect(hook.result.current.accountSave).toBe("ok");
+      m.fetchTimer.mockResolvedValueOnce(account);
+      await goOnline();
+      expect(hook.result.current.timer).toEqual(ACCOUNT_TIMER);
+      expect(m.saveTimer).not.toHaveBeenCalled();
+      await hook.unmount();
     });
   });
 });

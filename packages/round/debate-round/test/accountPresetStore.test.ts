@@ -294,4 +294,122 @@ describe("createAccountPresetStore", () => {
     setItem.mockRestore();
     expect(account.presets).toEqual([AC]);
   });
+
+  describe("when the account refuses a change", () => {
+    const refusalOf = (name: string, kind: string, reason: string) => ({ name, kind, reason });
+
+    it("shows the account's preset again and says why, when another device took the name", async () => {
+      const store = page();
+      await store.load();
+      const theirs = { name: "ac", wordLimit: 1200 };
+      account.presets = [theirs];
+      const onChange = vi.fn();
+      window.addEventListener("test-presets-changed", onChange);
+      store.write([AC]);
+      store.sync({ kind: "add", preset: AC });
+      await settle();
+      window.removeEventListener("test-presets-changed", onChange);
+      expect(store.read()).toEqual([theirs]);
+      expect(store.refusals()).toEqual([refusalOf("AC", "add", "duplicate-name")]);
+      expect(pending()).toBeNull();
+      // The local add, the refusal, and the account's list.
+      expect(onChange).toHaveBeenCalledTimes(3);
+    });
+
+    it("takes an edited preset off the list when another device removed it", async () => {
+      account.presets = [AC, NC];
+      const store = page();
+      await store.load();
+      account.presets = [NC];
+      const edited = { ...AC, wordLimit: 600 };
+      store.write([edited, NC]);
+      store.sync({ kind: "edit", preset: edited });
+      await settle();
+      expect(store.read()).toEqual([NC]);
+      expect(store.refusals()).toEqual([refusalOf("AC", "edit", "unknown-preset")]);
+    });
+
+    it("keeps changes still waiting to be sent, from this tab and another", async () => {
+      const store = page();
+      await store.load();
+      failure = new Error("offline");
+      store.write([NC]);
+      store.sync({ kind: "add", preset: NC });
+      await settle();
+      const otherTab = { name: "2NC", wordLimit: 900 };
+      localStorage.setItem(
+        PENDING,
+        JSON.stringify({ u1: [{ kind: "add", preset: NC }, { kind: "add", preset: otherTab }] }),
+      );
+
+      failure = Object.assign(new Error("no"), { status: 400 });
+      fetchAccount.mockImplementationOnce(async () => {
+        // Only the first change is refused; the rest fail on the way.
+        failure = new Error("offline");
+        return { accountId: "u1", presets: [] };
+      });
+      store.write([NC, otherTab, AC]);
+      store.sync({ kind: "add", preset: AC });
+      await settle();
+      expect(store.refusals().map(({ name }) => name)).toEqual(["NC"]);
+      expect(store.read()).toEqual([otherTab, AC]);
+    });
+
+    it.each([
+      ["can't be read", async () => Promise.reject(new Error("500"))],
+      ["is signed out", async () => null],
+      ["is someone else's", async () => ({ accountId: "u2", presets: [NC] })],
+    ])("keeps this browser's list, but still reports it, when the account %s", async (_, answer) => {
+      const store = page();
+      await store.load();
+      failure = Object.assign(new Error("full"), { status: 400 });
+      fetchAccount.mockImplementationOnce(answer);
+      store.write([AC]);
+      store.sync({ kind: "add", preset: AC });
+      await settle();
+      expect(store.read()).toEqual([AC]);
+      expect(store.refusals()).toEqual([refusalOf("AC", "add", "full")]);
+    });
+
+    it("forgets a refusal once dismissed, or once that preset is changed again", async () => {
+      const store = page();
+      await store.load();
+      failure = Object.assign(new Error("full"), { status: 400 });
+      store.sync({ kind: "add", preset: AC });
+      store.sync({ kind: "add", preset: NC });
+      await settle();
+      expect(store.refusals()).toHaveLength(2);
+
+      failure = null;
+      store.sync({ kind: "add", preset: { ...AC, name: "ac" } });
+      expect(store.refusals().map(({ name }) => name)).toEqual(["NC"]);
+      await settle();
+      expect(account.presets).toEqual([{ ...AC, name: "ac" }]);
+      store.dismissRefusals();
+      expect(store.refusals()).toEqual([]);
+    });
+
+    it("doesn't report a change replaced by a newer one before the answer came", async () => {
+      const store = page();
+      await store.load();
+      failure = Object.assign(new Error("full"), { status: 400 });
+      store.sync({ kind: "add", preset: AC });
+      await Promise.resolve();
+      expect(sent).toHaveLength(1);
+      failure = null;
+      store.sync({ kind: "edit", preset: { ...AC, wordLimit: 600 } });
+      await settle();
+      expect(store.refusals()).toEqual([]);
+      expect(account.presets).toEqual([{ ...AC, wordLimit: 600 }]);
+    });
+
+    it("reports nothing for a save that will be retried", async () => {
+      const store = page();
+      await store.load();
+      failure = new Error("offline");
+      store.sync({ kind: "add", preset: AC });
+      await settle();
+      expect(store.refusals()).toEqual([]);
+    });
+  });
 });

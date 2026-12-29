@@ -23,6 +23,8 @@ beforeEach(() => {
     addPreset: vi.fn(() => true),
     updatePreset: vi.fn(),
     removePreset: vi.fn(),
+    refusals: [],
+    dismissRefusals: vi.fn(),
   }
 })
 afterEach(cleanup)
@@ -96,5 +98,26 @@ describe("WordLimitPresetsPanel", () => {
     expect(hook.state.updatePreset).not.toHaveBeenCalled()
     await click(document.querySelector('[aria-label="Remove the 1AR preset"]'))
     expect(hook.state.removePreset).toHaveBeenCalledWith("1AR")
+  })
+
+  it("says which changes the account turned down, and dismisses them", async () => {
+    await mount(createElement(WordLimitPresetsPanel))
+    expect(document.querySelector("[role=alert]")).toBeNull()
+    cleanup()
+
+    hook.state.refusals = [
+      { name: "AC", kind: "add", reason: "You already have 50 saved presets." },
+      { name: "NC", kind: "edit", reason: "" },
+      { name: "1AR", kind: "remove", reason: "" },
+    ]
+    await mount(createElement(WordLimitPresetsPanel))
+    const items = [...document.querySelectorAll("[role=alert] li")].map((item) => item.textContent)
+    expect(items).toEqual([
+      '"AC" wasn\'t saved to your account. You already have 50 saved presets.',
+      'Your change to "NC" wasn\'t saved to your account.',
+      '"1AR" wasn\'t removed from your account.',
+    ])
+    await click(buttonByText("Dismiss"))
+    expect(hook.state.dismissRefusals).toHaveBeenCalledTimes(1)
   })
 })
