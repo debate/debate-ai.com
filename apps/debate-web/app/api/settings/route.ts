@@ -626,7 +626,12 @@ async function putSettings(req: NextRequest) {
         ""
       const result = applySavedArgumentCollectionOp(current, savedArgumentCollectionOpResult.valid)
       if (result.failure) {
-        return { refusal: buildSavedArgumentCollectionFailureMessage(result.failure, opName) }
+        // A rename's missing collection is the old name; every other failure is about the new one.
+        const missingName =
+          result.failure === "unknown-collection"
+            ? savedArgumentCollectionOpResult.valid.renameSavedArgumentCollection?.oldName
+            : undefined
+        return { refusal: buildSavedArgumentCollectionFailureMessage(result.failure, missingName ?? opName) }
       }
       dbPatch.savedArgumentCollections = serializeSavedArgumentCollections(result.next)
     } else if (savedArgumentCollectionsResult.valid.savedArgumentCollections !== undefined) {

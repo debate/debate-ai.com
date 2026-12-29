@@ -66,6 +66,7 @@ import { buildLibrarySummaryText, filterCardsByTags, findTagCaseVariantGroups } 
 import type { ArgumentLibrary, LibraryCard } from "../lib/argument-library"
 import { buildSavedArgumentCollectionFailureMessage } from "../lib/argument-library-collections"
 import { useSavedArgumentCollections } from "../hooks/useSavedArgumentCollections"
+import { SavedCollectionsAccountNotice } from "./SavedCollectionsAccountNotice"
 import { isArgumentLibraryLiveUpdateStorageEvent } from "../state/live-update"
 
 /**
@@ -86,8 +87,22 @@ export function ArgumentLibraryPanel() {
   const [collectionMessage, setCollectionMessage] = useState<string | null>(null)
   const [renamingCollection, setRenamingCollection] = useState<string | null>(null)
   const [renameCollectionValue, setRenameCollectionValue] = useState("")
-  const { collections, addCollection, removeCollection, renameCollection, updateCollection } =
-    useSavedArgumentCollections()
+  const {
+    collections,
+    addCollection,
+    removeCollection,
+    renameCollection,
+    updateCollection,
+    accountStatus,
+    retryAccountSave,
+    dismissRefusals,
+  } = useSavedArgumentCollections()
+
+  // "Saved …" was said before the account answered, so a refusal takes it back.
+  const hasRefusals = accountStatus.refusals.length > 0
+  useEffect(() => {
+    if (hasRefusals) setCollectionMessage(null)
+  }, [hasRefusals])
 
   useEffect(() => {
     setLibrary(buildCombinedPersistedArgumentLibrary())
@@ -223,6 +238,11 @@ export function ArgumentLibraryPanel() {
             Save the current tag selection under a name to reapply it later, synced to your account
             when signed in.
           </p>
+          <SavedCollectionsAccountNotice
+            status={accountStatus}
+            onRetry={retryAccountSave}
+            onDismiss={dismissRefusals}
+          />
           {collections.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               {collections.map((collection) => (
