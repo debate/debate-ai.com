@@ -45,17 +45,20 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
 /**
  * Fetches the current user's saved settings. Returns `null` when signed
  * out (a `401` response) rather than throwing, since that's an expected,
- * recoverable state for this panel.
+ * recoverable state for this panel. `accountId` is the account that answered
+ * (`X-Account-Id`), so a caller can file unsaved changes under it.
  */
 export async function fetchUserSettings(
   endpoint = "/api/settings",
-): Promise<FullUserSettingsPayload | null> {
+): Promise<(FullUserSettingsPayload & { accountId?: string }) | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load account settings."));
   }
-  return (await res.json()) as FullUserSettingsPayload;
+  const payload = (await res.json()) as FullUserSettingsPayload;
+  const accountId = res.headers?.get("X-Account-Id");
+  return accountId ? { ...payload, accountId } : payload;
 }
 
 /**

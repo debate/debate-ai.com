@@ -50,6 +50,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   while (mounted.length > 0) await mounted.pop()!.unmount()
+  // Each test's module copy keeps its own `online` listener; leave it nothing to send.
+  hooks.resetFavoriteToolsRemoteForTests()
 })
 
 describe("useFavoriteTools", () => {
@@ -212,5 +214,143 @@ describe("useFavoriteTools", () => {
     mounted.splice(mounted.indexOf(two as RenderedHook<unknown, unknown>), 1)
     await flush(() => one.result.current.toggleFavorite("/timer"))
     expect(two.result.current.favorites).toEqual([])
+  })
+
+  describe("changes the account hasn't confirmed", () => {
+    const PENDING = "favorite-tools:pendingAccountChanges"
+    const pending = () => JSON.parse(localStorage.getItem(PENDING) ?? "null") as unknown
+    const sentOps = () => client.saveFavoriteToolOp.mock.calls.map(([op]) => op)
+
+    /** A fresh page load in the same browser. */
+    async function reload() {
+      while (mounted.length > 0) await mounted.pop()!.unmount()
+      hooks.resetFavoriteToolsRemoteForTests()
+      vi.resetModules()
+      client.saveFavoriteToolOp.mockReset().mockResolvedValue(undefined)
+      hooks = await import("../../../src/lib/hooks/useFavoriteTools")
+      return mountHook()
+    }
+
+    it("keeps a star and an unstar whose saves failed, and sends them on the next load", async () => {
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: ["/a", "/b"], accountId: "u1" })
+      client.saveFavoriteToolOp.mockRejectedValue(new Error("offline"))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/c"))
+      await flush(() => result.current.toggleFavorite("/a"))
+      await settle()
+      expect(pending()).toEqual({ u1: { "/c": true, "/a": false } })
+
+      const next = await reload()
+      expect(next.result.current.favorites).toEqual(["/b", "/c"])
+      expect(stored()).toEqual(["/b", "/c"])
+      expect(sentOps()).toEqual([{ removeFavoriteTool: "/a" }, { addFavoriteTool: "/c" }])
+      expect(pending()).toBeNull()
+    })
+
+    it("keeps a star made before the account answered", async () => {
+      let answer!: (settings: Record<string, unknown>) => void
+      client.fetchUserSettings.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/early"))
+      expect(client.saveFavoriteToolOp).not.toHaveBeenCalled()
+
+      await flush(() => answer({ favoriteTools: ["/a"], accountId: "u1" }))
+      await settle()
+      expect(result.current.favorites).toEqual(["/a", "/early"])
+      expect(sentOps()).toEqual([{ addFavoriteTool: "/early" }])
+      expect(pending()).toBeNull()
+    })
+
+    it("keeps a star made while the account couldn't be read for the next load", async () => {
+      client.fetchUserSettings.mockRejectedValueOnce(new Error("500"))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/late"))
+
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: ["/a"], accountId: "u1" })
+      const next = await reload()
+      expect(next.result.current.favorites).toEqual(["/a", "/late"])
+      expect(sentOps()).toEqual([{ addFavoriteTool: "/late" }])
+    })
+
+    it("sends an unsaved star again when the browser is back online", async () => {
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: [], accountId: "u1" })
+      client.saveFavoriteToolOp.mockRejectedValueOnce(new Error("offline"))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/a"))
+      await settle()
+      expect(pending()).toEqual({ u1: { "/a": true } })
+
+      await flush(() => void window.dispatchEvent(new Event("online")))
+      await settle()
+      expect(sentOps()).toEqual([{ addFavoriteTool: "/a" }, { addFavoriteTool: "/a" }])
+      expect(pending()).toBeNull()
+    })
+
+    it("sends an unstar made while the star is still being saved, after it", async () => {
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: [], accountId: "u1" })
+      let finish!: () => void
+      client.saveFavoriteToolOp.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/a"))
+      await flush(() => result.current.toggleFavorite("/a"))
+      expect(sentOps()).toEqual([{ addFavoriteTool: "/a" }])
+
+      await flush(() => finish())
+      await settle()
+      expect(sentOps()).toEqual([{ addFavoriteTool: "/a" }, { removeFavoriteTool: "/a" }])
+      expect(pending()).toBeNull()
+    })
+
+    it("does not give one account's unsaved star to another", async () => {
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: [], accountId: "u1" })
+      client.saveFavoriteToolOp.mockRejectedValue(new Error("offline"))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/a"))
+      await settle()
+
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: ["/theirs"], accountId: "u2" })
+      const next = await reload()
+      expect(next.result.current.favorites).toEqual(["/theirs"])
+      expect(sentOps()).toEqual([])
+      expect(pending()).toEqual({ u1: { "/a": true } })
+    })
+
+    it("records nothing for a signed-out visitor", async () => {
+      localStorage.setItem(PENDING, JSON.stringify({ "": { "/old": true } }))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/a"))
+      expect(pending()).toBeNull()
+    })
+
+    it("drops an unsaved star whose tool is pruned", async () => {
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: ["/b"], accountId: "u1" })
+      client.saveFavoriteToolOp.mockRejectedValueOnce(new Error("offline"))
+      const { result } = await mountHook()
+      await flush(() => result.current.toggleFavorite("/retired"))
+      await settle()
+      await flush(() => result.current.pruneUnknown(["/b"]))
+      await settle()
+      expect(pending()).toBeNull()
+      expect(sentOps()).toEqual([{ addFavoriteTool: "/retired" }, { removeFavoriteTools: ["/retired"] }])
+    })
+
+    it("makes room before adding when the account's list is full", async () => {
+      const full = Array.from({ length: MAX_FAVORITE_TOOLS }, (_, i) => `/tool-${i}`)
+      localStorage.setItem(PENDING, JSON.stringify({ u1: { "/new": true, "/tool-0": false } }))
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: full, accountId: "u1" })
+      const { result } = await mountHook()
+      expect(result.current.favorites).toEqual([...full.slice(1), "/new"])
+      expect(sentOps()).toEqual([{ removeFavoriteTool: "/tool-0" }, { addFavoriteTool: "/new" }])
+    })
+
+    it("ignores corrupt pending changes", async () => {
+      client.fetchUserSettings.mockResolvedValue({ favoriteTools: ["/a"], accountId: "u1" })
+      for (const bad of ["{nope", "[]", '{"u1":[1]}', '{"u1":{"https://x.test":true,"/b":"yes"}}']) {
+        localStorage.setItem(PENDING, bad)
+        const { result } = await reload()
+        expect(result.current.favorites).toEqual(["/a"])
+        expect(sentOps()).toEqual([])
+      }
+    })
   })
 })

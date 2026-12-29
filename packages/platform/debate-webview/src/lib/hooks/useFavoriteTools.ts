@@ -31,11 +31,20 @@
  * the first tab's change. See `state/favoriteTools.ts#applyFavoriteToolOp`'s
  * docstring.
  *
+ * A star or unstar the account didn't confirm is kept in
+ * `lib/pending-favorite-tools.ts`. That covers a save that failed and a change
+ * made before the account answered. The next page load applies it on top of
+ * the account's list and sends it again; within the page it goes out with the
+ * next change or when the browser is back online. A prune isn't kept: the
+ * palette prunes again on the next load. Ops go out one at a time, so an
+ * unstar can't overtake the star before it.
+ *
  * @module lib/hooks/useFavoriteTools
  */
 
 import { useCallback, useEffect, useState } from "react"
 import {
+  applyFavoriteToolOp,
   fetchUserSettings,
   saveFavoriteToolOp,
   filterKnownFavoriteTools,
@@ -43,6 +52,14 @@ import {
   MAX_FAVORITE_TOOLS,
 } from "@debate-ai/round"
 import { canonicalCategoryHref } from "@debate-ai/research-evidence/src/routes/category-paths"
+import {
+  claimUnknownPendingFavoriteTools,
+  clearPendingFavoriteTool,
+  forgetUnknownPendingFavoriteTools,
+  getPendingFavoriteTools,
+  setPendingFavoriteTool,
+  UNKNOWN_ACCOUNT,
+} from "../pending-favorite-tools"
 
 const STORAGE_KEY = "favorite-tools"
 const CHANGE_EVENT = "favorite-tools-changed"
@@ -70,10 +87,16 @@ function writeLocal(list: string[]) {
 }
 
 // Module-level (not per-hook-instance) so every mounted instance shares one
-// in-flight account fetch and one "is this browser signed in" flag, rather
-// than each firing its own GET /api/settings on mount.
-let remoteAvailable = false
+// in-flight account fetch, one view of who is signed in and one queue of
+// unsent changes, rather than each firing its own GET /api/settings on mount.
 let remoteLoadPromise: Promise<void> | null = null
+/** The signed-in account's id, or `null` while it hasn't been read (or there is none). */
+let accountId: string | null = null
+let signedOut = false
+/** Tool href → starred or not, for each change the account hasn't confirmed. */
+const unsent = new Map<string, boolean>()
+/** Tail of the one-at-a-time op queue; never rejects. */
+let queue: Promise<void> = Promise.resolve()
 
 /**
  * Clears the deduped account-load promise so the next mount fetches again.
@@ -81,20 +104,80 @@ let remoteLoadPromise: Promise<void> | null = null
  * never calls it (a full page load already starts with a clean module).
  */
 export function resetFavoriteToolsRemoteForTests() {
-  remoteAvailable = false
   remoteLoadPromise = null
+  accountId = null
+  signedOut = false
+  unsent.clear()
+  queue = Promise.resolve()
+}
+
+function enqueue(op: () => Promise<unknown>): void {
+  queue = queue.then(op).then(
+    () => {},
+    () => {
+      // The change already applied locally; a star or unstar stays in `unsent`.
+    },
+  )
+}
+
+/** Unstars first, so a star isn't refused by a full list the unstar makes room in. */
+function unsentInOrder(): [string, boolean][] {
+  return [...unsent].sort(([, a], [, b]) => Number(a) - Number(b))
+}
+
+/** Sends every change the account hasn't confirmed. Does nothing until the account has been read. */
+function sendUnsent(): void {
+  const account = accountId
+  if (account === null) return
+  for (const [href] of unsentInOrder()) {
+    enqueue(async () => {
+      // Read when the op runs, so several quick toggles send only the latest.
+      const starred = unsent.get(href)
+      if (starred === undefined) return
+      await saveFavoriteToolOp(starred ? { addFavoriteTool: href } : { removeFavoriteTool: href })
+      if (unsent.get(href) !== starred) return
+      unsent.delete(href)
+      clearPendingFavoriteTool(account, href, starred)
+    })
+  }
+}
+
+function syncChange(href: string, starred: boolean): void {
+  if (signedOut) return
+  unsent.set(href, starred)
+  setPendingFavoriteTool(accountId ?? UNKNOWN_ACCOUNT, href, starred)
+  sendUnsent()
 }
 
 function ensureRemoteLoaded(): Promise<void> {
   if (!remoteLoadPromise) {
+    // Adding the same listener again is a no-op, so this never stacks up.
+    window.addEventListener("online", sendUnsent)
     remoteLoadPromise = fetchUserSettings()
       .then((remote) => {
-        if (!remote) return
-        remoteAvailable = true
+        if (!remote) {
+          signedOut = true
+          unsent.clear()
+          forgetUnknownPendingFavoriteTools()
+          return
+        }
+        accountId = remote.accountId ?? UNKNOWN_ACCOUNT
+        claimUnknownPendingFavoriteTools(accountId)
+        for (const [href, starred] of getPendingFavoriteTools(accountId)) {
+          // A change made on this page is newer than a stored one.
+          if (!unsent.has(href)) unsent.set(href, starred)
+        }
         if (Array.isArray(remote.favoriteTools)) {
-          writeLocal(remote.favoriteTools)
+          writeLocal(
+            unsentInOrder().reduce(
+              (list, [href, starred]) =>
+                applyFavoriteToolOp(list, starred ? { addFavoriteTool: href } : { removeFavoriteTool: href }),
+              remote.favoriteTools,
+            ),
+          )
           window.dispatchEvent(new Event(CHANGE_EVENT))
         }
+        sendUnsent()
       })
       .catch(() => {
         // Signed in but the load failed (network/server error) — keep the
@@ -123,25 +206,13 @@ export function useFavoriteTools() {
     }
   }, [])
 
-  // Applies a change to local state/storage; the two sync helpers below
-  // decide *how* that change reaches the account.
+  // Applies a change to local state/storage; `syncChange` and
+  // `pruneUnknown` decide *how* that change reaches the account.
   const persistLocal = useCallback((next: string[]) => {
     setFavorites(next)
     writeLocal(next)
     window.dispatchEvent(new Event(CHANGE_EVENT))
   }, [])
-
-  const syncOp = useCallback(
-    (op: { addFavoriteTool?: string; removeFavoriteTool?: string; removeFavoriteTools?: string[] }) => {
-      if (!remoteAvailable) return
-      saveFavoriteToolOp(op).catch(() => {
-        // Best-effort — the change already applied locally above, matching
-        // useThemeState's/UserSettingsPanel's "local apply is never
-        // blocked by a sync failure" convention.
-      })
-    },
-    [],
-  )
 
   const isFavorite = useCallback((href: string) => favorites.includes(href), [favorites])
 
@@ -150,21 +221,21 @@ export function useFavoriteTools() {
       if (!isValidToolHref(href)) return
       if (favorites.includes(href)) {
         persistLocal(favorites.filter((h) => h !== href))
-        syncOp({ removeFavoriteTool: href })
+        syncChange(href, false)
       } else if (favorites.length < MAX_FAVORITE_TOOLS) {
         persistLocal([...favorites, href])
-        syncOp({ addFavoriteTool: href })
+        syncChange(href, true)
       }
     },
-    [favorites, persistLocal, syncOp],
+    [favorites, persistLocal],
   )
 
   const removeFavorite = useCallback(
     (href: string) => {
       persistLocal(favorites.filter((h) => h !== href))
-      syncOp({ removeFavoriteTool: href })
+      syncChange(href, false)
     },
-    [favorites, persistLocal, syncOp],
+    [favorites, persistLocal],
   )
 
   // A favorite whose tool was since renamed/removed from the catalog would
@@ -184,9 +255,14 @@ export function useFavoriteTools() {
       if (next === favorites) return
       const stale = favorites.filter((href) => !next.includes(href))
       persistLocal(next)
-      syncOp({ removeFavoriteTools: stale })
+      for (const href of stale) {
+        // An unsent star would put the retired tool back.
+        unsent.delete(href)
+        clearPendingFavoriteTool(accountId ?? UNKNOWN_ACCOUNT, href)
+      }
+      if (accountId !== null) enqueue(() => saveFavoriteToolOp({ removeFavoriteTools: stale }))
     },
-    [favorites, persistLocal, syncOp],
+    [favorites, persistLocal],
   )
 
   return { favorites, loaded, isFavorite, toggleFavorite, removeFavorite, pruneUnknown }
