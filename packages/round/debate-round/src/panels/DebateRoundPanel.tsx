@@ -44,7 +44,6 @@ import { useSpeechHandlers } from "../hooks/useSpeechHandlers"
 import { useSplitModeHandlers } from "../hooks/useSplitModeHandlers"
 import { useTimerState } from "../hooks/useTimerState"
 import { useSpeechRecordingStatus } from "../hooks/useSpeechRecordingStatus"
-import { speechRecordingKey } from "@debate-ai/timer/src/recorder/spoken-words-store"
 import { useRoundFromSlug } from "../hooks/useRoundFromSlug"
 import { useSyncUrlWithRound } from "../hooks/useSyncUrlWithRound"
 import { useJumpToPrepNoteBox } from "../hooks/useJumpToPrepNoteBox"
@@ -550,7 +549,11 @@ export function DebateFlowPage({
     : () => state.setSplitQuoteView1(!state.splitQuoteView1)
 
   // Recording status for the speech the global topbar's menu currently targets.
-  const { hasRecording: selectedSpeechHasRecording, deleteRecording: deleteSelectedSpeechRecording } =
+  const {
+    hasRecording: selectedSpeechHasRecording,
+    recordingKey: selectedSpeechRecordingKey,
+    deleteRecording: deleteSelectedSpeechRecording,
+  } =
     useSpeechRecordingStatus(selectedSpeech, currentRound ? String(currentRound.id) : undefined)
 
   /** Round the sidebar shows a timer for — when set, the recording menu lives under its speech there. */
@@ -853,7 +856,7 @@ export function DebateFlowPage({
         onResetPrepTimers={handleResetPrepTimers}
         hasRecording={selectedSpeechHasRecording}
         onDeleteRecording={deleteSelectedSpeechRecording}
-        recordingKey={selectedSpeechHasRecording ? speechRecordingKey(selectedSpeech, currentRound ? String(currentRound.id) : undefined) : undefined}
+        recordingKey={selectedSpeechRecordingKey ?? undefined}
         participantEmails={selectedSpeechShareEmails}
         roundRecording={roundRecording}
         showRecordingMenu={state.isMobile || !sidebarRound}
