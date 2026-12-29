@@ -3,7 +3,7 @@
  * opens the best high school teams ever in Policy, Lincoln-Douglas and Public
  * Forum as a modal, one tab per event, top 100 each, the high school
  * counterpart of the college Greatest of All Time list. Teams score their
- * TOC, NDCA, Barkley Forum, Cal Invitational, Harvard and Glenbrooks finishes
+ * TOC, NDCA, Barkley Forum, Cal Invitational, Harvard, Glenbrooks and NSDA finishes
  * plus each debater's own college NDT championship/finish points (or ~1 pt
  * for college participation with little/no NDT), never a partner's credit
  * ({@link buildHsAllTimeTeams}). The lists open from the bundled high school
@@ -161,7 +161,7 @@ export function HsAllTimeTeamsRankings({
               title={fullTitle}
               description={
                 <>
-                  Top {limit} teams per event: TOC, NDCA, Barkley Forum, Cal (UC Berkeley), Harvard, Glenbrooks and college
+                  Top {limit} teams per event: TOC, NDCA, Barkley Forum, Cal (UC Berkeley), Harvard, Glenbrooks, NSDA and college
                   NDT titles score about evenly. High school finishes at {HS_ALL_TIME_MULTIPLIER}× the high school points
                   (champion {p.Champion} → {p.Champion * HS_ALL_TIME_MULTIPLIER}, finalist {p.Finalist} →{" "}
                   {p.Finalist * HS_ALL_TIME_MULTIPLIER}, semifinalist {p.Semifinalist} →{" "}

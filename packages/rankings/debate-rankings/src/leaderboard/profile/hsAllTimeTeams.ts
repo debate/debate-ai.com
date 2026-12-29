@@ -7,14 +7,16 @@
  * the high school championships, weighted alike at the college list's high
  * school points ({@link HS_ALL_TIME_POINTS}: champion 10, finalist 6,
  * semifinalist 4, top speaker 4) times {@link HS_ALL_TIME_MULTIPLIER} (3, so
- * a TOC/NDCA/Barkley/Cal/Harvard/Glenbrooks title is 30 — the same as an NDT
+ * a TOC/NDCA/Barkley/Cal/Harvard/Glenbrooks/NSDA title is 30 — the same as an NDT
  * title) and the era multiplier (before 2000, 0.6): every Tournament of
  * Champions result on record (1972 on), every NDCA championship result
  * (2006 on) and the Barkley Forum's Silver Key champions and top speakers
  * (2018, 2021 on), and the Cal Invitational at UC Berkeley's LD and PF
  * finals and top speakers (2017–2019, 2022, 2024), Harvard National LD/PF
- * championships, and the Glenbrooks' Policy, LD and PF finals, named
- * semifinalists and top speakers (1980 on).
+ * championships, the Glenbrooks' Policy, LD and PF finals, named
+ * semifinalists and top speakers (1980 on), and NSDA National Tournament
+ * Policy, LD and PF champions (1931 on). Early NSDA Policy teams of 3 or 4
+ * stay their own rows.
  *
  * College credit is per debater by name only — never copied from a Policy/PF
  * partner. A debater with all-seasons NDT championship/finish points (high
@@ -49,6 +51,7 @@ import { CAL_RESULTS, type CalResult } from "../../sync/berkeley-champions"
 import { GLENBROOKS_RESULTS, type GlenbrooksResult } from "../../sync/glenbrooks-champions"
 import { HARVARD_RESULTS, type HarvardResult } from "../../sync/harvard-champions"
 import { NDCA_HISTORY, NDCA_NAME_ALIASES, ndcaEvent, type NdcaResult } from "../../sync/ndca-champions"
+import { NSDA_RESULTS, type NsdaResult } from "../../sync/nsda-champions"
 import {
   HS_NDCA_FINISH_POINTS,
   HS_TOC_POINTS,
@@ -64,7 +67,7 @@ export type HsAllTimeEvent = "Policy" | "Lincoln-Douglas" | "Public Forum"
 export const HS_ALL_TIME_EVENTS: readonly HsAllTimeEvent[] = ["Policy", "Lincoln-Douglas", "Public Forum"]
 
 /** The national championships a team's finishes come from. */
-export type HsAllTimeTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Harvard" | "Glenbrooks"
+export type HsAllTimeTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Harvard" | "Glenbrooks" | "NSDA"
 
 /**
  * What each debater's own college NDT championship/finish points are multiplied
@@ -96,8 +99,8 @@ export const HS_COLLEGE_MAX_GAP_YEARS = 3
 export const HS_COLLEGE_MAX_CAREER_YEARS = 6
 
 /**
- * Base points per national finish, TOC, NDCA, Barkley Forum, Cal, Harvard and
- * Glenbrooks alike: the college all-seasons list's high school points
+ * Base points per national finish, TOC, NDCA, Barkley Forum, Cal, Harvard,
+ * Glenbrooks and NSDA alike: the college all-seasons list's high school points
  * ({@link HS_TOC_POINTS}, {@link HS_NDCA_FINISH_POINTS}), before
  * {@link HS_ALL_TIME_MULTIPLIER} and the era multiplier.
  */
@@ -115,7 +118,7 @@ export const HS_ALL_TIME_POINTS: Record<string, number> = {
 
 /**
  * What a high school finish's base points are multiplied by. Chosen so a
- * TOC/NDCA/Barkley/Cal/Harvard/Glenbrooks title (base 10) scores 30 — equal
+ * TOC/NDCA/Barkley/Cal/Harvard/Glenbrooks/NSDA title (base 10) scores 30 — equal
  * to an NDT title — while the college all-seasons table keeps its own
  * `NDT_POINTS_MULTIPLIERS.highSchool` (0.5) for HS credit on that list.
  */
@@ -276,6 +279,7 @@ function sources(
   cal: readonly CalResult[],
   harvard: readonly HarvardResult[],
   glenbrooks: readonly GlenbrooksResult[],
+  nsda: readonly NsdaResult[],
 ): Source[] {
   return [
     ...toc.map((r) => ({ tournament: "TOC" as const, ...r })),
@@ -284,6 +288,7 @@ function sources(
     ...cal.map((r) => ({ tournament: "Cal" as const, ...r })),
     ...harvard.map((r) => ({ tournament: "Harvard" as const, ...r })),
     ...glenbrooks.map((r) => ({ tournament: "Glenbrooks" as const, ...r })),
+    ...nsda.map((r) => ({ tournament: "NSDA" as const, ...r })),
   ]
 }
 
@@ -346,6 +351,7 @@ export interface HsAllTimeSources {
   cal?: readonly CalResult[]
   harvard?: readonly HarvardResult[]
   glenbrooks?: readonly GlenbrooksResult[]
+  nsda?: readonly NsdaResult[]
   college?: HsCollegeLookup | null
   /** College Debate Results name matches; each gets {@link HS_ALL_TIME_PARTICIPATION_POINTS} when they have no NDT finish points. */
   participation?: HsParticipationLookup | null
@@ -376,11 +382,12 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
     cal = CAL_RESULTS,
     harvard = HARVARD_RESULTS,
     glenbrooks = GLENBROOKS_RESULTS,
+    nsda = NSDA_RESULTS,
     college = null,
     participation = null,
   } = input
   const events = new Set<string>(HS_ALL_TIME_EVENTS)
-  const rows = sources(toc, ndca, barkley, cal, harvard, glenbrooks).filter(
+  const rows = sources(toc, ndca, barkley, cal, harvard, glenbrooks, nsda).filter(
     (r) => events.has(r.event) && !r.partialNames && HS_ALL_TIME_POINTS[r.place] !== undefined,
   )
   // Teams bucketed by event, school and surnames; within a bucket a row joins

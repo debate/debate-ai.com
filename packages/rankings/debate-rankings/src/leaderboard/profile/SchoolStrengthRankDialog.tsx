@@ -158,7 +158,7 @@ export function SchoolStrengthRankDialog({
                   {span.id !== "allTime" && fromYear
                     ? ` from ${seasonLabel(fromYear)} on`
                     : " of all time"}
-                  , by the same program points as each school page&apos;s tiles (TOC, NDCA, Cal and Glenbrooks finishes,
+                  , by the same program points as each school page&apos;s tiles (TOC, NDCA, Cal, Harvard, Glenbrooks and NSDA finishes,
                   plus top-100 entries and TOC qualifiers from 2015-16 on). Momentum (−9 to +9) uses a 3-year EMA of
                   yearly strength share vs all-time, 30-year and 10-year baselines.
                 </p>

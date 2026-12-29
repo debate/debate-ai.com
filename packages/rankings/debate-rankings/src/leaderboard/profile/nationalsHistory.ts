@@ -1,7 +1,7 @@
 /**
  * @fileoverview Pure helpers behind a high school's national finishes: the
  * Tournament of Champions, NDCA, Barkley Forum, Cal Invitational, Harvard
- * National and Glenbrooks rows for one school, in one newest-first list
+ * National, Glenbrooks and NSDA National Tournament rows for one school, in one newest-first list
  * ({@link schoolNationals}), and the finishes of one team among them
  * ({@link findNationalsTeamFinishes}), which lets a team named only in those
  * records still have a team page.
@@ -14,10 +14,11 @@ import { findBarkleySchoolResults } from "../../sync/barkley-champions"
 import { findCalSchoolResults } from "../../sync/berkeley-champions"
 import { findGlenbrooksSchoolResults } from "../../sync/glenbrooks-champions"
 import { findHarvardSchoolResults } from "../../sync/harvard-champions"
+import { findNsdaSchoolResults } from "../../sync/nsda-champions"
 import { isPastHighSchoolTeamHandle } from "./pastHighSchoolTeam"
 import { profileSlug, teamHref } from "./rankingProfileHelpers"
 
-export type NationalsTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Harvard" | "Glenbrooks"
+export type NationalsTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Harvard" | "Glenbrooks" | "NSDA"
 
 /** One listed finish, from any of the tournaments. */
 export interface NationalsRow {
@@ -50,7 +51,7 @@ const placeRank = (place: string) => {
   return i === -1 ? PLACE_ORDER.length : i
 }
 
-export const NATIONALS_TOURNAMENT_ORDER: NationalsTournament[] = ["TOC", "NDCA", "Barkley", "Cal", "Harvard", "Glenbrooks"]
+export const NATIONALS_TOURNAMENT_ORDER: NationalsTournament[] = ["TOC", "NDCA", "Barkley", "Cal", "Harvard", "Glenbrooks", "NSDA"]
 
 /** Everything the nationals records hold for one school. */
 export interface SchoolNationals {
@@ -60,12 +61,13 @@ export interface SchoolNationals {
   cal: ReturnType<typeof findCalSchoolResults>
   harvard: ReturnType<typeof findHarvardSchoolResults>
   glenbrooks: ReturnType<typeof findGlenbrooksSchoolResults>
+  nsda: ReturnType<typeof findNsdaSchoolResults>
   /** Every finish but speaker places below first, newest year first. */
   rows: NationalsRow[]
 }
 
 /**
- * A school's TOC, NDCA, Barkley, Cal, Harvard and Glenbrooks records and their
+ * A school's TOC, NDCA, Barkley, Cal, Harvard, Glenbrooks and NSDA records and their
  * finishes as one list: newest year first, then by tournament, then best place first.
  *
  * @param school - School name as the rankings or a school page spell it.
@@ -77,6 +79,7 @@ export function schoolNationals(school: string): SchoolNationals {
   const cal = findCalSchoolResults(school)
   const harvard = findHarvardSchoolResults(school)
   const glenbrooks = findGlenbrooksSchoolResults(school)
+  const nsda = findNsdaSchoolResults(school)
   const rows: NationalsRow[] = []
   for (const r of toc?.results ?? []) {
     if (r.place === "Speaker") continue
@@ -121,13 +124,23 @@ export function schoolNationals(school: string): SchoolNationals {
       probable: r.probable,
     })
   }
+  for (const r of nsda) {
+    rows.push({
+      tournament: "NSDA",
+      year: r.year,
+      event: r.event,
+      place: r.place,
+      label: r.place,
+      competitors: r.competitors,
+    })
+  }
   rows.sort(
     (a, b) =>
       b.year - a.year ||
       NATIONALS_TOURNAMENT_ORDER.indexOf(a.tournament) - NATIONALS_TOURNAMENT_ORDER.indexOf(b.tournament) ||
       placeRank(a.place) - placeRank(b.place),
   )
-  return { toc, ndca, barkley, cal, harvard, glenbrooks, rows }
+  return { toc, ndca, barkley, cal, harvard, glenbrooks, nsda, rows }
 }
 
 /**

@@ -204,11 +204,11 @@ College Parli All time also does not mount the Greatest Legends banner.
 
 Each row of the all-time Teams view (`/rank/<format>?season=all-time`) lists its debaters' speaker awards inline
 (`TeamSpeakerAwards`, data from `src/leaderboard/profile/topSpeakers.ts`: `hsTeamSpeakers` for high school Policy,
-LD and PF from the TOC, NDCA, Barkley, Cal and Glenbrooks top speakers plus the TOC's and NDCA's lower speaker places,
+LD and PF from the TOC, NDCA, Barkley, Cal and Glenbrooks top speakers plus the TOC's and NDCA's lower speaker places (the NSDA history lists champions, not speaker awards),
 `ndtTeamSpeakers` for College Policy from the NDT's published speaker awards), as year-and-tournament lists with a top
 speaker count. Debaters on a team are ordered by first-place awards, then speaker points, tournaments and recency;
 a team with no awards shows no line. Parli has no speaker data. High school greatest-teams college lines
-(`hsAllTimeTeams`) score HS nationals at `HS_ALL_TIME_MULTIPLIER` (3, so a TOC title is 30 —
+(`hsAllTimeTeams`) score HS nationals at `HS_ALL_TIME_MULTIPLIER` (3, so a TOC or NSDA title is 30 —
 equal to an NDT title) and credit each debater's own NDT championship/finish points at
 `HS_ALL_TIME_COLLEGE_SHARE` (1), or `HS_ALL_TIME_PARTICIPATION_POINTS` (~1) from College Debate
 Results when they have little/no NDT finish — never a Policy/PF partner's points. Participation
