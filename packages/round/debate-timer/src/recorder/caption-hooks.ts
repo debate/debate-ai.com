@@ -15,19 +15,19 @@ import { activeCaptionIndex, buildCaptionWords, type CaptionWord } from "./speec
 import { loadSpokenTranscript, SPOKEN_WORDS_EVENT, type SpokenTranscript } from "./spoken-words-store"
 
 /** The speech's saved transcript and its timed caption words, kept fresh as it's transcribed. */
-export function useCaptionWords(speechName: string, durationSeconds?: number) {
+export function useCaptionWords(speechName: string, durationSeconds?: number, roundId?: string) {
     const player = useAudioPlayer()
     const [transcript, setTranscript] = useState<SpokenTranscript | null>(null)
 
     useEffect(() => {
-        setTranscript(loadSpokenTranscript(speechName))
+        setTranscript(loadSpokenTranscript(speechName, roundId))
         const onUpdate = (e: Event) => {
             const detail = (e as CustomEvent<{ speechName: string }>).detail
-            if (detail?.speechName === speechName) setTranscript(loadSpokenTranscript(speechName))
+            if (detail?.speechName === speechName) setTranscript(loadSpokenTranscript(speechName, roundId))
         }
         window.addEventListener(SPOKEN_WORDS_EVENT, onUpdate)
         return () => window.removeEventListener(SPOKEN_WORDS_EVENT, onUpdate)
-    }, [speechName])
+    }, [speechName, roundId])
 
     const words = useMemo(
         () => buildCaptionWords(transcript, durationSeconds ?? player.duration),

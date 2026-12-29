@@ -25,9 +25,9 @@ function getRecordingDurationSeconds(speechName: string): number | null {
   }
 }
 
-export function useSpeechRecordingStatus(speechName: string) {
+export function useSpeechRecordingStatus(speechName: string, roundId?: string) {
   const [recordingDurationSec, setRecordingDurationSec] = useState<number | null>(() =>
-    typeof window !== "undefined" ? getRecordingDurationSeconds(speechName) : null
+    typeof window !== "undefined" ? getRecordingDurationSeconds(speechName, roundId) : null
   )
   const [hasRecording, setHasRecording] = useState(() => {
     if (typeof window === "undefined") return false
@@ -47,7 +47,12 @@ export function useSpeechRecordingStatus(speechName: string) {
   const deleteRecording = useCallback((key: string) => {
     localStorage.removeItem(key)
     // The spoken-word count belongs to the recording it was transcribed from.
-    if (key.startsWith(RECORDING_KEY_PREFIX)) clearSpokenTranscript(key.slice(RECORDING_KEY_PREFIX.length))
+    if (key.startsWith(RECORDING_KEY_PREFIX)) {
+      const rest = key.slice(RECORDING_KEY_PREFIX.length)
+      const colon = rest.indexOf(":")
+      if (colon !== -1) clearSpokenTranscript(rest.slice(colon + 1), rest.slice(0, colon))
+      else clearSpokenTranscript(rest)
+    }
     setHasRecording(false)
     setRecordingDurationSec(null)
     window.dispatchEvent(new CustomEvent("debate-recording-saved"))

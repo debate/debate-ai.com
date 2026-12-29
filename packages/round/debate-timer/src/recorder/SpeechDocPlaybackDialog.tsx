@@ -75,13 +75,13 @@ interface SpeechView {
 }
 
 /** Caption words for the whole joined recording: its VTT, else each speech's live transcript moved to its start. */
-function joinedCaptionWords(manifest: RoundRecordingManifest, vtt: string | null): CaptionWord[] {
+function joinedCaptionWords(manifest: RoundRecordingManifest, vtt: string | null, roundId?: string): CaptionWord[] {
   const cues = parseWebVtt(vtt)
   if (cues.length > 0) return buildCaptionWords({ text: "", segments: cues })
   const starts = effectiveStarts(manifest)
   return manifest.speeches.flatMap((speech) => {
     const start = starts[speech.key] ?? speech.start
-    return buildCaptionWords(loadSpokenTranscript(speech.key), speech.duration).map((w) => ({
+    return buildCaptionWords(loadSpokenTranscript(speech.key, roundId), speech.duration).map((w) => ({
       word: w.word,
       start: w.start + start,
       end: w.end + start,
@@ -180,7 +180,7 @@ export function SpeechDocPlaybackDialog({
   }, [open, loadSpeechDoc, manifest.speeches])
 
   const starts = useMemo(() => effectiveStarts(manifest), [manifest])
-  const captionWords = useMemo(() => (open ? joinedCaptionWords(manifest, vtt) : []), [open, manifest, vtt])
+  const captionWords = useMemo(() => (open ? joinedCaptionWords(manifest, vtt, roundId) : []), [open, manifest, vtt, roundId])
   const captionLines = useMemo(() => buildTranscriptLines(captionWords, 14), [captionWords])
 
   const views = useMemo<SpeechView[]>(() => {

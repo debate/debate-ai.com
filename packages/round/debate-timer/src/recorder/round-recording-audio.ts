@@ -23,7 +23,7 @@ import {
   type RoundRecordingManifest,
   type SpeechStartItem,
 } from "./round-recording"
-import { loadSpokenTranscript } from "./spoken-words-store"
+import { loadSpokenTranscript, speechRecordingKey } from "./spoken-words-store"
 
 /** Optional processing when joining. */
 export interface JoinOptions {
@@ -48,10 +48,18 @@ const MP3_KBPS = 64
 /** Moonshine works on 16 kHz mono windows of up to about 30 s. */
 const MOONSHINE_RATE = 16000
 
-/** The data URL the recorder saved for a speech, or null. */
-function savedRecordingAudio(speechKey: string): string | null {
+/**
+ * The data URL the recorder saved for a speech, or null. In a round, this
+ * round's entry (`debate-recording-{roundId}:{speech}`) is read first, so
+ * another round's audio stays out; one that names no round is still found.
+ */
+function savedRecordingAudio(speechKey: string, roundId?: string): string | null {
   try {
-    const raw = localStorage.getItem(`debate-recording-${speechKey}`)
+    if (roundId) {
+      const scopedRaw = localStorage.getItem(speechRecordingKey(speechKey, roundId))
+      if (scopedRaw) return ((JSON.parse(scopedRaw) as { audio?: string }).audio ?? null)
+    }
+    const raw = localStorage.getItem(speechRecordingKey(speechKey))
     return raw ? ((JSON.parse(raw) as { audio?: string }).audio ?? null) : null
   } catch {
     return null
@@ -59,8 +67,8 @@ function savedRecordingAudio(speechKey: string): string | null {
 }
 
 /** Speeches with a saved recording, in round order. */
-export function recordedSpeeches(items: SpeechStartItem[]): SpeechStartItem[] {
-  return items.filter((item) => savedRecordingAudio(item.key) !== null)
+export function recordedSpeeches(items: SpeechStartItem[], roundId?: string): SpeechStartItem[] {
+  return items.filter((item) => savedRecordingAudio(item.key, roundId) !== null)
 }
 
 async function decode(data: ArrayBuffer): Promise<AudioBuffer> {
@@ -237,14 +245,14 @@ export async function joinRoundRecording({
   previous?: RoundRecordingManifest | null
   onProgress?: (stage: JoinStage, fraction: number) => void
 }): Promise<JoinResult> {
-  const recorded = recordedSpeeches(items)
+  const recorded = recordedSpeeches(items, roundId)
   if (recorded.length === 0) throw new Error("Record at least one speech first.")
 
   const decoded: Array<{ item: SpeechStartItem; buffer: AudioBuffer; announcement: AudioBuffer | null }> = []
   for (let i = 0; i < recorded.length; i++) {
     const item = recorded[i]
     onProgress?.("loading", i / recorded.length)
-    const buffer = await decode(await dataUrlBytes(savedRecordingAudio(item.key) as string))
+    const buffer = await decode(await dataUrlBytes(savedRecordingAudio(item.key, roundId) as string))
     let announcement: AudioBuffer | null = null
     if (options.announcements) {
       onProgress?.("announcing", i / recorded.length)
@@ -283,7 +291,7 @@ export async function joinRoundRecording({
       layout.speeches.map((speech) => ({
         start: speech.start,
         duration: speech.duration,
-        segments: loadSpokenTranscript(speech.key)?.segments ?? [],
+        segments: loadSpokenTranscript(speech.key, roundId)?.segments ?? [],
       })),
     )
   }

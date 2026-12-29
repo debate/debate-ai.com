@@ -14,6 +14,7 @@ import { Button } from "../ui/primitives/button"
 import { SpeechRecordingPlayer, SpeechRecordingMenu } from "@debate-ai/timer/src/recorder/SpeechRecordingPlayer"
 import { SpeechWordStats } from "@debate-ai/timer/src/timers/SpeechWordStats"
 import { useFlowStore } from "../state/store"
+import { speechRecordingKey } from "@debate-ai/timer/src/recorder/spoken-words-store"
 import { SpeechTimer } from "@debate-ai/timer/src/timers/SpeechTimer"
 import { debateStyles, debateStyleMap } from "@debate-ai/timer/src/formats/debate-format-times"
 import { useSpeechRecordingStatus } from "../hooks/useSpeechRecordingStatus"
@@ -263,33 +264,34 @@ export function SpeechHeaderBar({
   const clarityRequest = useClarityRequestAction(speechName)
 
   const recordingMenu = (labeled: boolean) => (
-    <SpeechRecordingMenu
-      actions={clarityRequest ? [clarityRequest, outcomeResponses.action] : [outcomeResponses.action]}
-      uploadActions={[youtubeSpeech.action]}
-      speechName={speechName}
-      speechLabel={speechName}
-      micDeviceId={micDeviceId}
-      onMicDeviceChange={setMicDeviceId}
-      recordingEnabled={recordingEnabled}
-      onRecordingEnabledChange={setRecordingEnabled}
-      onResetSpeechTime={() => {
-        setTime(resetTime)
-        setTimerState({ name: "paused" })
-      }}
-      onSwitchToCrossX={() => {
-        const crossXTime = 3 * 60 * 1000
-        setTime(crossXTime)
-        setResetTime(crossXTime)
-        setTimerState({ name: "paused" })
-      }}
-      onResetPrepTimers={onResetPrepTimers}
-      onDeleteRecording={hasRecording ? deleteRecording : undefined}
-      recordingKey={hasRecording ? `debate-recording-${speechName}` : undefined}
-      participantEmails={participantEmails}
-      roundRecording={roundRecording}
-      triggerLabel={labeled ? "Mic & recording" : undefined}
-      inHeader={true}
-    />
+      <SpeechRecordingMenu
+        actions={clarityRequest ? [clarityRequest, outcomeResponses.action] : [outcomeResponses.action]}
+        uploadActions={[youtubeSpeech.action]}
+        speechName={speechName}
+        speechLabel={speechLabel}
+        micDeviceId={micDeviceId}
+        onMicDeviceChange={setMicDeviceId}
+        recordingEnabled={recordingEnabled}
+        onRecordingEnabledChange={setRecordingEnabled}
+        onResetSpeechTime={() => {
+          setTime(resetTime)
+          setTimerState({ name: "paused" })
+        }}
+        onSwitchToCrossX={() => {
+          const crossXTime = 3 * 60 * 1000
+          setTime(crossXTime)
+          setResetTime(crossXTime)
+          setTimerState({ name: "paused" })
+        }}
+        onResetPrepTimers={onResetPrepTimers}
+        roundId={currentRound ? String(currentRound.id) : undefined}
+        onDeleteRecording={hasRecording ? deleteRecording : undefined}
+        recordingKey={hasRecording ? speechRecordingKey(speechName, currentRound ? String(currentRound.id) : undefined) : undefined}
+        participantEmails={participantEmails}
+        roundRecording={roundRecording}
+        triggerLabel={labeled ? "Mic & recording" : undefined}
+        inHeader={true}
+      />
   )
 
   return (
@@ -438,9 +440,10 @@ export function SpeechHeaderBar({
           a recording exists, so the row collapses via `empty:hidden`) */}
       <div className="w-full min-w-0 empty:hidden">
          <SpeechRecordingPlayer
-           speechName={speechName}
-           className="w-full"
-           progressBarPortalRef={progressBarPortalRef}
+            speechName={speechName}
+            className="w-full"
+            roundId={currentRound ? String(currentRound.id) : undefined}
+            progressBarPortalRef={progressBarPortalRef}
            onPlayingChange={handleRecordingPlayingChange}
            onResetSpeechTime={() => {
              setTime(resetTime)

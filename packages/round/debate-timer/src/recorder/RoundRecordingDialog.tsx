@@ -127,7 +127,7 @@ export function RoundRecordingDialog({ open, onOpenChange, roundId, items, loadS
     /** Bumped to make an answer for an earlier round, or an earlier save, be ignored. */
     const cloudCheck = useRef(0)
 
-    const recordedCount = useMemo(() => (open ? recordedSpeeches(items).length : 0), [open, items])
+    const recordedCount = useMemo(() => (open ? recordedSpeeches(items, roundId).length : 0), [open, items, roundId])
 
     useEffect(() => {
         if (!open) return

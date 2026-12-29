@@ -199,3 +199,69 @@ describe("DELETE /api/admin/users/[id]", () => {
     expect((await request("missing")).status).toBe(404);
   });
 });
+
+describe("anonymises feedback on deletion", () => {
+  it("keeps the message and clears email, user_id, ip_hash and recording key", async () => {
+    const db = await freshDb();
+    const now = new Date("2026-09-01");
+    await db.run(sql`CREATE TABLE IF NOT EXISTS "site_feedback" (
+      "id" integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+      "email" text NOT NULL,
+      "message" text NOT NULL,
+      "type" text NOT NULL DEFAULT 'feedback',
+      "page" text,
+      "user_id" text,
+      "ip_hash" text,
+      "user_agent" text,
+      "recording_key" text,
+      "created_at" integer DEFAULT (${now}),
+    )`);
+    await db.run(sql`INSERT OR IGNORE INTO user (id, name, email) VALUES ('u1','User U1','u1@example.com')`);
+    await db.insert(session).values({
+      id: `session-u1`,
+      token: `token-u1`,
+      userId: "u1",
+      expiresAt: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.run(sql`INSERT INTO savedFlows (userId, clientId, data) VALUES ('u1','1','{}')`);
+    await db.run(sql`INSERT INTO cardAiAnalyses (cardHash, promptHash, result, userId) VALUES ('c','p','{}','u1')`);
+    await db.run(sql`INSERT INTO contacts (requesterId, addresseeId) VALUES ('u1','u1')`);
+    await db.run(sql`INSERT INTO site_feedback (email, message, type, page, user_id, ip_hash, user_agent, recording_key, created_at) VALUES ('u1@example.com','signed in msg','feedback','/settings','u1','ip1','ua1','rk1',${now})`);
+    await db.run(sql`INSERT INTO site_feedback (email, message, type, page, user_id, ip_hash, user_agent, recording_key, created_at) VALUES ('u1@example.com','signed out msg','customer_support','/settings',NULL,NULL,NULL,NULL,${now})`);
+
+    const deleted = await deleteUserAccount(db as never, "u1");
+    expect(deleted).toEqual({ id: "u1", name: "User U1", email: "u1@example.com" });
+
+    const rows = await db.all(
+      sql`SELECT email, user_id, ip_hash, recording_key, message FROM site_feedback WHERE user_id = 'u1' OR email = 'u1@example.com' ORDER BY created_at DESC LIMIT 20`,
+    );
+    expect(rows).toHaveLength(2);
+    const signedIn = rows.find((r) => r.user_id === "u1");
+    expect(signedIn.email).toBe('');
+    expect(signedIn.user_id).toBeNull();
+    expect(signedIn.ip_hash).toBeNull();
+    expect(signedIn.recordingKey).toBeNull();
+    expect(signedIn.message).toBe("signed in msg");
+    const signedOut = rows.find((r) => !r.user_id && r.email === "u1@example.com");
+    expect(signedOut.email).toBe('');
+    expect(signedOut.user_id).toBeNull();
+    expect(signedOut.ip_hash).toBeNull();
+    expect(signedOut.recordingKey).toBeNull();
+    expect(signedOut.message).toBe("signed out msg");
+  });
+
+  it("does not touch other users' feedback", async () => {
+    const db = await freshDb();
+    await db.run(sql`INSERT INTO site_feedback (email, message, type, page, user_id, ip_hash, user_agent, recording_key, created_at) VALUES ('other@example.com','msg','feedback','/x','other','ip2','ua2','rk2',${now})`);
+    const deleted = await deleteUserAccount(db as never, "u1");
+    expect(deleted).toEqual({ id: "u1", name: "User U1", email: "u1@example.com" });
+    const rows = await db.all(
+      sql`SELECT email, user_id, ip_hash, recording_key, message FROM site_feedback WHERE user_id = 'u1' OR email = 'u1@example.com' ORDER BY created_at DESC LIMIT 20`,
+    );
+    expect(rows).toHaveLength(2);
+    const otherRows = await db.all(sql`SELECT email, user_id, ip_hash, recording_key, message FROM site_feedback WHERE email = 'other@example.com' ORDER BY created_at DESC LIMIT 5`);
+    expect(otherRows.map((r) => r.email)).toEqual(["other@example.com"]);
+  });
+});
