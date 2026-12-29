@@ -87,7 +87,10 @@ export function useSpeechWordStats(
   const [link, setLink] = useState<SpeechDocLink | null>(() =>
     typeof window === "undefined" ? null : getSpeechDocLink(scope, speechName),
   )
-  const [spoken, setSpoken] = useState(() => (typeof window === "undefined" ? 0 : loadSpokenWordCount(speechName)))
+  // Words spoken in this flow's round only, not in the same speech of another round.
+  const spokenRound = { roundId: flow?.roundId != null ? String(flow.roundId) : undefined }
+  const spokenRoundId = spokenRound.roundId
+  const [spoken, setSpoken] = useState(() => (typeof window === "undefined" ? 0 : loadSpokenWordCount(speechName, spokenRound)))
   const [linked, setLinked] = useState<{
     docId: number
     stats: SpeechDocWordStats
@@ -113,11 +116,11 @@ export function useSpeechWordStats(
   }, [scope, speechName])
 
   useEffect(() => {
-    const refresh = () => setSpoken(loadSpokenWordCount(speechName))
+    const refresh = () => setSpoken(loadSpokenWordCount(speechName, { roundId: spokenRoundId }))
     refresh()
     window.addEventListener(SPOKEN_WORDS_EVENT, refresh)
     return () => window.removeEventListener(SPOKEN_WORDS_EVENT, refresh)
-  }, [speechName])
+  }, [speechName, spokenRoundId])
 
   const docId = link?.docId
   useEffect(() => {

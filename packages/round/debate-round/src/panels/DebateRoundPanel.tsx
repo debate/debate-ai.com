@@ -550,7 +550,7 @@ export function DebateFlowPage({
 
   // Recording status for the speech the global topbar's menu currently targets.
   const { hasRecording: selectedSpeechHasRecording, deleteRecording: deleteSelectedSpeechRecording } =
-    useSpeechRecordingStatus(selectedSpeech)
+    useSpeechRecordingStatus(selectedSpeech, currentRound ? String(currentRound.id) : undefined)
 
   /** Round the sidebar shows a timer for — when set, the recording menu lives under its speech there. */
   const sidebarRound = selectSidebarRound(rounds, currentFlow)

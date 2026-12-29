@@ -1,7 +1,9 @@
 /// <reference path="./moonshine-js.d.ts" />
 /**
  * @fileoverview Builds the joined round MP3 in the browser: decodes every
- * speech recording the timer saved (`debate-recording-{speech}`), lays them
+ * speech recording the timer saved for the round (`debate-recording-{speech}`,
+ * or IndexedDB when the speech was since recorded in another round; see
+ * `speech-recording-store.ts`), lays them
  * end to end (optionally each after a Kokoro voice reading the speech's
  * name), encodes one MP3, and makes captions for it — from what the browser
  * heard while recording, or by transcribing the joined audio with Moonshine
@@ -23,7 +25,8 @@ import {
   type RoundRecordingManifest,
   type SpeechStartItem,
 } from "./round-recording"
-import { loadSpokenTranscript } from "./spoken-words-store"
+import { loadRoundSpokenTranscript } from "./spoken-words-store"
+import { hasRoundSpeechRecording, loadRoundSpeechRecordingAsync } from "./speech-recording-store"
 
 /** Optional processing when joining. */
 export interface JoinOptions {
@@ -48,19 +51,9 @@ const MP3_KBPS = 64
 /** Moonshine works on 16 kHz mono windows of up to about 30 s. */
 const MOONSHINE_RATE = 16000
 
-/** The data URL the recorder saved for a speech, or null. */
-function savedRecordingAudio(speechKey: string): string | null {
-  try {
-    const raw = localStorage.getItem(`debate-recording-${speechKey}`)
-    return raw ? ((JSON.parse(raw) as { audio?: string }).audio ?? null) : null
-  } catch {
-    return null
-  }
-}
-
-/** Speeches with a saved recording, in round order. */
-export function recordedSpeeches(items: SpeechStartItem[]): SpeechStartItem[] {
-  return items.filter((item) => savedRecordingAudio(item.key) !== null)
+/** Speeches with a recording saved for `roundId`, in round order. Recordings of other rounds don't count. */
+export function recordedSpeeches(items: SpeechStartItem[], roundId?: string): SpeechStartItem[] {
+  return items.filter((item) => hasRoundSpeechRecording(item.key, roundId))
 }
 
 async function decode(data: ArrayBuffer): Promise<AudioBuffer> {
@@ -237,14 +230,16 @@ export async function joinRoundRecording({
   previous?: RoundRecordingManifest | null
   onProgress?: (stage: JoinStage, fraction: number) => void
 }): Promise<JoinResult> {
-  const recorded = recordedSpeeches(items)
+  const recorded = recordedSpeeches(items, roundId)
   if (recorded.length === 0) throw new Error("Record at least one speech first.")
 
   const decoded: Array<{ item: SpeechStartItem; buffer: AudioBuffer; announcement: AudioBuffer | null }> = []
   for (let i = 0; i < recorded.length; i++) {
     const item = recorded[i]
     onProgress?.("loading", i / recorded.length)
-    const buffer = await decode(await dataUrlBytes(savedRecordingAudio(item.key) as string))
+    const saved = await loadRoundSpeechRecordingAsync(item.key, roundId)
+    if (!saved) continue
+    const buffer = await decode(await dataUrlBytes(saved.audio))
     let announcement: AudioBuffer | null = null
     if (options.announcements) {
       onProgress?.("announcing", i / recorded.length)
@@ -252,6 +247,8 @@ export async function joinRoundRecording({
     }
     decoded.push({ item, buffer, announcement })
   }
+
+  if (decoded.length === 0) throw new Error("Record at least one speech first.")
 
   const layout = layoutJoinedSpeeches(
     decoded.map(({ item, buffer, announcement }) => ({
@@ -279,11 +276,12 @@ export async function joinRoundRecording({
     onProgress?.("captioning", 0)
     cues = await transcribeWithMoonshine(joined, (f) => onProgress?.("captioning", f))
   } else if (options.captions) {
+    const transcripts = await Promise.all(layout.speeches.map((speech) => loadRoundSpokenTranscript(speech.key, roundId)))
     cues = shiftSpeechCaptions(
-      layout.speeches.map((speech) => ({
+      layout.speeches.map((speech, i) => ({
         start: speech.start,
         duration: speech.duration,
-        segments: loadSpokenTranscript(speech.key)?.segments ?? [],
+        segments: transcripts[i]?.segments ?? [],
       })),
     )
   }

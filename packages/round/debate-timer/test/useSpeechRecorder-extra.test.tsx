@@ -475,6 +475,29 @@ describe("useSpeechRecorder saving pipeline", () => {
     window.removeEventListener("debate-recording-saved", saved);
   });
 
+  it("saves the take for its round and never adds it to another round's recording", async () => {
+    localStorage.setItem(
+      "debate-recording-1AC",
+      JSON.stringify({ audio: "data:audio/webm;base64,AAAA", durationSeconds: 4, roundId: "7" }),
+    );
+    DURATIONS.set("chunk", 3);
+    await record({ roundId: "8" });
+    expect(grabMock).not.toHaveBeenCalled();
+    expect(stored()).toMatchObject({ roundId: "8", durationSeconds: 3 });
+  });
+
+  it("adds to the round's own earlier recording", async () => {
+    localStorage.setItem(
+      "debate-recording-1AC",
+      JSON.stringify({ audio: "data:audio/webm;base64,AAAA", durationSeconds: 4, roundId: "8" }),
+    );
+    grabMock.mockResolvedValue({ data: new Blob(["earlier"]) });
+    DURATIONS.set("earlier", 4);
+    DURATIONS.set("chunk", 3);
+    await record({ roundId: "8" });
+    expect(stored()).toMatchObject({ roundId: "8", durationSeconds: 7 });
+  });
+
   it("keeps just the new take, with its length, when merging fails", async () => {
     localStorage.setItem("debate-recording-1AC", JSON.stringify({ audio: "data:audio/webm;base64,AAAA" }));
     grabMock.mockRejectedValue(new Error("fetch failed"));
@@ -498,7 +521,8 @@ describe("useSpeechRecorder saving pipeline", () => {
     await record();
     expect(grabMock).not.toHaveBeenCalled();
     expect(stored()).toMatchObject({ speechName: "1AC", audio: expect.stringMatching(/^data:/) });
-    expect(stored().durationSeconds).toBeUndefined();
+    // Saved like a first take, so its length is known.
+    expect(stored().durationSeconds).toBe(6);
   });
 
   it("warns instead of throwing when the recording doesn't fit in localStorage", async () => {

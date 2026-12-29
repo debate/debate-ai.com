@@ -776,6 +776,17 @@ describe("useSpeechRecordingStatus", () => {
     await run(() => hook.result.current.deleteRecording("other-key"))
     expect(localStorage.getItem("other-key")).toBeNull()
   })
+
+  it("counts only the round's own recording of the speech", async () => {
+    localStorage.setItem("debate-recording-1AC", JSON.stringify({ durationSeconds: 42, roundId: "7" }))
+    // "" stands for no round attached.
+    const hook = await renderHook((round: string) => useSpeechRecordingStatus("1AC", round || undefined), "8" as string)
+    expect(hook.result.current).toMatchObject({ hasRecording: false, recordingDurationSec: null })
+    await hook.rerender("7")
+    expect(hook.result.current).toMatchObject({ hasRecording: true, recordingDurationSec: 42 })
+    await hook.rerender("")
+    expect(hook.result.current.hasRecording).toBe(false)
+  })
 })
 
 describe("useDebateFlowState", () => {

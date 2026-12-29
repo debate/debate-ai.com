@@ -191,7 +191,8 @@ export function SpeechHeaderBar({
   }
 
   // Track recording status/duration for this speech — re-read when a recording is saved
-  const { hasRecording, recordingDurationSec, deleteRecording } = useSpeechRecordingStatus(speechName)
+  const recordingRoundId = currentRound ? String(currentRound.id) : undefined
+  const { hasRecording, recordingDurationSec, deleteRecording } = useSpeechRecordingStatus(speechName, recordingRoundId)
 
   // Update local reset time when speech or debate style changes (for non-controlled mode)
   useEffect(() => {
@@ -259,7 +260,7 @@ export function SpeechHeaderBar({
     : 0
 
   const outcomeResponses = useAiOutcomeResponsesAction(speechName)
-  const youtubeSpeech = useYouTubeSpeechAction(speechName)
+  const youtubeSpeech = useYouTubeSpeechAction(speechName, undefined, recordingRoundId)
   const clarityRequest = useClarityRequestAction(speechName)
 
   const recordingMenu = (labeled: boolean) => (
@@ -390,7 +391,7 @@ export function SpeechHeaderBar({
                 recordingEnabled={recordingEnabled}
                 onRecordingEnabledChange={setRecordingEnabled}
                 speechLabel={speechName}
-                roundId={currentRound ? String(currentRound.id) : undefined}
+                roundId={recordingRoundId}
               />
             </div>
           )}
@@ -439,6 +440,7 @@ export function SpeechHeaderBar({
       <div className="w-full min-w-0 empty:hidden">
          <SpeechRecordingPlayer
            speechName={speechName}
+           roundId={recordingRoundId}
            className="w-full"
            progressBarPortalRef={progressBarPortalRef}
            onPlayingChange={handleRecordingPlayingChange}

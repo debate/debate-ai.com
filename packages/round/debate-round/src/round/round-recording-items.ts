@@ -2,17 +2,18 @@
  * @fileoverview Which round the recording menu's "Join round recording"
  * joins, and its speeches in order (`@debate-ai/timer`'s
  * `RoundRecordingDialog`). Recordings are saved per speech name
- * (`debate-recording-1AC`), so the items are the format's speech names with
+ * (`debate-recording-1AC`) and the round they were recorded in, so the items are the format's speech names with
  * cross-ex left out — cross-ex has no recording of its own; it is timed
  * inside a speaker's recording ("Set Timer Cross-X").
  *
  * @module round/round-recording-items
  */
 
+import { UNATTACHED_ROUND_ID } from "@debate-ai/timer/src/recorder/speech-recording-store"
 import type { Round } from "../types/flow"
 
 /** Used when the timer runs with no round attached (solo practice). */
-export const UNATTACHED_ROUND_ID = "practice"
+export { UNATTACHED_ROUND_ID }
 
 export function roundRecordingFor(
   round: Pick<Round, "id"> | undefined,

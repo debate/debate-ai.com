@@ -22,7 +22,7 @@ import { Button } from "../ui/primitives/button"
 import { cn } from "../ui/lib/utils"
 import { effectiveStarts, formatClock, speechAtTime, type RoundRecordingManifest } from "./round-recording"
 import { activeCaptionIndex, buildCaptionWords, type CaptionWord } from "./speech-captions"
-import { loadSpokenTranscript } from "./spoken-words-store"
+import { loadRoundSpokenTranscript, type SpokenTranscript } from "./spoken-words-store"
 import { buildTranscriptLines } from "./transcript-sections"
 import {
   activeOutlineIndex,
@@ -74,14 +74,21 @@ interface SpeechView {
   outlineSource: "doc" | "ai" | "signposts" | "none"
 }
 
-/** Caption words for the whole joined recording: its VTT, else each speech's live transcript moved to its start. */
-function joinedCaptionWords(manifest: RoundRecordingManifest, vtt: string | null): CaptionWord[] {
+/**
+ * Caption words for the whole joined recording: its VTT, else each speech's
+ * live transcript (the round's own, from `transcripts`) moved to its start.
+ */
+function joinedCaptionWords(
+  manifest: RoundRecordingManifest,
+  vtt: string | null,
+  transcripts: Record<string, SpokenTranscript | null>,
+): CaptionWord[] {
   const cues = parseWebVtt(vtt)
   if (cues.length > 0) return buildCaptionWords({ text: "", segments: cues })
   const starts = effectiveStarts(manifest)
   return manifest.speeches.flatMap((speech) => {
     const start = starts[speech.key] ?? speech.start
-    return buildCaptionWords(loadSpokenTranscript(speech.key), speech.duration).map((w) => ({
+    return buildCaptionWords(transcripts[speech.key] ?? null, speech.duration).map((w) => ({
       word: w.word,
       start: w.start + start,
       end: w.end + start,
@@ -151,6 +158,7 @@ export function SpeechDocPlaybackDialog({
   const [aiOutlines, setAiOutlines] = useState<Record<string, OutlineItem[]>>({})
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
+  const [transcripts, setTranscripts] = useState<Record<string, SpokenTranscript | null>>({})
 
   useEffect(() => {
     if (open) setTime(initialTime)
@@ -179,8 +187,25 @@ export function SpeechDocPlaybackDialog({
     }
   }, [open, loadSpeechDoc, manifest.speeches])
 
+  // This round's live transcripts, for captions when the recording has no VTT.
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    void Promise.all(
+      manifest.speeches.map(async (speech) => [speech.key, await loadRoundSpokenTranscript(speech.key, roundId)] as const),
+    ).then((entries) => {
+      if (!cancelled) setTranscripts(Object.fromEntries(entries))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, manifest.speeches, roundId])
+
   const starts = useMemo(() => effectiveStarts(manifest), [manifest])
-  const captionWords = useMemo(() => (open ? joinedCaptionWords(manifest, vtt) : []), [open, manifest, vtt])
+  const captionWords = useMemo(
+    () => (open ? joinedCaptionWords(manifest, vtt, transcripts) : []),
+    [open, manifest, vtt, transcripts],
+  )
   const captionLines = useMemo(() => buildTranscriptLines(captionWords, 14), [captionWords])
 
   const views = useMemo<SpeechView[]>(() => {

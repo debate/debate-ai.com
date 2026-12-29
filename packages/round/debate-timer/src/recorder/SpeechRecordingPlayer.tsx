@@ -33,6 +33,15 @@ import { useAudioDevices } from "./mic-selector"
 import { getUserMedia } from "./media-devices"
 import { LiveWaveform } from "./live-waveform"
 import { clearSpokenTranscript } from "./spoken-words-store"
+import {
+    RECORDING_SAVED_EVENT,
+    belongsToRound,
+    claimSpeechSlot,
+    recordingOwner,
+    restoreRoundSpeech,
+    speechRecordingKey,
+    type StoredSpeechRecording,
+} from "./speech-recording-store"
 import { SpeechCaptionsTicker } from "./SpeechCaptionsTicker"
 import { RECORD_VIDEO_EVENT, readRecordVideo, writeRecordVideo } from "./media-store"
 import { useCaptionsOn } from "./captions-preference"
@@ -66,9 +75,11 @@ export async function shareRecording(emails: string[], speechName: string, audio
 /**
  * Save an uploaded audio file as a speech's recording, exactly as a live
  * recording is saved, and announce it with `debate-recording-saved`. Rejects
- * with a readable message when the file isn't audio.
+ * with a readable message when the file isn't audio. With `roundId`, it is
+ * saved as that round's, and another round's recording of the speech is
+ * kept aside (`speech-recording-store.ts`) rather than replaced.
  */
-export function saveSpeechAudioFile(file: File, speechName: string, speechLabel?: string): Promise<void> {
+export function saveSpeechAudioFile(file: File, speechName: string, speechLabel?: string, roundId?: string): Promise<void> {
     if (!file.type.startsWith("audio/")) return Promise.reject(new Error("Please select an audio file"))
     return new Promise((resolve, reject) => {
         const reader = new FileReader()
@@ -82,15 +93,21 @@ export function saveSpeechAudioFile(file: File, speechName: string, speechLabel?
                 audio.onloadedmetadata = done
             })
 
-            const recording = {
+            const recording: StoredSpeechRecording = {
                 speechName,
                 speechLabel: speechLabel || speechName,
                 recordedAt: new Date().toISOString(),
                 audio: audioData,
                 durationSeconds: audio.duration,
+                roundId: recordingOwner(roundId),
             }
-            localStorage.setItem(`debate-recording-${speechName}`, JSON.stringify(recording))
-            window.dispatchEvent(new CustomEvent("debate-recording-saved"))
+            await claimSpeechSlot(speechName, roundId)
+            try {
+                localStorage.setItem(speechRecordingKey(speechName), JSON.stringify(recording))
+            } catch {
+                return reject(new Error("That file is too large to save in this browser."))
+            }
+            window.dispatchEvent(new CustomEvent(RECORDING_SAVED_EVENT))
             resolve()
         }
         reader.readAsDataURL(file)
@@ -311,6 +328,8 @@ interface SpeechRecordingMenuProps {
 interface SpeechRecordingPlayerProps {
     /** Name of the currently selected speech — used as localStorage key suffix */
     speechName: string
+    /** The round shown; only its recording of the speech plays. Omit when no round is attached. */
+    roundId?: string
     /** Full display label (e.g. "1AC — johnsmith") */
     speechLabel?: string
     className?: string
@@ -340,14 +359,16 @@ interface SpeechRecordingPlayerProps {
 
 /**
  * Load the single recording for a given speech from localStorage.
- * Key format: `debate-recording-{speechName}` (exact match).
+ * Key format: `debate-recording-{speechName}` (exact match). With `round`,
+ * a recording saved for another round counts as none.
  */
-function loadRecordings(speechName: string): StoredRecording[] {
-    const key = `debate-recording-${speechName}`
+function loadRecordings(speechName: string, round?: { roundId?: string }): StoredRecording[] {
+    const key = speechRecordingKey(speechName)
     const raw = localStorage.getItem(key)
     if (!raw) return []
     try {
-        const parsed = JSON.parse(raw) as Omit<StoredRecording, "key">
+        const parsed = JSON.parse(raw) as Omit<StoredRecording, "key"> & { roundId?: string | null }
+        if (round && !belongsToRound(parsed, round.roundId)) return []
         return [{ ...parsed, key, speechLabel: parsed.speechLabel ?? parsed.speechName }]
     } catch {
         return []
@@ -400,7 +421,7 @@ export function SpeechRecordingMenu({
     }
 
     const handleShareRecording = async () => {
-        const [recording] = loadRecordings(speechName)
+        const [recording] = loadRecordings(speechName, roundRecording ? { roundId: roundRecording.roundId } : undefined)
         if (!recording) {
             alert("Record this speech first, then share it with opponents.")
             return
@@ -419,7 +440,7 @@ export function SpeechRecordingMenu({
         const file = event.target.files?.[0]
         event.target.value = ""
         if (!file) return
-        void saveSpeechAudioFile(file, speechName, speechLabel).catch((error: Error) => alert(error.message))
+        void saveSpeechAudioFile(file, speechName, speechLabel, roundRecording?.roundId).catch((error: Error) => alert(error.message))
     }
 
     const handleMenuOpenChange = async (open: boolean) => {
@@ -696,6 +717,7 @@ export function SpeechRecordingMenu({
 
 export function SpeechRecordingPlayer({
     speechName,
+    roundId,
     speechLabel,
     className,
     progressBarPortalRef,
@@ -712,10 +734,12 @@ export function SpeechRecordingPlayer({
 }: SpeechRecordingPlayerProps) {
     const [recordings, setRecordings] = useState<StoredRecording[]>([])
 
-    // Reload whenever the speech name changes
+    // Reload whenever the speech or round changes, bringing back this
+    // round's recording if the speech was since recorded in another round.
     useEffect(() => {
-        setRecordings(loadRecordings(speechName))
-    }, [speechName])
+        setRecordings(loadRecordings(speechName, { roundId }))
+        void restoreRoundSpeech(speechName, roundId)
+    }, [speechName, roundId])
 
     // Track whether the timer is actively recording this speech right now
     const [isLiveRecording, setIsLiveRecording] = useState(false)
@@ -727,15 +751,15 @@ export function SpeechRecordingPlayer({
         }
         const onSaved = () => {
             setIsLiveRecording(false)
-            setRecordings(loadRecordings(speechName))
+            setRecordings(loadRecordings(speechName, { roundId }))
         }
         window.addEventListener("debate-recording-started", onStarted)
-        window.addEventListener("debate-recording-saved", onSaved)
+        window.addEventListener(RECORDING_SAVED_EVENT, onSaved)
         return () => {
             window.removeEventListener("debate-recording-started", onStarted)
-            window.removeEventListener("debate-recording-saved", onSaved)
+            window.removeEventListener(RECORDING_SAVED_EVENT, onSaved)
         }
-    }, [speechName])
+    }, [speechName, roundId])
 
     const handleDelete = (key: string) => {
         if (!window.confirm("Delete this recording? This cannot be undone.")) return
