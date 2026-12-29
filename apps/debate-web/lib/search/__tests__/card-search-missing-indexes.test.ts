@@ -41,10 +41,8 @@ vi.mock("@/lib/database/context", () => ({
   getCloudflareContext: () => undefined,
 }));
 vi.mock("@/lib/stripe/usage", () => ({
-  getUserTier: async () => "free",
+  getMeteredPlan: async () => ({ tier: "free", known: true }),
   consumeDailyUsage: async () => ({ allowed: true }),
-  limitMessage: () => "",
-  planLimitHeaders: () => ({}),
   usageSubject: () => "ip:test",
 }));
 

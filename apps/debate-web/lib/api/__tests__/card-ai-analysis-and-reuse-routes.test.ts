@@ -129,6 +129,27 @@ describe("/api/card-ai-analysis", () => {
     expect(fetchMock).toHaveBeenCalledTimes(25);
   });
 
+  it("asks a caller whose plan can't be read to try again, not to upgrade, past the free limit", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await db.$client.execute("DROP TABLE stripe_subscriptions");
+    await db.$client.execute("CREATE TABLE stripe_subscriptions (unrelated text)");
+    fetchMock.mockImplementation(async () => anthropicReply("ok"));
+
+    // Under the free limit every plan allows the use, so it still runs.
+    expect((await post({ content: "first" })).status).toBe(200);
+    await db.update(schema.usageCounters).set({ count: 25 });
+
+    const res = await post({ content: "past free" });
+    expect(res.status).toBe(503);
+    expect(res.headers.get("x-plan-limit")).toBeNull();
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    const body = await res.json();
+    expect(body.busy).toBe(true);
+    expect(body.error).not.toMatch(/upgrade|used all/i);
+    expect((await usageRows())[0].count).toBe(25);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("refunds the use and reports a network failure, an upstream error and an empty answer", async () => {
     fetchMock.mockRejectedValueOnce(new Error("offline"));
     const network = await post({ content: CARD });

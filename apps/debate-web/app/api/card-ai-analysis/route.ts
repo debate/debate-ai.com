@@ -14,10 +14,9 @@ import { isMissingTableError } from "@/lib/contacts/server"
 import { limitsFor } from "@debate-ai/webview/lib/stripe/limits"
 import {
   consumeDailyUsage,
-  getUserTier,
-  limitMessage,
-  planLimitHeaders,
+  getMeteredPlan,
   refundDailyUsage,
+  refusedUseResponse,
   usageSubject,
 } from "@/lib/stripe/usage"
 
@@ -107,14 +106,9 @@ export async function POST(request: Request) {
 
   const subject = usageSubject(session?.user.id, request)
   if (!providerKey.own) {
-    const tier = await getUserTier(db, session?.user.id)
-    const usage = await consumeDailyUsage(db, subject, "cardAiAnalyses", limitsFor(tier))
-    if (!usage.allowed) {
-      return NextResponse.json(
-        { error: limitMessage("cardAiAnalyses", usage, tier) },
-        { status: 429, headers: planLimitHeaders("cardAiAnalyses") },
-      )
-    }
+    const plan = await getMeteredPlan(db, session?.user.id)
+    const usage = await consumeDailyUsage(db, subject, "cardAiAnalyses", limitsFor(plan.tier))
+    if (!usage.allowed) return refusedUseResponse("cardAiAnalyses", usage, plan)
   }
   // Only a generation the plan limit counted is refunded on failure.
   const refund = () => (providerKey.own ? Promise.resolve() : refundDailyUsage(db, subject, "cardAiAnalyses"))

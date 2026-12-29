@@ -1,4 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { BUSY_RETRY_AFTER_SECONDS } from "@/lib/api/route-errors";
 import { describeError } from "@/lib/database/errors";
 import { usageCounters } from "@/lib/database/schema";
 import { DAILY_LIMIT_KEY, PLAN_LIMIT_HEADER, limitsFor, tierForPlan, type DailyMetric, type TierId, type TierLimits } from "@debate-ai/webview/lib/stripe/limits";
@@ -10,7 +12,8 @@ import { getActiveSubscription } from "./store";
  *
  * Every helper here fails open when the tables don't exist yet (a deploy
  * whose migrations haven't run), so a schema lag degrades to "unmetered"
- * rather than locking everyone out of search and AI.
+ * rather than locking everyone out of search and AI. Any other failed plan
+ * read means "unknown", never "free": see {@link getMeteredPlan}.
  */
 
 /** Whether a query failed for lack of its table. Drizzle keeps the driver's message on `cause`, so the whole chain is read. */
@@ -29,15 +32,42 @@ export function usageSubject(userId: string | null | undefined, request: Request
   return `ip:${ip}`;
 }
 
-/** The tier the user's active subscription grants; `free` when signed out or unsubscribed. */
+/**
+ * The tier the user's active subscription grants; `free` when signed out,
+ * unsubscribed, or the billing table hasn't been migrated yet.
+ *
+ * @throws When the subscription can't be read, so a caller never takes a
+ *   subscriber's plan features away because the database was busy.
+ */
 export async function getUserTier(db: any, userId: string | null | undefined): Promise<TierId> {
   if (!userId) return "free";
   try {
     const row = await getActiveSubscription(db, userId);
     return tierForPlan(row?.plan);
   } catch (error) {
-    if (!isMissingTable(error)) console.warn("Failed to resolve plan tier", error);
+    if (!isMissingTable(error)) throw error;
     return "free";
+  }
+}
+
+export interface MeteredPlan {
+  tier: TierId;
+  /** False when the subscription couldn't be read and `tier` is only the free-tier floor. */
+  known: boolean;
+}
+
+/**
+ * {@link getUserTier} for a metered route, which can still serve a caller whose
+ * plan it couldn't read: every plan allows at least what the free tier does. A
+ * use past that floor has to be refused with {@link refusedUseResponse}, which
+ * asks an unknown plan to try again instead of telling it to upgrade.
+ */
+export async function getMeteredPlan(db: any, userId: string | null | undefined): Promise<MeteredPlan> {
+  try {
+    return { tier: await getUserTier(db, userId), known: true };
+  } catch (error) {
+    console.warn("Failed to resolve plan tier", describeError(error));
+    return { tier: "free", known: false };
   }
 }
 
@@ -155,7 +185,26 @@ export function limitMessage(metric: DailyMetric, check: UsageCheck, tier: TierI
   return `You've used all ${check.limit} of today's ${METRIC_NAMES[metric]} on your plan.${upgrade}${ownKey}`;
 }
 
-/** Headers for a refused use's `429`, so the client shows the plan-limit modal. */
-export function planLimitHeaders(metric: DailyMetric): Record<string, string> {
-  return { [PLAN_LIMIT_HEADER]: metric };
+/**
+ * The answer to a use `consumeDailyUsage` refused. A known plan gets the `429`
+ * whose header opens the client's plan-limit modal; an unknown one gets a
+ * `503 busy` to retry, since the caller may be a subscriber well under their
+ * real limit. `extra` is merged into either body.
+ */
+export function refusedUseResponse(
+  metric: DailyMetric,
+  check: UsageCheck,
+  plan: MeteredPlan,
+  extra: Record<string, unknown> = {},
+): NextResponse {
+  if (!plan.known) {
+    return NextResponse.json(
+      { ...extra, error: "We couldn't check your plan just now. Try again in a few seconds.", busy: true },
+      { status: 503, headers: { "Retry-After": String(BUSY_RETRY_AFTER_SECONDS) } },
+    );
+  }
+  return NextResponse.json(
+    { ...extra, error: limitMessage(metric, check, plan.tier), limit: check.limit, tier: plan.tier },
+    { status: 429, headers: { [PLAN_LIMIT_HEADER]: metric } },
+  );
 }
