@@ -154,6 +154,23 @@ export interface SaveDebriefRequestBody {
   writtenAt?: number;
 }
 
+/** POST /vsbot/transcript body. */
+export interface SaveTranscriptRequestBody {
+  /** The round in progress. */
+  debateId: string;
+  /** Everything said so far, both sides. */
+  history: DebateMessage[];
+}
+
+/** POST /vsbot/transcript response. */
+export interface SaveTranscriptResponse {
+  /**
+   * False when nothing was written: a signed-out player's round, a round no
+   * longer in the account, or one that already keeps a longer transcript.
+   */
+  saved: boolean;
+}
+
 /** How many rounds one page of `GET /vsbot/history` holds. */
 export const DEBATE_HISTORY_PAGE_SIZE = 50;
 

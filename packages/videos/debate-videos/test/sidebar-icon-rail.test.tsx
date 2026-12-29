@@ -177,8 +177,8 @@ describe("SidebarIconRail", () => {
     expect(stack.className).toContain("overflow-y-auto");
     expect(stack.className).toContain("overflow-x-hidden");
     expect(stack.className).toContain("overscroll-y-contain");
-    expect(stack.className).toContain("gap-0.5");
-    expect(debate.className).toContain("gap-0.5");
+    expect(stack.className.split(/\s+/)).toContain("gap-px");
+    expect(debate.className.split(/\s+/)).toContain("gap-px");
   });
 
   it("draws colored Debate app icons for Videos / QwkSearch-style destinations", async () => {

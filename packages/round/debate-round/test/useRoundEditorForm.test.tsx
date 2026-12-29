@@ -24,7 +24,7 @@ vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => createElement("img", { alt: props.alt as string }),
 }))
 
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock("sonner", () => ({ toast }))
 
 const invites = vi.hoisted(() => ({ sendRoundInvites: vi.fn() }))
@@ -370,6 +370,65 @@ describe("useRoundEditorForm — edit", () => {
     await run(() => f().setJudgeEmails(["j1@x.com", "new@x.com"]))
     await run(() => f().handleSubmit())
     expect(invites.sendRoundInvites).toHaveBeenCalledWith(expect.objectContaining({ emails: ["new@x.com"], slug: "" }))
+  })
+})
+
+describe("useRoundEditorForm — live stream", () => {
+  /** The bodies PUT to `/api/live-rounds`, answered with `status`. */
+  function stubLiveRounds(status: number) {
+    const sent: Array<{ enabled: boolean; isPrivate: boolean }> = []
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/live-rounds" && init?.method === "PUT") sent.push(JSON.parse(String(init.body)))
+      return { ok: status === 200, status, json: async () => ({ id: "glenbrooks-lynbrook-harker" }) }
+    }))
+    return sent
+  }
+
+  async function edit(round: Partial<Round>, change: (form: ReturnType<typeof useRoundEditorForm>) => void) {
+    useFlowStore.setState({ rounds: [makeRound(5, { isPrivate: false, ...round })] })
+    const { f } = await renderForm({ open: true, roundId: 5 })
+    await run(() => change(f()))
+    await run(() => f().handleSubmit())
+    await flush()
+    return useFlowStore.getState().rounds[0]
+  }
+
+  it("says when switching the stream off didn't reach the server", async () => {
+    const sent = stubLiveRounds(503)
+    const round = await edit({ liveStream: true }, (form) => form.setLiveStream(false))
+    expect(sent).toMatchObject([{ enabled: false, isPrivate: false }])
+    expect(round).toMatchObject({ liveStream: false, hasLiveStreamed: true })
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("is off, so it may still be on"), expect.anything())
+  })
+
+  it("sends a round's new privacy after its stream was switched off, since the replay is still up", async () => {
+    const sent = stubLiveRounds(200)
+    await edit({ liveStream: false, hasLiveStreamed: true }, (form) => form.setIsPrivate(true))
+    expect(sent).toMatchObject([{ enabled: false, isPrivate: true }])
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it("sends nothing for a round that was never streamed", async () => {
+    const sent = stubLiveRounds(503)
+    const round = await edit({}, (form) => form.setIsPrivate(true))
+    expect(sent).toEqual([])
+    expect(round).not.toHaveProperty("hasLiveStreamed")
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it("marks a round created with the stream on, and stays quiet when that didn't reach the server", async () => {
+    const sent = stubLiveRounds(503)
+    const { f } = await renderForm({ open: true })
+    await fillValid(f)
+    await run(() => {
+      f().setLiveStream(true)
+      f().setIsPrivate(true)
+    })
+    await run(() => f().handleSubmit())
+    await flush()
+    expect(sent).toMatchObject([{ enabled: true, isPrivate: true }])
+    expect(useFlowStore.getState().rounds[0].hasLiveStreamed).toBe(true)
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })
 

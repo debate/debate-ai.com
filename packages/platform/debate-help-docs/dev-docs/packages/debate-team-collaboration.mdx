@@ -208,10 +208,33 @@ account's copy:
 - Saves go out one at a time and skip to the newest change, so a quick Start
   then Pause can't arrive in the wrong order.
 
-Known gap: a save that fails isn't remembered, so unless the timer is changed
-again the next page load brings the older account timer back.
+A change the account hasn't confirmed is also kept in `localStorage`
+(`state/pendingBrainstormTimerChange.ts`, key
+`brainstormSessionTimer:pendingAccountChange`, device-local) with the timers the
+account may hold from before it (`bases`). On the next page load:
 
-Test: `test/useBrainstormSessionTimerSync.test.tsx`.
+- the account holds one of those, or no timer: the change never arrived, so it is
+  shown and sent again;
+- the account holds the change itself: the save landed, so it is forgotten;
+- the account holds anything else: another device has changed the timer since, so
+  the account wins.
+
+Entries are filed by account (`X-Account-Id` on `GET /api/settings`). A change
+made before the account was read has no bases, so it is always kept. It goes to
+the account that loads next, and is dropped if the browser turns out to be signed
+out.
+
+Known gaps:
+
+- A failed save is sent again on the next visit to the board or with the next
+  change, not when the connection returns, and the panel doesn't say it failed.
+- Timers are compared by value. If the account's timer was changed and then put
+  back to exactly what it was, the unsent change still counts as the newer one.
+- On a shared browser, a change made while the account couldn't be read goes to
+  whoever's account loads next.
+
+Tests: `test/useBrainstormSessionTimerSync.test.tsx`,
+`test/pendingBrainstormTimerChange.test.ts`.
 
 ## Contacts and card shares when the session lookup fails
 
@@ -272,6 +295,16 @@ list; expanding reloads it.
   covered, and a failure is swallowed and retried the next time the list
   changes. Before this, a failed `PATCH` was an unhandled rejection, and every
   poll during a slow `PATCH` fired another one.
+- **New messages don't move a reader who scrolled up.** `ChatWindow` follows the
+  list only when the reader was within `NEAR_BOTTOM_PX` (40) of the end before
+  the change, or when one of the new messages is their own. Otherwise it shows
+  **New messages**, which jumps to the end; scrolling there clears it too.
+  Before this, every list change went to the bottom, including a mark-read.
+- **An error is cleared only by its own kind of request.** The hook keeps the
+  error's source (`load`, `older` or `send`), so a successful poll clears a
+  failed first load but not a failed send. Editing the draft calls
+  `dismissSendError()`. The error is drawn under the list, not inside it, so it
+  shows wherever the reader has scrolled.
 
 Covered by `test/DirectMessageDock.simulation.test.tsx` (an in-memory route with
 the 50-message page cap, fake timers) and `test/DirectMessageDock.test.tsx`.
@@ -280,10 +313,8 @@ the 50-message page cap, fake timers) and `test/DirectMessageDock.test.tsx`.
 
 - Older pages are dropped when the window is minimized or reloaded (expanding
   reopens on the newest page).
-- A new message still scrolls the window to the bottom, even when the reader
-  had scrolled up into older pages.
-- A send error is cleared by the next successful poll (within 4s), though the
-  restored draft stays in the box.
+- A message that arrives while the reader is scrolled up is marked read at once,
+  before they have scrolled down to it.
 
 ## Round-wide prep note links
 

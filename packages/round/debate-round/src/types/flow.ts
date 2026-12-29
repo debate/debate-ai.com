@@ -71,6 +71,11 @@ export type Round = {
    * (`round/useLiveRoundBroadcast.ts`, `/api/live-rounds`).
    */
   liveStream?: boolean
+  /**
+   * Live stream has been on at some point. Its replay outlives the switch, so
+   * later edits (making the round private) must still reach the server.
+   */
+  hasLiveStreamed?: boolean
   winner?: "aff" | "neg"
   /** Formatted title: "2025 Glenbrooks - Octos - Lynbrook BZ vs Monta Vista EY" */
   title?: string
