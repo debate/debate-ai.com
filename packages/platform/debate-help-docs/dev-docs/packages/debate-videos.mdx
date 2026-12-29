@@ -369,6 +369,12 @@ top; expanding the rail swaps the column for the library tree and restores the
 dock. Nested cards tools, the editor, and `/docs` use the same secondary-column
 pattern for document and fdocs panels. Cite search (`/research/cards`,
 `/cite/{slug}`) keeps only the rail beside its own results column.
+Below `md` the column (`ui/layout/ResizableSidebarLayout.tsx`) is hidden with
+CSS and the content panel is forced to fill the row, because
+`react-resizable-panels` still gives the hidden panel a share. The layout also
+ignores that panel's size reports there, so resizing to phone width and back
+keeps the hidden/shown choice and the saved width
+(`test/resizable-sidebar-layout.test.tsx`).
 Tests: `test/sidebar-icon-rail.test.tsx`, `test/sidebar-rail-fisheye.test.ts`,
 `test/sidebar-rail-sections.test.ts`; webview
 `test/components/layout/app-sidebar-shell-rail.test.tsx`,
