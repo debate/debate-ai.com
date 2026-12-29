@@ -50,8 +50,6 @@ export const MENU_BAR_CATEGORIES: MenuBarCategory[] = [
   { title: 'AI', groupTitles: ['AI'] },
   { title: 'View', groupTitles: ['View', 'Reading'], includesReadAloud: true },
   { title: 'Panes', groupTitles: ['Multi-pane workspace', 'Window', 'Zoom & scale'] },
-  // Table (the old Insert menu) sits in Tools. The Timer group is left
-  // out of the menu bar on purpose; see HIDDEN_GROUP_TITLES.
   { title: 'Tools', groupTitles: ['Table', 'Diagnostics', 'Learn', 'Cleanup', 'Voice'] },
   { title: 'Flow', groupTitles: ['Flow'] },
   { title: 'Plugins', groupTitles: [], includesPluginCommands: true },
