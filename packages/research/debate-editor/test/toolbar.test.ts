@@ -100,7 +100,6 @@ describe("toolbar strip", () => {
     const strip = ribbon().querySelector("#ribbon-strip")!;
     for (const id of [
       "undo-redo-stack",
-      "file-stack",
       "edit-stack",
       "speech-stack",
       "formatting-panel",
@@ -122,6 +121,18 @@ describe("toolbar strip", () => {
     expect(dock?.closest("#ribbon-strip")).toBeNull();
     expect(dock?.closest("[data-ribbon-panel]")).toBeNull();
     expect(host.querySelector("#ribbon-strip #ribbon-pairing-dock")).toBeNull();
+  });
+
+  it("leaves the File group and its five buttons off the ribbon", () => {
+    // Open / New / Save / Save as / Autosave stay on the File menu and
+    // keyboard shortcuts; the strip no longer shows that labeled group.
+    const strip = ribbon().querySelector("#ribbon-strip")!;
+    expect(strip.querySelector("#file-stack")).toBeNull();
+    for (const id of ["open-btn", "new-btn", "export-btn", "save-as-btn", "autosave-btn"]) {
+      expect(strip.querySelector(`#${id}`), `#${id} should not be in the strip`).toBeNull();
+    }
+    const labels = [...strip.querySelectorAll(".ribbon-group-label")].map((el) => el.textContent);
+    expect(labels).not.toContain("File");
   });
 
   it("leaves Quick Cards off the ribbon", () => {
@@ -228,7 +239,6 @@ describe("icon-only command buttons", () => {
     const host = ribbon();
     for (const id of [
       "undo-btn",
-      "open-btn",
       "speech-new-btn",
       "cite-btn",
       "read-mode-btn",
@@ -273,7 +283,7 @@ describe("icon-only command buttons", () => {
   it("places each major panel on the expected tab", () => {
     const host = ribbon();
     const panelOf = (id: string) => host.querySelector(`#${id}`)?.closest<HTMLElement>("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel");
-    expect(panelOf("file-stack")).toBe("home");
+    expect(panelOf("undo-redo-stack")).toBe("home");
     const homeLabels = [...host.querySelectorAll<HTMLElement>("[data-ribbon-panel='home'] > .ribbon-group > .ribbon-group-label")].map(
       (el) => el.textContent,
     );
@@ -281,7 +291,6 @@ describe("icon-only command buttons", () => {
     expect(homeLabels).toEqual([
       "Paperless",
       "Main",
-      "File",
       "Clipboard",
       "Comments",
       "Size and shading",
@@ -374,7 +383,6 @@ describe("style section", () => {
   it("promotes frequent menu actions onto the ribbon as named icons", () => {
     const host = ribbon();
     for (const [id, label] of [
-      ["save-as-btn", "Save As"],
       ["find-btn", "File Search"],
       ["condense-btn", "Remove Returns"],
       ["send-dropzone-btn", "Send to dropzone"],
@@ -425,7 +433,7 @@ describe("Word-style ribbon stylesheet", () => {
     expect(css).toMatch(/\.ribbon-command-menus button\s*\{[^}]*min-width:\s*max-content/);
     expect(css).toMatch(/\.ribbon-tabbar\s*\{[^}]*flex-wrap:\s*nowrap/);
     expect(css).toMatch(/\.ribbon-command-menus\s*\{[^}]*flex:\s*0 1 auto/);
-    expect(css).toMatch(/#file-stack\s*\{[^}]*display:\s*contents/);
+    expect(css).not.toMatch(/#file-stack/);
   });
 
   it("stacks icon above label on command buttons", () => {

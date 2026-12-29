@@ -25,14 +25,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "undo-btn": { label: "Undo", description: "Reverse your last change to the document.", command: "undo" },
   "redo-btn": { label: "Redo", description: "Reapply the change you just undid.", command: "redo" },
 
-  "open-btn": { label: "Open", description: "Open a Word or Debate Editor document from your computer.", command: "openFile" },
-  "new-btn": { label: "New document", description: "Start a blank document.", command: "newDocument" },
-  "export-btn": { label: "Save", description: "Save the document to its file.", command: "save" },
-  "save-as-btn": {
-    label: "Save as",
-    description: "Save the document under a new name or export format.",
-    command: "saveAs",
-  },
   "find-btn": {
     label: "File Search",
     description: "Search the document for words and phrases.",
@@ -43,12 +35,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     description: "Merge the selected paragraphs using your default condense settings.",
     command: "condenseDefault",
   },
-  "autosave-btn": {
-    label: "Autosave",
-    description: "Save automatically after every edit once the document has a file.",
-    command: "toggleAutosave",
-  },
-
   "speech-new-btn": {
     label: "New speech document",
     description: "Create a blank document to build your speech in.",
