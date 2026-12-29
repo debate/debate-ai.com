@@ -37,6 +37,11 @@ describe("fetchUserSettings", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/settings")
   })
 
+  it("names the account that answered when the server says which", async () => {
+    stub(Response.json({ theme: "dark" }, { headers: { "X-Account-Id": "u1" } }))
+    expect(await fetchUserSettings()).toEqual({ theme: "dark", accountId: "u1" })
+  })
+
   it("resolves to null, not an error, when signed out", async () => {
     stub(respond(401, { error: "Unauthorized" }))
     expect(await fetchUserSettings()).toBeNull()

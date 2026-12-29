@@ -251,6 +251,8 @@ const DEVICE_LOCAL = new Set([
   "streakLapseReminders:pendingAccountChanges",
   // Flow editor settings changed here that the account hasn't confirmed yet, per account (`pendingAccountSettings.ts`).
   "ebb-account-settings-pending",
+  // Tools starred or unstarred here that the account hasn't confirmed yet, per account (`pending-favorite-tools.ts`).
+  "favorite-tools:pendingAccountChanges",
   // The same for the Debate Editor settings changed on `/settings` (`pending-editor-preferences.ts`).
   "debate-editor-preferences-pending",
   // Research-goal edits this device made that the account hasn't confirmed yet (`pendingResearchGoalChanges.ts`).
