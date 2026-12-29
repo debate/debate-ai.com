@@ -5,7 +5,12 @@
  * or landing in someone else's account.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { getMyRankedTeams, saveMyRankedTeams, type MyRankedTeams } from "../src/leaderboard/my-ranked-teams/my-ranked-teams";
+import {
+  EMPTY_MY_RANKED_TEAMS,
+  getMyRankedTeams,
+  saveMyRankedTeams,
+  type MyRankedTeams,
+} from "../src/leaderboard/my-ranked-teams/my-ranked-teams";
 import {
   loadMyRankedTeams,
   resetMyRankedTeamsAccountForTests,
@@ -33,6 +38,10 @@ const server = {
 
 function reply(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: server.user ? { "X-Account-Id": server.user } : {} });
+}
+
+function pending() {
+  return JSON.parse(localStorage.getItem(PENDING_KEY) ?? "null");
 }
 
 /** Saves the way the settings form does: this browser first, then the account. */
@@ -167,13 +176,85 @@ describe("My team account sync", () => {
     await vi.waitFor(() => expect(server.stored.u1).toEqual(NEW));
   });
 
-  it("only saves in this browser when signed out", async () => {
+  it("keeps a team saved while signed out for later, and sends nothing", async () => {
+    server.user = null;
+    const loading = loadMyRankedTeams();
+    expect(await save(NEW)).toBe("signed-out");
+    await loading;
+    expect(await save(OTHER)).toBe("signed-out");
+    expect(getMyRankedTeams()).toEqual(OTHER);
+    expect(server.puts).toEqual([]);
+    expect(pending()).toEqual({ "signed-out": { value: OTHER, replaces: [null, EMPTY_MY_RANKED_TEAMS] } });
+  });
+
+  describe("saved while signed out", () => {
+    beforeEach(async () => {
+      server.user = null;
+      await loadMyRankedTeams();
+      await save(NEW);
+      // Signing in loads the page again.
+      resetMyRankedTeamsAccountForTests();
+      server.user = "u1";
+    });
+
+    it("goes to the account that signs in, once", async () => {
+      server.stored.u1 = null;
+      expect(await loadMyRankedTeams()).toEqual(NEW);
+      expect(server.stored.u1).toEqual(NEW);
+      expect(pending()).toBeNull();
+
+      server.user = "u2";
+      await loadMyRankedTeams();
+      expect(server.puts).toEqual([NEW]);
+    });
+
+    it("goes to an account whose team was cleared", async () => {
+      server.stored.u1 = EMPTY_MY_RANKED_TEAMS;
+      expect(await loadMyRankedTeams()).toEqual(NEW);
+      expect(server.stored.u1).toEqual(NEW);
+    });
+
+    it("never replaces a team the account already has", async () => {
+      expect(await loadMyRankedTeams()).toEqual(OLD);
+      expect(server.puts).toEqual([]);
+      expect(pending()).toBeNull();
+    });
+
+    it("is kept for that account when its first save fails", async () => {
+      server.stored.u1 = null;
+      server.putStatus = 500;
+      expect(await loadMyRankedTeams()).toEqual(NEW);
+      expect(Object.keys(pending())).toEqual(["u1"]);
+
+      server.putStatus = 200;
+      await loadMyRankedTeams();
+      expect(server.stored.u1).toEqual(NEW);
+      expect(pending()).toBeNull();
+    });
+
+    it("comes after the account's own unsent team", async () => {
+      server.stored.u1 = null;
+      localStorage.setItem(PENDING_KEY, JSON.stringify({ ...pending(), u1: { value: OTHER, replaces: [null] } }));
+      expect(await loadMyRankedTeams()).toEqual(OTHER);
+      expect(server.puts).toEqual([OTHER]);
+      expect(pending()).toBeNull();
+    });
+
+    it("is taken back by saving an empty one", async () => {
+      server.user = null;
+      await save(EMPTY_MY_RANKED_TEAMS);
+      expect(pending()).toBeNull();
+    });
+  });
+
+  it("refiles a team saved before the browser turned out to be signed out", async () => {
+    server.getStatus = 500;
+    await save(NEW);
+    expect(Object.keys(pending())).toEqual([""]);
+
     server.user = null;
     await loadMyRankedTeams();
-    expect(await save(NEW)).toBe("signed-out");
-    expect(getMyRankedTeams()).toEqual(NEW);
-    expect(server.puts).toEqual([]);
-    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    expect(pending()).toEqual({ "signed-out": { value: NEW, replaces: [null, EMPTY_MY_RANKED_TEAMS] } });
   });
 
   it("saves to the account signed in to since the page loaded signed out", async () => {
