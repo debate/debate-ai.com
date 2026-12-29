@@ -199,18 +199,102 @@ describe("createSavedArgumentCollectionsSync", () => {
     expect(lists.alex).toEqual([warming]);
   });
 
-  it("logs nothing for a signed-out browser and leaves its list alone", async () => {
+  it("adds collections made while signed out to the account that signs in, once", async () => {
     account = null;
+    const guest = openPage();
+    const loading = guest.load();
+    guest.change({ addSavedArgumentCollection: warming });
+    await loading;
+    guest.change({ addSavedArgumentCollection: { name: "Trade", tags: ["tariffs"] } });
+    await flush();
+    expect(guest.read()).toHaveLength(2);
+    expect(sendOp).not.toHaveBeenCalled();
+
+    account = "alex";
+    lists.alex = [econ];
+    const alex = await loadPage();
+    const all = [econ, warming, { name: "Trade", tags: ["tariffs"] }];
+    expect(alex.read()).toEqual(all);
+    expect(lists.alex).toEqual(all);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+
+    account = "sam";
+    expect((await loadPage()).read()).toEqual([]);
+    expect(lists.sam).toBeUndefined();
+  });
+
+  it("carries over the final version of a signed-out collection, and none that was removed", async () => {
+    account = null;
+    await loadPage().then((page) => {
+      page.change({ addSavedArgumentCollection: warming });
+      page.change({ addSavedArgumentCollection: econ });
+      page.change({ renameSavedArgumentCollection: { oldName: "warming", newName: "Climate" } });
+      page.change({ removeSavedArgumentCollection: "Econ" });
+    });
+    const later = await loadPage();
+    later.change({ updateSavedArgumentCollectionTags: { name: "Climate", tags: ["co2"] } });
+
+    account = "alex";
+    await loadPage();
+    expect(lists.alex).toEqual([{ name: "Climate", tags: ["co2"] }]);
+    expect(sendOp).toHaveBeenCalledTimes(1);
+  });
+
+  it("never lets a signed-out change touch a collection the account already has", async () => {
+    lists.alex = [econ, warming];
+    await loadPage();
+    account = null;
+    const guest = await loadPage();
+    expect(guest.read()).toEqual([econ, warming]);
+    guest.change({ removeSavedArgumentCollection: "Econ" });
+    guest.change({ updateSavedArgumentCollectionTags: { name: "Warming", tags: ["co2"] } });
+    expect(localStorage.getItem(PENDING)).toBeNull();
+
+    account = "alex";
+    expect((await loadPage()).read()).toEqual([econ, warming]);
+    expect(sendOp).not.toHaveBeenCalled();
+  });
+
+  it("keeps the account's collection when a signed-out one has the same name", async () => {
+    account = null;
+    (await loadPage()).change({ addSavedArgumentCollection: warming });
+
+    account = "alex";
+    lists.alex = [{ name: "warming", tags: ["account"] }];
+    expect((await loadPage()).read()).toEqual([{ name: "warming", tags: ["account"] }]);
+    expect(lists.alex).toEqual([{ name: "warming", tags: ["account"] }]);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+  });
+
+  it("keeps a signed-out collection for the account when its first save fails", async () => {
+    account = null;
+    (await loadPage()).change({ addSavedArgumentCollection: warming });
+
+    account = "alex";
+    network = "fail";
+    expect((await loadPage()).read()).toEqual([warming]);
+
+    account = "sam";
+    network = "ok";
+    expect((await loadPage()).read()).toEqual([]);
+
+    account = "alex";
+    await loadPage();
+    expect(lists.alex).toEqual([warming]);
+  });
+
+  it("applies a change made while the account loads to a waiting signed-out collection", async () => {
+    account = null;
+    (await loadPage()).change({ addSavedArgumentCollection: warming });
+
+    account = "alex";
     const page = openPage();
     const loading = page.load();
-    page.change({ addSavedArgumentCollection: warming });
+    page.change({ removeSavedArgumentCollection: "Warming" });
     await loading;
-    page.change({ addSavedArgumentCollection: econ });
     await flush();
-
-    expect(page.read()).toEqual([warming, econ]);
-    expect(localStorage.getItem(PENDING)).toBeNull();
-    expect(sendOp).not.toHaveBeenCalled();
+    expect(page.read()).toEqual([]);
+    expect(lists.alex).toEqual([]);
   });
 
   it("ignores a corrupt log and entries that aren't valid changes", async () => {

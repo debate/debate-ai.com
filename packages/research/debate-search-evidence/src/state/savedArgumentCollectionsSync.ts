@@ -16,7 +16,9 @@
  * two names, so the ops are kept whole and in order here instead.
  *
  * The log is filed by account, so one person's unsent changes aren't sent to
- * the next person who signs in on this browser.
+ * the next person who signs in on this browser. Collections made while signed
+ * out belong to nobody yet, so they wait under {@link SIGNED_OUT} and are added
+ * to the account that signs in next.
  *
  * @module state/savedArgumentCollectionsSync
  */
@@ -37,6 +39,13 @@ const PENDING_KEY = "saved-argument-collections:pendingAccountChanges";
 
 /** Where an op is filed while the account hasn't been read, so its id isn't known. */
 const UNKNOWN_ACCOUNT = "";
+
+/**
+ * Where collections made while signed out wait for a sign-in, as one add each.
+ * The list a signed-out browser shows can be left over from an earlier account,
+ * so changes to any other collection aren't kept: they must not touch the next one's.
+ */
+const SIGNED_OUT = "signed-out";
 
 type PendingOp = { id: string; op: SavedArgumentCollectionOp };
 /** Account id → its unconfirmed ops, oldest first. */
@@ -100,6 +109,23 @@ function updatePending(update: (log: PendingLog) => void): boolean {
   }
 }
 
+function toPendingOp(op: SavedArgumentCollectionOp): PendingOp {
+  return { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`, op };
+}
+
+/** Folds signed-out changes into the collections waiting under {@link SIGNED_OUT}. */
+function addSignedOutOps(log: PendingLog, ops: SavedArgumentCollectionOp[]): void {
+  const waiting = (log.get(SIGNED_OUT) ?? []).map(({ op }) => op);
+  const made = [...waiting, ...ops].reduce<SavedArgumentCollection[]>(
+    (list, op) => applySavedArgumentCollectionOp(list, op).next,
+    [],
+  );
+  log.set(
+    SIGNED_OUT,
+    made.map((collection) => toPendingOp({ addSavedArgumentCollection: collection })),
+  );
+}
+
 export function createSavedArgumentCollectionsSync({
   fetchAccount,
   sendOp,
@@ -161,11 +187,13 @@ export function createSavedArgumentCollectionsSync({
   }
 
   function sync(op: SavedArgumentCollectionOp): void {
-    if (signedOut) return;
+    if (signedOut) {
+      updatePending((log) => addSignedOutOps(log, [op]));
+      return;
+    }
     const account = accountId ?? UNKNOWN_ACCOUNT;
-    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     const logged = updatePending((log) => {
-      log.set(account, [...(log.get(account) ?? []), { id, op }]);
+      log.set(account, [...(log.get(account) ?? []), toPendingOp(op)]);
     });
     if (logged) void sendPending();
     // Nowhere to keep it, so it gets the one try it always had.
@@ -179,14 +207,23 @@ export function createSavedArgumentCollectionsSync({
       (account) => {
         if (!account) {
           signedOut = true;
-          updatePending((log) => log.delete(UNKNOWN_ACCOUNT));
+          updatePending((log) => {
+            const unknown = log.get(UNKNOWN_ACCOUNT) ?? [];
+            log.delete(UNKNOWN_ACCOUNT);
+            addSignedOutOps(
+              log,
+              unknown.map(({ op }) => op),
+            );
+          });
           return;
         }
         const id = account.accountId ?? UNKNOWN_ACCOUNT;
         accountId = id;
         if (id !== UNKNOWN_ACCOUNT) {
           updatePending((log) => {
-            log.set(id, [...(log.get(id) ?? []), ...(log.get(UNKNOWN_ACCOUNT) ?? [])]);
+            // Signed-out collections first: a change made before the account answered may be to one of them.
+            log.set(id, [id, SIGNED_OUT, UNKNOWN_ACCOUNT].flatMap((filed) => log.get(filed) ?? []));
+            log.delete(SIGNED_OUT);
             log.delete(UNKNOWN_ACCOUNT);
           });
         }

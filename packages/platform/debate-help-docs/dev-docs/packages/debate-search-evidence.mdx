@@ -184,11 +184,18 @@ they go out with the next change or on `online`. Sending stops at the first op t
 later one may depend on it. A `400` (name taken, list full, collection gone) drops the op.
 
 An op made before the account answered, or while it couldn't be read, goes to the next account that
-loads. It isn't kept in a signed-out browser.
+loads. Collections made while signed out wait under `signed-out`, one add each with later renames,
+tag changes and removals folded in, and are added to the next account that loads, once. Signed-out
+changes to any other collection aren't kept: the list on screen can be left over from an earlier
+account, so they must not touch the next one's.
 
 Known gaps:
 
-- Collections saved while signed out aren't sent to the account that signs in, whose list replaces them.
+- Collections saved while signed out before December 29, 2026 weren't recorded as such, so the
+  account's list still replaces them on sign-in.
+- A signed-out collection is dropped without a message when the account already has one of that name,
+  or its list is full.
+- On a shared browser, collections made while signed out go to whoever signs in next.
 - The page doesn't say when a change is waiting to be sent. A change the account refuses stays in
   the list until the next page load, with no message.
 
