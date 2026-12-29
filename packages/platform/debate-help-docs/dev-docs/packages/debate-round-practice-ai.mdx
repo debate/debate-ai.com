@@ -86,11 +86,19 @@ sends, so that is what gets stored:
   stored transcript then stays, and a bot turn is appended on its own
   (`appendMessage`), so an oversized transcript never costs the outcome.
 
+When a save fails, `DebateRoom` tells a signed-in user, with **Try again**, and
+sends the whole transcript again by itself after the opponent's next turn, on the
+browser's `online` event and on unmount. The `localStorage` draft is normally
+dropped on unmount; it is kept while an unfinished round's transcript isn't known
+to be stored. The active round then resumes from it, and a resumed draft is
+always sent once. Only the latest request decides what the notice says. Tests:
+`test/debate-room.test.tsx` ("when a speech can't be saved").
+
 Known gaps: rounds played before this was added (December 2026) hold only the
-opponent's turns, and the missing speeches can't be recovered. When storing a
-speech fails (offline, say), the room only logs it: the next speech, bot turn or
-verdict sends the whole transcript again, but if the user leaves before that,
-the speech is lost. Text typed but not sent isn't stored.
+opponent's turns, and the missing speeches can't be recovered. A lapsed
+login answers `{ saved: false }` like a signed-out player's, so the room shows no
+notice for it. A speech left unsaved is only recovered in the same browser, and
+not once the round has ended. Text typed but not sent isn't stored.
 
 ### Two writes at once
 
