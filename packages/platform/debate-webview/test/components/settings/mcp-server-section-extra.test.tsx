@@ -139,11 +139,39 @@ describe("McpServerSection error paths", () => {
   it("reports a failed revoke with the server message and the generic fallback", async () => {
     await open()
     routes.del = failure(403, { error: "Not yours" })
-    await clickAsync(document.querySelector('button[aria-label="Revoke Claude Desktop"]')!)
+    click(document.querySelector('button[aria-label="Revoke Claude Desktop"]')!)
+    await clickAsync(button("Revoke key"))
     expect(bodyText()).toContain("Not yours")
     routes.del = failure(500)
-    await clickAsync(document.querySelector('button[aria-label="Revoke Claude Desktop"]')!)
+    await clickAsync(button("Revoke key"))
     expect(bodyText()).toContain("may still work. Something went wrong (HTTP 500).")
+  })
+
+  it.each([
+    ["Cancel", () => click(button("Cancel"))],
+    [
+      "Escape",
+      () => act(() => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))),
+    ],
+  ])("backs out of a revoke on %s: nothing is sent and focus returns to Revoke", async (_name, backOut) => {
+    await open()
+    const revoke = document.querySelector('button[aria-label="Revoke Claude Desktop"]') as HTMLButtonElement
+    click(revoke)
+    expect(document.activeElement).toBe(button("Cancel"))
+    backOut()
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(document.activeElement).toBe(revoke)
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false)
+  })
+
+  it("asks one question at a time when switching from Reset to Revoke", async () => {
+    await open()
+    click(document.querySelector('button[aria-label="Reset Claude Desktop"]')!)
+    click(document.querySelector('button[aria-label="Revoke Claude Desktop"]')!)
+    const prompts = document.querySelectorAll('[role="alertdialog"]')
+    expect(prompts).toHaveLength(1)
+    expect(prompts[0]!.getAttribute("aria-label")).toContain("Revoke “Claude Desktop”?")
+    expect(document.activeElement).toBe(button("Cancel"))
   })
 
   it("flips a copy button to its confirmation and back, and tolerates no clipboard", async () => {

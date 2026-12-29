@@ -28,19 +28,20 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
  * Fetches the current user's synced session timer. Returns `null` when
  * signed out (a `401` response) rather than throwing, since that's an
  * expected, recoverable state for this hook. A signed-in user with nothing
- * synced yet resolves to `{ timer: null }`, distinct from the signed-out
- * case.
+ * synced yet resolves to a `null` timer, distinct from the signed-out case.
+ * `accountId` is the account that answered (`X-Account-Id`), or `""` when the
+ * answer doesn't name it.
  */
 export async function fetchBrainstormSessionTimer(
   endpoint = "/api/settings",
-): Promise<{ timer: BrainstormSessionTimerSyncPayload | null } | null> {
+): Promise<{ timer: BrainstormSessionTimerSyncPayload | null; accountId: string } | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load account settings."));
   }
   const payload = (await res.json()) as { brainstormSessionTimer?: BrainstormSessionTimerSyncPayload | null };
-  return { timer: payload.brainstormSessionTimer ?? null };
+  return { timer: payload.brainstormSessionTimer ?? null, accountId: res.headers.get("X-Account-Id") ?? "" };
 }
 
 /**

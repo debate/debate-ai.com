@@ -481,6 +481,9 @@ app. This covers tools like Prep Notes, Judge Profiles and Playlists.
 ==You can start editing as soon as a tool opens==: a change made while your
 account is still loading is kept too, instead of being replaced by the older copy.
 
+If ==your sign-in expires while you're working==, changes you make before the app
+shows you as signed out are kept the same way, and sent after you sign in again.
+
 ### Privacy [#user-settings-privacy]
 
 - **Recording release:** ==nothing you record is published unless you pick I
@@ -553,10 +556,11 @@ account is still loading is kept too, instead of being replaced by the older cop
   **File → Save** or **Save As** writes the open speech document, and
   **Download everything** still includes the round workspace.
 - **Request deletion of your data**, all or part. Admins handle requests and
-  you're notified when done. When your account is deleted, ==the round
-  recordings you saved to the cloud and your rebuttal redo recordings are
-  deleted with it==. Live stream replays are shared with the other debaters in
-  the round and stay.
+  you're notified when done. When your account is deleted, ==your saved Tabroom
+  login, your username, the round recordings you saved to the cloud and your
+  rebuttal redo recordings are deleted with it==. Feedback you sent us
+  stays, and so do live stream replays, which are shared with the other
+  debaters in the round.
 
 See the [Privacy Policy](/legal/privacy) and the [Terms of Service](/legal/terms).
 
@@ -587,7 +591,8 @@ work==.
 Public tools (search, videos, transcripts) work without a key. For your own
 data, create a key in **Settings → Debate Account → API & MCP server** and
 copy it (it starts with `dai_`). ==A key acts as you, so treat it like a
-password==; **Reset** or **Revoke** it if needed. If the page can't confirm that
+password==; **Reset** or **Revoke** it if needed. Both ask you to confirm first,
+because apps using the old key lose access right away. If the page can't confirm that
 a key was revoked, it says so: treat the key as still working and revoke it
 again. Clients send it as a header:
 

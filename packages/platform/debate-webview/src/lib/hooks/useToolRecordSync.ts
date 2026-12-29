@@ -142,6 +142,8 @@ export function useToolRecordSync(): ToolRecordSyncState {
   const accountIdRef = useRef<string | null>(null)
   accountIdRef.current = typeof user?.id === "string" && user.id ? user.id : null
   const [reconciled, setReconciled] = useState(false)
+  const reconciledRef = useRef(false)
+  reconciledRef.current = reconciled
   const [results, setResults] = useState<ToolRecordHydrationResult[]>([])
   const [resyncNonce, setResyncNonce] = useState(0)
   const runningRef = useRef(false)
@@ -151,7 +153,13 @@ export function useToolRecordSync(): ToolRecordSyncState {
   const accountId = accountIdRef.current
   useEffect(() => {
     setPendingToolRecordAccount(isAuthenticated ? accountId : null)
-    return () => setPendingToolRecordAccount(null)
+    return () => {
+      // The session ended: list what was changed since the watcher's last tick
+      // while the account is still known. Not during a merge, whose own writes
+      // would be taken for edits.
+      if (reconciledRef.current) notePendingToolRecordChanges()
+      setPendingToolRecordAccount(null)
+    }
   }, [isAuthenticated, accountId])
 
   // Mirroring follows the session directly: a sign-out stops it immediately

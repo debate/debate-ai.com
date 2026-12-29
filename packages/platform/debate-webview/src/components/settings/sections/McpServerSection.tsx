@@ -71,6 +71,51 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   )
 }
 
+type KeyAction = "reset" | "revoke"
+
+const CONFIRM_COPY: Record<KeyAction, { question: (name: string) => string; confirm: string }> = {
+  reset: { question: (name) => `Reset “${name}”? The old key stops working right away.`, confirm: "Reset key" },
+  revoke: {
+    question: (name) => `Revoke “${name}”? Apps using it lose access right away, and it can't be restored.`,
+    confirm: "Revoke key",
+  },
+}
+
+/** Asks before a change that kills a key. Focus starts on Cancel; Escape cancels too. */
+function ConfirmKeyAction({
+  action,
+  name,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  action: KeyAction
+  name: string
+  busy: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const { question, confirm } = CONFIRM_COPY[action]
+  return (
+    <div
+      role="alertdialog"
+      aria-label={question(name)}
+      className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-2"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !busy) onCancel()
+      }}
+    >
+      <span className="min-w-0 flex-1 break-words">{question(name)}</span>
+      <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={onConfirm}>
+        {confirm}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onCancel} autoFocus>
+        Cancel
+      </Button>
+    </div>
+  )
+}
+
 /**
  * Settings → MCP server & API: the hosted MCP server's URL, a link to the
  * setup guide, and the account's API keys (create, show and copy, reset, revoke) — the
@@ -89,8 +134,9 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
   const [busy, setBusy] = useState(false)
   // Keys shown in full, by id (fetched on Show, or returned by a reset).
   const [revealed, setRevealed] = useState<Record<string, string>>({})
-  // The key waiting on "Reset? The old key stops working" confirmation.
-  const [confirmingReset, setConfirmingReset] = useState<string | null>(null)
+  // The reset or revoke waiting on a yes, and the button that asked for it.
+  const [confirming, setConfirming] = useState<{ id: string; action: KeyAction } | null>(null)
+  const confirmOpener = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
     setEndpoint(`${window.location.origin}/api/mcp`)
@@ -155,6 +201,16 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
     setRevealed((current) => ({ ...current, [id]: key }))
   }
 
+  const askToConfirm = (id: string, action: KeyAction, opener: HTMLButtonElement) => {
+    confirmOpener.current = opener
+    setConfirming({ id, action })
+  }
+
+  const cancelConfirm = () => {
+    setConfirming(null)
+    confirmOpener.current?.focus()
+  }
+
   const reset = async (id: string) => {
     setError(null)
     setBusy(true)
@@ -164,11 +220,11 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
       if (answer.ok && typeof key === "string") {
         forgetSecret(id)
         setRevealed((current) => ({ ...current, [id]: key }))
-        setConfirmingReset(null)
+        setConfirming(null)
       } else if (mayHaveHappened(answer)) {
         // The old secret may already be dead, so don't leave it up to be copied.
         forgetSecret(id)
-        setConfirmingReset(null)
+        setConfirming(null)
         setError(`Couldn't confirm the key was reset. ${failureReason(answer)} Choose Show to see the current key.`)
       } else {
         setError(`Couldn't reset the key. ${failureReason(answer)}`)
@@ -187,6 +243,7 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
       // 404: already gone, e.g. an earlier try whose answer was lost.
       if (answer.ok || answer.status === 404) {
         forgetSecret(id)
+        setConfirming(null)
         setKeys((current) => current?.filter((key) => key.id !== id) ?? null)
       } else {
         setError(`Couldn't confirm “${name}” was revoked, so it may still work. ${failureReason(answer)} Revoke it again.`)
@@ -320,7 +377,8 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setConfirmingReset(key.id)}
+                          disabled={busy}
+                          onClick={(e) => askToConfirm(key.id, "reset", e.currentTarget)}
                           aria-label={`Reset ${key.name}`}
                         >
                           <RefreshCw className="h-3.5 w-3.5" />
@@ -331,7 +389,7 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
                           variant="outline"
                           size="sm"
                           disabled={busy}
-                          onClick={() => void revoke(key)}
+                          onClick={(e) => askToConfirm(key.id, "revoke", e.currentTarget)}
                           aria-label={`Revoke ${key.name}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -345,16 +403,16 @@ export function McpServerSection({ signedIn }: { signedIn: boolean }) {
                         <CopyButton value={revealed[key.id]} label={`Copy ${key.name}`} />
                       </div>
                     )}
-                    {confirmingReset === key.id && (
-                      <div role="alertdialog" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-2">
-                        <span className="flex-1">Reset this key? The old key stops working right away.</span>
-                        <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={() => void reset(key.id)}>
-                          Reset key
-                        </Button>
-                        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmingReset(null)}>
-                          Cancel
-                        </Button>
-                      </div>
+                    {confirming?.id === key.id && (
+                      <ConfirmKeyAction
+                        // Remount when switching between the two, so focus moves to the new question.
+                        key={confirming.action}
+                        action={confirming.action}
+                        name={key.name}
+                        busy={busy}
+                        onConfirm={() => void (confirming.action === "reset" ? reset(key.id) : revoke(key))}
+                        onCancel={cancelConfirm}
+                      />
                     )}
                   </li>
                 ))}
