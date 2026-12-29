@@ -14,10 +14,12 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * function: at import time it runs `document.getElementById(...)` (some
  * calls non-null-asserted) and wires listeners synchronously. A handful of
  * ids are load-time REQUIRED (missing one throws and aborts the module):
- * `editor`, `app`, `nav-panel`, `open-btn`, `export-btn`, `settings-btn`,
+ * `editor`, `app`, `nav-panel`, `settings-btn`,
  * `read-mode-btn`, `word-count-btn`, `word-count-text`,
  * `cursor-color-display`, `cursor-color-text`, `zoom-out-btn`, `zoom-in-btn`,
- * `zoom-reset-btn`, `zoom-pct`, `file-drag-mark`. Everything else below is optional (used
+ * `zoom-reset-btn`, `zoom-pct`, `file-drag-mark`. `open-btn` and `export-btn`
+ * used to be required too; the File strip group is gone, so the engine
+ * treats those buttons as optional. Everything else below is optional (used
  * behind `| null` guards) — kept anyway so the full feature set (quick
  * cards, comments, numbering, collab chip, etc.) works exactly as upstream
  * intends. Two web-edition promo buttons from the original markup
@@ -35,9 +37,9 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * glyphs in `@debate-ai/icons/editor`. Standard is its own tab: family
  * and size, indent, and numbering; Bold / Italic / Underline, highlight,
  * font color, spacing, align, and bullets; then Font / Paragraph / Page /
- * Style as a 2×2 block. File and Undo / Redo sit on More so Debate stays
- * one row. Send / Receive sit on that tab bar (`#ribbon-pairing-dock`),
- * just under the Tools menu. Every control keeps its stable DOM id so
+ * Style as a 2×2 block. Undo / Redo sit on Debate after Main. Send / Receive
+ * sit on that tab bar (`#ribbon-pairing-dock`), just under the Tools menu.
+ * Every control keeps its stable DOM id so
  * the engine's wiring is unchanged; inactive tabpanels stay in the
  * document and are only `hidden`. The React shell (`DebateEditor.tsx`)
  * portals `MenuBar.tsx` into `#ribbon-command-menus` on the same tab bar
@@ -392,50 +394,31 @@ const VIEW_GROUPS = [
   ),
 ];
 
-const TOOLS_GROUPS = [
-  group(
-    "Clipboard",
-    [
-      `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-      cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
-      cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
-      `</div>`,
-    ].join(""),
-  ),
-  group(
-    "File",
-    [
-      `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-      cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
-      cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
-      cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
-      cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
-      cmd(
-        "autosave-btn",
-        "autosave",
-        "Autosave",
-        'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
-      ),
-      `</div>`,
-    ].join(""),
-  ),
-] as const;
+const CLIPBOARD_GROUP = group(
+  "Clipboard",
+  [
+    `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+    cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
+    cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
+    `</div>`,
+  ].join(""),
+);
 
 /**
- * Groups whose buttons exist nowhere else (File, Clipboard, adding comments
+ * Groups whose buttons exist nowhere else (Clipboard, adding comments
  * and notes, size and shading, document tools, numbering, reading, chrome,
  * Custom) sit on the Debate tab after Main. More keeps only the one-click
  * versions of commands Debate / Standard already reach from a menu: the
  * Speech and Dropzone sends, the comments toggle and Ask AI, and the six
  * structural styles. Custom stays last so user buttons trail the built-ins.
  * Quick Cards left the strip; those commands stay on the Card menu and
+ * keyboard shortcuts. The File strip group (Open / New / Save / Save as /
+ * Autosave) left the strip too; those commands stay on the File menu and
  * keyboard shortcuts.
  */
 const [COMMENTS_GROUP, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
-const [CLIPBOARD_GROUP, FILE_GROUP] = TOOLS_GROUPS;
 const [STYLES_GROUP, SIZE_SHADING_GROUP, DOCUMENT_GROUP] = FORMAT_GROUPS;
 const HOME_EXTRA_GROUPS = [
-  FILE_GROUP,
   CLIPBOARD_GROUP,
   COMMENTS_GROUP,
   SIZE_SHADING_GROUP,

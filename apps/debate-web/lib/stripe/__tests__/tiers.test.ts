@@ -5,11 +5,11 @@
  */
 import { createClient } from "@libsql/client"
 import { drizzle } from "drizzle-orm/libsql"
-import { beforeEach, describe, expect, it } from "vite-plus/test"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import * as schema from "../../database/schema"
 import { describeLimits, limitsFor, tierForPlan, TIER_LIMITS } from "@debate-ai/webview/lib/stripe/limits"
 import { addStudent, assignmentsForStudent, createAssignment, listStudents, requireTeamTier, TeamError } from "../team"
-import { consumeDailyUsage, getDailyUsage, getUserTier, limitMessage } from "../usage"
+import { consumeDailyUsage, getDailyUsage, getMeteredPlan, getUserTier, limitMessage, refusedUseResponse } from "../usage"
 
 /**
  * The tables these helpers touch, as `drizzle-kit generate` emits them from
@@ -75,6 +75,12 @@ async function freshDb() {
   return drizzle(client, { schema })
 }
 
+/** Leaves the billing table in place but unreadable, which is a fault and not a missing migration. */
+async function breakSubscriptions(db: Awaited<ReturnType<typeof freshDb>>) {
+  await db.$client.execute("DROP TABLE stripe_subscriptions")
+  await db.$client.execute("CREATE TABLE stripe_subscriptions (unrelated text)")
+}
+
 describe("tier limits", () => {
   it("maps plans to tiers, keeping paying subscribers on an unlisted price at Pro", () => {
     expect(tierForPlan(null)).toBe("free")
@@ -114,6 +120,41 @@ describe("usage metering", () => {
     expect(await getUserTier(db, "pro")).toBe("pro-vip")
     expect(await getUserTier(db, "nobody")).toBe("free")
     expect(await getUserTier(db, null)).toBe("free")
+  })
+
+  it("throws rather than answering free when a subscription can't be read", async () => {
+    await breakSubscriptions(db)
+    await expect(getUserTier(db, "coach")).rejects.toThrow()
+    expect(await getUserTier(db, null)).toBe("free")
+  })
+
+  it("answers free while the billing table hasn't been migrated", async () => {
+    await db.$client.execute("DROP TABLE stripe_subscriptions")
+    expect(await getUserTier(db, "coach")).toBe("free")
+    expect(await getMeteredPlan(db, "coach")).toEqual({ tier: "free", known: true })
+  })
+
+  it("marks a metered plan unknown when it can't be read", async () => {
+    expect(await getMeteredPlan(db, "pro")).toEqual({ tier: "pro-vip", known: true })
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    await breakSubscriptions(db)
+    expect(await getMeteredPlan(db, "pro")).toEqual({ tier: "free", known: false })
+  })
+
+  it("answers a refused use with the plan limit, or busy when the plan is unknown", async () => {
+    const check = { allowed: false, used: 50, limit: 50 }
+    const limited = refusedUseResponse("cardSearches", check, { tier: "free", known: true }, { results: [] })
+    expect(limited.status).toBe(429)
+    expect(limited.headers.get("x-plan-limit")).toBe("cardSearches")
+    expect(await limited.json()).toMatchObject({ results: [], limit: 50, tier: "free" })
+
+    const unknown = refusedUseResponse("cardSearches", check, { tier: "free", known: false }, { results: [] })
+    expect(unknown.status).toBe(503)
+    expect(unknown.headers.get("x-plan-limit")).toBeNull()
+    expect(unknown.headers.get("Retry-After")).toBe("5")
+    const body = await unknown.json()
+    expect(body).toMatchObject({ results: [], busy: true })
+    expect(body).not.toHaveProperty("tier")
   })
 
   it("refuses the use past the daily limit without counting it, and resets the next day", async () => {
@@ -188,6 +229,16 @@ describe("research team", () => {
     await expect(
       createAssignment(db, "coach", "research-team", { kind: "lesson-plan", title: "Too many" }),
     ).rejects.toMatchObject({ status: 409 })
+  })
+
+  it("reports a coach's plan it can't read instead of refusing the coach or hiding their assignments", async () => {
+    await addStudent(db, "coach", "research-team", "a@example.com")
+    await createAssignment(db, "coach", "research-team", { kind: "lesson-plan", title: "Lesson" })
+    await breakSubscriptions(db)
+    const refusal = await requireTeamTier(db, "coach").catch((error: unknown) => error)
+    expect(refusal).toBeInstanceOf(Error)
+    expect(refusal).not.toBeInstanceOf(TeamError)
+    await expect(assignmentsForStudent(db, "a@example.com")).rejects.toThrow()
   })
 
   it("hides assignments once the coach's plan lapses", async () => {

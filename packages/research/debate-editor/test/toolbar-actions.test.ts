@@ -80,7 +80,6 @@ const FORMATTING_PANEL_MAP: Record<string, string> = {
 };
 
 const TOGGLE_IDS = [
-  "autosave-btn",
   "speech-mark-btn",
   "num-role-btn",
   "num-sub-role-btn",
@@ -111,8 +110,11 @@ describe("strip control inventory", () => {
     expect(host.querySelector<HTMLButtonElement>("#settings-btn")?.hidden).toBe(true);
   });
 
-  it("starts Save disabled until a document has a file", () => {
-    expect(ribbon().querySelector<HTMLButtonElement>("#export-btn")?.disabled).toBe(true);
+  it("leaves the File strip buttons off the ribbon", () => {
+    const host = ribbon();
+    for (const id of ["open-btn", "new-btn", "export-btn", "save-as-btn", "autosave-btn"]) {
+      expect(host.querySelector(`#${id}`), id).toBeNull();
+    }
   });
 });
 
@@ -136,10 +138,6 @@ describe("tooltip command map", () => {
     const expected: Record<string, RibbonCommandId | undefined> = {
       "undo-btn": "undo",
       "redo-btn": "redo",
-      "open-btn": "openFile",
-      "new-btn": "newDocument",
-      "export-btn": "save",
-      "autosave-btn": "toggleAutosave",
       "speech-new-btn": "newSpeechDocument",
       "speech-mark-btn": "markActiveAsSpeech",
       "speech-send-cursor-btn": "sendToSpeechAtCursor",
@@ -172,6 +170,12 @@ describe("tooltip command map", () => {
     for (const [id, command] of Object.entries(expected)) {
       expect(RIBBON_BUTTON_INFO[id]?.command, id).toBe(command);
     }
+    // File strip buttons left the ribbon; those commands stay on the File menu.
+    expect(RIBBON_BUTTON_INFO["open-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["new-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["export-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["save-as-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["autosave-btn"]).toBeUndefined();
     // Quick Cards left the strip; numbering visibility has no ribbon command id.
     expect(RIBBON_BUTTON_INFO["qc-search-btn"]).toBeUndefined();
     expect(RIBBON_BUTTON_INFO["qc-tagpicker-btn"]).toBeUndefined();
@@ -346,8 +350,13 @@ describe("strip click wiring in the engine", () => {
   });
 
   it("keeps file / speech / quick-card openers on dedicated flows", () => {
+    // Open / New stay wired when those buttons exist; the File menu still
+    // runs them when the strip omits the File group.
+    expect(engineSource).toMatch(/if \(openBtn\)/);
     expect(engineSource).toMatch(/openBtn\.addEventListener\('click'[\s\S]*?runOpenFlow/);
+    expect(engineSource).toMatch(/if \(newBtn\)/);
     expect(engineSource).toMatch(/newBtn\.addEventListener\('click'[\s\S]*?onNewDocClicked/);
+    expect(engineSource).toMatch(/if \(exportBtn\)/);
     expect(engineSource).toMatch(/speechNewBtn\.addEventListener\('click'[\s\S]*?newSpeechDocument/);
     expect(engineSource).toMatch(/qcSearchBtn\?\.addEventListener\('click'[\s\S]*?openQuickCardSearch/);
     expect(engineSource).toMatch(/qcManageBtn\?\.addEventListener\('click'[\s\S]*?quickCardsManageUI\.open/);
