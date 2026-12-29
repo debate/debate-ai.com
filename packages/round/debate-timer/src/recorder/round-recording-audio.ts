@@ -25,8 +25,7 @@ import {
   type RoundRecordingManifest,
   type SpeechStartItem,
 } from "./round-recording"
-import { loadRoundSpokenTranscript } from "./spoken-words-store"
-import { hasRoundSpeechRecording, loadRoundSpeechRecordingAsync } from "./speech-recording-store"
+import { loadSpokenTranscript, speechRecordingKey } from "./spoken-words-store"
 
 /** Optional processing when joining. */
 export interface JoinOptions {
@@ -51,9 +50,27 @@ const MP3_KBPS = 64
 /** Moonshine works on 16 kHz mono windows of up to about 30 s. */
 const MOONSHINE_RATE = 16000
 
-/** Speeches with a recording saved for `roundId`, in round order. Recordings of other rounds don't count. */
+/**
+ * The data URL the recorder saved for a speech, or null. In a round, this
+ * round's entry (`debate-recording-{roundId}:{speech}`) is read first, so
+ * another round's audio stays out; one that names no round is still found.
+ */
+function savedRecordingAudio(speechKey: string, roundId?: string): string | null {
+  try {
+    if (roundId) {
+      const scopedRaw = localStorage.getItem(speechRecordingKey(speechKey, roundId))
+      if (scopedRaw) return ((JSON.parse(scopedRaw) as { audio?: string }).audio ?? null)
+    }
+    const raw = localStorage.getItem(speechRecordingKey(speechKey))
+    return raw ? ((JSON.parse(raw) as { audio?: string }).audio ?? null) : null
+  } catch {
+    return null
+  }
+}
+
+/** Speeches with a saved recording, in round order. */
 export function recordedSpeeches(items: SpeechStartItem[], roundId?: string): SpeechStartItem[] {
-  return items.filter((item) => hasRoundSpeechRecording(item.key, roundId))
+  return items.filter((item) => savedRecordingAudio(item.key, roundId) !== null)
 }
 
 async function decode(data: ArrayBuffer): Promise<AudioBuffer> {
@@ -237,9 +254,7 @@ export async function joinRoundRecording({
   for (let i = 0; i < recorded.length; i++) {
     const item = recorded[i]
     onProgress?.("loading", i / recorded.length)
-    const saved = await loadRoundSpeechRecordingAsync(item.key, roundId)
-    if (!saved) continue
-    const buffer = await decode(await dataUrlBytes(saved.audio))
+    const buffer = await decode(await dataUrlBytes(savedRecordingAudio(item.key, roundId) as string))
     let announcement: AudioBuffer | null = null
     if (options.announcements) {
       onProgress?.("announcing", i / recorded.length)
@@ -281,7 +296,7 @@ export async function joinRoundRecording({
       layout.speeches.map((speech, i) => ({
         start: speech.start,
         duration: speech.duration,
-        segments: transcripts[i]?.segments ?? [],
+        segments: loadSpokenTranscript(speech.key, roundId)?.segments ?? [],
       })),
     )
   }

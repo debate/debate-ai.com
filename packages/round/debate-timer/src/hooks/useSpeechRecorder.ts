@@ -6,14 +6,7 @@ import type { SpeechTimerState } from "../types"
 import { getUserMedia } from "../recorder/media-devices"
 import { RECORD_VIDEO_EVENT, readRecordVideo, saveClip, writeRecordVideo } from "../recorder/media-store"
 import { appendSpokenSegment } from "../recorder/spoken-words-store"
-import {
-  RECORDING_SAVED_EVENT,
-  belongsToRound,
-  claimSpeechSlot,
-  readSpeechRecording,
-  recordingOwner,
-  speechRecordingKey,
-} from "../recorder/speech-recording-store"
+import { speechRecordingKey } from "../recorder/spoken-words-store"
 import { getSpeechRecognitionConstructor } from "../timers/microphone-transcription"
 
 /** Minimal Web Speech API shape (not in `lib.dom.d.ts`). */
@@ -119,11 +112,24 @@ async function mergeAudioBlobs(existing: Blob, newSegment: Blob): Promise<{ blob
   return { blob, durationSeconds: totalDuration }
 }
 
-/** Length of the recording `roundId` already saved for `speechName`, in seconds (0 if none). */
+/** Length of the recording already saved for `speechName`, in seconds (0 if none). */
 function savedRecordingSeconds(speechName: string, roundId?: string): number {
-  const saved = readSpeechRecording(speechName)
-  const seconds = saved && belongsToRound(saved, roundId) ? saved.durationSeconds : undefined
-  return typeof seconds === "number" && Number.isFinite(seconds) ? seconds : 0
+  let key: string
+  if (roundId) {
+    key = `debate-recording-${roundId}:${speechName}`
+  } else {
+    key = `debate-recording-${speechName}`
+  }
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw) {
+      const parsed = JSON.parse(raw) as { durationSeconds?: number }
+      return typeof parsed.durationSeconds === "number" && Number.isFinite(parsed.durationSeconds) ? parsed.durationSeconds : 0
+    }
+  } catch {
+    return 0
+  }
+  return 0
 }
 
 export function useSpeechRecorder({
@@ -182,11 +188,11 @@ export function useSpeechRecorder({
     chunks: Blob[],
     speechName: string,
     label: string,
-    recordedRoundId?: string,
+    roundId?: string,
   ) => {
     if (chunks.length === 0) return
     const newSegmentBlob = new Blob(chunks, { type: "audio/webm" })
-    const key = speechRecordingKey(speechName)
+    const key = speechRecordingKey(speechName, roundId)
 
     const persist = (finalBlob: Blob, durationSeconds?: number) => {
       const reader = new FileReader()
@@ -246,7 +252,7 @@ export function useSpeechRecorder({
    * doesn't report word times, so a segment spans from the previous result
    * to now. `startedAt` is when the audio started recording.
    */
-  const startTranscription = useCallback((speechName: string, recordedRoundId?: string, startedAt = Date.now()) => {
+  const startTranscription = useCallback((speechName: string, roundId?: string) => {
     if (!transcribe || typeof window === "undefined") return
     const Constructor = getSpeechRecognitionConstructor(window) as (new () => LiveRecognition) | undefined
     if (typeof Constructor !== "function") return
@@ -254,14 +260,15 @@ export function useSpeechRecorder({
     recognition.continuous = true
     recognition.interimResults = false
     recognition.lang = "en-US"
-    const offset = savedRecordingSeconds(speechName, recordedRoundId)
+    const offset = savedRecordingSeconds(speechName, roundId)
+    const startedAt = Date.now()
     let lastEnd = offset
     recognition.onresult = (event) => {
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i]
         if (!result.isFinal) continue
         const end = offset + (Date.now() - startedAt) / 1000
-        appendSpokenSegment(speechName, result[0].transcript, { start: lastEnd, end }, { roundId: recordedRoundId })
+        appendSpokenSegment(speechName, result[0].transcript, { start: lastEnd, end }, roundId)
         lastEnd = end
       }
     }
@@ -327,8 +334,7 @@ export function useSpeechRecorder({
       const claimed = claimSpeechSlot(speechName, recordedRoundId)
       mr.onstop = () => {
         const label = speechLabel ?? speechName
-        const chunks = recordedChunksRef.current
-        void claimed.then(() => saveRecordingToLocalStorage(chunks, speechName, label, recordedRoundId))
+        saveRecordingToLocalStorage(recordedChunksRef.current, speechName, label, recordedRoundId)
         stream.getTracks().forEach((t) => t.stop())
         setIsActivelyRecording(false)
       }
@@ -349,10 +355,7 @@ export function useSpeechRecorder({
       mediaRecorderRef.current = mr
       activeSpeechRef.current = speechName
       setIsActivelyRecording(true)
-      void claimed.then(() => {
-        // Not if the speech already stopped while the slot was being claimed.
-        if (mediaRecorderRef.current === mr) startTranscription(speechName, recordedRoundId, startedAt)
-      })
+      startTranscription(speechName, recordedRoundId)
       window.dispatchEvent(
         new CustomEvent("debate-recording-started", { detail: { speechName, video: recordVideo, roundId: recordedRoundId } })
       )

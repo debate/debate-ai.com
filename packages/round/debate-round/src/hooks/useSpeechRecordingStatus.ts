@@ -34,13 +34,14 @@ function readStatus(speechName: string, roundId?: string): { has: boolean; durat
   return { has: true, duration: rec?.durationSeconds ?? null }
 }
 
-/**
- * @param speechName - The speech, e.g. `"1AC"`.
- * @param roundId - The round shown; omit when no round is attached.
- */
 export function useSpeechRecordingStatus(speechName: string, roundId?: string) {
-  const [recordingDurationSec, setRecordingDurationSec] = useState<number | null>(() => readStatus(speechName, roundId).duration)
-  const [hasRecording, setHasRecording] = useState(() => readStatus(speechName, roundId).has)
+  const [recordingDurationSec, setRecordingDurationSec] = useState<number | null>(() =>
+    typeof window !== "undefined" ? getRecordingDurationSeconds(speechName, roundId) : null
+  )
+  const [hasRecording, setHasRecording] = useState(() => {
+    if (typeof window === "undefined") return false
+    return localStorage.getItem(`debate-recording-${speechName}`) !== null
+  })
 
   useEffect(() => {
     const refresh = () => {
@@ -57,7 +58,12 @@ export function useSpeechRecordingStatus(speechName: string, roundId?: string) {
   const deleteRecording = useCallback((key: string) => {
     localStorage.removeItem(key)
     // The spoken-word count belongs to the recording it was transcribed from.
-    if (key.startsWith(RECORDING_KEY_PREFIX)) clearSpokenTranscript(key.slice(RECORDING_KEY_PREFIX.length))
+    if (key.startsWith(RECORDING_KEY_PREFIX)) {
+      const rest = key.slice(RECORDING_KEY_PREFIX.length)
+      const colon = rest.indexOf(":")
+      if (colon !== -1) clearSpokenTranscript(rest.slice(colon + 1), rest.slice(0, colon))
+      else clearSpokenTranscript(rest)
+    }
     setHasRecording(false)
     setRecordingDurationSec(null)
     window.dispatchEvent(new CustomEvent(RECORDING_SAVED_EVENT))

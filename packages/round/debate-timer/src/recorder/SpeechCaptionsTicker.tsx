@@ -25,11 +25,13 @@ export interface SpeechCaptionsTickerProps {
     track: { id: string; src: string }
     /** Recording length, used to time transcripts saved without segment timings. */
     durationSeconds?: number
+    /** The round the speech belongs to — transcript reads only this round's data. */
+    roundId?: string
     className?: string
 }
 
-export function SpeechCaptionsTicker({ speechName, track, durationSeconds, className }: SpeechCaptionsTickerProps) {
-    const { transcript, words } = useCaptionWords(speechName, durationSeconds)
+export function SpeechCaptionsTicker({ speechName, track, durationSeconds, roundId, className }: SpeechCaptionsTickerProps) {
+    const { transcript, words } = useCaptionWords(speechName, durationSeconds, roundId)
     const active = useActiveCaptionIndex(words, track)
     const seekTo = useCaptionSeek(track)
     const [expanded, setExpanded] = useState(false)
