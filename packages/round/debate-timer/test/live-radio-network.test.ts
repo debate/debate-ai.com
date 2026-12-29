@@ -12,6 +12,7 @@ import {
   fetchLiveRounds,
   liveRoundPagePath,
   registerLiveRound,
+  sendLiveRegistration,
   uploadLiveSegment,
   type LiveRoundRegistration,
   type SegmentRecorderLike,
@@ -68,6 +69,18 @@ describe("registerLiveRound", () => {
     expect(await registerLiveRound(registration, "/api/x", vi.fn().mockResolvedValue(json({ id: "../bad" })))).toBeNull()
     expect(await registerLiveRound(registration, "/api/x", vi.fn().mockResolvedValue(badJson()))).toBeNull()
     expect(await registerLiveRound(registration, "/api/x", vi.fn().mockRejectedValue(new Error("offline")))).toBeNull()
+  })
+})
+
+describe("sendLiveRegistration", () => {
+  it("says why a change wasn't confirmed", async () => {
+    const send = (fetchImpl: typeof fetch) => sendLiveRegistration(registration, "/api/x", fetchImpl)
+    expect(await send(vi.fn().mockResolvedValue(json({ id: "toc-octos" })))).toEqual({ ok: true, id: "toc-octos" })
+    expect(await send(vi.fn().mockResolvedValue(json({}, false, 401)))).toEqual({ ok: false, reason: "signed-out" })
+    expect(await send(vi.fn().mockResolvedValue(json({}, false, 403)))).toEqual({ ok: false, reason: "not-allowed" })
+    expect(await send(vi.fn().mockResolvedValue(json({}, false, 503)))).toEqual({ ok: false, reason: "failed" })
+    expect(await send(vi.fn().mockResolvedValue(badJson()))).toEqual({ ok: false, reason: "failed" })
+    expect(await send(vi.fn().mockRejectedValue(new Error("offline")))).toEqual({ ok: false, reason: "failed" })
   })
 })
 
