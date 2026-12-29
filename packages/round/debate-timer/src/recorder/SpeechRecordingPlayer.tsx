@@ -32,7 +32,7 @@ import { cn } from "../ui/lib/utils"
 import { useAudioDevices } from "./mic-selector"
 import { getUserMedia } from "./media-devices"
 import { LiveWaveform } from "./live-waveform"
-import { clearSpokenTranscript } from "./spoken-words-store"
+import { clearSpokenTranscript, speechRecordingKey } from "./spoken-words-store"
 import { SpeechCaptionsTicker } from "./SpeechCaptionsTicker"
 import { RECORD_VIDEO_EVENT, readRecordVideo, writeRecordVideo } from "./media-store"
 import { useCaptionsOn } from "./captions-preference"
@@ -48,6 +48,8 @@ interface StoredRecording {
     recordedAt: string
     audio: string
     durationSeconds?: number
+    /** The round this recording was stored under, when there was one. */
+    roundId?: string
 }
 
 /**
@@ -68,7 +70,7 @@ export async function shareRecording(emails: string[], speechName: string, audio
  * recording is saved, and announce it with `debate-recording-saved`. Rejects
  * with a readable message when the file isn't audio.
  */
-export function saveSpeechAudioFile(file: File, speechName: string, speechLabel?: string): Promise<void> {
+export function saveSpeechAudioFile(file: File, speechName: string, speechLabel?: string, roundId?: string): Promise<void> {
     if (!file.type.startsWith("audio/")) return Promise.reject(new Error("Please select an audio file"))
     return new Promise((resolve, reject) => {
         const reader = new FileReader()
@@ -89,7 +91,7 @@ export function saveSpeechAudioFile(file: File, speechName: string, speechLabel?
                 audio: audioData,
                 durationSeconds: audio.duration,
             }
-            localStorage.setItem(`debate-recording-${speechName}`, JSON.stringify(recording))
+            localStorage.setItem(speechRecordingKey(speechName, roundId), JSON.stringify(recording))
             window.dispatchEvent(new CustomEvent("debate-recording-saved"))
             resolve()
         }
@@ -133,6 +135,7 @@ function PlayerRow({
     rec: StoredRecording
     speechName: string
     speechLabel?: string
+    roundId?: string
     micDeviceId?: string
     onMicDeviceChange?: (deviceId: string) => void
     recordingEnabled?: boolean
@@ -196,9 +199,10 @@ function PlayerRow({
                 {/* Menu with Mic Selector, Reset, Cross-X, Upload, Delete, Playback Speed */}
                 {!hideInlineMenu && (
                      <SpeechRecordingMenu
-                         speechName={speechName}
-                         speechLabel={speechLabel}
-                         micDeviceId={micDeviceId}
+                          speechName={speechName}
+                          speechLabel={speechLabel}
+                          roundId={roundId}
+                          micDeviceId={micDeviceId}
                          onMicDeviceChange={onMicDeviceChange}
                          recordingEnabled={recordingEnabled}
                          onRecordingEnabledChange={onRecordingEnabledChange}
@@ -215,9 +219,9 @@ function PlayerRow({
                      />
                 )}
             </div>
-            {captionsOn && (
-                <SpeechCaptionsTicker speechName={speechName} track={track} durationSeconds={rec.durationSeconds} />
-            )}
+             {captionsOn && (
+                 <SpeechCaptionsTicker speechName={speechName} track={track} durationSeconds={rec.durationSeconds} roundId={roundId} />
+             )}
         </div>
     )
 }
@@ -255,6 +259,12 @@ interface SpeechRecordingMenuProps {
     speechName: string
     /** Display label for the speech */
     speechLabel?: string
+    /**
+     * The round the speech belongs to — recordings are saved and read under
+     * it (`debate-recording-{roundId}:{speech}`), so another round's audio
+     * stays out. Omitted when no round is attached.
+     */
+    roundId?: string
     /** Selected microphone device ID */
     micDeviceId?: string
     /** Callback when microphone device changes */
@@ -306,6 +316,8 @@ interface SpeechRecordingMenuProps {
      * (`RoundRecordingDialog`). Omitted outside a round.
      */
     roundRecording?: { roundId: string; items: SpeechStartItem[]; loadSpeechDoc?: SpeechDocLoader }
+    /** The round this speech's recording belongs to, for reading/deleting its recording only. */
+    roundId?: string
 }
 
 interface SpeechRecordingPlayerProps {
@@ -339,16 +351,25 @@ interface SpeechRecordingPlayerProps {
 }
 
 /**
- * Load the single recording for a given speech from localStorage.
- * Key format: `debate-recording-{speechName}` (exact match).
+ * Load the single recording for a given speech: this round's entry
+ * (`debate-recording-{roundId}:{speech}`) when there is one, else the
+ * unscoped entry a recording that names no round keeps.
  */
-function loadRecordings(speechName: string): StoredRecording[] {
-    const key = `debate-recording-${speechName}`
+function loadRecordings(speechName: string, roundId?: string): StoredRecording[] {
+    if (roundId) {
+        const key = speechRecordingKey(speechName, roundId)
+        const raw = localStorage.getItem(key)
+        if (raw) return parseRecording(raw, key, roundId)
+    }
+    const key = speechRecordingKey(speechName)
     const raw = localStorage.getItem(key)
-    if (!raw) return []
+    return raw ? parseRecording(raw, key) : []
+}
+
+function parseRecording(raw: string, key: string, roundId?: string): StoredRecording[] {
     try {
         const parsed = JSON.parse(raw) as Omit<StoredRecording, "key">
-        return [{ ...parsed, key, speechLabel: parsed.speechLabel ?? parsed.speechName }]
+        return [{ ...parsed, key, speechLabel: parsed.speechLabel ?? parsed.speechName, ...(roundId ? { roundId } : {}) }]
     } catch {
         return []
     }
@@ -380,6 +401,7 @@ export function SpeechRecordingMenu({
     actions = [],
     uploadActions = [],
     roundRecording,
+    roundId,
 }: SpeechRecordingMenuProps) {
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [joinOpen, setJoinOpen] = useState(false)
@@ -400,7 +422,7 @@ export function SpeechRecordingMenu({
     }
 
     const handleShareRecording = async () => {
-        const [recording] = loadRecordings(speechName)
+        const [recording] = loadRecordings(speechName, roundId)
         if (!recording) {
             alert("Record this speech first, then share it with opponents.")
             return
@@ -419,7 +441,7 @@ export function SpeechRecordingMenu({
         const file = event.target.files?.[0]
         event.target.value = ""
         if (!file) return
-        void saveSpeechAudioFile(file, speechName, speechLabel).catch((error: Error) => alert(error.message))
+        void saveSpeechAudioFile(file, speechName, speechLabel, roundId).catch((error: Error) => alert(error.message))
     }
 
     const handleMenuOpenChange = async (open: boolean) => {
@@ -712,10 +734,10 @@ export function SpeechRecordingPlayer({
 }: SpeechRecordingPlayerProps) {
     const [recordings, setRecordings] = useState<StoredRecording[]>([])
 
-    // Reload whenever the speech name changes
+    // Reload whenever the speech name or round changes
     useEffect(() => {
-        setRecordings(loadRecordings(speechName))
-    }, [speechName])
+        setRecordings(loadRecordings(speechName, roundId))
+    }, [speechName, roundId])
 
     // Track whether the timer is actively recording this speech right now
     const [isLiveRecording, setIsLiveRecording] = useState(false)
@@ -727,7 +749,7 @@ export function SpeechRecordingPlayer({
         }
         const onSaved = () => {
             setIsLiveRecording(false)
-            setRecordings(loadRecordings(speechName))
+            setRecordings(loadRecordings(speechName, roundId))
         }
         window.addEventListener("debate-recording-started", onStarted)
         window.addEventListener("debate-recording-saved", onSaved)
@@ -735,12 +757,13 @@ export function SpeechRecordingPlayer({
             window.removeEventListener("debate-recording-started", onStarted)
             window.removeEventListener("debate-recording-saved", onSaved)
         }
-    }, [speechName])
+    }, [speechName, roundId])
 
     const handleDelete = (key: string) => {
         if (!window.confirm("Delete this recording? This cannot be undone.")) return
         localStorage.removeItem(key)
-        clearSpokenTranscript(speechName)
+        const rec = recordings.find((r) => r.key === key)
+        clearSpokenTranscript(speechName, rec?.roundId)
         setRecordings((prev) => prev.filter((r) => r.key !== key))
     }
 
@@ -765,6 +788,7 @@ export function SpeechRecordingPlayer({
                             rec={rec}
                             speechName={speechName}
                             speechLabel={speechLabel}
+                            roundId={roundId}
                             micDeviceId={micDeviceId}
                             onMicDeviceChange={onMicDeviceChange}
                             recordingEnabled={recordingEnabled}
