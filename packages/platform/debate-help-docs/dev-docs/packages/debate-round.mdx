@@ -259,6 +259,14 @@ shared rules:
   devices saving from the same version get one 200 and one 409. Before, both got a 200
   with the same `updatedAt` and one save was lost. A forced save retries until it
   lands, up to 5 attempts, then answers `503 busy`.
+- **After a reload.** Which items the account holds is learned from its two lists
+  (`useRestoreAccountBaselines`, `state/restoreAccountBaselines.ts`). While they
+  can't be read (no answer, 408, 429, 5xx) they are asked for again after 15
+  seconds, doubling to 5 minutes, and at once on `online`; signed out or refused,
+  they aren't. If only one list answers, it is used. When the lists teach the
+  browser something (`getAccountBaselineRestoreVersion`), both hooks schedule a
+  save, so edits made meanwhile don't wait for the next one. An item that
+  conflicted before its base version was known is tried once more with it.
 - **Unmount.** The hook flushes, then disposes. A disposed saver never retries:
   its items are old and could overwrite a newer save.
 
@@ -289,6 +297,7 @@ shared rules:
 
 Tests: `test/flowAutoSave.test.ts`, `test/roundAutoSave.test.ts`,
 `test/useFlowAutoSave.test.tsx`, `test/flowAccountStatus.test.ts`,
+`test/restoreAccountBaselines.test.ts`, `test/keepRestoringAccountBaselines.test.tsx`,
 `test/FlowHistoryDialog.test.tsx` (alongside auto-save),
 `test/DebateRoundPanel.test.tsx` (round auto-save), and in `apps/debate-web/lib/api/__tests__`
 `saved-flows-rounds-routes.test.ts`, `saved-row-write.test.ts` and `save-stamp.test.ts`.
@@ -300,8 +309,8 @@ lists: if they can't be reached, another account's removed flows keep reading as
 and a tab left open while another tab signs in to a different account files a removal under
 the old one until it lists again. Loading a saved round doesn't replace or compare a flow
 this browser already has, so one with no baseline here still auto-saves only after a
-manual save, or after loading that flow itself. Baselines are restored once, when the app opens; if
-the account can't be reached then, edits wait for a later visit. Unanswered attempts are kept in
+manual save, or after loading that flow itself. While the account can't be reached after a reload,
+flows and rounds show no account marker, and nothing says that auto-save is waiting. Unanswered attempts are kept in
 memory, so after a reload a save whose answer was lost shows no account marker
 until the item is saved from Flow History. Closing the tab doesn't flush the last 5 seconds of edits: a request
 cut off by the close could land unconfirmed the same way. They stay on the
@@ -750,8 +759,17 @@ the profile is sent again; if it holds anything else, another device saved one s
 stands. It is also retried on `online`. A profile saved before the account could be read goes to
 the next account that loads, and always wins there. A `400` drops the change.
 
-Known gaps: a profile saved while signed out isn't sent to the account that signs in, and is
-replaced if that account has one.
+A profile saved while signed out (a `401`) is filed under `signed-out` with `replaces: [null]`, so
+the next account that loads gets it only if it has no profile and no unsent change of its own.
+Otherwise it is dropped. Saving an empty profile while signed out takes the waiting one back.
+
+Known gaps:
+
+- On a shared browser, a profile saved while signed out goes to whoever signs in next, if they
+  have none.
+- When the account already has a profile, the signed-out one is dropped without a message.
+- Profiles saved while signed out before this was added weren't recorded, so they are shown but
+  not sent.
 
 Tests: `test/myTeamProfileAccount.test.ts` and `test/TeamSection.test.tsx`.
 

@@ -104,8 +104,11 @@ export async function deleteUserAccount(db: AdminDB, id: string): Promise<Delete
 
   // Clear personal data from any site feedback the account sent, while keeping
   // the messages in the admin inbox.
-  const keys = await anonymiseFeedbackForUser(db, id, target.email);
-  await Promise.all(keys.map((key) => deleteFeedbackRecording(key)));
+  // The table is created on first feedback, so a database may not have it yet.
+  if (existing.has("site_feedback")) {
+    const keys = await anonymiseFeedbackForUser(db, id, target.email);
+    await Promise.all(keys.map((key) => deleteFeedbackRecording(key)));
+  }
 
   const cleanup = USER_REFERENCES.filter(({ table }) => existing.has(getTableConfig(table).name)).map(
     ({ table, column, key, setNull }) =>

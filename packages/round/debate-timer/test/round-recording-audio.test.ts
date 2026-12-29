@@ -24,7 +24,8 @@ vi.mock("../src/recorder/moonshine-model-cache", () => ({
   withMoonshineCache: (fn: () => unknown) => fn(),
 }))
 const transcripts = vi.hoisted(() => new Map<string, { segments: unknown[] }>())
-vi.mock("../src/recorder/spoken-words-store", () => ({
+vi.mock("../src/recorder/spoken-words-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/recorder/spoken-words-store")>()),
   loadSpokenTranscript: (key: string) => transcripts.get(key) ?? null,
 }))
 

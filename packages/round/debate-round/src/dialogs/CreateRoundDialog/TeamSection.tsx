@@ -25,6 +25,15 @@ const SCHOOL_DROPDOWN_CLASS = "right-auto w-[14rem] max-h-60 !overflow-y-auto"
 const TOURNAMENT_FIELD_DEBOUNCE_MS = 400
 const SCHOOL_OPTION_CLASS = "!px-0"
 
+/** What to say after a My Team save that isn't in the account. */
+const PROFILE_SAVE_MESSAGES: Record<Exclude<MyTeamProfileSaveResult, "saved">, string> = {
+  "signed-out":
+    "You're signed out, so this is saved in this browser only. The next account to sign in here gets it, unless it already has a My Team profile.",
+  unsent:
+    "Your My Team profile is saved in this browser, but didn't reach your account. It will be sent again when you're back online or next open this window.",
+  refused: "Your account didn't accept your My Team profile. Shorten the school or emails and save it again.",
+}
+
 const ARG_PREFS = [
   { id: "critic-theory", label: "Critic Theory" },
   { id: "alt-topic", label: "Alternative Topic" },
@@ -369,11 +378,9 @@ export function TeamSection({
 
   return (
     <div className="grid grid-cols-2 gap-4">
-      {(profileSave === "unsent" || profileSave === "refused") && (
+      {profileSave !== null && profileSave !== "saved" && (
         <p role="status" className="col-span-2 text-xs text-muted-foreground">
-          {profileSave === "unsent"
-            ? "Your My Team profile is saved in this browser, but didn't reach your account. It will be sent again when you're back online or next open this window."
-            : "Your account didn't accept your My Team profile. Shorten the school or emails and save it again."}
+          {PROFILE_SAVE_MESSAGES[profileSave]}
         </p>
       )}
       {/* Affirmative Team */}
