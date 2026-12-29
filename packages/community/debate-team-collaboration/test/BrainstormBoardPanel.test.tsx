@@ -157,4 +157,20 @@ describe("BrainstormBoardPanel", () => {
     await click(button(view.container, "Reset"));
     expect(button(view.container, "10 min")).toBeTruthy();
   });
+
+  it("says when a timer change didn't reach the account, and Try again sends it", async () => {
+    mocks.fetchTimer.mockResolvedValue({ timer: null, accountId: "alex" });
+    view = await mount(<BrainstormBoardPanel signedInContributorId="alice" />);
+    expect(view.container.querySelector('[role="alert"]')).toBeNull();
+    mocks.saveTimer.mockRejectedValueOnce(new Error("busy"));
+    await click(button(view.container, "Start"));
+    expect(view.container.querySelector('[role="alert"]')?.textContent).toContain(
+      "Your timer change couldn't be saved to your account. It's kept on this device.",
+    );
+
+    await click(button(view.container, "Try again"));
+    expect(mocks.saveTimer).toHaveBeenCalledTimes(2);
+    expect(view.container.querySelector('[role="alert"]')).toBeNull();
+    expect(text()).toContain("Pause");
+  });
 });
