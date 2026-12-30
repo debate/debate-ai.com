@@ -360,8 +360,10 @@ the gate on for that one run.
 
 ## Scheduled jobs
 
-Defined in `wrangler.jsonc` under `env.production.triggers.crons` and handled by `scheduled()`
-in `worker/index.ts`:
+Defined in `wrangler.jsonc` and `cloudflare.config.ts` and handled by `scheduled()`
+in `worker/index.ts`. Production `vinext build` uses the default Cloudflare config
+mode, which currently registers the weekly Elo snapshot tick (`20 6 * * *`) plus
+the Monday and Sunday jobs. `--mode prod` still lists the full set:
 
 | Cron (UTC) | Jobs |
 | --- | --- |

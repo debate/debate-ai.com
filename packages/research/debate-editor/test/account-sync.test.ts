@@ -4,13 +4,15 @@ import {
   __resetAccountSyncForTests,
   accountSyncStatus,
   accountSyncToken,
+  ensureAccountCredentials,
   onAccountSyncChanged,
   refreshAccountSync,
   setAccountSyncSession,
 } from '../src/editor/collab/account-sync';
 import { webAccountStatus, webEntitlementToken, webRoutingCodeSync, onWebAccountChanged } from '../src/editor/collab/web-account';
 import { WEB_DEFAULT_RELAY_URL } from '../src/editor/collab/relay-endpoint';
-import { relayBaseUrl } from '../src/editor/collab/collab-relay';
+import { relayBaseUrl, relayClient } from '../src/editor/collab/collab-relay';
+import { settings } from '../src/editor/settings';
 import { buildAccountSyncEditor } from '../src/editor/collab/account-sync-ui';
 
 const json = (body: unknown, status = 200) =>
@@ -22,11 +24,23 @@ describe('collaboration account sync', () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    settings.set('pairingRelayUrl', '');
+    settings.set('pairingRelayToken', '');
   });
 
   it("points the editor at the app's own relay instead of Debate Decoded", () => {
     expect(WEB_DEFAULT_RELAY_URL).toBe('/api/collab-relay');
     expect(relayBaseUrl()).toBe('/api/collab-relay');
+    settings.set('pairingRelayUrl', 'https://relay.example/relay');
+    expect(relayBaseUrl()).toBe('/api/collab-relay');
+    settings.set('pairingRelayUrl', '');
+  });
+
+  it('uses the signed-in account even when a leftover relay token is stored', async () => {
+    settings.set('pairingRelayToken', 'leftover-self-host-token');
+    setAccountSyncSession({ email: 'ada@example.com', name: 'Ada' });
+    expect(relayClient()).not.toBeNull();
+    settings.set('pairingRelayToken', '');
   });
 
   it('uses the signed-in account as the relay credential', async () => {
@@ -40,6 +54,23 @@ describe('collaboration account sync', () => {
     expect(webEntitlementToken()).toBe(ACCOUNT_SYNC_TOKEN);
     expect(webRoutingCodeSync()).toBe('');
     expect(webAccountStatus()).toEqual({ connected: true, email: 'ada@example.com', routingCode: '', expiresAt: null });
+  });
+
+  it('obtains the signed-in credential when card sharing starts with an empty cache', async () => {
+    const fetchMock = vi.fn(async () => json({ signedIn: true, email: 'ada@example.com', name: 'Ada' }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(accountSyncToken()).toBe('');
+    await expect(ensureAccountCredentials()).resolves.toBe(ACCOUNT_SYNC_TOKEN);
+    expect(fetchMock).toHaveBeenCalledWith('/api/collab-relay/account', expect.objectContaining({ credentials: 'same-origin' }));
+    expect(webEntitlementToken()).toBe(ACCOUNT_SYNC_TOKEN);
+  });
+
+  it('refreshes silently when the cached answer is signed out', async () => {
+    setAccountSyncSession(null);
+    const fetchMock = vi.fn(async () => json({ signedIn: true, email: 'ada@example.com', name: 'Ada' }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(ensureAccountCredentials()).resolves.toBe(ACCOUNT_SYNC_TOKEN);
+    expect(accountSyncStatus().signedIn).toBe(true);
   });
 
   it('has no credential when signed out', async () => {

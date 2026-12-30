@@ -10,6 +10,7 @@ import * as schema from "../../database/schema";
 import {
   ELO_SNAPSHOT_JOB,
   clearEloHistoryMonthsCache,
+  ensureCurrentWeekDatasetSnapshot,
   readEloHistory,
   runWeeklyEloSnapshot,
 } from "../elo-snapshot-store";
@@ -80,5 +81,19 @@ describe("weekly Elo snapshots", () => {
       "2026-W53",
       "2027-W01",
     ]);
+  });
+
+  it("saves this week's rating and rank on the first history request when the cron has not run", async () => {
+    const source = vi.fn(async () => entries(9.4, 3));
+    // 2027-01-11 is ISO week 2027-W02, not saved by the earlier cases.
+    await ensureCurrentWeekDatasetSnapshot(db, "hspf", source, at(2027, 1, 11));
+    expect(source).toHaveBeenCalledTimes(1);
+    source.mockClear();
+    await ensureCurrentWeekDatasetSnapshot(db, "hspf", source, at(2027, 1, 13));
+    expect(source).not.toHaveBeenCalled();
+    clearEloHistoryMonthsCache();
+    expect(await readEloHistory(db, "hspf", ["harker-lee-kim"])).toEqual({
+      "harker-lee-kim": expect.arrayContaining([{ month: "2027-W02", rating: 9.4, rank: 3 }]),
+    });
   });
 });

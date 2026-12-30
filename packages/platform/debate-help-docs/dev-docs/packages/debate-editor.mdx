@@ -344,6 +344,26 @@ last loaded or reported for a key as its own echo (`isOwnEcho`). Live-round
 speech docs therefore include the flow's id (`speechEditorKey`, see
 `debate-round.mdx`).
 
+## Card sharing credentials
+
+Card sharing and co-editing use the signed-in debate-ai.com session, not a
+pasted relay token. `ensureAccountCredentials()` in
+`overlay/editor/collab/account-sync.ts` asks `GET /api/collab-relay/account`
+with the session cookie when sharing or a co-editing session starts, and
+again if the relay answers 401. The mailbox and rooms clients send
+`credentials: 'same-origin'` and omit `Authorization` when the credential is
+the `account-session` marker: that marker is not a better-auth session token,
+and sending it made the bearer plugin ignore the cookie, so a signed-in user
+got 401. Session lookup also strips that marker (`headersForSessionLookup`).
+A leftover `pairingRelayUrl` / `pairingRelayToken` in localStorage does not
+override the app relay on web. The old "relay rejected your credentials"
+notice is not shown; a 401 refreshes the account and retries.
+`/api/collab-relay` reads the session with `getSessionOrUnavailable`, so a
+failed lookup answers 503 rather than 401. Tests: `test/account-sync.test.ts`,
+`test/web-mailbox-credentials.test.ts`, `test/pairing-wiring-notice.test.ts`,
+`apps/debate-web/lib/collab-relay/__tests__/route-session.test.ts`,
+`apps/debate-web/lib/auth/__tests__/session-from-request.test.ts`.
+
 ## Account sync when the session lookup fails
 
 The account-sync routes behind Learn flashcards (`/api/learn-cards`, `/api/learn-cards/[cardId]`),

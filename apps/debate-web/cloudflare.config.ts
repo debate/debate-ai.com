@@ -145,6 +145,14 @@ export default defineConfig((ctx) => {
 							destinations: ["sentry-traces"],
 						},
 					},
+					// Production `vinext build` uses this default mode, not `--mode prod`.
+					// Keep the two weekly crons already live, and add the daily tick
+					// that saves each ISO week's Elo rank and rating.
+					triggers: [
+						triggers.scheduled({ schedule: "20 6 * * *" }),
+						triggers.scheduled({ schedule: "0 8 * * MON" }),
+						triggers.scheduled({ schedule: "0 7 * * SUN" }),
+					],
 					env: {
 						debate_db: bindings.d1({
 							name: "debate-ai-db",
