@@ -24,11 +24,11 @@
  * class sits beside it, web-only (Electron's Learn store stays local-only
  * for now, same boundary the other two sync classes draw), and drives sync
  * purely through the store's existing public surface (`listLog`,
- * `adoptLogEntry`, `subscribe`).
+ * `adoptLogEntries`, `subscribe`).
  *
  * `init()` — call once after `loadLearnStore()` resolves:
  *   1. Best-effort merge against `/api/learn-review-log`: adopts any remote
- *      entry missing locally (by `reviewLogEntryId`, via `adoptLogEntry` —
+ *      entry missing locally (by `reviewLogEntryId`, via `adoptLogEntries` —
  *      a plain create-if-absent that never touches the schedule) and
  *      pushes any local-only entry up. No-op (stays unsynced) when signed
  *      out or the request fails.
@@ -36,7 +36,8 @@
  *      mutation, not just grading) and, on each notification, diffs the
  *      current log's id set against the last-synced snapshot: a new entry
  *      is pushed, an entry no longer present (a card's log gets pruned by
- *      `deleteCard` or `forgetDoc`) is removed from the account. This
+ *      `deleteCard` or `forgetDoc`) is removed from the account — but only
+ *      after an edit in this tab, as `learn-cards-sync.ts` explains. This
  *      catches every log-mutating path without `LearnStore` having to name
  *      them individually.
  *
@@ -45,7 +46,7 @@
  * mirroring `LearnCardsSync`'s convention.
  */
 
-import type { LearnStore, ReviewLogEntry } from './learn-store.js';
+import type { LearnStore, LearnStoreChange } from './learn-store.js';
 import { reviewLogEntryId } from './learn-store.js';
 import { learnStore } from './learn-store-host.js';
 import { getElectronHost } from './host/index.js';
@@ -79,9 +80,8 @@ export class LearnReviewLogSync {
     this.remoteAvailable = true;
 
     const localIds = new Set(this.store.listLog().map((l) => reviewLogEntryId(l)));
-    for (const entry of remote) {
-      if (!localIds.has(reviewLogEntryId(entry))) this.store.adoptLogEntry(entry);
-    }
+    const missing = remote.filter((entry) => !localIds.has(reviewLogEntryId(entry)));
+    if (missing.length > 0) this.store.adoptLogEntries(missing);
 
     const remoteIds = new Set(remote.map((l) => reviewLogEntryId(l)));
     for (const entry of this.store.listLog()) {
@@ -93,10 +93,10 @@ export class LearnReviewLogSync {
     }
 
     for (const entry of this.store.listLog()) this.baseline.add(reviewLogEntryId(entry));
-    this.store.subscribe(() => this.handleStoreChange());
+    this.store.subscribe((change) => this.handleStoreChange(change));
   }
 
-  private handleStoreChange(): void {
+  private handleStoreChange(change: LearnStoreChange): void {
     if (!this.remoteAvailable) return;
     const seen = new Set<string>();
     for (const entry of this.store.listLog()) {
@@ -112,6 +112,7 @@ export class LearnReviewLogSync {
     for (const id of [...this.baseline]) {
       if (!seen.has(id)) {
         this.baseline.delete(id);
+        if (change === 'replaced') continue;
         void deleteSavedReviewLogEntryFromAccount(id).catch(() => {
           // Best-effort — see above.
         });

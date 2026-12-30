@@ -75,8 +75,8 @@ describe('buildReviewLogSection', () => {
     // An entry can outlive its card's own deletion when it's adopted from
     // another device that hasn't seen the delete yet — the same
     // soft-reference gap `learn-decks-sync.ts` already accepts for a deck's
-    // `cardIds`. `adoptLogEntry` never requires the card to exist locally.
-    store.adoptLogEntry({ cardId: 'gone', at: `${TODAY}T13:00:00.000Z`, grade: 'forgot', intervalBefore: 1, intervalAfter: 1 });
+    // `cardIds`. `adoptLogEntries` never requires the card to exist locally.
+    store.adoptLogEntries([{ cardId: 'gone', at: `${TODAY}T13:00:00.000Z`, grade: 'forgot', intervalBefore: 1, intervalAfter: 1 }]);
     const sync = new LearnReviewLogSync(store);
 
     const { element, destroy } = buildReviewLogSection({ store, sync });
