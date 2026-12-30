@@ -16,11 +16,17 @@
  *     bearer. The cookie does the authorizing; the marker only tells the
  *     editor's clients that a credential exists, so they don't refuse
  *     locally (`room-client.ts` fails a bare `Bearer ` without a request).
+ *     Web mailbox and rooms clients do not send this marker as
+ *     `Authorization`: the better-auth bearer plugin would treat it as a
+ *     session token and ignore the cookie.
  *   - `accountSyncStatus()` — who is signed in, for the settings row.
  *   - `refreshAccountSync()` — asks the relay (`GET /account`). Runs once on
  *     first use, again when the tab becomes visible, and from the settings
  *     row; the last answer is cached in localStorage so the synchronous
  *     suppliers have a value from the first frame of the next visit.
+ *   - `ensureAccountCredentials()` — waits for that check when the cached
+ *     answer is missing or signed-out, so card sharing and co-editing can
+ *     pick up the signed-in session without the user pasting a token.
  *
  * Light module: no wasm, no heavy imports — it sits on the relay
  * resolution path like web-account.ts did.
@@ -145,6 +151,23 @@ export function accountSyncStatus(): AccountSyncStatus {
 /** The bearer for relay requests: the marker when signed in, '' when not. */
 export function accountSyncToken(): string {
   return accountSyncStatus().signedIn ? ACCOUNT_SYNC_TOKEN : '';
+}
+
+/**
+ * Obtain the signed-in account credential before a relay call.
+ *
+ * The mailbox and rooms clients read `accountSyncToken()` synchronously, so a
+ * first visit (empty cache) or a stale signed-out cache would otherwise start
+ * card sharing with no bearer and the relay would 401. This waits for
+ * `GET /account` (session cookie, same origin) and returns the marker when
+ * the relay sees a session. Never logs the token or the account.
+ */
+export async function ensureAccountCredentials(): Promise<string> {
+  ensureStarted();
+  const current = load();
+  if (current.signedIn && current.checked) return ACCOUNT_SYNC_TOKEN;
+  const status = await refreshAccountSync();
+  return status.signedIn ? ACCOUNT_SYNC_TOKEN : '';
 }
 
 /** Fires when the signed-in account changes (sign in, sign out, another user). */
