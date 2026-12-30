@@ -407,6 +407,8 @@
     "./src/state/tournament-results-client.ts": "./src/state/tournament-results-client.ts",
     "./src/state/tournamentResults": "./src/state/tournamentResults.ts",
     "./src/state/tournamentResults.ts": "./src/state/tournamentResults.ts",
+    "./src/state/tournamentResultsAccount": "./src/state/tournamentResultsAccount.ts",
+    "./src/state/tournamentResultsAccount.ts": "./src/state/tournamentResultsAccount.ts",
     "./src/sync/barkley-champions": "./src/sync/barkley-champions.ts",
     "./src/sync/barkley-champions.ts": "./src/sync/barkley-champions.ts",
     "./src/sync/berkeley-champions": "./src/sync/berkeley-champions.ts",
@@ -565,6 +567,7 @@
   "dependencies": {
     "@debate-ai/card-parser": "workspace:*",
     "@debate-ai/icons": "workspace:*",
+    "@debate-ai/research-evidence": "workspace:*",
     "@radix-ui/react-scroll-area": "1.4.3",
     "@radix-ui/react-select": "2.4.4",
     "@radix-ui/react-slot": "1.5.3",

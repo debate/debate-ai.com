@@ -108,6 +108,9 @@ submodule. Two entry points with different rules:
   contact). Tests use `test/fixtures/npdl/`.
 - `src/state/` holds the qualification points table/cutoff and tournament-results
   stores the app's `/api/settings` and `/api/tournament-results` read.
+  `tournamentResultsAccount.ts` keeps the results in step with the account, on
+  `@debate-ai/research-evidence`'s account-sync helpers. Import those only from
+  UI files: the root entry must stay free of that package.
 - `src/topics/debate-topics.ts` formats topic year rows (from D1 or seed JSON).
 - `data/` holds seed assets (and the few sync client topic catalogs above),
   exported as `@debate-ai/rankings/data/*`. Excluded from coverage; rankings

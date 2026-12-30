@@ -330,6 +330,7 @@ describe("strategy recommendations", () => {
 });
 
 describe.each([
+  ["/api/tournament-results", schema.savedTournamentResults, listRoutes["/api/tournament-results"].GET],
   ["/api/drill-sets", schema.savedDrillSets, listRoutes["/api/drill-sets"].GET],
   ["/api/custom-opponent-personas", schema.savedCustomOpponentPersonas, personaList.GET],
   ["/api/word-count-rounds", schema.savedWordCountRounds, wordCountList.GET],

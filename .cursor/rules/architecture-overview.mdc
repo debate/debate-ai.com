@@ -102,7 +102,7 @@ debate-videos ───────────► debate-editor (lazy-loaded, o
                            "Do the full speech" dialog), debate-timer
 
 debate-editor, debate-round, debate-videos, debate-speech-writer,
-debate-team-collaboration, debate-practice-drills,
+debate-team-collaboration, debate-practice-drills, debate-rankings,
 debate-webview ──────────► debate-search-evidence (account sync, bulk storage,
                            category-paths; it imports none of them back)
 ```

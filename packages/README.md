@@ -245,7 +245,8 @@ tiers stay unscored, and tournaments rank by the sum of those scored team perfor
 what used to be `debate-data-sync`'s rankings half: the ranking/results sync scripts
 (`src/sync/`, including `OpponentTeamProfile`), the qualification and tournament-results
 stores (`src/state/`), the topic formatters (`src/topics/`) and the bundled topics, champions,
-tournaments, NDT history and school-name data (`data/`, exported as `./data/*`).
+tournaments, NDT history and school-name data (`data/`, exported as `./data/*`). Depends on
+`debate-search-evidence` for account sync only (the Tournament results page), so the root entry stays free of it.
 
 Also holds the school-claim rules and owner UI (`src/schools/`) that used to sit in `debate-webview`: claim
 codes, member and logo validation, "My school" settings and the owner panel. The school profile page that
