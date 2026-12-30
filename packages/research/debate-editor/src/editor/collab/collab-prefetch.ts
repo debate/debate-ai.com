@@ -12,7 +12,7 @@
  * pairing UI without pulling the wasm chunk.
  */
 
-import { ensureBakedRelay, relayClient } from './collab-relay.js';
+import { ensureRelayClient } from './collab-relay.js';
 import { loadPrefetch, savePrefetch } from './collab-store.js';
 
 /** Re-fetch when the stored prefetch is older than this — the room
@@ -40,8 +40,7 @@ export async function prefetchInviteSeed(shareCode: string): Promise<void> {
   try {
     const existing = await loadPrefetch(roomId);
     if (existing && Date.now() - existing.fetchedAt < STALE_MS) return;
-    await ensureBakedRelay();
-    const client = relayClient();
+    const client = await ensureRelayClient();
     if (!client) return;
 
     const blobs: Uint8Array[] = [];

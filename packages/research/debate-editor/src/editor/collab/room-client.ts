@@ -156,7 +156,9 @@ export class RoomsClient {
     const routing = cred ? cred.routingCode : (this.opts.routingCode?.() ?? '');
     const token = cred ? cred.token : this.opts.token();
     return {
-      Authorization: `Bearer ${token}`,
+      // Cookie-backed account marker: omit Authorization so the session
+      // cookie authorizes. A real token or guest pass still rides here.
+      ...(token && token !== 'account-session' ? { Authorization: `Bearer ${token}` } : {}),
       [RELAY_CLIENT_VERSION_HEADER]: appVersion,
       ...(routing ? { [RELAY_CLIENT_ROUTING_HEADER]: routing } : {}),
       ...extra,
@@ -203,6 +205,7 @@ export class RoomsClient {
     try {
       res = await this.fetchImpl(`${this.opts.baseUrl()}${path}`, {
         ...init,
+        credentials: init?.credentials ?? 'same-origin',
         signal: withDeadline(init?.signal, ms),
       });
     } catch (err) {
@@ -691,9 +694,10 @@ export class RoomStream {
       const token = cred ? cred.token : this.opts.token();
       const res = await fetchImpl(`${this.opts.baseUrl()}/rooms/${this.opts.roomId}/stream${sidQ}`, {
         method: 'GET',
+        credentials: 'same-origin',
         headers: {
           Accept: 'text/event-stream',
-          Authorization: `Bearer ${token}`,
+          ...(token && token !== 'account-session' ? { Authorization: `Bearer ${token}` } : {}),
           [RELAY_CLIENT_VERSION_HEADER]: appVersion,
           ...(routing ? { [RELAY_CLIENT_ROUTING_HEADER]: routing } : {}),
         },
