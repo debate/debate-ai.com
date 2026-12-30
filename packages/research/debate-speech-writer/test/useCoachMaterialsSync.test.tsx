@@ -205,6 +205,8 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
       versions: [REMOTE_VERSION],
       deleteStatus: 200,
       listStatus: 200,
+      /** Named in `X-Account-Id` when set. */
+      accountId: null as string | null,
       /** When set, the list requests wait for it. */
       gate: null as Promise<void> | null,
     };
@@ -233,7 +235,8 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
       }
       const body = JSON.stringify(collection === "coach-materials" ? account.materials : account.versions);
       if (account.gate) await account.gate;
-      return account.listStatus === 200 ? new Response(body) : new Response("{}", { status: account.listStatus });
+      const headers: HeadersInit = account.accountId ? { "X-Account-Id": account.accountId } : {};
+      return account.listStatus === 200 ? new Response(body, { headers }) : new Response("{}", { status: account.listStatus });
     });
     vi.stubGlobal("fetch", fetchMock);
     return account;
@@ -306,6 +309,108 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
     expect(ids(account.materials)).toEqual(["kept"]);
   });
 
+  describe("when the account couldn't be loaded", () => {
+    /** Opens the page twice, the second time with the account down, in a browser that has synced before. */
+    async function openWithAccountDown() {
+      const account = stubAccount();
+      account.accountId = "acct-1";
+      await openPage();
+      account.listStatus = 500;
+      return { account, page: await openPage() };
+    }
+
+    it("reports a delete, and Try again loads the account and sends it", async () => {
+      const { account, page } = await openWithAccountDown();
+      await flush(() => latest.deleteMaterial("remote-mat"));
+      expect(latest.deleteFailures.count()).toBe(1);
+      expect(latest.synced).toBe(false);
+
+      // Still down: nothing is sent, and it is reported again.
+      await flush(() => latest.deleteFailures.retry());
+      await flush();
+      expect(latest.deleteFailures.count()).toBe(1);
+      expect(calls("DELETE")).toEqual([]);
+
+      account.listStatus = 200;
+      account.materials.push(material("from-other-device"));
+      const merges = latest.mergeCount;
+      await flush(() => latest.deleteFailures.retry());
+      await flush();
+      expect(latest.deleteFailures.count()).toBe(0);
+      expect(latest.synced).toBe(true);
+      expect(latest.mergeCount).toBe(merges + 1);
+      expect(ids(account.materials)).toEqual(["kept", "from-other-device"]);
+      expect(account.versions).toEqual([]);
+      expect(ids(page.materials.listCoachMaterials()).sort()).toEqual(["from-other-device", "kept"]);
+      expect(page.versions.listAllCoachMaterialVersions()).toEqual([]);
+      expect(pending()).toEqual([]);
+    });
+
+    it("reports a delete made before the load failed", async () => {
+      const account = stubAccount();
+      account.accountId = "acct-1";
+      await openPage();
+      let open = () => {};
+      account.gate = new Promise((resolve) => (open = resolve));
+      account.listStatus = 500;
+      await openPage();
+      await flush(() => latest.deleteMaterial("remote-mat"));
+      expect(latest.deleteFailures.count()).toBe(0);
+      open();
+      await flush();
+      await flush();
+      expect(latest.deleteFailures.count()).toBe(1);
+    });
+
+    it("keeps reporting it when the retry finds the login expired", async () => {
+      const { account } = await openWithAccountDown();
+      await flush(() => latest.deleteMaterial("remote-mat"));
+      account.listStatus = 401;
+      await flush(() => latest.deleteFailures.retry());
+      await flush();
+      expect(latest.deleteFailures.count()).toBe(1);
+      expect(pending()).toEqual([{ id: "remote-mat", accountId: "acct-1" }]);
+    });
+
+    it("says nothing in a browser that never synced with an account", async () => {
+      const account = stubAccount();
+      account.listStatus = 500;
+      await openPage();
+      latest.saveMaterial(material("local"));
+      await flush(() => latest.deleteMaterial("local"));
+      expect(latest.deleteFailures.count()).toBe(0);
+      expect(pending()).toEqual(["local"]);
+    });
+  });
+
+  it("neither sends nor forgets a delete when another account signs in", async () => {
+    const account = stubAccount();
+    account.accountId = "acct-1";
+    await openPage();
+    account.deleteStatus = 500;
+    await flush(() => latest.deleteMaterial("remote-mat"));
+    account.deleteStatus = 200;
+
+    // The other account has its own copy, pushed there from this browser earlier.
+    account.accountId = "acct-2";
+    fetchMock.mockClear();
+    const other = await openPage();
+    expect(calls("DELETE")).toEqual([]);
+    expect(ids(other.materials.listCoachMaterials()).sort()).toEqual(["kept", "remote-mat"]);
+    expect(pending()).toEqual([{ id: "remote-mat", accountId: "acct-1" }]);
+
+    // Back on the first: the copy adopted from the other one isn't pushed up again.
+    account.accountId = "acct-1";
+    fetchMock.mockClear();
+    const own = await openPage();
+    await flush();
+    expect(calls("PUT")).toEqual([]);
+    expect(ids(own.materials.listCoachMaterials())).toEqual(["kept"]);
+    expect(own.versions.listAllCoachMaterialVersions()).toEqual([]);
+    expect(ids(account.materials)).toEqual(["kept"]);
+    expect(pending()).toEqual([]);
+  });
+
   it("forgets a pending delete once the material is saved again", async () => {
     const account = stubAccount();
     await openPage();
@@ -328,17 +433,17 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
     account.deleteStatus = 500;
     await flush(() => latest.deleteMaterial("remote-mat"));
     await flush();
-    expect(latest.failedDeleteCount).toBe(1);
+    expect(latest.deleteFailures.count()).toBe(1);
 
     // Fails again: reported again, once.
-    await flush(() => latest.retryFailedDeletes());
+    await flush(() => latest.deleteFailures.retry());
     await flush();
-    expect(latest.failedDeleteCount).toBe(1);
+    expect(latest.deleteFailures.count()).toBe(1);
 
     account.deleteStatus = 200;
-    await flush(() => latest.retryFailedDeletes());
+    await flush(() => latest.deleteFailures.retry());
     await flush();
-    expect(latest.failedDeleteCount).toBe(0);
+    expect(latest.deleteFailures.count()).toBe(0);
     expect(ids(account.materials)).toEqual(["kept"]);
     expect(account.versions).toEqual([]);
     expect(pending()).toEqual([]);
@@ -351,7 +456,7 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
     await flush(() => latest.deleteMaterial("remote-mat"));
     await openPage();
     await flush();
-    expect(latest.failedDeleteCount).toBe(1);
+    expect(latest.deleteFailures.count()).toBe(1);
   });
 
   it("hides a dismissed failure but still sends the delete on the next page load", async () => {
@@ -360,8 +465,8 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
     account.deleteStatus = 500;
     await flush(() => latest.deleteMaterial("remote-mat"));
     await flush();
-    await flush(() => latest.dismissFailedDeletes());
-    expect(latest.failedDeleteCount).toBe(0);
+    await flush(() => latest.deleteFailures.dismiss());
+    expect(latest.deleteFailures.count()).toBe(0);
     expect(pending()).toEqual(["remote-mat"]);
 
     account.deleteStatus = 200;
@@ -378,9 +483,9 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
     await flush();
     localStorage.removeItem(PENDING_KEY);
     const before = calls("DELETE").length;
-    await flush(() => latest.retryFailedDeletes());
+    await flush(() => latest.deleteFailures.retry());
     expect(calls("DELETE")).toHaveLength(before);
-    expect(latest.failedDeleteCount).toBe(0);
+    expect(latest.deleteFailures.count()).toBe(0);
   });
 
   it("stops reporting a material that is saved again, before or after its delete fails", async () => {
@@ -389,16 +494,16 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
     account.deleteStatus = 500;
     await flush(() => latest.deleteMaterial("remote-mat"));
     await flush();
-    expect(latest.failedDeleteCount).toBe(1);
+    expect(latest.deleteFailures.count()).toBe(1);
     await flush(() => latest.saveMaterial(material("remote-mat")));
-    expect(latest.failedDeleteCount).toBe(0);
+    expect(latest.deleteFailures.count()).toBe(0);
 
     await flush(() => {
       latest.deleteMaterial("remote-mat");
       latest.saveMaterial(material("remote-mat"));
     });
     await flush();
-    expect(latest.failedDeleteCount).toBe(0);
+    expect(latest.deleteFailures.count()).toBe(0);
   });
 
   it("records nothing once the account says the browser is signed out", async () => {
