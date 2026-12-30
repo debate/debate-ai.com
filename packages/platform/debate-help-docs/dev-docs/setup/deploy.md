@@ -207,8 +207,9 @@ Run from `apps/debate-web`:
 | --- | --- |
 | `bun run db:seed:videos` | Loads `data/videos/*.json` into the local libSQL `videos` table. |
 | `bun run db:seed:videos:d1` | Writes the same as SQL and executes it on the remote D1. |
-| `bun run db:seed:rankings` | One-shot: loads `packages/rankings/debate-rankings/data` NPDL + NDT JSON into local libSQL (`npdl_*`, `ndt_*`). Runtime reads D1 only. |
+| `bun run db:seed:rankings` | One-shot: loads rankings JSON into local libSQL (`npdl_*`, `ndt_*`, catalog, HS archive, College Parli h2h). NPDL, HS archive, and College Parli h2h read gitignored local files (`NPDL_RANKINGS_JSON`, `HS_ARCHIVE_JSON`, `COLLEGE_PARLI_H2H_JSON`). Runtime reads D1 only. |
 | `bun run db:seed:rankings:d1` | Same seed for remote D1 (`drizzle/seed/rankings-seed.sql` + wrangler). Day-to-day NPDL updates are scrape → D1 (cron / `/api/rankings/npdl`). |
+| `bun run db:sync:authors` | Rebuilds the authors dataset from the docs MDX and loads `authors` / `citations` / `citation_authors`. |
 | `bun run db:watch-counts` / `:d1` | Prints row counts while an import runs. |
 | `bun run db:studio` | Drizzle Studio on the libSQL file. |
 

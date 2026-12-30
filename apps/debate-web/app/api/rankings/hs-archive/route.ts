@@ -7,14 +7,12 @@
  * - `?season=<ending year>`: every line of one season.
  * - otherwise: every school (for the school search) and every season.
  *
- * An empty D1 is seeded from the committed file on the first request. A seed
- * failure is logged and the request answers from whatever D1 holds.
+ * Seed with `bun run db:seed:rankings`. Runtime reads D1 only.
  */
 
 import { NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
 import {
-  ensureHsArchiveSeeded,
   readHsArchiveSchool,
   readHsArchiveSchools,
   readHsArchiveSeason,
@@ -47,11 +45,6 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   try {
     const db = await getDBFromContext();
-    try {
-      await ensureHsArchiveSeeded(db);
-    } catch (error) {
-      console.error("[hs-archive] seed failed:", error instanceof Error ? error.message : String(error));
-    }
 
     const team = handleParam(params.get("team"));
     if (params.has("team")) {

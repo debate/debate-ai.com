@@ -20,7 +20,7 @@
  * Runtime-agnostic (global `fetch` only), so the same code runs in the
  * Cloudflare Worker behind `/api/rankings/npdl` (scrape → D1) and in the
  * `bun run sync-npdl` CLI that refreshes the seed-input
- * `data/npdl-rankings.json` for `db:seed:rankings`.
+ * local gitignored `data/npdl-rankings.json` for `db:seed:rankings`.
  *
  * @module sync/sync-npdl-rankings
  */

@@ -1,9 +1,9 @@
 /**
- * @fileoverview Maps the authors snapshot into Shared Cites (`debate_cards`)
+ * @fileoverview Maps the authors dataset into Shared Cites (`debate_cards`)
  * rows.
  *
- * The journal References cards live in `authors-snapshot.json` (and, once
- * seeded, the `authors` / `citations` tables for `/authors`). Shared Cites
+ * The journal References cards live in the `authors` / `citations` tables
+ * (and the docs MDX they are rebuilt from). Shared Cites
  * search only reads `debate_cards`, so each citation becomes a card with a
  * stable hashed id in the same high band caselist sync uses — never colliding
  * with Parquet dump ids. Re-ingesting the same citation upserts the same row.

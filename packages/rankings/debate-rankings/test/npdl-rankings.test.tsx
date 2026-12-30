@@ -19,10 +19,9 @@ import {
   parseNpdlCsv,
   parseNpdlHtmlTable,
   parseNpdlInlineTables,
-  type NpdlSeasonRankings,
 } from "../src/sync/sync-npdl-rankings"
 import { npdlDebaters, ParliRankingsTable } from "../src/leaderboard/ParliRankingsSection"
-import snapshot from "../data/npdl-rankings.json"
+import { sampleNpdlSeasons } from "./fixtures/npdl/sample-seasons"
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/npdl/${name}`, import.meta.url), "utf8")
 
@@ -54,13 +53,13 @@ describe("NPDL seasons", () => {
   })
 })
 
-describe("bundled snapshot", () => {
-  const seasons = snapshot as Record<string, NpdlSeasonRankings>
+describe("sample seasons", () => {
+  const seasons = sampleNpdlSeasons()
 
-  it.each(NPDL_SEASONS)("has %s's team and school rankings", (season) => {
+  it.each(Object.keys(seasons))("has %s's team and school rankings", (season) => {
     const s = seasons[season]
     expect(s?.season).toBe(season)
-    expect(s.teams.length).toBeGreaterThan(100)
+    expect(s.teams.length).toBeGreaterThan(10)
     expect(s.schools.length).toBeGreaterThan(10)
     expect(s.teams[0]).toMatchObject({ rank: 1 })
     expect(s.teams[0].debater1).toBeTruthy()

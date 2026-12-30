@@ -19,7 +19,7 @@
  * - **Docs pages** (`docsPageUrls`) — read from the same Fumadocs source the
  *   `/docs` routes render, so a page cannot be in the docs and missing here.
  * - **Authors** (`getAuthorSitemapEntries`) — one page per author cited in the
- *   References, from the committed authors snapshot.
+ *   References, from the authors SQL tables.
  *
  * ## Why this is dynamic
  *

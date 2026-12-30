@@ -146,14 +146,17 @@ published, ties included. 2017-18 is the league's first ranked season. `/api/ran
 reads D1 only and scrapes a never-saved season straight into D1 (serving the scrape even if saving it
 fails); an empty answer is sent `no-store`. There is no runtime JSON fallback. Day-to-day refreshes are
 the daily cron (newest three seasons + backfill) and that scrape-on-miss path. One-shot bootstrap:
-`bun run sync-npdl -- --all-seasons` refreshes seed-input `data/npdl-rankings.json`, then
-`bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote) from `apps/debate-web`
-loads it (and `data/ndt-school-history.json` into `ndt_*` for `GET /api/rankings/ndt-history`).
+`bun run sync-npdl -- --all-seasons` refreshes the local gitignored seed-input
+`data/npdl-rankings.json`, then `bun run db:seed:rankings` (local) or
+`bun run db:seed:rankings:d1` (remote) from `apps/debate-web` loads it when
+that file (or `NPDL_RANKINGS_JSON`) is present, and loads
+`data/ndt-school-history.json` into `ndt_*` for `GET /api/rankings/ndt-history`.
 If remote D1 still has empty `ndt_*` tables, that route one-shot seeds from the
 `/_data/ndt-school-history.json` ASSETS snapshot on first request (and answers
 `200` with `schools: []` if seed cannot run — never `503` for empty).
 `loadNdtHistory` reads that API only. The high school policy tournament archive (the3nr,
-1982-83 to 2014-15, `data/hs-tournament-archive.json`) is cleaned by
+1982-83 to 2014-15; local gitignored `data/hs-tournament-archive.json` or
+`HS_ARCHIVE_JSON`) is cleaned by
 `src/history/hs-tournament-archive.ts` (`normalizeHsArchive`: two-digit start years to ending
 years, codes split from schools, elim finishes from the bracket, speaker awards matched to
 debaters, elim-only teams named from a same-code entry that season) into D1 `hs_archive_*`
@@ -165,8 +168,10 @@ get a page. `HsArchiveSchoolSection` lists a school's teams for `HsArchiveExplor
 school, pick any season) on the HS Policy rankings Schools view and on pre-2015-16 HS Policy
 seasons. School pages do not render that section. Known gaps: the scraped file is messy, so some schools
 appear under several spellings and a few rows have no record; the prelim round count is
-estimated from points totals. Schema:
-`packages/rankings/debate-rankings/migrations/0001_rankings_json.sql`, applied by `bun run db:migrate:d1`.
+estimated from points totals. Seed with `bun run db:seed:rankings`; runtime
+reads D1 only. Schema:
+`packages/rankings/debate-rankings/migrations/0001_rankings_json.sql` and
+`0003_hs_archive_and_college_parli_h2h.sql`, applied by `bun run db:migrate:d1`.
 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
 the leaderboard's HS Parli tab (`/rank/PARLI`, after Individual); it has no pickers of its own, and
 the panel's shared Teams/Schools toggle and season select drive it (`NPDL_SEASON_YEARS`).
@@ -191,16 +196,19 @@ components. Known gaps: season slugs are a hand-kept list (add next season's pag
 `NPDL_SEASON_SLUGS`), and a page with two team sheets keeps only the first.
 
 College Parli is a separate ranking. `bun run sync-college-parli` fetches
-`data/h2h.json` from `debate/debate-ranking-college-parli` into seed-input
-`data/college-parli-h2h.json` and writes derived season tables to
-`data/college-parli-rankings.json` (`src/sync/college-parli-rankings.ts`).
-Each source row is a matchup; seasons are the source labels (`2021-2022` …).
-Counted debates are `CONFIRMED` or `INFERRED` with winner `a` or `b`. The
-source publishes no points, Elo, or ranks, so season teams rank by counted
-wins, then win rate, then elim wins; schools sum their teams. All-time lists
-sum finished seasons (`GET /api/rankings/college-parli/all-time`, last year =
-current season year − 1). Runtime reads D1 `rankings_data_files` kind
-`college-parli`; empty D1 one-shot seeds from `/_data/college-parli-rankings.json`.
+`data/h2h.json` from `debate/debate-ranking-college-parli` into local
+gitignored seed-input `data/college-parli-h2h.json` and writes derived season
+tables to `data/college-parli-rankings.json`
+(`src/sync/college-parli-rankings.ts`). Seed loads the matchups into D1
+`college_parli_h2h`. Each source row is a matchup; seasons are the source
+labels (`2021-2022` …). Counted debates are `CONFIRMED` or `INFERRED` with
+winner `a` or `b`. The source publishes no points, Elo, or ranks, so season
+teams rank by counted wins, then win rate, then elim wins; schools sum their
+teams. All-time lists sum finished seasons
+(`GET /api/rankings/college-parli/all-time`, last year = current season year − 1).
+Runtime reads D1 `rankings_data_files` kind `college-parli`; empty D1 one-shot
+rebuilds from `college_parli_h2h` when that table has rows, otherwise from
+`/_data/college-parli-rankings.json`.
 The tab is `/rank/COLLEGE-PARLI`. `ParliSchoolName` with `level="college"` draws a
 college wordmark from `getCollegeWordmark` when one exists; otherwise the name stays.
 School and team names use the same `@handle` pages as HS Parli.
