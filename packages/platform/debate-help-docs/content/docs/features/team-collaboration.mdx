@@ -32,7 +32,9 @@ icon: Users
 ## Card Sharing & Co-editing [#card-sharing-co-editing]
 
 ==Send cards into a teammate's editor and edit a document together live==,
-using the account you're signed in with. There's nothing to set up.
+using the account you're signed in with. There's nothing to set up: the
+editor picks up that signed-in session on its own when sharing or
+co-editing starts.
 
 - **Sending cards:** add teammates in [Contacts](#contacts) and use **Share
   with contacts**. Cards you receive land in the **Receive** pill and wait up
@@ -510,16 +512,19 @@ tables still gets a page, with that format's season ranks.
   tab (chart and top-10 lists of what the team goes for, wins on, and loses to,
   parsed from round reports, plus recurring specifics like counterplan states),
   plus wiki cites.
-- **Ranking progress:** on the first rankings update of each ISO week the site
-  saves every team's rating and rank as that week's record, for good. A team
-  page charts those saved weeks and the team's current ranking; hover a point
+- **Ranking progress:** each ISO week the site saves every team's rating and
+  rank as that week's record, for good — on the first rankings update of the
+  week, or on the first team or school page that asks for history if that
+  update has not run yet. A team page charts those saved weeks and the team's
+  current ranking, with score and rank on the same small graph; hover a point
   for that week's score and rank. Newest periods sit on the right. A team
-  with no saved week still shows its current ranking. After the first weekly
-  save, the chart has that week and the current ranking. Each of its rows on
-  the school page shows a small week-to-week line next to the rating once a
-  week is saved (green when it rose, red when it fell; hover for the
-  numbers). Teams with no saved week show no school-page line. Older monthly
-  saves still plot if any were stored.
+  with no saved week still shows its current ranking as a one-line strip, with
+  no plot. After
+  the first weekly save, the chart has that week and the current ranking.
+  Each of its rows on the school page shows a small week-to-week line next to
+  the rating once a week is saved (green when it rose, red when it fell;
+  hover for the numbers). Teams with no saved week show no school-page line.
+  Older monthly saves still plot if any were stored.
 - **School pages** show logo, an info box (city, state, public or private,
   website), a high school's academics rank (its position in Niche's 2027
   combined public and private top 200, and its place among that list's

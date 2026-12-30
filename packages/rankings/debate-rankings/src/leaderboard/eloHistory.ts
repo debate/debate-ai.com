@@ -5,7 +5,8 @@
  *
  * The server's daily rankings cron saves the snapshot on its first run of a
  * new ISO week (`elo_monthly_snapshots` in D1, see the app's
- * `lib/rankings/elo-snapshot-store.ts`). A week already saved is never
+ * `lib/rankings/elo-snapshot-store.ts`). A history request also saves the
+ * current week when that cron has not run yet. A week already saved is never
  * written again. Older rows keyed by `YYYY-MM` still read. The browser asks
  * for the history of just the teams on the page, and the sparkline shows
  * nothing until a team has at least one saved week.

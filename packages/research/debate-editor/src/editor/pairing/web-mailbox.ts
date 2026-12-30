@@ -34,6 +34,7 @@ import {
 import { webEntitlementToken, webRoutingCodeSync, onWebAccountChanged } from '../collab/web-account.js';
 import { settings } from '../settings.js';
 import { relayBaseUrl } from '../collab/collab-relay.js';
+import { ensureAccountCredentials, refreshAccountSync, accountSyncStatus, ACCOUNT_SYNC_TOKEN } from '../collab/account-sync.js';
 import {
   RELAY_CLIENT_ROUTING_HEADER,
   RELAY_CLIENT_VERSION_HEADER,
@@ -90,23 +91,53 @@ function checkAccountRequired(): void {
   accountRequiredFired = true;
   for (const fn of accountRequiredListeners) fn();
 }
-/** The mailbox credential: a self-hosted relay token from settings
- *  outranks the account entitlement (mirrors relayClient's resolution
- *  — the settings pair points at a PRIVATE relay, whose token is the
- *  right key for it). '' = no way to receive. */
+/** The mailbox credential. On debate-ai.com the signed-in account is
+ *  the credential; a leftover self-host token must not outrank it.
+ *  '' = no way to receive until `ensureMailboxCredential` refreshes. */
 function mailboxToken(): { token: string; isEntitlement: boolean } {
+  const account = webEntitlementToken();
+  if (account) return { token: account, isEntitlement: true };
   const settingsToken = settings.get('pairingRelayToken').trim();
   if (settingsToken) return { token: settingsToken, isEntitlement: false };
-  return { token: webEntitlementToken(), isEntitlement: true };
+  return { token: '', isEntitlement: true };
+}
+
+/** Cookie-backed relay calls: the session cookie is the real credential. */
+const RELAY_FETCH = { credentials: 'same-origin' as const };
+
+/** Wait for the signed-in account when the sync token is still empty. */
+async function ensureMailboxCredential(): Promise<boolean> {
+  if (mailboxToken().token) return true;
+  try {
+    await ensureAccountCredentials();
+  } catch {
+    /* offline — the next cadence retries */
+  }
+  return !!mailboxToken().token;
+}
+
+/** After a 401/403, re-check the session cookie. True when signed in again. */
+async function recoverMailboxCredential(): Promise<boolean> {
+  try {
+    await refreshAccountSync();
+  } catch {
+    /* keep the last answer */
+  }
+  return accountSyncStatus().signedIn && !!mailboxToken().token;
 }
 
 function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
   const { token, isEntitlement } = mailboxToken();
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
     [RELAY_CLIENT_VERSION_HEADER]: appVersion,
     ...extra,
   };
+  // The app relay authorizes with the session cookie. `account-session` is
+  // only a local marker; sending it as Authorization makes the bearer plugin
+  // ignore the cookie and the relay answers 401 for a signed-in user.
+  if (token && token !== ACCOUNT_SYNC_TOKEN) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   // The routing header is bound to the ENTITLEMENT; a self-host token
   // has no rc claim to match.
   const rc = isEntitlement ? webRoutingCodeSync() : '';
@@ -138,6 +169,7 @@ function deleteMessage(msgId: string): void {
   void fetch(`${relayUrl()}/messages/${encodeURIComponent(msgId)}`, {
     method: 'DELETE',
     headers: authHeaders(),
+    ...RELAY_FETCH,
   }).catch(() => {
     /* still on the relay next poll — the inbox dedupe absorbs it */
   });
@@ -199,21 +231,28 @@ let pollInFlight = false;
 let lastPollTag = '';
 async function pollOnce(): Promise<void> {
   checkAccountRequired();
-  if (pollInFlight || !config?.enabled || !mailboxToken().token) return;
+  if (pollInFlight || !config?.enabled) return;
   pollInFlight = true;
   try {
+    if (!(await ensureMailboxCredential())) return;
     const recipient = await webOwnRoutingId();
-    const res = await fetch(
-      `${relayUrl()}/messages?recipient=${encodeURIComponent(recipient)}`,
-      {
+    const poll = () =>
+      fetch(`${relayUrl()}/messages?recipient=${encodeURIComponent(recipient)}`, {
         method: 'GET',
         headers: authHeaders(lastPollTag ? { 'If-None-Match': lastPollTag } : {}),
-      },
-    );
+        ...RELAY_FETCH,
+      });
+    let res = await poll();
     if (res.status === 304) return; // nothing new — no body to parse
     if (res.status === 401 || res.status === 403) {
-      for (const fn of unauthorizedListeners) fn();
-      return;
+      if (await recoverMailboxCredential()) {
+        res = await poll();
+        if (res.status === 304) return;
+      }
+      if (res.status === 401 || res.status === 403) {
+        for (const fn of unauthorizedListeners) fn();
+        return;
+      }
     }
     if (!res.ok) return;
     lastPollTag = res.headers.get('ETag') ?? '';
@@ -231,7 +270,7 @@ async function pollOnce(): Promise<void> {
 async function streamLoop(): Promise<void> {
   let backoff = 1000;
   while (!stopped && config?.enabled) {
-    if (!mailboxToken().token) {
+    if (!(await ensureMailboxCredential())) {
       await new Promise((r) => setTimeout(r, 15_000));
       continue;
     }
@@ -239,10 +278,16 @@ async function streamLoop(): Promise<void> {
     streamAbort = ctl;
     try {
       const recipient = await webOwnRoutingId();
-      const res = await fetch(
-        `${relayUrl()}/stream?recipient=${encodeURIComponent(recipient)}`,
-        { headers: authHeaders({ Accept: 'text/event-stream' }), signal: ctl.signal },
-      );
+      const openStream = () =>
+        fetch(`${relayUrl()}/stream?recipient=${encodeURIComponent(recipient)}`, {
+          headers: authHeaders({ Accept: 'text/event-stream' }),
+          signal: ctl.signal,
+          ...RELAY_FETCH,
+        });
+      let res = await openStream();
+      if (res.status === 401 || res.status === 403) {
+        if (await recoverMailboxCredential()) res = await openStream();
+      }
       if (res.status === 401 || res.status === 403) {
         for (const fn of unauthorizedListeners) fn();
         await new Promise((r) => setTimeout(r, 60_000));
@@ -308,6 +353,7 @@ function becomeLeaderWhenPossible(): void {
 export async function webPairingConfigure(cfg: PairingConfigIpc): Promise<{ ownCode: string }> {
   config = cfg;
   const ownCode = await webOwnPublicCode();
+  if (cfg.enabled) await ensureMailboxCredential();
   if (cfg.enabled && stopped) {
     stopped = false;
     becomeLeaderWhenPossible();
@@ -343,6 +389,7 @@ export async function webPairingRegenerateKey(): Promise<{ ownCode: string }> {
 export async function webPairingSend(
   payload: PairingSendIpc,
 ): Promise<{ ok: number; fail: number; authFail: number }> {
+  await ensureMailboxCredential();
   const senderCode = await webOwnPublicCode();
   let ok = 0;
   let fail = 0;
@@ -376,11 +423,17 @@ export async function webPairingSend(
           sentAt: Date.now(),
           ...bundle,
         };
-        const res = await fetch(`${relayUrl()}/messages`, {
-          method: 'POST',
-          headers: authHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify(body),
-        });
+        const post = () =>
+          fetch(`${relayUrl()}/messages`, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(body),
+            ...RELAY_FETCH,
+          });
+        let res = await post();
+        if ((res.status === 401 || res.status === 403) && (await recoverMailboxCredential())) {
+          res = await post();
+        }
         if (res.ok) ok++;
         else {
           fail++;

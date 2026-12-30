@@ -46,7 +46,7 @@ export function sendOutcomeToast(label: string, res: SendResult): string {
   if (res.fail === 0) return `Sent to ${label} ✓`;
   if (res.authFail > 0) {
     const scope = res.ok === 0 && res.authFail === res.fail ? '' : ` for ${res.authFail} recipient(s)`;
-    return `The relay declined your credentials${scope}. ${RELAY_FIX_PATH}`;
+    return `Sign in to send cards${scope}. ${RELAY_FIX_PATH}`;
   }
   if (res.ok === 0) return `Couldn't reach ${label}`;
   return `Sent to ${label} (${res.fail} failed)`;
@@ -102,8 +102,12 @@ class RelayClient {
     const electron = getElectronHost();
     if (!electron?.pairingSend) {
       if (!getElectronHost() && collabEnabled()) {
-        // Web sender: same wire, sealed in the renderer.
+        // Web sender: same wire, sealed in the renderer. Refresh the
+        // signed-in account first so a send is not declined while the
+        // session check is still catching up.
         try {
+          const { ensureAccountCredentials } = await import('../collab/account-sync.js');
+          await ensureAccountCredentials();
           const m = await import('./web-mailbox.js');
           return await m.webPairingSend({
             recipientCodes: targets,

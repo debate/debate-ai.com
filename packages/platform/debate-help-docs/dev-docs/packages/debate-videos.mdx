@@ -309,7 +309,9 @@ Grid cards and list rows show a clickable yellow **New** badge
 when the video is still unwatched and not in `debateVideosClearedNew`.
 `LibraryResultsControls` (sliders icon in the sticky toolbar) offers Sort by
 date / Sort by views (toggles `Recency` ↔ `Views`; previously a Calendar/Eye
-toolbar button), Clear all new (stamps `newBadgesSeenThroughMs` on
+toolbar button), Switch to grid view / Switch to row view (toggles
+`viewMode` between `"list"` and `"grid"`; previously a LayoutGrid/Rows3
+button on the search bar), Clear all new (stamps `newBadgesSeenThroughMs` on
 `debate-videos:results-preferences` so every upload published at or before now
 stops counting as new — zeros category new-count pills even before the index
 remaps ids — and also dismisses every recent id from the local index, or the

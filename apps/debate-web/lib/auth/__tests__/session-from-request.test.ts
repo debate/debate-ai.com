@@ -13,7 +13,7 @@ vi.mock("../index", () => ({
   })),
 }));
 
-import { getSessionOrUnavailable, getUserId, getUserIdFromRequest, getUserIdOrUnavailable } from "../session";
+import { getSessionOrUnavailable, getUserId, getUserIdFromRequest, getUserIdOrUnavailable, headersForSessionLookup } from "../session";
 
 const HEADERS_ERROR =
   "headers() can only be called from a Server Component, Route Handler, or Server Action. Make sure you're not calling it from a Client Component.";
@@ -85,5 +85,28 @@ describe("getSessionOrUnavailable", () => {
     await expect(getSessionOrUnavailable()).rejects.toMatchObject({ name: "SessionUnavailableError" });
     await expect(getUserIdOrUnavailable()).rejects.toMatchObject({ name: "SessionUnavailableError" });
     error.mockRestore();
+  });
+
+  it("drops the card-sharing marker bearer so the session cookie still signs the caller in", async () => {
+    mockHeaders.mockResolvedValue(
+      new Headers({
+        cookie: "session=abc",
+        authorization: "Bearer account-session",
+      }),
+    );
+    mockGetSession.mockImplementation(async ({ headers }: { headers: Headers }) => {
+      expect(headers.get("authorization")).toBeNull();
+      expect(headers.get("cookie")).toBe("session=abc");
+      return {
+        session: { id: "s", userId: "user-1", expiresAt: new Date() },
+        user: { id: "user-1", name: "Ada", email: "ada@example.com" },
+      };
+    });
+    await expect(getSessionOrUnavailable()).resolves.toMatchObject({ user: { id: "user-1" } });
+  });
+
+  it("keeps a real session bearer for the browser extension", () => {
+    const headers = new Headers({ authorization: "Bearer real-session-token" });
+    expect(headersForSessionLookup(headers).get("authorization")).toBe("Bearer real-session-token");
   });
 });
