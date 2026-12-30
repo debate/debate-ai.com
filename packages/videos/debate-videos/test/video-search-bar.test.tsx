@@ -185,6 +185,14 @@ describe("VideoSearchBar optional parts", () => {
     expect(mounted.container.firstElementChild!.className).toContain("sm:flex-row");
   });
 
+  it("does not render a grid/row layout switch on the icon button row", async () => {
+    const mounted = await mount(createElement(VideoSearchBar, baseProps()));
+    expect(mounted.container.querySelector("svg.lucide-layout-grid")).toBeNull();
+    expect(mounted.container.querySelector("svg.lucide-rows-3")).toBeNull();
+    expect(mounted.container.textContent).not.toContain("Switch to grid view");
+    expect(mounted.container.textContent).not.toContain("Switch to row view");
+  });
+
   it("draws the glow only while the input is focused", async () => {
     const mounted = await mount(createElement(VideoSearchBar, baseProps()));
     const plain = mounted.container.innerHTML.length;
