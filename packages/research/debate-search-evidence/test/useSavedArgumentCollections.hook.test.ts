@@ -63,17 +63,28 @@ it("keeps a collection whose save failed through a reload and sends it again", a
   const add = { addSavedArgumentCollection: { name: "Warming", tags: ["climate"] } };
   expect(puts).toEqual([add]);
 
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(page.current.accountStatus.unsent).toBe("failed");
+
   saveStatus = 200;
   page = await openPage();
   expect(page.current.collections).toEqual([econ, { name: "Warming", tags: ["climate"] }]);
   expect(puts).toEqual([add, add]);
 });
 
-it("drops a refused change, so the account's list is back after a reload", async () => {
+it("puts the account's list back and says why when a change is refused", async () => {
   let page = await openPage();
   saveStatus = 400;
-  await act(async () => page.current.removeCollection("Econ"));
-  expect(page.current.collections).toEqual([]);
+  await act(async () => {
+    page.current.removeCollection("Econ");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(page.current.collections).toEqual([econ]);
+  expect(page.current.accountStatus.refusals).toEqual([
+    { op: { removeSavedArgumentCollection: "Econ" }, reason: "no" },
+  ]);
+  await act(async () => page.current.dismissRefusals());
+  expect(page.current.accountStatus.refusals).toEqual([]);
 
   page = await openPage();
   expect(page.current.collections).toEqual([econ]);

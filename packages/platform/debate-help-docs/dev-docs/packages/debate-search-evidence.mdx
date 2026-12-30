@@ -181,7 +181,14 @@ An op the account hasn't confirmed is kept in `localStorage`
 `GET /api/settings` answers with. Each page load replays those ops over the account's list with
 `applySavedArgumentCollectionOp`, the reducer the route uses, and sends them again; within the page
 they go out with the next change or on `online`. Sending stops at the first op that fails, since a
-later one may depend on it. A `400` (name taken, list full, collection gone) drops the op.
+later one may depend on it. A `400` (name taken, list full, collection gone) drops the op, and the
+account's list is read again and put back, with the ops still waiting on top.
+
+`accountStatus` tells `SavedCollectionsAccountNotice` (in the panel's **Saved collections** box) what to
+say: `refusals`, each with the account's reason, until dismissed or until a collection it names is
+changed again; and `unsent`, set when a save doesn't get through. **Try again** reads the account
+before sending, because after a new sign-in it may be a different one. That one gets its own list, and
+the waiting ops stay filed for the first. While the login has ended the notice asks for a sign-in.
 
 An op made before the account answered, or while it couldn't be read, goes to the next account that
 loads. Collections made while signed out wait under `signed-out`, one add each with later renames,
@@ -193,13 +200,16 @@ Known gaps:
 
 - Collections saved while signed out before December 29, 2026 weren't recorded as such, so the
   account's list still replaces them on sign-in.
-- A signed-out collection is dropped without a message when the account already has one of that name,
-  or its list is full.
 - On a shared browser, collections made while signed out go to whoever signs in next.
-- The page doesn't say when a change is waiting to be sent. A change the account refuses stays in
-  the list until the next page load, with no message.
+- No notice shows until an account has answered on that page, because an offline guest looks the same.
+- If the account can't be read right after a refusal, the refused change stays in the list until the
+  next page load. The message still shows.
+- The notice only shows with the **Saved collections** box, which needs a tagged card in the library.
+- A tab doesn't notice that another tab has sent the waiting changes until **Try again** or its next
+  change.
 
-Tests: `test/savedArgumentCollectionsSync.test.ts`, `test/useSavedArgumentCollections.hook.test.ts`.
+Tests: `test/savedArgumentCollectionsSync.test.ts`, `test/useSavedArgumentCollections.hook.test.ts`,
+`test/SavedCollectionsAccountNotice.test.tsx`.
 
 ## Package layout
 
