@@ -64,18 +64,22 @@ The guards below are all driven by `test/TopicSprintPanel.sessions.simulation.te
 against an in-memory `/api/sprint-sessions`:
 
 - A cancelled session's id is kept in `localStorage` under
-  `sprintSessions:pendingAccountDeletes` (`state/pendingSprintSessionDeletes.ts`,
-  newest 500, listed as device-local in the storage-key coverage guard) until
-  the account confirms the `DELETE`. The merge doesn't adopt a pending id back:
-  it sends the `DELETE` again, or forgets the id if the account no longer has
-  the row. This covers a cancel made before the merge answers and a `DELETE`
-  that failed before a reload (offline, a 5xx, an expired login). A 401 keeps
-  the list, so the cancel is sent after the next sign-in.
-- A `DELETE` that fails, from a click or from the merge, is also counted in
-  `failedDeleteCount` (`debate-search-evidence`'s `account-sync/failed-account-deletes.ts`),
-  and the panel shows an alert with **Try again** and **Dismiss**. A retry skips
-  ids another tab has got through since. Dismissing only hides the alert: the
-  id stays pending for the next page load.
+  `sprintSessions:pendingAccountDeletes` until the account confirms the
+  `DELETE`. This is `debate-search-evidence`'s shared `createAccountDeleteQueue`
+  (newest 500, listed as device-local in the storage-key coverage guard). The
+  merge doesn't adopt a pending id back and sends the `DELETE` again. This covers
+  a cancel made before the merge answers and a `DELETE` that failed before a
+  reload (offline, a 5xx, an expired login). A 401 keeps the list, so the cancel
+  is sent after the next sign-in. Each id is stored with the account it was
+  cancelled on and is only sent to that account; bare ids from before that are
+  sent to whichever account loads next.
+- A cancel the account hasn't taken shows in `AccountDeleteFailuresNotice`, with
+  **Try again** and **Dismiss**. That is a `DELETE` that failed, from a click or
+  from the merge, or a cancel made on a page whose account load failed. For the
+  second kind, **Try again** loads and merges the account again, which also
+  saves sessions scheduled meanwhile. A retry skips ids another tab has got
+  through since. Dismissing only hides the notice: the id stays pending for the
+  next page load.
 - Account rows that fail `isValidSprintSession` are skipped, and a body that
   isn't a list counts as a failed merge. Before, one `null` row threw the merge
   away, and a non-list body still flagged the page as synced.
@@ -95,8 +99,11 @@ against an in-memory `/api/sprint-sessions`:
 
 ### Known gaps
 
-- A cancel made after the page's account load itself failed is only sent on the
-  next page load, with no alert. Until then other devices still show the session.
+- In a browser that has never synced with an account, a cancel made while the
+  account can't be loaded shows no notice. It is still sent on the next page load
+  that reaches the account.
+- If someone else is signed in when **Try again** loads the account, this
+  browser's sessions are merged into their account, as on any page load.
 - A cancel made once the browser is known to be signed out isn't recorded, so
   a session the account also has comes back after signing in.
 - A cancel from another device shows here on the next page load, not live. One
