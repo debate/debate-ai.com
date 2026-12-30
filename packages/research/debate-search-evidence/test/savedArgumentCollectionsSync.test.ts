@@ -22,9 +22,10 @@ const econ = { name: "Econ", tags: ["growth"] };
 let account: string | null;
 let lists: Record<string, SavedArgumentCollection[]>;
 /** What the network does to a save: `fail` never reaches the account. */
-let network: "ok" | "fail";
+let network: "ok" | "fail" | "login-ended";
 
 const sendOp = vi.fn(async (op: SavedArgumentCollectionOp) => {
+  if (network === "login-ended") throw Object.assign(new Error("Sign in"), { status: 401 });
   if (network === "fail" || account === null) throw new Error("offline");
   const { next, failure } = applySavedArgumentCollectionOp(lists[account] ?? [], op);
   if (failure) throw Object.assign(new Error(failure), { status: 400 });
@@ -295,6 +296,142 @@ describe("createSavedArgumentCollectionsSync", () => {
     await flush();
     expect(page.read()).toEqual([]);
     expect(lists.alex).toEqual([]);
+  });
+
+  describe("status", () => {
+    const taken = { name: "Warming", tags: ["from another device"] };
+
+    it("reports a refused change with the reason and puts the account's list back", async () => {
+      const page = await loadPage();
+      lists.alex = [taken];
+      const onChange = vi.fn();
+      window.addEventListener("saved-argument-collections-changed", onChange);
+      page.change({ addSavedArgumentCollection: warming });
+      await flush();
+      window.removeEventListener("saved-argument-collections-changed", onChange);
+
+      expect(page.status()).toEqual({
+        refusals: [{ op: { addSavedArgumentCollection: warming }, reason: "duplicate-name" }],
+        unsent: "none",
+      });
+      expect(page.read()).toEqual([taken]);
+      expect(onChange).toHaveBeenCalled();
+
+      page.dismissRefusals();
+      expect(page.status().refusals).toEqual([]);
+    });
+
+    it("keeps and sends a change made while the account's list is being put back", async () => {
+      const page = await loadPage();
+      lists.alex = [taken];
+      fetchAccount.mockImplementationOnce(async () => {
+        const answer = { accountId: "alex", collections: lists.alex };
+        page.change({ addSavedArgumentCollection: econ });
+        return answer;
+      });
+      page.change({ addSavedArgumentCollection: warming });
+      await flush();
+
+      expect(page.read()).toEqual([taken, econ]);
+      expect(lists.alex).toEqual([taken, econ]);
+      expect(localStorage.getItem(PENDING)).toBeNull();
+    });
+
+    it.each([
+      ["can't be read", () => Promise.reject(new Error("busy"))],
+      ["is now someone else's", async () => ({ accountId: "sam", collections: [econ] })],
+    ])("leaves the list alone when the account %s after a refusal", async (_case, answer) => {
+      const page = await loadPage();
+      lists.alex = [taken];
+      fetchAccount.mockImplementationOnce(answer);
+      page.change({ addSavedArgumentCollection: warming });
+      await flush();
+      expect(page.status().refusals).toHaveLength(1);
+      expect(page.read()).toEqual([warming]);
+    });
+
+    it("drops a refusal once a collection it names is changed again, and keeps the others", async () => {
+      const page = await loadPage();
+      lists.alex = [taken, { name: "Econ", tags: ["theirs"] }];
+      page.change({ addSavedArgumentCollection: warming });
+      page.change({ addSavedArgumentCollection: econ });
+      await flush();
+      expect(page.status().refusals).toHaveLength(2);
+
+      page.change({ renameSavedArgumentCollection: { oldName: "warming ", newName: "Climate" } });
+      await flush();
+      expect(page.status().refusals.map(({ op }) => op)).toEqual([{ addSavedArgumentCollection: econ }]);
+    });
+
+    it("reports a signed-out collection the account already has a name for", async () => {
+      account = null;
+      const guest = await loadPage();
+      guest.change({ addSavedArgumentCollection: warming });
+      expect(guest.status()).toEqual({ refusals: [], unsent: "none" });
+
+      account = "alex";
+      lists.alex = [taken];
+      const page = await loadPage();
+      expect(page.status().refusals).toEqual([
+        { op: { addSavedArgumentCollection: warming }, reason: "duplicate-name" },
+      ]);
+    });
+
+    it("says a change is waiting until a retry gets it through", async () => {
+      const page = await loadPage();
+      network = "fail";
+      page.change({ addSavedArgumentCollection: warming });
+      await flush();
+      expect(page.status().unsent).toBe("failed");
+
+      await page.retry();
+      expect(page.status().unsent).toBe("failed");
+      fetchAccount.mockRejectedValueOnce(new Error("offline"));
+      await page.retry();
+      expect(page.status().unsent).toBe("failed");
+
+      network = "ok";
+      lists.alex = [econ];
+      const retrying = page.retry();
+      expect(page.status().unsent).toBe("retrying");
+      await retrying;
+      expect(page.status().unsent).toBe("none");
+      expect(page.read()).toEqual([econ, warming]);
+      expect(lists.alex).toEqual([econ, warming]);
+    });
+
+    it("asks for a sign-in when the login ended, and keeps the change for that account", async () => {
+      const page = await loadPage();
+      network = "login-ended";
+      page.change({ addSavedArgumentCollection: warming });
+      await flush();
+      expect(page.status().unsent).toBe("login-ended");
+
+      account = null;
+      await page.retry();
+      expect(page.status().unsent).toBe("login-ended");
+
+      network = "ok";
+      account = "sam";
+      lists.sam = [econ];
+      await page.retry();
+      expect(page.status().unsent).toBe("none");
+      expect(page.read()).toEqual([econ]);
+      expect(lists.sam).toEqual([econ]);
+
+      account = "alex";
+      await loadPage();
+      expect(lists.alex).toEqual([warming]);
+    });
+
+    it("says nothing, and has nothing to retry, before an account has answered", async () => {
+      fetchAccount.mockRejectedValueOnce(new Error("offline"));
+      const page = await loadPage();
+      page.change({ addSavedArgumentCollection: warming });
+      await page.retry();
+      expect(page.status()).toEqual({ refusals: [], unsent: "none" });
+      expect(sendOp).not.toHaveBeenCalled();
+    });
   });
 
   it("ignores a corrupt log and entries that aren't valid changes", async () => {

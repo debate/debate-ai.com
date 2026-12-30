@@ -23,7 +23,8 @@
  * docstring.
  *
  * A change the account hasn't confirmed is kept and sent again, on this page
- * or the next load; see `state/savedArgumentCollectionsSync.ts`.
+ * or the next load; see `state/savedArgumentCollectionsSync.ts`. `accountStatus`
+ * says when one is waiting or was refused, for `SavedCollectionsAccountNotice`.
  *
  * Also subscribes to the browser's `storage` event (via
  * `isSavedArgumentCollectionsLiveUpdateStorageEvent`) so a *different*
@@ -50,8 +51,10 @@ import {
 } from "../lib/argument-library-collections";
 import {
   createSavedArgumentCollectionsSync,
+  INITIAL_SAVED_COLLECTIONS_STATUS,
   SAVED_COLLECTIONS_CHANGE_EVENT,
   SAVED_COLLECTIONS_STORAGE_KEY,
+  type SavedArgumentCollectionsStatus,
 } from "../state/savedArgumentCollectionsSync";
 
 /**
@@ -84,6 +87,10 @@ export type UseSavedArgumentCollectionsResult = {
   renameCollection: (oldName: string, newName: string) => SavedArgumentCollectionSaveFailure | null;
   /** Replaces an existing collection's tag list in place. Returns `null` on success. */
   updateCollection: (name: string, tags: string[]) => SavedArgumentCollectionSaveFailure | null;
+  /** Changes the account refused, and whether any are still waiting to reach it. */
+  accountStatus: SavedArgumentCollectionsStatus;
+  retryAccountSave: () => void;
+  dismissRefusals: () => void;
 };
 
 /**
@@ -93,14 +100,19 @@ export type UseSavedArgumentCollectionsResult = {
 export function useSavedArgumentCollections(): UseSavedArgumentCollectionsResult {
   const [collections, setCollections] = useState<SavedArgumentCollection[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [accountStatus, setAccountStatus] = useState(INITIAL_SAVED_COLLECTIONS_STATUS);
 
   useEffect(() => {
     setCollections(store.read());
+    setAccountStatus(store.status());
     setLoaded(true);
 
     store.load().then(() => setCollections(store.read()));
 
-    const onExternalChange = () => setCollections(store.read());
+    const onExternalChange = () => {
+      setCollections(store.read());
+      setAccountStatus(store.status());
+    };
     window.addEventListener(SAVED_COLLECTIONS_CHANGE_EVENT, onExternalChange);
     return () => {
       window.removeEventListener(SAVED_COLLECTIONS_CHANGE_EVENT, onExternalChange);
@@ -186,5 +198,17 @@ export function useSavedArgumentCollections(): UseSavedArgumentCollectionsResult
     [collections, persist],
   );
 
-  return { collections, loaded, addCollection, removeCollection, renameCollection, updateCollection };
+  const retryAccountSave = useCallback(() => void store.retry(), []);
+
+  return {
+    collections,
+    loaded,
+    addCollection,
+    removeCollection,
+    renameCollection,
+    updateCollection,
+    accountStatus,
+    retryAccountSave,
+    dismissRefusals: store.dismissRefusals,
+  };
 }

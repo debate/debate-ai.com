@@ -427,6 +427,39 @@ describe("CoachMaterialsPanel sync and live updates", () => {
     expect(alert()).toBeNull();
   });
 
+  it("says when a delete couldn't be sent because the account didn't load, and Try again loads it", async () => {
+    const { CoachMaterialsPanel, materials } = await load({ signedIn: true });
+    materials.saveCoachMaterial(material("m1"));
+    // This browser has synced with an account before.
+    localStorage.setItem("toolRecordSyncedIds", JSON.stringify({ accountId: "acct-1", collections: {} }));
+    let listStatus = 500;
+    const deleted: string[] = [];
+    fetchMock.mockImplementation(async (url, init) => {
+      if (init?.method === "DELETE") deleted.push(String(url));
+      if (init?.method) return new Response("{}");
+      if (listStatus !== 200) return new Response("{}", { status: listStatus });
+      const list = String(url).includes("version") ? [] : [material("m1"), material("m2", { title: "From my laptop" })];
+      return new Response(JSON.stringify(list), { headers: { "X-Account-Id": "acct-1" } });
+    });
+    view = await mount(createElement(CoachMaterialsPanel));
+    await flush();
+    const alert = () => view.container.querySelector('[role="alert"]');
+    expect(alert()).toBeNull();
+
+    await click(buttonByText(view.container, "Delete"));
+    await flush();
+    expect(alert()?.textContent).toContain("1 deleted material couldn't be removed from your account.");
+    expect(deleted).toEqual([]);
+
+    listStatus = 200;
+    await click(buttonByText(view.container, "Try again"));
+    await flush();
+    expect(alert()).toBeNull();
+    expect(deleted).toEqual(["/api/coach-materials/m1"]);
+    expect(text()).toContain("From my laptop");
+    expect(text()).toContain("Materials and their edit history are synced to your account.");
+  });
+
   it("re-reads materials, versions and conversation on a watched storage event", async () => {
     const { CoachMaterialsPanel, materials, conversation } = await load();
     materials.saveCoachMaterial(material("m1"));

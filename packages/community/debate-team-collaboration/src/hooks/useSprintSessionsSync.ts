@@ -18,12 +18,13 @@
  * so there's nothing to reconcile beyond filling gaps.
  *
  * Three guards keep the merge honest:
- * - A cancelled session is remembered in `localStorage`
- *   (`state/pendingSprintSessionDeletes.ts`) until the account confirms the
- *   `DELETE`. The merge never adopts a remembered id back, and sends its
- *   `DELETE` (again). That covers a cancel made while the merge is in flight
- *   and one whose `DELETE` failed before a reload; either used to reappear.
- *   Only a browser already known to be signed out doesn't record cancels.
+ * - A cancelled session waits in `accountDeletes` (persisted in `localStorage`)
+ *   until the account confirms the `DELETE`. The merge never adopts a waiting id
+ *   back, and sends its `DELETE` (again). That covers a cancel made while the
+ *   merge is in flight and one whose `DELETE` failed before a reload; either
+ *   used to reappear. Each waits for the account it was made on, not whoever
+ *   signs in next. Only a browser already known to be signed out doesn't record
+ *   cancels.
  * - Account rows that fail `isValidSprintSession` are skipped, and a body that
  *   isn't a list counts as a failed merge, so one bad row no longer throws the
  *   whole merge away (or gets adopted and renders as "Invalid Date").
@@ -32,16 +33,20 @@
  *   the account then and is gone now was cancelled on another device: it is
  *   dropped here. It used to be pushed back up, undoing the cancel everywhere.
  *
- * A `DELETE` that fails is also reported (`failedDeleteCount`) until a retry
- * gets it through or the user dismisses the notice. Dismissing only hides it:
- * the id stays pending for the next page load's merge.
+ * A cancel the account hasn't taken is also reported (`deleteFailures`), whether
+ * its `DELETE` failed or the account couldn't be loaded at all. Retrying the
+ * second kind loads and merges the account again.
  *
  * @module hooks/useSprintSessionsSync
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { createFailedAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/failed-account-deletes";
+import { useCallback, useEffect, useState } from "react";
 import {
+  createAccountDeleteQueue,
+  type AccountDeleteFailures,
+} from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
+import {
+  lastSyncedAccountId,
   readSyncedIdBaseline,
   SYNCED_ID_BASELINE_KEY,
   writeSyncedIdBaseline,
@@ -58,22 +63,27 @@ import {
   listSavedSprintSessions,
   saveSprintSessionToAccount,
 } from "../lib/sprint-sessions-client";
-import {
-  addPendingSprintSessionDelete,
-  listPendingSprintSessionDeletes,
-  removePendingSprintSessionDelete,
-} from "../state/pendingSprintSessionDeletes";
 import type { SprintSession } from "../lib/team-collaboration-mode";
+
+/** `localStorage` key for the cancelled sessions the account hasn't confirmed removing yet. */
+export const PENDING_SPRINT_SESSION_DELETES_KEY = "sprintSessions:pendingAccountDeletes";
 
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
 // one page load share one account fetch and one "is this browser signed
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
-let knownSignedOut = false;
 // The account this page load merged with, or null when the answer didn't name one.
 let mergedAccountId: string | null = null;
-const failedDeletes = createFailedAccountDeletes();
+const accountDeletes = createAccountDeleteQueue(
+  PENDING_SPRINT_SESSION_DELETES_KEY,
+  (id) => deleteSavedSprintSessionFromAccount(id),
+  lastSyncedAccountId,
+);
+// Retrying cancels after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null;
+});
 
 /** This tool's entry in the shared per-account baseline of ids the account holds. */
 const BASELINE_COLLECTION = "sprintSessions";
@@ -101,30 +111,6 @@ function sendAccountSave(session: SprintSession): void {
   );
 }
 
-/** Deletes a session from the account. A failure is reported, and the id stays pending for a retry or the next page load's merge. */
-function sendAccountDelete(id: string): void {
-  deleteSavedSprintSessionFromAccount(id).then(
-    () => removePendingSprintSessionDelete(id),
-    () => {
-      // Already cancelled locally. Another tab may have got the delete through meanwhile; then there's nothing to report.
-      if (listPendingSprintSessionDeletes().includes(id)) failedDeletes.add(id);
-    },
-  );
-}
-
-/** Sends the failed deletes again. The notice clears meanwhile; any that fail again bring it back. */
-function retryFailedDeletes(): void {
-  const pending = new Set(listPendingSprintSessionDeletes());
-  for (const id of failedDeletes.clear()) {
-    // Another tab may have got this one through since.
-    if (pending.has(id)) sendAccountDelete(id);
-  }
-}
-
-function dismissFailedDeletes(): void {
-  failedDeletes.clear();
-}
-
 /** Merges the account's synced sessions into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
@@ -136,7 +122,7 @@ function ensureRemoteMerged(): Promise<boolean> {
       .then((answer) => {
         if (answer === null) {
           // Pending deletes stay: an expired login shouldn't undo a cancel.
-          knownSignedOut = true;
+          accountDeletes.markSignedOut();
           return false;
         }
         const { sessions: rows, accountId } = answer;
@@ -149,15 +135,12 @@ function ensureRemoteMerged(): Promise<boolean> {
         const localIds = new Set(localSessions.map((session) => session.id));
         const remoteIds = new Set(remoteSessions.map((session) => session.id));
 
-        const cancelledIds = new Set(listPendingSprintSessionDeletes());
-        for (const id of cancelledIds) {
-          if (remoteIds.has(id)) sendAccountDelete(id);
-          else removePendingSprintSessionDelete(id);
-        }
+        // One cancelled here is never adopted back; it is deleted from the account instead.
+        const adoptable = accountDeletes.applyToMerge(remoteSessions, (session) => session.id, { accountId });
 
         let changed = false;
-        for (const remote of remoteSessions) {
-          if (!localIds.has(remote.id) && !cancelledIds.has(remote.id)) {
+        for (const remote of adoptable) {
+          if (!localIds.has(remote.id)) {
             adoptSprintSession(remote);
             changed = true;
           }
@@ -180,7 +163,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         }
         return changed;
       })
-      .catch(() => false);
+      .catch(() => {
+        accountDeletes.markLoadFailed();
+        return false;
+      });
   }
   return remoteMergePromise;
 }
@@ -194,12 +180,8 @@ export interface UseSprintSessionsSyncResult {
   loaded: boolean;
   scheduleSession: (session: SprintSession) => void;
   cancelSession: (id: string) => void;
-  /** How many cancelled sessions the account failed to delete; `0` when there is nothing to report. */
-  failedDeleteCount: number;
-  /** Sends the failed account deletes again. */
-  retryFailedDeletes: () => void;
-  /** Hides the failure. The deletes are still sent again on the next page load. */
-  dismissFailedDeletes: () => void;
+  /** Cancels the account hasn't taken, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures;
   /** Re-reads the local store — for cross-tab `storage`-event refreshes, where another tab already wrote the change. */
   refreshSessions: () => void;
 }
@@ -213,15 +195,18 @@ export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
   const [sessions, setSessions] = useState<SprintSession[]>([]);
   const [synced, setSynced] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const failedDeleteCount = useSyncExternalStore(failedDeletes.subscribe, failedDeletes.count, () => 0);
 
   useEffect(() => {
     setSessions(listSprintSessions());
-    ensureRemoteMerged().then((changed) => {
-      setSynced(remoteAvailable);
-      if (changed) setSessions(listSprintSessions());
-      setLoaded(true);
-    });
+    const mergeAccount = () => {
+      ensureRemoteMerged().then((changed) => {
+        setSynced(remoteAvailable);
+        if (changed) setSessions(listSprintSessions());
+        setLoaded(true);
+      });
+    };
+    mergeAccount();
+    return accountDeletes.onReload(mergeAccount);
   }, []);
 
   const scheduleSession = useCallback((session: SprintSession) => {
@@ -236,8 +221,7 @@ export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
   const cancelSession = useCallback((id: string) => {
     deleteSprintSession(id);
     setSessions(listSprintSessions());
-    if (!knownSignedOut) addPendingSprintSessionDelete(id);
-    if (remoteAvailable) sendAccountDelete(id);
+    accountDeletes.request([id]);
   }, []);
 
   const refreshSessions = useCallback(() => {
@@ -250,9 +234,7 @@ export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
     loaded,
     scheduleSession,
     cancelSession,
-    failedDeleteCount,
-    retryFailedDeletes,
-    dismissFailedDeletes,
+    deleteFailures: accountDeletes.failures,
     refreshSessions,
   };
 }

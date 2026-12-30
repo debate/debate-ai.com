@@ -145,6 +145,15 @@ describe("/api/settings saved argument collection ops", () => {
     expect((await settings()).savedArgumentCollections).toEqual(before);
   });
 
+  it("names the missing collection when a rename is refused, and the taken name when that is why", async () => {
+    await put({ addSavedArgumentCollection: { name: "Case A", tags: ["economy"] } });
+    await put({ addSavedArgumentCollection: { name: "Case C", tags: ["trade"] } });
+    const refusal = async (oldName: string, newName: string) =>
+      (await (await put({ renameSavedArgumentCollection: { oldName, newName } })).json()).error;
+    expect(await refusal("Missing", "Other")).toBe('No saved collection named "Missing" exists.');
+    expect(await refusal("Case A", "Case C")).toBe('A collection named "Case C" already exists.');
+  });
+
   it("treats removing a collection that is already gone as a no-op", async () => {
     await put({ addSavedArgumentCollection: { name: "Case A", tags: ["economy"] } });
     const before = (await settings()).savedArgumentCollections;
