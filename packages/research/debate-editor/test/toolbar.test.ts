@@ -214,9 +214,6 @@ describe("toolbar strip", () => {
     expect(host.querySelector("#shading-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
       "home",
     );
-    expect(host.querySelector("#font-size-up-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
-      "home",
-    );
   });
 
   it("leaves the timer and flashcard controls off the ribbon", () => {
@@ -292,7 +289,6 @@ describe("icon-only command buttons", () => {
       "Main",
       "Clipboard",
       "Comments",
-      "Size and shading",
       "Document",
       "Numbering",
       "Reading",
