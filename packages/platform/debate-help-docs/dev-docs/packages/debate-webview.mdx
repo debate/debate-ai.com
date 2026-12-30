@@ -645,19 +645,26 @@ and the `settled` cases in `test/lib/hooks/useSpeechSendLogSync.test.tsx`.
 ### Removing a sent speech
 
 A removed or cleared entry's id is kept in `localStorage`
-(`speechSendLog:pendingAccountDeletes`, through `debate-search-evidence`'s
-`account-sync/pending-account-deletes.ts`)
-until the account confirms its `DELETE`. The account merge reads that list
-first: a pending id is never adopted back or pushed up, and its delete is sent
-again. That covers a removal made while the merge is in flight, a failed
-request (a 5xx or an expired login) and a page whose merge itself failed. Once
-the account has answered that the browser is signed out, removals record nothing.
+(`speechSendLog:pendingAccountDeletes`) until the account confirms its `DELETE`,
+through `debate-search-evidence`'s shared `createAccountDeleteQueue`
+(`account-sync/account-delete-queue.ts`). The account merge never adopts a
+pending id back or pushes it up, and sends its delete again. That covers a
+removal made while the merge is in flight, a failed request (a 5xx or an expired
+login) and a page whose merge itself failed. Each id is stored with the account
+it was removed from and is only sent to that account; bare ids from before that
+go to whichever account loads next. Once the account has answered that the
+browser is signed out, removals record nothing.
 
-A `DELETE` that fails, from a click or from the merge, also counts in the hook's
-`failedDeleteCount`, and `SpeechSendLogPanel` shows an alert with **Try again**
-(`retryFailedDeletes`, which sends only ids still pending) and **Dismiss**
-(`dismissFailedDeletes`, which hides the alert but leaves the ids pending). The
-count is module-level, so it survives leaving the page and coming back.
+A pending entry the local log still lists (its IndexedDB write didn't persist) is
+removed again by the merge. Otherwise it would be pushed back up once its delete
+went through.
+
+A removal the account hasn't taken shows in `AccountDeleteFailuresNotice`, with
+**Try again** and **Dismiss**. That is a `DELETE` that failed, from a click or
+from the merge, or a removal made on a page whose account load failed. For the
+second kind, **Try again** loads and merges the account again, which also syncs
+speeches sent meanwhile. A retry skips ids another tab has got through since.
+Dismissing only hides the notice: the ids stay pending for the next page load.
 
 An entry removed on another device is dropped here instead of being pushed back
 up. `GET /api/speech-send-log` names its account in `X-Account-Id`, and the merge
@@ -676,12 +683,17 @@ pushed.
 
 Tests: `useSpeechSendLogSync keeps removed entries removed` and `… entries
 removed on another device` in the hook's test file, `test/routes/speech-documents/speech-send-log-panel-branches.test.tsx` and `debate-search-evidence`'s
-`test/account-sync/pending-account-deletes.test.ts`.
+`test/account-sync/account-delete-queue.test.ts`.
 
 Known gaps:
 
-- An entry removed after the page's account merge itself failed isn't sent until
-  the next page load, and the page doesn't say so.
+- In a browser that has never synced with an account, an entry removed while the
+  account can't be loaded shows no notice. The removal is still sent on the next
+  page load that reaches the account.
+- If someone else is signed in when **Try again** loads the account, this
+  browser's log is merged into their account, as on any page load.
+- While the account can't be loaded, the line under the heading says to sign in,
+  even to someone who already is.
 - A removal made on another device shows here on the next page load, not live. One
   made before this browser's first merge with a baseline is still pushed back up.
 - An entry removed after the login expired and the page was reloaded counts as

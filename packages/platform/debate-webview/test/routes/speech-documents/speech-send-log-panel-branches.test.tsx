@@ -14,9 +14,9 @@ const state = vi.hoisted(() => ({
   synced: true,
   removeEntry: vi.fn(),
   clearAll: vi.fn(),
-  failedDeleteCount: 0,
-  retryFailedDeletes: vi.fn(),
-  dismissFailedDeletes: vi.fn(),
+  failedDeletes: 0,
+  retry: vi.fn(),
+  dismiss: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
 vi.mock("@debate-ai/editor/engine", () => ({
@@ -37,9 +37,12 @@ vi.mock("../../../src/lib/hooks/useSpeechSendLogSync", () => ({
     settled: true,
     removeEntry: state.removeEntry,
     clearAll: state.clearAll,
-    failedDeleteCount: state.failedDeleteCount,
-    retryFailedDeletes: state.retryFailedDeletes,
-    dismissFailedDeletes: state.dismissFailedDeletes,
+    deleteFailures: {
+      count: () => state.failedDeletes,
+      subscribe: () => () => {},
+      retry: state.retry,
+      dismiss: state.dismiss,
+    },
   }),
 }));
 
@@ -53,7 +56,7 @@ beforeEach(() => {
   state.initResolvers = [];
   state.listeners = [];
   state.synced = true;
-  state.failedDeleteCount = 0;
+  state.failedDeletes = 0;
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = () => {};
 });
@@ -93,25 +96,25 @@ describe("SpeechSendLogPanel branches", () => {
   });
 
   it("reports failed account deletes, even with an empty list, and offers a retry", async () => {
-    state.failedDeleteCount = 2;
+    state.failedDeletes = 2;
     const view = mount(createElement(SpeechSendLogPanel));
     await resolveInit();
     const alert = view.container.querySelector('[role="alert"]')!;
-    expect(alert.textContent).toContain("2 removed speeches couldn't be deleted from your account.");
+    expect(alert.textContent).toContain("2 sent speeches couldn't be removed from your account.");
     expect(view.container.textContent).toContain("Nothing sent yet.");
     act(() => button("Try again").click());
-    expect(state.retryFailedDeletes).toHaveBeenCalledTimes(1);
+    expect(state.retry).toHaveBeenCalledTimes(1);
     act(() => button("Dismiss").click());
-    expect(state.dismissFailedDeletes).toHaveBeenCalledTimes(1);
+    expect(state.dismiss).toHaveBeenCalledTimes(1);
   });
 
   it("shows no alert when nothing failed, and words one failure in the singular", async () => {
     const view = mount(createElement(SpeechSendLogPanel));
     await resolveInit();
     expect(view.container.querySelector('[role="alert"]')).toBeNull();
-    state.failedDeleteCount = 1;
+    state.failedDeletes = 1;
     view.rerender(createElement(SpeechSendLogPanel));
-    expect(view.container.querySelector('[role="alert"]')?.textContent).toContain("1 removed speech couldn't");
+    expect(view.container.querySelector('[role="alert"]')?.textContent).toContain("1 sent speech couldn't");
   });
 
   it("shows the signed-out sync hint and a loading state before init", async () => {

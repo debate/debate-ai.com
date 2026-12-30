@@ -27,9 +27,7 @@ vi.mock("../../../src/lib/hooks/useSpeechSendLogSync", () => ({
     settled: true,
     removeEntry: () => {},
     clearAll: () => {},
-    failedDeleteCount: 0,
-    retryFailedDeletes: () => {},
-    dismissFailedDeletes: () => {},
+    deleteFailures: { count: () => 0, subscribe: () => () => {}, retry: () => {}, dismiss: () => {} },
   }),
 }));
 
