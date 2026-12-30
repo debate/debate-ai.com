@@ -296,11 +296,13 @@ bun run test        # or: npx vitest run
 ## Outline pane search
 
 The navigation pane (`src/editor/nav-panel.ts`) builds a magnifier and a
-search bar in `#nav-panel`. The query filters and highlights outline rows
-in place: `navSearchLevel` (Pocket / Hat / Block / Tag / All),
+search bar in `#nav-panel`. Header controls are enlarged, and each carries
+a one-word caption: Pocket / Hat / Block / Tag on the level buttons,
+Search on the magnifier, Close on the ×. The query filters and highlights
+outline rows in place: `navSearchLevel` (Pocket / Hat / Block / Tag / All),
 `navSearchHideNonMatches`, and `navSearchContent`. Matching uses the same
 quote / dash / ellipsis folding as the find bar. Tests:
-`test/nav-panel-search.test.ts`.
+`test/nav-panel-search.test.ts`, `test/nav-level-filter.test.ts`.
 
 ## Cross-file heading search (Cardmirror #115)
 
