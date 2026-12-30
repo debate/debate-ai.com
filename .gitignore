@@ -82,7 +82,7 @@ migrations/
 !packages/tournaments/debate-tournaments/migrations/
 packages/tournaments/debate-tournaments/migrations/*
 !packages/tournaments/debate-tournaments/migrations/demo_tournament.sql
-# Rankings JSON → D1 tables (NPDL + NDT school history).
+# Rankings JSON → D1 tables (NPDL, NDT, catalog, HS archive, College Parli h2h).
 !packages/rankings/debate-rankings/migrations/
 !packages/rankings/debate-rankings/migrations/**
 
@@ -143,6 +143,12 @@ patreon-downloads/
 
 # Raw Tabroom responses cached by `bun run sync-h2h-history`
 packages/rankings/debate-rankings/.cache/
+
+# Large rankings/authors snapshots live in SQL. Local copies are seed input only.
+apps/debate-web/lib/authors/authors-snapshot.json
+packages/rankings/debate-rankings/data/hs-tournament-archive.json
+packages/rankings/debate-rankings/data/college-parli-h2h.json
+packages/rankings/debate-rankings/data/npdl-rankings.json
 
 # Cloudflare Vite plugin v2 Build Output + generated types
 .cloudflare/

@@ -4,12 +4,12 @@ import { getCloudflareContext, getCorpusDBFromContext } from "@/lib/database/con
 import {
   countAuthorsSharedCiteCards,
   ensureAuthorsSharedCitesSeeded,
-  seedAuthorsSharedCitesFromBundle,
+  seedAuthorsSharedCitesFromSql,
 } from "@/lib/authors/ingest-authors-shared-cites";
 import type { CardTextBucket } from "@/lib/search/card-text-store";
 
 /**
- * Seeds journal References from `authors-snapshot.json` into Shared Cites
+ * Seeds journal References from the authors SQL tables into Shared Cites
  * (`debate_cards`) so they appear in `/api/search` / `/research/cards`.
  *
  * Does not touch the separate `/authors` tables — those stay on
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as { ensure?: boolean };
     const result = body.ensure
       ? await ensureAuthorsSharedCitesSeeded(db, { actor: email ?? "admin", textBucket })
-      : await seedAuthorsSharedCitesFromBundle(db, { actor: email ?? "admin", textBucket });
+      : await seedAuthorsSharedCitesFromSql(db, { actor: email ?? "admin", textBucket });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     console.error("Error seeding authors Shared Cites:", error);
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   }
 }
 
-/** How many Shared Cites rows currently come from the authors snapshot. */
+/** How many Shared Cites rows currently come from the authors tables. */
 export async function GET() {
   const { isAdmin } = await getAdminAccess();
   if (!isAdmin) {

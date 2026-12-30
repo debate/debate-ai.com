@@ -33,7 +33,7 @@ import {
 } from "../leaderboard/network/headToHeadSeasons"
 import type { TournamentCsvs } from "../leaderboard/network/headToHeadNetwork"
 import { currentSeasonYear } from "../leaderboard/leaderboardUtils"
-import npdlRankings from "../../data/npdl-rankings.json"
+import { readLocalNpdlRankings } from "./local-npdl-rankings"
 import { matchEntryCodes, parliTeamId } from "../leaderboard/network/parliEntryCodes"
 import {
   extinctionMatcher,
@@ -52,7 +52,6 @@ import {
   type TournamentRead,
 } from "./head-to-head-history"
 import { getTabroomCookie } from "./sync-rankings-ndca"
-import type { NpdlSeasonRankings } from "./sync-npdl-rankings"
 import {
   computeSeasonSideWinRates,
   SIDE_WIN_RATE_FORMATS,
@@ -145,7 +144,7 @@ const parliCodes: ParliCodeMatching = { matchEntryCodes, parliTeamId }
 /** The season's ranking, or `null` when its source has none. */
 async function seasonMatcher(format: HeadToHeadFormat, season: number): Promise<TeamMatcher | null> {
   if (format === "parli") {
-    const table = (npdlRankings as unknown as Record<string, NpdlSeasonRankings>)[headToHeadSeasonLabel(season)]
+    const table = readLocalNpdlRankings()[headToHeadSeasonLabel(season)]
     return table?.teams.length ? npdlMatcher(table.teams, parliCodes) : null
   }
   const entries = await extinctionSeasonRanking(client, format, season)

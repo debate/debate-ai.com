@@ -2,10 +2,14 @@
  * @fileoverview Loads `packages/rankings/debate-rankings/data` rankings JSON into D1
  * tables (NPDL, NDT, and the rest of the catalog).
  *
- * The JSON files stay the offline/sync source of truth (`bun run sync-npdl`,
+ * Most JSON files stay the offline/sync source of truth (`bun run sync-npdl`,
  * `bun run build-ndt-history`, `bun run sync-h2h-history`, …); this script
  * projects them into SQL so the Worker can serve rankings from D1 without
- * bundling the snapshots.
+ * bundling the snapshots. NPDL, HS tournament archive, and College Parli h2h
+ * snapshots are gitignored: pass a local path (`NPDL_RANKINGS_JSON`,
+ * `HS_ARCHIVE_JSON`, `COLLEGE_PARLI_H2H_JSON`) or leave the files at their
+ * usual `data/` locations. Missing optional files skip that dataset and leave
+ * existing D1 rows in place.
  *
  * Usage (from `apps/debate-web`):
  * ```
@@ -32,7 +36,17 @@ import {
   type SeasonSideWinRatesFile,
 } from "../../packages/rankings/debate-rankings/src/sync/season-side-win-rates";
 import type { NpdlSeasonRankings } from "../../packages/rankings/debate-rankings/src/sync/sync-npdl-rankings";
-import type { CollegeParliRankingsSnapshot } from "../../packages/rankings/debate-rankings/src/sync/college-parli-rankings";
+import type { CollegeParliH2hFile, CollegeParliRankingsSnapshot } from "../../packages/rankings/debate-rankings/src/sync/college-parli-rankings";
+import { buildCollegeParliRankings } from "../../packages/rankings/debate-rankings/src/sync/college-parli-rankings";
+import {
+  normalizeHsArchive,
+  type RawHsArchiveTournament,
+} from "../../packages/rankings/debate-rankings/src/history/hs-tournament-archive";
+import { buildHsArchiveSeedStatements, HS_ARCHIVE_DDL } from "../../apps/debate-web/lib/rankings/hs-archive-seed-sql";
+import {
+  buildCollegeParliH2hSeedStatements,
+  COLLEGE_PARLI_H2H_DDL,
+} from "../../apps/debate-web/lib/rankings/college-parli-h2h-sql";
 import {
   buildRankingsCatalogSeedStatements,
   RANKINGS_CATALOG_DDL,
@@ -40,6 +54,7 @@ import {
   type RankingsDataFileKind,
 } from "../../apps/debate-web/lib/rankings/rankings-catalog-seed-sql";
 import {
+  buildNdtSeedStatements,
   buildRankingsSeedStatements,
   D1_STATEMENT_LIMIT_BYTES,
   RANKINGS_DDL,
@@ -55,8 +70,25 @@ function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, "utf8")) as T;
 }
 
-function loadNpdl(): Record<string, NpdlSeasonRankings> {
-  return readJson(join(DATA_DIR, "npdl-rankings.json"));
+function optionalPath(envName: string, fallback: string): string {
+  return process.env[envName] || fallback;
+}
+
+function loadOptionalJson<T>(path: string): T | null {
+  if (!existsSync(path)) return null;
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
+function loadNpdl(): Record<string, NpdlSeasonRankings> | null {
+  return loadOptionalJson(optionalPath("NPDL_RANKINGS_JSON", join(DATA_DIR, "npdl-rankings.json")));
+}
+
+function loadHsArchive(): RawHsArchiveTournament[] | null {
+  return loadOptionalJson(optionalPath("HS_ARCHIVE_JSON", join(DATA_DIR, "hs-tournament-archive.json")));
+}
+
+function loadCollegeParliH2h(): CollegeParliH2hFile | null {
+  return loadOptionalJson(optionalPath("COLLEGE_PARLI_H2H_JSON", join(DATA_DIR, "college-parli-h2h.json")));
 }
 
 function loadNdt(): NdtSchoolHistory[] {
@@ -113,8 +145,10 @@ function loadDataFiles(kind: RankingsDataFileKind, dirName: string): Record<stri
   return out;
 }
 
-function loadCollegeParliFiles(): Record<string, string> {
-  const snapshot = readJson<CollegeParliRankingsSnapshot>(join(DATA_DIR, "college-parli-rankings.json"));
+function loadCollegeParliFiles(h2h: CollegeParliH2hFile | null): Record<string, string> {
+  const snapshot = h2h
+    ? buildCollegeParliRankings(h2h)
+    : readJson<CollegeParliRankingsSnapshot>(join(DATA_DIR, "college-parli-rankings.json"));
   const out: Record<string, string> = {
     index: JSON.stringify({
       seasons: snapshot.seasons,
@@ -131,7 +165,7 @@ function loadCollegeParliFiles(): Record<string, string> {
   return out;
 }
 
-function loadCatalog(): RankingsCatalogSeedInput {
+function loadCatalog(h2h: CollegeParliH2hFile | null): RankingsCatalogSeedInput {
   const topics = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "debate-topics.json"));
   const champions = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "debate-champions.json"));
   const tournaments = readJson<{ data: string[] }>(join(DATA_DIR, "debate-tournaments.json"));
@@ -151,7 +185,7 @@ function loadCatalog(): RankingsCatalogSeedInput {
       "head-to-head": loadDataFiles("head-to-head", "head-to-head"),
       "season-side-win-rates": loadDataFiles("season-side-win-rates", "season-side-win-rates"),
       "college-results-records": loadDataFiles("college-results-records", "college-results-records"),
-      "college-parli": loadCollegeParliFiles(),
+      "college-parli": loadCollegeParliFiles(h2h),
     },
     parliRounds: readJson<Record<string, ParliRoundsSeason>>(join(DATA_DIR, "npdl-tabroom-rounds.json")),
   };
@@ -171,7 +205,9 @@ async function applyLocally(statements: string[]) {
     authToken: process.env.DATABASE_AUTH_TOKEN,
   });
   try {
-    for (const statement of [...RANKINGS_DDL, ...RANKINGS_CATALOG_DDL]) await client.execute(statement);
+    for (const statement of [...RANKINGS_DDL, ...RANKINGS_CATALOG_DDL, ...HS_ARCHIVE_DDL, ...COLLEGE_PARLI_H2H_DDL]) {
+      await client.execute(statement);
+    }
     const chunk = 40;
     for (let i = 0; i < statements.length; i += chunk) {
       await client.batch(statements.slice(i, i + chunk), "write");
@@ -185,9 +221,11 @@ async function main() {
   const sqlOnly = process.argv.slice(2).includes("--sql-only");
   const npdl = loadNpdl();
   const ndt = loadNdt();
-  const catalog = loadCatalog();
-  const npdlSeasons = Object.keys(npdl).length;
-  const npdlRows = Object.values(npdl).reduce((n, s) => n + s.teams.length + s.schools.length, 0);
+  const h2h = loadCollegeParliH2h();
+  const hsArchive = loadHsArchive();
+  const catalog = loadCatalog(h2h);
+  const npdlSeasons = npdl ? Object.keys(npdl).length : 0;
+  const npdlRows = npdl ? Object.values(npdl).reduce((n, s) => n + s.teams.length + s.schools.length, 0) : 0;
   const h2hFiles = Object.keys(catalog.dataFiles["head-to-head"]).length;
   const sideFiles = Object.keys(catalog.dataFiles["season-side-win-rates"]).length;
   const collegeRecords = Object.keys(catalog.dataFiles["college-results-records"]).length;
@@ -198,11 +236,18 @@ async function main() {
       `topics ${catalog.debateTopics.length}+legacy; champions ${catalog.debateChampions.length}; ` +
       `tournaments ${catalog.debateTournaments.length}; side-bias ${catalog.sideBias.records.length}; ` +
       `college ${catalog.collegeParticipants.length}; h2h ${h2hFiles}; side-rates ${sideFiles}; ` +
-      `college-records ${collegeRecords}; parli ${parliSeasons}; college-parli ${collegeParliFiles}`,
+      `college-records ${collegeRecords}; parli ${parliSeasons}; college-parli ${collegeParliFiles}` +
+      `${h2h ? `; h2h ${h2h.m.length}` : "; h2h skipped (no local file)"}` +
+      `${hsArchive ? `; hs-archive ${hsArchive.length}` : "; hs-archive skipped (no local file)"}` +
+      `${npdl ? "" : "; npdl skipped (no local file)"}`,
   );
 
   // Core (NPDL/NDT) + catalog; dedupe identical DDL (both create rankings_json_seeds).
-  const all = [...buildRankingsSeedStatements(npdl, ndt), ...buildRankingsCatalogSeedStatements(catalog)];
+  const core = npdl ? buildRankingsSeedStatements(npdl, ndt) : [...RANKINGS_DDL, ...buildNdtSeedStatements(ndt)];
+  const extra: string[] = [];
+  if (hsArchive) extra.push(...HS_ARCHIVE_DDL, ...buildHsArchiveSeedStatements(normalizeHsArchive(hsArchive)));
+  if (h2h) extra.push(...COLLEGE_PARLI_H2H_DDL, ...buildCollegeParliH2hSeedStatements(h2h));
+  const all = [...core, ...buildRankingsCatalogSeedStatements(catalog), ...extra];
   const seen = new Set<string>();
   const unique: string[] = [];
   for (const statement of all) {
@@ -222,7 +267,13 @@ async function main() {
   }
 
   try {
-    const apply = unique.filter((s) => !RANKINGS_DDL.includes(s) && !RANKINGS_CATALOG_DDL.includes(s));
+    const apply = unique.filter(
+      (s) =>
+        !RANKINGS_DDL.includes(s) &&
+        !RANKINGS_CATALOG_DDL.includes(s) &&
+        !HS_ARCHIVE_DDL.includes(s) &&
+        !COLLEGE_PARLI_H2H_DDL.includes(s),
+    );
     await applyLocally(apply);
     console.log("rankings: applied to the local SQLite database");
   } catch (error) {

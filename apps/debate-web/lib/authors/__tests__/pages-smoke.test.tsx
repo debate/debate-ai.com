@@ -1,13 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { sql } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { authorsDatasetForTests } from "./authors-dataset";
+import { buildAuthorSeedStatements } from "../seed-sql";
+import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 
+const dataset = authorsDatasetForTests();
+
+let current: unknown;
 vi.mock("@/lib/database/context", () => ({
-  getDBFromContext: async () => {
-    throw new Error("no database");
-  },
-  getCorpusDBFromContext: async () => {
-    throw new Error("no database");
-  },
+  getDBFromContext: async () => current,
+  getCorpusDBFromContext: async () => current,
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -19,6 +22,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("authors pages", () => {
+  beforeEach(async () => {
+    const db = await freshSchemaDb();
+    await db.batch(buildAuthorSeedStatements(dataset).map((statement) => db.run(sql.raw(statement))) as never);
+    current = db;
+    const { resetEnsuredAuthorTables } = await import("../ensure-tables");
+    resetEnsuredAuthorTables();
+  });
+
   it("renders the index with a search result", async () => {
     const { default: Page } = await import("../../../app/authors/page");
     const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ q: "pinker" }) }));

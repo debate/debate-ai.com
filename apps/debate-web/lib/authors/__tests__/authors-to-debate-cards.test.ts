@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { AuthorsDataset } from "@debate-ai/help-docs/lib/authors/types";
-import snapshot from "../authors-snapshot.json";
+import { authorsDatasetForTests } from "./authors-dataset";
 import {
   AUTHORS_REF_SOURCE_PREFIX,
   authorsCitationCardId,
@@ -11,7 +11,7 @@ import {
   shortCiteForAuthor,
 } from "../authors-to-debate-cards";
 
-const dataset = snapshot as unknown as AuthorsDataset;
+const dataset = authorsDatasetForTests();
 
 describe("shortCiteForAuthor", () => {
   it("uses the family name and two-digit year", () => {

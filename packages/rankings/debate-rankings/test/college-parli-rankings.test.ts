@@ -72,13 +72,8 @@ describe("buildCollegeParliRankings", () => {
     expect(season.schools.map((s) => s.school).sort()).toEqual(["Rice University", "UC Berkeley"])
   })
 
-  it("rebuilds the committed snapshot from the committed h2h file", () => {
-    const h2h = JSON.parse(readFileSync(join(DATA, "college-parli-h2h.json"), "utf8")) as CollegeParliH2hFile
+  it("keeps the committed derived rankings snapshot", () => {
     const committed = JSON.parse(readFileSync(join(DATA, "college-parli-rankings.json"), "utf8")) as CollegeParliRankingsSnapshot
-    const rebuilt = buildCollegeParliRankings(h2h, { fetchedAt: committed.fetchedAt, sourceUrl: committed.sourceUrl })
-    expect(rebuilt.coverage).toEqual(committed.coverage)
-    expect(rebuilt.seasons).toEqual(committed.seasons)
-    expect(rebuilt.bySeason["2025-2026"]?.teams[0]?.debaters).toBe(committed.bySeason["2025-2026"]?.teams[0]?.debaters)
     expect(committed.coverage).toEqual({
       meetings: 4823,
       counted: 4738,

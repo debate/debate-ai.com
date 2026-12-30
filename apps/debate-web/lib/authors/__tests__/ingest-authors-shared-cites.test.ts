@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import { like } from "drizzle-orm";
+import { like, sql } from "drizzle-orm";
 import type { AuthorsDataset } from "@debate-ai/help-docs/lib/authors/types";
-import snapshot from "../authors-snapshot.json";
+import { authorsDatasetForTests } from "./authors-dataset";
 import { debateCards } from "@/lib/database/schema";
 import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 import { buildCardSearchWhere } from "@/lib/search/debate-card-search";
@@ -10,13 +10,15 @@ import {
   AUTHORS_REF_SOURCE_PREFIX,
   authorsDatasetToDebateCards,
 } from "../authors-to-debate-cards";
+import { buildAuthorSeedStatements } from "../seed-sql";
 import {
   countAuthorsSharedCiteCards,
   ensureAuthorsSharedCitesSeeded,
   seedAuthorsSharedCites,
+  seedAuthorsSharedCitesFromSql,
 } from "../ingest-authors-shared-cites";
 
-const dataset = snapshot as unknown as AuthorsDataset;
+const dataset = authorsDatasetForTests();
 
 /** Smaller fixture so SQL tests stay fast. */
 function sampleDataset(): AuthorsDataset {
@@ -89,6 +91,16 @@ describe("seedAuthorsSharedCites", () => {
     expect(again.alreadyPresent).toBe(true);
     expect(again.seeded).toBe(false);
     expect(again.cards).toBe(await countAuthorsSharedCiteCards(db));
+  });
+
+  it("ensure seeds Shared Cites from the authors SQL tables", async () => {
+    const db = await freshSchemaDb();
+    const sample = sampleDataset();
+    await db.batch(buildAuthorSeedStatements(sample).map((statement) => db.run(sql.raw(statement))) as never);
+    const seeded = await seedAuthorsSharedCitesFromSql(db, { actor: "test" });
+    expect(seeded.cards).toBe(sample.citations.length);
+    const again = await ensureAuthorsSharedCitesSeeded(db, { actor: "test" });
+    expect(again.alreadyPresent).toBe(true);
   });
 });
 

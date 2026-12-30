@@ -1,6 +1,6 @@
 /**
- * @fileoverview College Parli ranking routes seed D1 from the committed
- * snapshot when empty, then serve season and all-time lists.
+ * @fileoverview College Parli ranking routes seed D1 from h2h SQL or the
+ * derived rankings snapshot when empty, then serve season and all-time lists.
  */
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";

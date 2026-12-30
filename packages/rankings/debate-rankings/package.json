@@ -457,6 +457,8 @@
     "./src/sync/head-to-head-history.ts": "./src/sync/head-to-head-history.ts",
     "./src/sync/hs-program-records": "./src/sync/hs-program-records.ts",
     "./src/sync/hs-program-records.ts": "./src/sync/hs-program-records.ts",
+    "./src/sync/local-npdl-rankings": "./src/sync/local-npdl-rankings.ts",
+    "./src/sync/local-npdl-rankings.ts": "./src/sync/local-npdl-rankings.ts",
     "./src/sync/merge-elo": "./src/sync/merge-elo.ts",
     "./src/sync/merge-elo.ts": "./src/sync/merge-elo.ts",
     "./src/sync/ndca-champions": "./src/sync/ndca-champions.ts",

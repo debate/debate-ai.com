@@ -253,8 +253,8 @@ Also holds the school-claim rules and owner UI (`src/schools/`) that used to sit
 codes, member and logo validation, "My school" settings and the owner panel. The school profile page that
 embeds videos stays in `debate-webview`. The `/rank` panel's high-school parliamentary tab is HS Parli
 (`/rank/PARLI`, NPDL published ranks). College Parli is a separate tab (`/rank/COLLEGE-PARLI`) whose
-season and all-time team and school lists are counted NPTE head-to-head records from
-`data/college-parli-h2h.json`.
+season and all-time team and school lists are counted NPTE head-to-head records
+stored in D1 (`college_parli_h2h` and `rankings_data_files`).
 
 ## debate-reading-mode
 

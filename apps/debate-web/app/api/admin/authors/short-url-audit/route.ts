@@ -3,7 +3,7 @@
  * list short URLs, classify books vs has-URL vs no-URL, validate short links,
  * and attempt to find URLs where missing (Open Library / Crossref).
  *
- * `GET` → audit from the authors snapshot (no network).
+ * `GET` → audit from the authors SQL tables (no network).
  * `POST { action: "validate", urls?: string[], timeoutMs? }` → check short (or
  * listed) URLs.
  * `POST { action: "find", citationIds?: string[], limit?, timeoutMs? }` → try
@@ -14,7 +14,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildCitationUrlAudit } from "@debate-ai/help-docs/lib/authors/short-url-audit";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { loadAuthorsSnapshot } from "@/lib/authors/author-repository";
+import { getDBFromContext } from "@/lib/database/context";
+import { loadAuthorsDatasetFromDb } from "@/lib/authors/load-authors-dataset";
 import { checkCitationUrl, findCitationUrl } from "@/lib/authors/short-url-check";
 
 const DEFAULT_VALIDATE_LIMIT = 25;
@@ -30,13 +31,17 @@ async function requireEditor() {
   return null;
 }
 
-/** Snapshot audit: short URLs, books, has-URL, no-URL. */
+async function loadDataset() {
+  return loadAuthorsDatasetFromDb(await getDBFromContext());
+}
+
+/** SQL audit: short URLs, books, has-URL, no-URL. */
 export async function GET() {
   const denied = await requireEditor();
   if (denied) return denied;
 
   try {
-    const dataset = await loadAuthorsSnapshot();
+    const dataset = await loadDataset();
     const audit = buildCitationUrlAudit(dataset.citations);
     return NextResponse.json({
       ok: true,
@@ -108,7 +113,7 @@ export async function POST(request: NextRequest) {
   );
 
   try {
-    const dataset = await loadAuthorsSnapshot();
+    const dataset = await loadDataset();
     const audit = buildCitationUrlAudit(dataset.citations);
 
     if (action === "validate") {

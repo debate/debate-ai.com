@@ -34,7 +34,7 @@ TABROOM_API_KEY='…' bun run sync-side-win-rates -- \
 Formats: `college`, `pf`, `ld`, `policy`, `parli`. Default CLI format is still
 `college` (prior seasons). The admin panel defaults to all five formats, last
 10 prior seasons, top 100, Tabroom + Extinction.GG sources on. Parli rankings
-come from NPDL (D1 or bundled `npdl-rankings.json`), not Extinction.GG.
+come from NPDL (D1), not Extinction.GG.
 
 Without a Tabroom session the admin UI fails clearly: save a login under
 **Admin → Service logins**, or set the Worker secret `TABROOM_API_KEY`
