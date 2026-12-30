@@ -1326,3 +1326,50 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   color: var(--pmd-c-text);
   border-right-color: var(--pmd-c-border-soft);
 }
+
+/* Main (Debate tab): no split chevrons, tighter spacing, larger icons and a
+   clear hover. The hidden chevrons stay in the DOM; a right-click on the
+   button opens the same menu (installRibbonMenus). */
+#ribbon.dec-ribbon .ribbon-group-home-main .ribbon-split-stack > .ribbon-split > .ribbon-flyout-trigger {
+  display: none;
+}
+
+#ribbon.dec-ribbon .ribbon-group-home-main > .ribbon-group-controls {
+  gap: 0.125rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-home-main .ribbon-home-cluster:not(.ribbon-group-search) {
+  gap: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group-home-main .ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.1875rem;
+  border-radius: calc(var(--radius, 0.5rem) - 2px);
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+#ribbon.dec-ribbon .ribbon-group-home-main .ribbon-cmd-btn .pmd-icon,
+#ribbon.dec-ribbon .ribbon-group-home-main .ribbon-cmd-btn .ribbon-verbatim-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  transition: transform 120ms ease;
+}
+
+#ribbon.dec-ribbon .ribbon-group-home-main .ribbon-cmd-btn[data-slot="button"][data-slot="button"]:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+#ribbon.dec-ribbon .ribbon-group-home-main .ribbon-cmd-btn:hover :is(.pmd-icon, .ribbon-verbatim-icon) {
+  transform: scale(1.08);
+}
+
+#ribbon.dec-ribbon .ribbon-group-home-main .ribbon-cmd-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}

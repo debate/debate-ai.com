@@ -242,7 +242,6 @@ describe("icon-only command buttons", () => {
       "speech-new-btn",
       "cite-btn",
       "read-mode-btn",
-      "reference-btn",
     ]) {
       const btn = host.querySelector(`#${id}`)!;
       expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
@@ -297,7 +296,6 @@ describe("icon-only command buttons", () => {
       "Document",
       "Numbering",
       "Reading",
-      "Chrome",
       "Custom",
     ]);
     expect([...host.querySelectorAll("#comments-ops-panel button")].map((b) => b.id)).toEqual(["comments-add-btn", "add-note-btn"]);
@@ -522,5 +520,31 @@ describe("menu bar categories", () => {
     expect(shown).toEqual(expect.arrayContaining(["File", "Card", "Edit", "Format", "View"]));
     expect(shown).not.toContain("Plugins");
     expect(shown).not.toContain("Workspace");
+  });
+});
+
+describe("Main group and removed Chrome group", () => {
+  it("drops Round Mode and Keyboard shortcuts but keeps the hidden settings button", () => {
+    const host = document.createElement("div");
+    host.innerHTML = RIBBON_HTML;
+    expect(host.querySelector("#reference-btn")).toBeNull();
+    expect(host.querySelector(".ribbon-right-grid")).toBeNull();
+    expect(host.querySelector('[aria-label="Chrome"]')).toBeNull();
+    const settings = host.querySelector<HTMLElement>("#settings-btn");
+    expect(settings).not.toBeNull();
+    expect(settings!.closest("[hidden]")).not.toBeNull();
+  });
+
+  it("keeps every Main menu reachable after the chevrons are hidden", () => {
+    const host = document.createElement("div");
+    host.innerHTML = RIBBON_HTML;
+    const main = host.querySelector<HTMLElement>('.ribbon-group-home-main')!;
+    const stacks = [...main.querySelectorAll<HTMLElement>(".ribbon-split-stack")];
+    expect(stacks.length).toBeGreaterThan(0);
+    for (const stack of stacks) {
+      const trigger = stack.querySelector<HTMLElement>(":scope > .ribbon-split > .ribbon-flyout-trigger");
+      const menuId = trigger?.getAttribute("data-ribbon-flyout");
+      expect(menuId && host.querySelector(`#${menuId}`), stack.innerHTML.slice(0, 60)).toBeTruthy();
+    }
   });
 });

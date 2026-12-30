@@ -429,20 +429,38 @@ export function installRibbonMenus(root: ParentNode = document): () => void {
     const trigger = target.closest<HTMLElement>("[data-ribbon-flyout]");
     if (trigger && ribbon.contains(trigger)) {
       event.preventDefault();
-      const menuId = trigger.getAttribute("data-ribbon-flyout");
-      const menu = menuId ? root.querySelector<HTMLElement>(`#${menuId}`) : null;
-      const open = menu != null && menu.hidden;
-      closeAll(root);
-      if (menu && open) {
-        menu.hidden = false;
-        trigger.setAttribute("aria-expanded", "true");
-        placeFlyout(menu, trigger);
-        void refreshFlyoutAvailability(menu).then(() => placeFlyout(menu, trigger));
-      }
+      toggleFlyout(trigger, trigger);
       return;
     }
 
     if (!target.closest(".ribbon-flyout")) closeAll(root);
+  };
+
+  /** Open (or close, if already open) `trigger`'s menu, pinned under `anchor`. */
+  const toggleFlyout = (trigger: HTMLElement, anchor: HTMLElement): void => {
+    const menuId = trigger.getAttribute("data-ribbon-flyout");
+    const menu = menuId ? root.querySelector<HTMLElement>(`#${menuId}`) : null;
+    const open = menu != null && menu.hidden;
+    closeAll(root);
+    if (menu && open) {
+      menu.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      placeFlyout(menu, anchor);
+      void refreshFlyoutAvailability(menu).then(() => placeFlyout(menu, anchor));
+    }
+  };
+
+  /** Main hides the split buttons' chevrons: a right-click on the button
+   *  opens the same menu (every split button answers it, chevron or not). */
+  const onContextMenu = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const stack = target.closest<HTMLElement>(".ribbon-split-stack");
+    if (!stack || !ribbon.contains(stack) || target.closest(".ribbon-flyout")) return;
+    const trigger = stack.querySelector<HTMLElement>(":scope > .ribbon-split > .ribbon-flyout-trigger");
+    if (!trigger) return;
+    event.preventDefault();
+    toggleFlyout(trigger, stack);
   };
 
   const onKey = (event: Event): void => {
@@ -450,6 +468,7 @@ export function installRibbonMenus(root: ParentNode = document): () => void {
   };
 
   for (const el of controls) el.addEventListener("click", onClick);
+  ribbon.addEventListener("contextmenu", onContextMenu);
   const stopFormat = installStandardFormatControls(ribbon instanceof Element ? ribbon : document.body);
   const onDocClick = (event: Event): void => {
     const target = event.target;
@@ -460,6 +479,7 @@ export function installRibbonMenus(root: ParentNode = document): () => void {
   document.addEventListener("keydown", onKey);
   uninstall = () => {
     for (const el of controls) el.removeEventListener("click", onClick);
+    ribbon.removeEventListener("contextmenu", onContextMenu);
     document.removeEventListener("click", onDocClick);
     document.removeEventListener("keydown", onKey);
     closeAll(root);
