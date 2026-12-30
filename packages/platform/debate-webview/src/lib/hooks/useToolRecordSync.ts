@@ -44,8 +44,10 @@ import {
   type ToolRecordHydrationResult,
 } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror"
 import {
+  listToolRecordChangesOnClose,
   markToolRecordsSynced,
   notePendingToolRecordChanges,
+  rememberMergedToolRecords,
   rememberOpenedToolRecords,
   resetToolRecordAutoSync,
   startToolRecordAutoSync,
@@ -232,6 +234,7 @@ export function useToolRecordSync(): ToolRecordSyncState {
         const result = await hydrateToolRecords(collection.key, {
           accountId: accountIdRef.current,
           before: toolRecordsBeforeMerge(collection.key),
+          onMerged: (records) => rememberMergedToolRecords(collection.key, records),
         })
         merged.push(result)
         markToolRecordCollectionPulled(collection.key, result.synced)
@@ -273,6 +276,11 @@ export function useToolRecordSync(): ToolRecordSyncState {
       endToolRecordPrefetch()
     }
   }, [isAuthenticated, isLoading, resyncNonce])
+
+  // Until the watcher below takes over, a page that is hidden or closed still
+  // has to list its edits, or the next load replaces them with older copies.
+  const merging = isLoading || (isAuthenticated && !reconciled)
+  useEffect(() => (merging ? listToolRecordChangesOnClose() : undefined), [merging])
 
   // Watch for local changes only once the merge has baselined every store.
   // Started here rather than alongside `setToolRecordSyncEnabled` because a
