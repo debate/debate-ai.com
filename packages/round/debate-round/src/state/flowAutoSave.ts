@@ -59,6 +59,7 @@ export function createFlowAutoSaver(deps: FlowAutoSaveDeps = {}): FlowAutoSaver 
     getUpdatedAt: getFlowAccountUpdatedAt,
     recordSaved: recordFlowSavedToAccount,
     recordRemoved: recordFlowRemovedFromAccount,
+    kind: "flows",
     getMode: deps.getMode ?? readFlowAutoSaveMode,
     delayMs: deps.delayMs,
   });

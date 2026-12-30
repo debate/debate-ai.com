@@ -241,7 +241,21 @@ shared rules:
   a 409 against this browser's own copy. The saver keeps the content hash of
   each unanswered attempt; on a conflict it reads the account's copy and, if the
   hash matches one, takes that copy's `updatedAt` as the base. Any other copy
-  is a real conflict and is left alone.
+  is a real conflict and is left alone. Attempts are noted in `localStorage`
+  before they are sent (`debate:account-unanswered-saves`,
+  `state/unansweredSaves.ts`, device-local), so the next page knows them too. When
+  the account lists a version this browser has no baseline for and such an attempt
+  is on record, `restoreAccountBaselines` reads the account's copy, and
+  `adoptUnansweredFlowSave` / `adoptUnansweredRoundSave` make it the baseline if it
+  is what was sent. A saver only counts attempts stored before it was made as its
+  own, so it never takes another open tab's save for its own.
+- **Leaving the page.** When the page is hidden or closed (`visibilitychange`,
+  `pagehide`), `leave()` sends every waiting item at once instead of after the 5
+  seconds. Requests use `keepalive` while no more than 30,000 bytes of them are in
+  flight (`round/keepalive-put.ts`); a bigger one is an ordinary request. An item
+  with a save under way waits for it. `useAccountAutoSave` first waits for
+  `settleBulkWrites`, so the account never gets an edit this browser hasn't stored:
+  the next visit would save the older local copy over it.
 - **Removed elsewhere.** An item with status `"unsaved"` is sent with
   `requireExisting`, which makes the `PUT` routes update only: if the row is gone
   they answer 410 instead of creating it. The saver then records status
@@ -297,6 +311,7 @@ shared rules:
 
 Tests: `test/flowAutoSave.test.ts`, `test/roundAutoSave.test.ts`,
 `test/useFlowAutoSave.test.tsx`, `test/flowAccountStatus.test.ts`,
+`test/leaveAutoSave.test.ts`, `test/unansweredSaves.test.ts`, `test/keepalivePut.test.ts`,
 `test/restoreAccountBaselines.test.ts`, `test/keepRestoringAccountBaselines.test.tsx`,
 `test/FlowHistoryDialog.test.tsx` (alongside auto-save),
 `test/DebateRoundPanel.test.tsx` (round auto-save), and in `apps/debate-web/lib/api/__tests__`
@@ -310,11 +325,10 @@ and a tab left open while another tab signs in to a different account files a re
 the old one until it lists again. Loading a saved round doesn't replace or compare a flow
 this browser already has, so one with no baseline here still auto-saves only after a
 manual save, or after loading that flow itself. While the account can't be reached after a reload,
-flows and rounds show no account marker, and nothing says that auto-save is waiting. Unanswered attempts are kept in
-memory, so after a reload a save whose answer was lost shows no account marker
-until the item is saved from Flow History. Closing the tab doesn't flush the last 5 seconds of edits: a request
-cut off by the close could land unconfirmed the same way. They stay on the
-device and are saved the next time the app is open.
+flows and rounds show no account marker, and nothing says that auto-save is waiting. An edit made as the page closes can still miss the account: when its flow is over
+30,000 bytes, when the browser is offline, or when IndexedDB is still storing it. It
+is then saved the next time the app is open, if this browser stored it. A refused save
+that arrives after the page closed isn't reported until then either.
 
 ### Removing a saved round with its flows
 

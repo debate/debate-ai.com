@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview `useFlowAutoSave`: wiring of the debounced saver to the
- * auto-save preference — schedule on flow changes, retry when back online,
+ * auto-save preference — schedule on flow changes, retry when back online, send at once when the page is left,
  * flush then dispose on unmount while enabled, dispose (not flush) when switched off, and no saver while off.
  * The saver is a fake; the preference store is real.
  */
@@ -9,16 +9,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const saver = vi.hoisted(() => ({
-  created: [] as { schedule: any; flush: any; retry: any; dispose: any }[],
+  created: [] as { schedule: any; flush: any; retry: any; leave: any; dispose: any }[],
 }))
 vi.mock("../src/state/flowAutoSave", () => ({
   createFlowAutoSaver: () => {
-    const s = { schedule: vi.fn(), flush: vi.fn(async () => []), retry: vi.fn(), dispose: vi.fn() }
+    const s = { schedule: vi.fn(), flush: vi.fn(async () => []), retry: vi.fn(), leave: vi.fn(), dispose: vi.fn() }
     saver.created.push(s)
     return s
   },
 }))
 
+import {
+  configureBulkStorage,
+  resetBulkStorageForTests,
+  setBulkItem,
+} from "@debate-ai/research-evidence/src/account-sync/bulk-storage"
 import { useFlowAutoSave } from "../src/state/useFlowAutoSave"
 import { setFlowAutoSaveMode } from "../src/state/flowAutoSaveSettings"
 import type { Flow } from "../src/types/flow"
@@ -62,6 +67,44 @@ describe("useFlowAutoSave", () => {
     h.unmount()
     window.dispatchEvent(new Event("online"))
     expect(saver.created[0].retry).toHaveBeenCalledTimes(1)
+  })
+
+  it("sends what is waiting when the page is hidden or closed, until unmounted", async () => {
+    const h = await renderHook((f: Flow[]) => useFlowAutoSave(f), flows(1))
+    const visibility = vi.spyOn(document, "visibilityState", "get")
+    visibility.mockReturnValue("visible")
+    await run(() => void document.dispatchEvent(new Event("visibilitychange")))
+    expect(saver.created[0].leave).not.toHaveBeenCalled()
+    visibility.mockReturnValue("hidden")
+    await run(() => void document.dispatchEvent(new Event("visibilitychange")))
+    expect(saver.created[0].leave).toHaveBeenCalledTimes(1)
+    await run(() => void window.dispatchEvent(new Event("pagehide")))
+    expect(saver.created[0].leave).toHaveBeenCalledTimes(2)
+    h.unmount()
+    await run(() => void window.dispatchEvent(new Event("pagehide")))
+    expect(saver.created[0].leave).toHaveBeenCalledTimes(2)
+    visibility.mockRestore()
+  })
+
+  it("waits for this browser to store the flows before sending them on the way out", async () => {
+    let stored = () => {}
+    configureBulkStorage({
+      primary: {
+        getMany: async () => ({}),
+        set: () => new Promise<void>((resolve) => (stored = resolve)),
+        remove: async () => {},
+      },
+    })
+    try {
+      await renderHook((f: Flow[]) => useFlowAutoSave(f), flows(1))
+      setBulkItem("flows", "[]")
+      await run(() => void window.dispatchEvent(new Event("pagehide")))
+      expect(saver.created[0].leave).not.toHaveBeenCalled()
+      await run(() => stored())
+      expect(saver.created[0].leave).toHaveBeenCalledTimes(1)
+    } finally {
+      resetBulkStorageForTests()
+    }
   })
 
   it("creates no saver while the mode is off", async () => {

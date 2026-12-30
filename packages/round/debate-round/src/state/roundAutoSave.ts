@@ -47,6 +47,7 @@ export function createRoundAutoSaver(deps: RoundAutoSaveDeps = {}): RoundAutoSav
     getUpdatedAt: getRoundAccountUpdatedAt,
     recordSaved: recordRoundSavedToAccount,
     recordRemoved: recordRoundRemovedFromAccount,
+    kind: "rounds",
     getMode: deps.getMode ?? readFlowAutoSaveMode,
     delayMs: deps.delayMs,
   });

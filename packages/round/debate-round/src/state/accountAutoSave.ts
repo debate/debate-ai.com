@@ -22,13 +22,22 @@
  * Such a save may have landed with only its answer lost. The next attempt then
  * conflicts with this browser's own copy, so on a conflict the saver reads the
  * account's copy and, when it is exactly what an unanswered attempt sent,
- * adopts it as the base version instead of reporting a conflict.
+ * adopts it as the base version instead of reporting a conflict. Attempts are
+ * noted in localStorage before they are sent (`state/unansweredSaves.ts`), so
+ * this also works for one made by the page before a reload.
+ *
+ * `leave()` is for a page being hidden or closed: it sends every waiting item
+ * at once, in requests that can outlive the page, since nothing would be left
+ * to run the debounce or to save them one after another. The caller first makes
+ * sure this browser has stored the items itself: an account copy newer than the
+ * one here would be overwritten by the older one on the next visit.
  *
  * @module state/accountAutoSave
  */
 
 import type { FlowAccountStatus } from "./flowAccountStatus";
 import type { FlowAutoSaveMode } from "./flowAutoSaveSettings";
+import { forgetUnansweredSaves, listUnansweredSaves, noteUnansweredSave, type AccountItemKind } from "./unansweredSaves";
 
 export const AUTO_SAVE_DELAY_MS = 5000;
 /** Wait before the first retry of a failed save; doubles after each failed retry. */
@@ -45,10 +54,14 @@ export interface AccountSaveOptions {
   baseUpdatedAt: string | null;
   /** Refuse (410) rather than create the row when the account no longer has the item. */
   requireExisting: boolean;
+  /** Set when the page is going away: the request should finish without it. */
+  keepalive?: boolean;
 }
 
 /** What the saver needs to know about one kind of account item. */
 export interface AccountAutoSaveAdapter<T extends { id: number }> {
+  /** Which ids these are: flow and round ids come from separate counters. */
+  kind: AccountItemKind;
   save: (item: T, opts: AccountSaveOptions) => Promise<AccountSaveResult>;
   /** Reads the account's copy of an item; `null` when there is none. */
   fetchSaved: (id: number) => Promise<T | null>;
@@ -72,6 +85,8 @@ export interface AccountAutoSaver<T> {
   flush: () => Promise<number[]>;
   /** Tries again now if a save is waiting to be retried; otherwise does nothing. */
   retry: () => void;
+  /** The page is being hidden or closed: sends every waiting item now, without waiting for one to finish before the next. */
+  leave: () => void;
   /** Cancels any pending save or retry, for good. A run already started finishes but is not retried. */
   dispose: () => void;
 }
@@ -90,7 +105,8 @@ export function isTransientFailure(error: unknown): boolean {
 }
 
 export function createAccountAutoSaver<T extends { id: number }>(adapter: AccountAutoSaveAdapter<T>): AccountAutoSaver<T> {
-  const { save, fetchSaved, shouldSave, hash: hashOf, getStatus, getUpdatedAt, recordSaved, recordRemoved, getMode } = adapter;
+  const { kind, save, fetchSaved, shouldSave, hash: hashOf, getStatus, getUpdatedAt, recordSaved, recordRemoved, getMode } =
+    adapter;
   const delayMs = adapter.delayMs ?? AUTO_SAVE_DELAY_MS;
   let latest: readonly T[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -101,9 +117,15 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
   /** The last attempt that was refused or conflicted (its content hash and base version), by item id. */
   const blocked = new Map<number, string>();
   /** Content hash of the last attempt that failed for a passing reason, by item id. */
-  let failed = new Map<number, string>();
-  /** Content hashes of attempts that never got a clear answer, so may have landed, by item id. */
-  const unanswered = new Map<number, Set<string>>();
+  const failed = new Map<number, string>();
+  /**
+   * Content hashes of attempts that never got a clear answer, so may have landed, by item id. Starts from those
+   * stored by the time this saver was made (by the page before a reload). Later ones from another tab are left out:
+   * taking its save for ours would overwrite it.
+   */
+  const unanswered = new Map([...listUnansweredSaves(kind)].map(([id, hashes]) => [id, new Set(hashes)]));
+  /** Items with a save under way. */
+  const inFlight = new Set<number>();
 
   const clearTimer = () => {
     if (timer !== null) clearTimeout(timer);
@@ -115,67 +137,120 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
     retryTimer = null;
   };
 
+  const attemptKey = (item: T, hash: string) => `${getUpdatedAt(item) ?? ""} ${hash}`;
+
+  const unansweredOf = (id: number): Set<string> => {
+    let sent = unanswered.get(id);
+    if (!sent) {
+      sent = new Set();
+      unanswered.set(id, sent);
+    }
+    return sent;
+  };
+
+  /** Every attempt of this item is settled: the account's answer was clear. */
+  const settle = (id: number) => {
+    forgetUnansweredSaves(kind, id, unansweredOf(id));
+    unanswered.delete(id);
+  };
+
   /** Saves one item, first adopting the account's copy as the base if it is our own unanswered save. */
-  const saveOne = async (item: T): Promise<"saved" | "conflict"> => {
+  const saveOne = async (item: T, hash: string, keepalive: boolean): Promise<"saved" | "conflict"> => {
+    const leaving = keepalive ? { keepalive } : {};
+    const sent = [...unansweredOf(item.id)];
+    const note = () => {
+      unansweredOf(item.id).add(hash);
+      noteUnansweredSave(kind, item.id, hash);
+    };
+    note();
     const result = await save(item, {
       baseUpdatedAt: getUpdatedAt(item),
       requireExisting: getStatus(item) === "unsaved",
+      ...leaving,
     });
     if (!result.conflict) {
       recordSaved(item, result.summary.updatedAt);
       return "saved";
     }
-    const sent = unanswered.get(item.id);
-    if (!sent) return "conflict";
+    if (sent.length === 0) return "conflict";
     const accountCopy = await fetchSaved(item.id);
-    if (!accountCopy || !sent.has(hashOf(accountCopy))) return "conflict";
+    if (!accountCopy || !sent.includes(hashOf(accountCopy))) return "conflict";
     recordSaved(accountCopy, result.current.updatedAt);
     if (getStatus(item) === "saved") return "saved";
-    const again = await save(item, { baseUpdatedAt: result.current.updatedAt, requireExisting: true });
+    note();
+    const again = await save(item, { baseUpdatedAt: result.current.updatedAt, requireExisting: true, ...leaving });
     if (again.conflict) return "conflict";
     recordSaved(item, again.summary.updatedAt);
     return "saved";
   };
 
-  const run = async (retryFailed: boolean): Promise<number[]> => {
-    const saved: number[] = [];
-    // Rebuilt each run, so an item since saved, archived or closed stops being retried.
-    const stillFailed = new Map<number, string>();
-    const mode = getMode();
-    if (mode !== "off") {
-      for (const item of latest) {
-        const status = getStatus(item);
-        if (status === "saved" || !shouldSave(item, status, mode)) continue;
-        const hash = hashOf(item);
-        const attempt = `${getUpdatedAt(item) ?? ""} ${hash}`;
-        if (blocked.get(item.id) === attempt) continue;
-        if (!retryFailed && failed.get(item.id) === hash) {
-          stillFailed.set(item.id, hash);
-          continue;
-        }
-        try {
-          if ((await saveOne(item)) === "saved") {
-            blocked.delete(item.id);
-            saved.push(item.id);
-          } else {
-            blocked.set(item.id, attempt);
-          }
-          unanswered.delete(item.id);
-        } catch (error) {
-          if (failureStatus(error) === 410) {
-            recordRemoved(item);
-            blocked.delete(item.id);
-            unanswered.delete(item.id);
-          } else if (isTransientFailure(error)) {
-            stillFailed.set(item.id, hash);
-            unanswered.set(item.id, (unanswered.get(item.id) ?? new Set()).add(hash));
-          } else {
-            blocked.set(item.id, attempt);
-          }
+  /** Saves one item and files the outcome. Resolves to whether it was saved; never rejects. */
+  const attemptSave = async (item: T, hash: string, keepalive: boolean): Promise<boolean> => {
+    const attempt = attemptKey(item, hash);
+    const sentBefore = unansweredOf(item.id).has(hash);
+    inFlight.add(item.id);
+    try {
+      const outcome = await saveOne(item, hash, keepalive);
+      if (outcome === "saved") blocked.delete(item.id);
+      else blocked.set(item.id, attempt);
+      failed.delete(item.id);
+      settle(item.id);
+      return outcome === "saved";
+    } catch (error) {
+      if (failureStatus(error) === 410) {
+        recordRemoved(item);
+        blocked.delete(item.id);
+        failed.delete(item.id);
+        settle(item.id);
+      } else if (isTransientFailure(error)) {
+        failed.set(item.id, hash);
+      } else {
+        blocked.set(item.id, attempt);
+        failed.delete(item.id);
+        // Refused, so this one didn't land. Earlier ones still may have.
+        if (!sentBefore) {
+          unansweredOf(item.id).delete(hash);
+          forgetUnansweredSaves(kind, item.id, [hash]);
         }
       }
+      return false;
+    } finally {
+      inFlight.delete(item.id);
     }
-    failed = stillFailed;
+  };
+
+  /** The item's content hash if it should be sent now, else `null`. */
+  const hashToSend = (item: T, mode: FlowAutoSaveMode): string | null => {
+    const status = getStatus(item);
+    if (status === "saved" || !shouldSave(item, status, mode)) {
+      // Saved, archived or removed since: nothing left to retry.
+      failed.delete(item.id);
+      return null;
+    }
+    const hash = hashOf(item);
+    return blocked.get(item.id) === attemptKey(item, hash) ? null : hash;
+  };
+
+  const run = async (retryFailed: boolean): Promise<number[]> => {
+    const saved: number[] = [];
+    const mode = getMode();
+    if (mode === "off") {
+      failed.clear();
+    } else {
+      const ids = latest.map((item) => item.id);
+      const open = new Set(ids);
+      for (const id of failed.keys()) if (!open.has(id)) failed.delete(id);
+      for (const id of ids) {
+        // `leave()` is sending it; it queued another run for anything newer.
+        if (inFlight.has(id)) continue;
+        // Read now, not when the run began: `leave()` may have saved a newer version since, and this one would undo it.
+        const item = latest.find((candidate) => candidate.id === id);
+        if (!item) continue;
+        const hash = hashToSend(item, mode);
+        if (hash === null || (!retryFailed && failed.get(item.id) === hash)) continue;
+        if (await attemptSave(item, hash, false)) saved.push(item.id);
+      }
+    }
     armRetry();
     return saved;
   };
@@ -219,6 +294,32 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
       clearRetryTimer();
       retryDelayMs = AUTO_SAVE_RETRY_MS;
       void start(true);
+    },
+    leave() {
+      const mode = getMode();
+      if (disposed || mode === "off") return;
+      clearTimer();
+      const sending: Promise<unknown>[] = [];
+      let skipped = false;
+      for (const item of latest) {
+        const hash = hashToSend(item, mode);
+        if (hash === null) continue;
+        // Two saves on one base version can't both land, so the newer one waits.
+        if (inFlight.has(item.id)) skipped = true;
+        else sending.push(attemptSave(item, hash, true));
+      }
+      if (sending.length > 0) {
+        // Later runs wait for these, as they do for each other.
+        const current = Promise.all([running ?? Promise.resolve([]), ...sending]).then(() => {
+          armRetry();
+          return [];
+        });
+        running = current;
+        void current.then(() => {
+          if (running === current) running = null;
+        });
+      }
+      if (skipped) void start(false);
     },
     dispose() {
       disposed = true;
