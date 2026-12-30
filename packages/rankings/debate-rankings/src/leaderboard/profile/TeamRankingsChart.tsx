@@ -202,12 +202,35 @@ export function TeamRankingsChart({
   const latest = points[points.length - 1]!
   const heightClass = teamRankingsChartHeightClass(points.length, compact)
 
+  // One live point is a strip, not a plot. A chart beside the radar leaves a
+  // tall empty column under a single dot.
+  if (single) {
+    return (
+      <section
+        aria-label="Ranking progress"
+        className={compact ? "min-w-0 px-3 py-1.5" : "border-t px-4 py-2"}
+        data-testid="team-rankings-chart"
+        data-chart-size="single"
+        data-point-count={1}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Ranking progress
+          </h3>
+          <span className="text-xs tabular-nums text-muted-foreground">
+            Current ranking · {formatSiteRating(latest.rating)} · #{latest.rank}
+          </span>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section
       aria-label="Ranking progress"
-      className={compact ? "min-w-0 self-start px-3 py-1" : "border-t px-4 py-2"}
+      className={compact ? "min-w-0 px-3 py-1" : "border-t px-4 py-2"}
       data-testid="team-rankings-chart"
-      data-chart-size={single ? "single" : "history"}
+      data-chart-size="history"
       data-point-count={points.length}
     >
       <div className={`${compact ? "mb-0" : "mb-1"} flex flex-wrap items-baseline justify-between gap-2`}>
@@ -216,7 +239,6 @@ export function TeamRankingsChart({
         </h3>
         <span className="text-xs tabular-nums text-muted-foreground">
           {savedLabel}
-          {single ? ` · ${formatSiteRating(latest.rating)} · #${latest.rank}` : ""}
         </span>
       </div>
       {showRankSeries && (

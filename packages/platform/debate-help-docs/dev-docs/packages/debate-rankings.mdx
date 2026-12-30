@@ -50,8 +50,9 @@ from school-seasons / Extinction, the same table past-only HS team pages show â€
 LD and Policy profiles keep prior seasons visible. Team pages also chart ranking progress
 (`TeamRankingsChart`) from the weekly Elo snapshots (`/api/rankings/elo-history`: ISO week in
 `month`, site-scale rating, rank) plus the live ranking as the last point; hovering a point shows
-that week's score and rank. The chart plots both series and stays short, especially when only the
-current ranking is available. The daily rankings cron saves one snapshot per ISO week into the
+that week's score and rank. The chart plots both series and stays short. With only the current
+ranking it is a one-line strip and draws no plot, so the team header is not a tall empty panel
+beside the radar. The daily rankings cron saves one snapshot per ISO week into the
 existing `elo_monthly_snapshots` table. The history route also saves the current week for the
 requested dataset when that cron has not run yet. Legacy `YYYY-MM` rows still read. Missing or
 failed history still plots the current ranking, and a non-finite current rating hides the chart

@@ -397,6 +397,7 @@ describe("TeamProfilePage", () => {
     expect(emptyHistory).not.toBeNull();
     expect(emptyHistory?.textContent).toContain("Current ranking");
     expect(emptyHistory?.getAttribute("data-chart-size")).toBe("single");
+    expect(emptyHistory?.querySelector("[data-slot=chart]")).toBeNull();
     expect(view.container.querySelector('[data-testid="elo-sparkline"]')).toBeNull();
     await view.unmount();
 
