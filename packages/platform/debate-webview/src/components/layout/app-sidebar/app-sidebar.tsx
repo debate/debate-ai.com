@@ -52,11 +52,11 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  *   sections — on every route but the editor docs rail and the Teamwork
  *   secondary column. The site links that used to sit under it as a footer
  *   row are a submenu of the account menu now (`nav-user.tsx`).
- * - **The help docs' page tree** on `/docs` ({@link DOCS_SIDEBAR_SLOT_ID}),
- *   at the bottom of the column, below the tool sections' Debates
- *   category. Off /docs the tree ends in a collapsed "Learning" section listing
- * every docs page instead (`DocsNavTree`). Settings is a button leading
- * the row (`SidebarSettingsButton`).
+ * - **The help docs' page tree** on `/docs` ({@link DOCS_SIDEBAR_SLOT_ID}) is
+ *   the whole column: the docs' own Learn section and pages, with no app dock
+ *   and no tool sections above it. Off /docs the tree ends in a collapsed
+ *   "Learning" section listing every docs page instead (`DocsNavTree`).
+ *   Settings is a button leading the row (`SidebarSettingsButton`).
  */
 export function AppSidebar({
   docsPanels: allowDocsPanels = true,
@@ -82,18 +82,20 @@ export function AppSidebar({
   onCollapseToRail?: () => void
 } = {}) {
   const pathname = usePathname()
+  const docsPath = isDocsPath(pathname)
   const docsPanels = allowDocsPanels && showsReasonDocsPanels(pathname)
   const cardsWorkspace = isCardsWorkspacePath(pathname)
   const secondarySectionNav = teamworkNav || practiceNav
   // Shared Cites keeps the tool tree under the docs panels; editor routes and
-  // the Teamwork / Practice secondary columns still swap the tree out.
-  const showLibraryTree = (!docsPanels || cardsWorkspace) && !secondarySectionNav
+  // the Teamwork / Practice secondary columns still swap the tree out. /docs
+  // is the docs tree alone: no app dock, no tool sections.
+  const showLibraryTree = !docsPath && (!docsPanels || cardsWorkspace) && !secondarySectionNav
 
   return (
     <>
       {/* The Teamwork / Practice section list is the whole column beside the
           rail; the dock would sit on top of it as a second app bar. */}
-      {!secondarySectionNav && (
+      {!secondarySectionNav && !docsPath && (
         <ChromeErrorBoundary label="CategoryDock">
           <CategoryDock embedded />
         </ChromeErrorBoundary>
