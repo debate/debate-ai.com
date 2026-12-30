@@ -59,6 +59,8 @@ export interface AccountDeleteQueue {
   request(ids: readonly string[], deletedAt?: number): void
   /** Keeps `id` in the account after all: it was saved again. */
   cancel(id: string): void
+  /** Whether a delete of `id` made in this browser, on any account, is still unconfirmed. */
+  has(id: string): boolean
   /** Nobody is signed in, so there is no account copy: later deletes record nothing. */
   markSignedOut(): void
   /** The account couldn't be fetched. Deletes made on this page, before or after, are reported as failed. */
@@ -143,6 +145,7 @@ export function createAccountDeleteQueue(
       // While the account isn't known, forget every copy: undoing a delete is safer than deleting a saved record.
       pending.delete(id, account ?? undefined)
     },
+    has: (id) => pending.has(id),
     markSignedOut: () => {
       session = "signed-out"
       // A login that expired before a retry: those deletes still haven't happened.

@@ -362,7 +362,7 @@ describe("TopicSprintPanel scheduled sessions — a cancel the account hasn't co
     await reload();
     expect(titles()).toEqual([]);
     expect(stored()).toEqual([]);
-    expect(localStorage.getItem(PENDING_KEY)).toBe('["shared"]');
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([{ id: "shared", accountId: "alex" }]);
 
     server.failWrite = null;
     await reload();
@@ -400,10 +400,10 @@ describe("TopicSprintPanel scheduled sessions — a cancel the account hasn't co
     expect(server.rows).toEqual([]);
   });
 
-  it("is forgotten without a request when the account no longer has the session", async () => {
+  it("sends one recorded before accounts were, then forgets it", async () => {
     localStorage.setItem(PENDING_KEY, '["gone"]');
     await open();
-    expect(writes()).toEqual([]);
+    expect(deletes()).toEqual(["gone"]);
     expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   });
 
@@ -436,13 +436,13 @@ describe("TopicSprintPanel scheduled sessions — the failed-delete notice", () 
     expect(alert()).toBeNull();
     server.failWrite = 500;
     await press("Cancel");
-    expect(alert()).toContain("1 session you removed couldn't be deleted from your account.");
+    expect(alert()).toContain("1 sprint session couldn't be removed from your account.");
     await press("Cancel");
     expect(text()).toContain("No upcoming sessions");
-    expect(alert()).toContain("2 sessions you removed couldn't be deleted from your account.");
+    expect(alert()).toContain("2 sprint sessions couldn't be removed from your account.");
 
     await press("Try again");
-    expect(alert()).toContain("2 sessions");
+    expect(alert()).toContain("2 sprint sessions");
     expect(deletes()).toEqual(["first", "second", "first", "second"]);
 
     server.failWrite = null;
@@ -458,7 +458,7 @@ describe("TopicSprintPanel scheduled sessions — the failed-delete notice", () 
     await press("Cancel");
     await press("Dismiss");
     expect(alert()).toBeNull();
-    expect(localStorage.getItem(PENDING_KEY)).toBe('["first"]');
+    expect(JSON.parse(localStorage.getItem(PENDING_KEY)!)).toEqual([{ id: "first", accountId: "alex" }]);
 
     server.failWrite = null;
     await reload();
@@ -471,7 +471,7 @@ describe("TopicSprintPanel scheduled sessions — the failed-delete notice", () 
     server.failWrite = 503;
     await open([second]);
     expect(titles()).toEqual(["second"]);
-    expect(alert()).toContain("1 session you removed");
+    expect(alert()).toContain("1 sprint session couldn't");
   });
 
   it("doesn't resend a delete another tab already got through", async () => {
@@ -484,7 +484,7 @@ describe("TopicSprintPanel scheduled sessions — the failed-delete notice", () 
     expect(alert()).toBeNull();
   });
 
-  it("stays quiet when the account was never reached or the browser is signed out", async () => {
+  it("stays quiet when this browser never synced or the browser is signed out", async () => {
     server.failGet = 503;
     await open([first]);
     await press("Cancel");
@@ -499,6 +499,116 @@ describe("TopicSprintPanel scheduled sessions — the failed-delete notice", () 
     await press("Cancel");
     expect(alert()).toBeNull();
     expect(writes()).toEqual([]);
+  });
+});
+
+describe("TopicSprintPanel scheduled sessions — a cancel while the account can't be loaded", () => {
+  const first = session("first", "Neg prep", "2026-01-20");
+  const second = session("second", "Aff blocks", "2026-01-21");
+  const PENDING_KEY = "sprintSessions:pendingAccountDeletes";
+  const alert = () => view!.container.querySelector('[role="alert"]')?.textContent ?? null;
+  const gets = () => server.calls.filter((call) => call.method === "GET").length;
+
+  async function press(label: string) {
+    await click(button(view!.container, label));
+    await settle();
+  }
+
+  /** Syncs once so the browser knows its account, then reloads with the account down. */
+  async function openWithAccountDown() {
+    server.rows = [first];
+    await open([first]);
+    server.failGet = 503;
+    await reload();
+    server.calls = [];
+  }
+
+  it("says so, and Try again loads the account, sends it and merges", async () => {
+    await openWithAccountDown();
+    expect(alert()).toBeNull();
+    await press("Cancel");
+    expect(alert()).toContain("1 sprint session couldn't be removed from your account.");
+    expect(server.calls).toEqual([]);
+
+    await press("Try again");
+    expect(alert()).toContain("1 sprint session");
+    expect(gets()).toBe(1);
+    expect(writes()).toEqual([]);
+
+    server.failGet = null;
+    server.rows = [first, second];
+    await press("Try again");
+    expect(alert()).toBeNull();
+    expect(server.rows).toEqual([second]);
+    expect(titles()).toEqual(["second"]);
+    expect(text()).toContain("Synced to your account.");
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("reports a cancel made before the load failed", async () => {
+    server.rows = [first];
+    await open([first]);
+    let release!: () => void;
+    server.holdGet = new Promise<void>((resolve) => (release = resolve));
+    server.failGet = 503;
+    await reload();
+    await press("Cancel");
+    expect(alert()).toBeNull();
+    await flush(async () => release());
+    await settle();
+    expect(alert()).toContain("1 sprint session");
+  });
+
+  it("saves a session scheduled meanwhile once Try again gets through", async () => {
+    await openWithAccountDown();
+    await press("Cancel");
+    await schedule("Case edits", "2026-01-22");
+    expect(writes()).toEqual([]);
+
+    server.failGet = null;
+    await press("Try again");
+    expect(server.rows).toEqual(stored());
+    expect(stored().map((s) => s.title)).toEqual(["Case edits"]);
+  });
+
+  it("keeps the notice when the login has ended", async () => {
+    await openWithAccountDown();
+    await press("Cancel");
+    server.failGet = null;
+    server.signedIn = false;
+    await press("Try again");
+    expect(alert()).toContain("1 sprint session");
+
+    server.signedIn = true;
+    await reload();
+    expect(alert()).toBeNull();
+    expect(server.rows).toEqual([]);
+  });
+
+  it("never deletes from a different account that signed in since", async () => {
+    await openWithAccountDown();
+    await press("Cancel");
+    server.failGet = null;
+    server.accountId = "sam";
+    await press("Try again");
+    expect(writes()).toEqual([]);
+    expect(server.rows).toEqual([first]);
+
+    server.accountId = "alex";
+    await view!.unmount();
+    vi.resetModules();
+    await open();
+    expect(server.rows).toEqual([]);
+  });
+
+  it("hides on Dismiss and still sends it on the next page load", async () => {
+    await openWithAccountDown();
+    await press("Cancel");
+    await press("Dismiss");
+    expect(alert()).toBeNull();
+    server.failGet = null;
+    await reload();
+    expect(server.rows).toEqual([]);
   });
 });
 

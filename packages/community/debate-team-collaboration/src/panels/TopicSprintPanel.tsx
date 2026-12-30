@@ -99,6 +99,7 @@ import {
   readPersistedTopicSprintInputs,
   type PersistedTopicSprintInputs,
 } from "../state/topicSprints";
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice";
 import { getUtcDayKey } from "@debate-ai/research-evidence/src/lib/daily-best-card";
 import { isTopicSprintLiveUpdateStorageEvent } from "@debate-ai/research-evidence/src/state/live-update";
 
@@ -216,9 +217,7 @@ export function TopicSprintPanel({
     loaded: sessionsLoaded,
     scheduleSession,
     cancelSession,
-    failedDeleteCount,
-    retryFailedDeletes,
-    dismissFailedDeletes,
+    deleteFailures,
     refreshSessions,
   } = useSprintSessionsSync();
   const { data: persistedWhiteboardNotes, refresh: refreshWhiteboard } = useStoreSnapshot<WhiteboardNote[]>(
@@ -748,27 +747,7 @@ export function TopicSprintPanel({
             That session is scheduled under the topic “{linkedSession?.topic}”. Switch to that topic to see it.
           </p>
         ) : null}
-        {failedDeleteCount > 0 ? (
-          <div
-            role="alert"
-            className="border-destructive/40 bg-destructive/5 text-destructive flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
-          >
-            <span>
-              {failedDeleteCount === 1
-                ? "1 session you removed couldn't be deleted from your account."
-                : `${failedDeleteCount} sessions you removed couldn't be deleted from your account.`}{" "}
-              We&apos;ll try again the next time you open this page.
-            </span>
-            <span className="flex gap-1">
-              <Button variant="outline" size="sm" onClick={retryFailedDeletes}>
-                Try again
-              </Button>
-              <Button variant="ghost" size="sm" onClick={dismissFailedDeletes}>
-                Dismiss
-              </Button>
-            </span>
-          </div>
-        ) : null}
+        <AccountDeleteFailuresNotice failures={deleteFailures} singular="sprint session" plural="sprint sessions" />
         {upcomingSessions.length === 0 ? (
           <EmptyState title="No upcoming sessions" message="Schedule the next one below." />
         ) : (

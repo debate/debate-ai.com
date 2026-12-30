@@ -203,7 +203,14 @@ const a = { id: "a", title: "1AC" }
 const b = { id: "b", title: "1NC" }
 
 describe("useSpeechSendLogSync keeps removed entries removed", () => {
-  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_SPEECH_SEND_LOG_DELETES_KEY) ?? "[]")
+  /** The pending ids; each is stored with its account, or bare when that isn't known. */
+  const pending = () =>
+    (
+      JSON.parse(localStorage.getItem(hookModule.PENDING_SPEECH_SEND_LOG_DELETES_KEY) ?? "[]") as (
+        | string
+        | { id: string }
+      )[]
+    ).map((item) => (typeof item === "string" ? item : item.id))
 
   it("doesn't adopt back an entry removed while the merge is in flight, and deletes it from the account", async () => {
     const account = mockAccount([a, b])
@@ -296,20 +303,20 @@ describe("useSpeechSendLogSync keeps removed entries removed", () => {
     store.reset([a, b])
     account.down = true
     const result = await render()
-    expect(result.current.failedDeleteCount).toBe(0)
+    expect(result.current.deleteFailures.count()).toBe(0)
     await flush(() => result.current.clearAll())
-    expect(result.current.failedDeleteCount).toBe(2)
+    expect(result.current.deleteFailures.count()).toBe(2)
 
     // Still down: the retry fails and the report comes back, each entry counted once.
-    await flush(() => result.current.retryFailedDeletes())
+    await flush(() => result.current.deleteFailures.retry())
     await flush()
-    expect(result.current.failedDeleteCount).toBe(2)
+    expect(result.current.deleteFailures.count()).toBe(2)
     expect(pending()).toEqual(["a", "b"])
 
     account.down = false
-    await flush(() => result.current.retryFailedDeletes())
+    await flush(() => result.current.deleteFailures.retry())
     await flush()
-    expect(result.current.failedDeleteCount).toBe(0)
+    expect(result.current.deleteFailures.count()).toBe(0)
     expect(account.rows).toEqual([])
     expect(pending()).toEqual([])
   })
@@ -319,10 +326,10 @@ describe("useSpeechSendLogSync keeps removed entries removed", () => {
     account.down = true
     localStorage.setItem(hookModule.PENDING_SPEECH_SEND_LOG_DELETES_KEY, JSON.stringify(["a"]))
     store.reset([b])
-    expect((await render()).current.failedDeleteCount).toBe(1)
+    expect((await render()).current.deleteFailures.count()).toBe(1)
 
     await rendered?.unmount()
-    expect((await render()).current.failedDeleteCount).toBe(1)
+    expect((await render()).current.deleteFailures.count()).toBe(1)
   })
 
   it("dismissing hides the report but still deletes the entry on the next page load", async () => {
@@ -331,12 +338,12 @@ describe("useSpeechSendLogSync keeps removed entries removed", () => {
     account.down = true
     const result = await render()
     await flush(() => result.current.removeEntry("a"))
-    await flush(() => result.current.dismissFailedDeletes())
-    expect(result.current.failedDeleteCount).toBe(0)
+    await flush(() => result.current.deleteFailures.dismiss())
+    expect(result.current.deleteFailures.count()).toBe(0)
     expect(pending()).toEqual(["a"])
 
     account.down = false
-    expect((await reload()).current.failedDeleteCount).toBe(0)
+    expect((await reload()).current.deleteFailures.count()).toBe(0)
     expect(ids(account.rows)).toEqual(["b"])
   })
 
@@ -349,9 +356,96 @@ describe("useSpeechSendLogSync keeps removed entries removed", () => {
     client.deleteSavedSpeechSendLogEntryFromAccount.mockClear()
 
     localStorage.removeItem(hookModule.PENDING_SPEECH_SEND_LOG_DELETES_KEY)
-    await flush(() => result.current.retryFailedDeletes())
+    await flush(() => result.current.deleteFailures.retry())
     expect(client.deleteSavedSpeechSendLogEntryFromAccount).not.toHaveBeenCalled()
-    expect(result.current.failedDeleteCount).toBe(0)
+    expect(result.current.deleteFailures.count()).toBe(0)
+  })
+})
+
+describe("useSpeechSendLogSync when the account couldn't be loaded", () => {
+  const c = { id: "c", title: "2AC" }
+  const local = () => ids(store.speechSendLogStore.list())
+
+  /** A browser that has synced as Alex, on a page whose account load fails `failures` times. */
+  async function openWithAccountDown(failures = 1) {
+    const account = mockAccount([a, b])
+    store.reset([a, b])
+    await render()
+    for (let i = 0; i < failures; i++) client.listSavedSpeechSendLog.mockRejectedValueOnce(new Error("503"))
+    return { account, result: await reload() }
+  }
+
+  it("reports the removal, and Try again loads the account, sends it and syncs what was missed", async () => {
+    const { account, result } = await openWithAccountDown()
+    await flush(() => result.current.removeEntry("a"))
+    expect(result.current.deleteFailures.count()).toBe(1)
+    expect(client.deleteSavedSpeechSendLogEntryFromAccount).not.toHaveBeenCalled()
+
+    await flush(() => store.speechSendLogStore.add(c)) // Sent here while the account was down.
+    account.rows = [...account.rows, { id: "d", title: "1AR" }] // Sent from another device.
+    await flush(() => result.current.deleteFailures.retry())
+    for (let i = 0; i < 3; i++) await flush()
+
+    expect(result.current.deleteFailures.count()).toBe(0)
+    expect(result.current.synced).toBe(true)
+    expect(ids(account.rows)).toEqual(["b", "d", "c"])
+    expect(local()).toEqual(["b", "c", "d"])
+  })
+
+  it("reports a history cleared while the failing load was still running", async () => {
+    mockAccount([a, b])
+    store.reset([a, b])
+    await render()
+    let fail: (error: Error) => void = () => {}
+    client.listSavedSpeechSendLog.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)))
+    const result = await reload()
+    await flush(() => result.current.clearAll())
+    expect(result.current.deleteFailures.count()).toBe(0)
+    await flush(() => fail(new Error("503")))
+    await flush()
+    expect(result.current.deleteFailures.count()).toBe(2)
+  })
+
+  it("reports it again when the retry can't load the account either", async () => {
+    const { account, result } = await openWithAccountDown(2)
+    await flush(() => result.current.removeEntry("a"))
+    await flush(() => result.current.deleteFailures.retry())
+    await flush()
+    expect(result.current.deleteFailures.count()).toBe(1)
+
+    await flush(() => result.current.deleteFailures.retry())
+    for (let i = 0; i < 3; i++) await flush()
+    expect(result.current.deleteFailures.count()).toBe(0)
+    expect(ids(account.rows)).toEqual(["b"])
+  })
+
+  it("never sends the removal to someone who signed in before the retry", async () => {
+    const { account, result } = await openWithAccountDown()
+    await flush(() => result.current.removeEntry("a"))
+
+    client.accountId = "sam"
+    await flush(() => result.current.deleteFailures.retry())
+    for (let i = 0; i < 3; i++) await flush()
+    expect(client.deleteSavedSpeechSendLogEntryFromAccount).not.toHaveBeenCalled()
+
+    client.accountId = "alex"
+    await reload()
+    expect(client.deleteSavedSpeechSendLogEntryFromAccount.mock.calls).toEqual([["a"]])
+    expect(ids(account.rows)).not.toContain("a")
+  })
+})
+
+describe("useSpeechSendLogSync when the local removal didn't persist", () => {
+  it("removes the entry here again and doesn't push it back once its delete goes through", async () => {
+    const account = mockAccount([a, b])
+    // Adopting an entry gives the delete time to finish before local entries are pushed.
+    account.rows = [a, b, { id: "c", title: "2AC" }]
+    localStorage.setItem(hookModule.PENDING_SPEECH_SEND_LOG_DELETES_KEY, JSON.stringify(["a"]))
+    store.reset([a, b])
+    await render()
+    expect(ids(store.speechSendLogStore.list())).toEqual(["b", "c"])
+    expect(ids(account.rows)).toEqual(["b", "c"])
+    expect(client.saveSpeechSendLogEntryToAccount).not.toHaveBeenCalled()
   })
 })
 

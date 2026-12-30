@@ -23,17 +23,21 @@
  * just fills gaps, mirroring `useRoundPairings`/`useWordCountRounds`'s exact
  * merge rule.
  *
- * A deleted material's id waits in `pendingDeletes` (persisted in
+ * A deleted material's id waits in `accountDeletes` (persisted in
  * `localStorage`) until the account confirms its `DELETE`. The merge adopts
  * neither a pending material nor its versions, and sends the delete again, so
  * a delete made while the merge is in flight, or one whose request failed,
  * isn't undone by this or a later page load. Only the material's id is kept:
  * the account's material `DELETE` removes its versions too. A browser known
- * to be signed out records nothing: it has no account copy.
+ * to be signed out records nothing: it has no account copy. Each waiting
+ * delete belongs to the account it was made on, so signing in to another
+ * account on this browser neither sends nor forgets it.
  *
- * A material `DELETE` that fails is also reported (`failedDeleteCount`) until a
- * retry succeeds, the material is saved again, or the user dismisses the
- * notice. Dismissing only hides it; the id is still pending.
+ * A material `DELETE` that fails, or can't be sent because the account couldn't
+ * be loaded, is also reported (`deleteFailures`) until a retry succeeds, the
+ * material is saved again, or the user dismisses the notice. Dismissing only
+ * hides it; the id is still pending. After a failed load, a retry loads and
+ * merges the account again.
  *
  * A material deleted on another device is dropped here instead of being pushed
  * back up. The ids the account held at this browser's last merge are remembered
@@ -45,11 +49,11 @@
  * @module hooks/useCoachMaterialsSync
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { createFailedAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/failed-account-deletes";
-import { createPendingAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/pending-account-deletes";
+import { useCallback, useEffect, useState } from "react";
+import { createAccountDeleteQueue, type AccountDeleteFailures } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   forgetSyncedId,
+  lastSyncedAccountId,
   readSyncedIdBaseline,
   SYNCED_ID_BASELINE_KEY,
   writeSyncedIdBaseline,
@@ -83,10 +87,15 @@ export const PENDING_COACH_MATERIAL_DELETES_KEY = "coachMaterials:pendingAccount
 // signed in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
-/** True once the account answered that nobody is signed in. */
-let signedOut = false;
-const pendingDeletes = createPendingAccountDeletes(PENDING_COACH_MATERIAL_DELETES_KEY);
-const failedDeletes = createFailedAccountDeletes();
+const accountDeletes = createAccountDeleteQueue(
+  PENDING_COACH_MATERIAL_DELETES_KEY,
+  (id) => deleteSavedCoachMaterialFromAccount(id),
+  lastSyncedAccountId,
+);
+// Retrying deletes after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null;
+});
 /** The account this page load merged with, or null when the answer didn't name one. */
 let mergedAccountId: string | null = null;
 /** This tool's entry in the shared per-account baseline of ids the account holds. */
@@ -124,28 +133,6 @@ function sendMaterialSave(material: CoachMaterial): void {
   );
 }
 
-/** Deletes a material (and, server-side, its versions) from the account; a failed one is reported, and stays pending for a retry or the next page load's merge. */
-function sendMaterialDelete(id: string): void {
-  deleteSavedCoachMaterialFromAccount(id)
-    .then(() => pendingDeletes.delete(id))
-    .catch(() => {
-      // Still pending, unless it was saved again meanwhile. The material is already gone locally either way.
-      if (pendingDeletes.has(id)) failedDeletes.add(id);
-    });
-}
-
-/** Sends the failed deletes again. The notice clears meanwhile; any that fail again bring it back. */
-function retryFailedDeletes(): void {
-  for (const id of failedDeletes.clear()) {
-    // Another tab may have got this one through since.
-    if (pendingDeletes.has(id)) sendMaterialDelete(id);
-  }
-}
-
-function dismissFailedDeletes(): void {
-  failedDeletes.clear();
-}
-
 /** Merges the account's synced materials and version history into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
@@ -156,14 +143,23 @@ function ensureRemoteMerged(): Promise<boolean> {
     remoteMergePromise = Promise.all([loadSavedCoachMaterials(), listSavedCoachMaterialVersions()])
       .then(([answer, remoteVersionsOrNull]) => {
         if (answer === null) {
-          signedOut = true;
+          accountDeletes.markSignedOut();
           return false;
         }
-        const { materials: remoteMaterials, accountId } = answer;
+        const { materials: accountMaterials, accountId } = answer;
         remoteAvailable = true;
         mergedAccountId = accountId;
+        // One deleted here is never adopted back; it is deleted from the account instead.
+        const remoteMaterials = accountDeletes.applyToMerge(accountMaterials, (material) => material.id, { accountId });
 
-        let changed = false;
+        // Still here though this account is deleting it: adopted from another account
+        // that used this browser. Pushing it back up would undo the delete.
+        const kept = new Set(remoteMaterials);
+        const deleting = new Set(accountMaterials.filter((m) => !kept.has(m)).map((m) => m.id));
+        const readopted = accountId ? listCoachMaterials().filter((m) => deleting.has(m.id)) : [];
+        for (const material of readopted) deleteCoachMaterial(material.id);
+
+        let changed = readopted.length > 0;
 
         const localMaterials = listCoachMaterials();
         const localById = new Map(localMaterials.map((material) => [material.id, material]));
@@ -175,20 +171,17 @@ function ensureRemoteMerged(): Promise<boolean> {
           : null;
         const heldNow = accountId ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION) : null;
         const wasHeld = (id: string) => Boolean(heldBefore?.has(id) && heldNow?.has(id));
-        const deleting = new Set(pendingDeletes.values());
         for (const remote of remoteMaterials) {
-          if (!localById.has(remote.id) && !deleting.has(remote.id)) {
+          if (!localById.has(remote.id)) {
             adoptCoachMaterial(remote);
             changed = true;
           }
         }
-        const deletedElsewhere = new Set<string>();
         const unsaved: CoachMaterial[] = [];
         for (const local of localMaterials) {
           if (remoteMaterialIds.has(local.id)) continue;
           if (wasHeld(local.id)) {
             deleteCoachMaterial(local.id); // Its versions go too.
-            deletedElsewhere.add(local.id);
             changed = true;
           } else {
             unsaved.push(local);
@@ -210,12 +203,10 @@ function ensureRemoteMerged(): Promise<boolean> {
         const localVersions = listAllCoachMaterialVersions();
         const localVersionIds = new Set(localVersions.map((version) => version.id));
         const remoteVersionIds = new Set(remoteVersions.map((version) => version.id));
+        // Not those of a material just deleted, here or on another device.
+        const materialIds = new Set(listCoachMaterials().map((material) => material.id));
         for (const remote of remoteVersions) {
-          if (
-            !localVersionIds.has(remote.id) &&
-            !deleting.has(remote.materialId) &&
-            !deletedElsewhere.has(remote.materialId)
-          ) {
+          if (!localVersionIds.has(remote.id) && materialIds.has(remote.materialId)) {
             adoptMaterialVersion(remote);
             changed = true;
           }
@@ -228,11 +219,12 @@ function ensureRemoteMerged(): Promise<boolean> {
           }
         }
 
-        for (const id of deleting) sendMaterialDelete(id);
-
         return changed;
       })
-      .catch(() => false);
+      .catch(() => {
+        accountDeletes.markLoadFailed();
+        return false;
+      });
   }
   return remoteMergePromise;
 }
@@ -242,16 +234,14 @@ export type UseCoachMaterialsSyncResult = {
   synced: boolean;
   /** `true` once the initial mount merge (if any) has settled — a caller should refresh its own local-store-derived view when this flips to `true`. */
   ready: boolean;
+  /** How many account merges have settled on this mount. A delete retry after a failed load runs another, so refresh the view whenever this changes. */
+  mergeCount: number;
   /** Saves a material locally and, when signed in, best-effort syncs it — and any version snapshot the save created — to the account. */
   saveMaterial: (material: CoachMaterial) => void;
-  /** Deletes a material locally and, unless signed out, removes it — and its whole version history — from the account too, reporting it in `failedDeleteCount` and trying again on the next page load if that fails. */
+  /** Deletes a material locally and, unless signed out, removes it — and its whole version history — from the account too, reporting it in `deleteFailures` and trying again on the next page load if that fails. */
   deleteMaterial: (id: string) => void;
-  /** How many deleted materials the account failed to delete; `0` when there is nothing to report. */
-  failedDeleteCount: number;
-  /** Sends the failed account deletes again. */
-  retryFailedDeletes: () => void;
-  /** Hides the failure. The deletes are still sent again on the next page load. */
-  dismissFailedDeletes: () => void;
+  /** Deletes the account hasn't taken, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures;
   /**
    * Records a review decision (approve/reject) on a material locally and,
    * when signed in, best-effort syncs the updated record to the account.
@@ -272,21 +262,23 @@ export type UseCoachMaterialsSyncResult = {
  */
 export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
   const [synced, setSynced] = useState(remoteAvailable);
-  const [ready, setReady] = useState(false);
-  const failedDeleteCount = useSyncExternalStore(failedDeletes.subscribe, failedDeletes.count, () => 0);
+  const [mergeCount, setMergeCount] = useState(0);
 
   useEffect(() => {
-    ensureRemoteMerged().then(() => {
-      setSynced(remoteAvailable);
-      setReady(true);
-    });
+    const mergeAccount = () => {
+      ensureRemoteMerged().then(() => {
+        setSynced(remoteAvailable);
+        setMergeCount((count) => count + 1);
+      });
+    };
+    mergeAccount();
+    return accountDeletes.onReload(mergeAccount);
   }, []);
 
   const saveMaterial = useCallback((material: CoachMaterial) => {
     const { version } = saveCoachMaterial(material);
     // Saved again (e.g. restored from a version open in another tab): it's no longer deleted.
-    pendingDeletes.delete(material.id);
-    failedDeletes.delete(material.id);
+    accountDeletes.cancel(material.id);
     forgetSyncedId(BASELINE_COLLECTION, material.id);
     if (remoteAvailable) {
       // Best-effort — the material is already saved locally above,
@@ -303,10 +295,8 @@ export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
 
   const deleteMaterial = useCallback((id: string) => {
     const removedVersionIds = deleteCoachMaterial(id);
-    if (!signedOut) pendingDeletes.add([id]);
-    // Before the merge has answered, the id is only recorded: the merge sends its delete.
+    accountDeletes.request([id]);
     if (remoteAvailable) {
-      sendMaterialDelete(id);
       for (const versionId of removedVersionIds) {
         deleteSavedCoachMaterialVersionFromAccount(versionId).catch(() => {
           // Best-effort — the version is already gone locally either way.
@@ -333,12 +323,11 @@ export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
 
   return {
     synced,
-    ready,
+    ready: mergeCount > 0,
+    mergeCount,
     saveMaterial,
     deleteMaterial,
-    failedDeleteCount,
-    retryFailedDeletes,
-    dismissFailedDeletes,
+    deleteFailures: accountDeletes.failures,
     reviewMaterial,
   };
 }

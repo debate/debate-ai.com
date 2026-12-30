@@ -30,8 +30,8 @@
  * over the same entries, so the count follows the account's synced
  * `saved_speech_send_log` rows and a removed entry drops out at once.
  *
- * When the account fails to delete a removed or cleared entry, an alert above
- * the list says so, with "Try again" and "Dismiss".
+ * When a removed or cleared entry couldn't be removed from the account, an
+ * alert above the list says so, with "Try again" and "Dismiss".
  *
  * @module app/speech-documents/SpeechSendLogPanel
  */
@@ -49,6 +49,7 @@ import { AnimatedLoader } from "../../ui/loaders/AnimatedLoader"
 import { useSpeechSendLogSync } from "../../lib/hooks/useSpeechSendLogSync"
 import { SPEECH_SEND_LINK_PARAM } from "../../lib/speech-send-log-client"
 import { sentSpeechFallacySpeeches } from "../../lib/speech-send-fallacy-speeches"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import { FallacyFrequencySummary } from "@debate-ai/speech-writer/src/ui/FallacyFrequencySummary"
 
 function formatSentAt(sentAt: number): string {
@@ -62,8 +63,7 @@ function formatSentAt(sentAt: number): string {
 export function SpeechSendLogPanel() {
   const [entries, setEntries] = useState<SpeechSendLogEntry[]>([])
   const [loaded, setLoaded] = useState(false)
-  const { synced, settled, removeEntry, clearAll, failedDeleteCount, retryFailedDeletes, dismissFailedDeletes } =
-    useSpeechSendLogSync()
+  const { synced, settled, removeEntry, clearAll, deleteFailures } = useSpeechSendLogSync()
 
   useEffect(() => {
     let cancelled = false
@@ -127,27 +127,9 @@ export function SpeechSendLogPanel() {
         {synced ? "This history is synced to your account." : "Sign in to sync this history to your account."}
       </p>
 
-      {failedDeleteCount > 0 && (
-        <div
-          role="alert"
-          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-        >
-          <span>
-            {failedDeleteCount === 1
-              ? "1 removed speech couldn't be deleted from your account."
-              : `${failedDeleteCount} removed speeches couldn't be deleted from your account.`}{" "}
-            We&apos;ll try again the next time you open this page.
-          </span>
-          <span className="flex gap-1">
-            <Button variant="outline" size="sm" onClick={retryFailedDeletes}>
-              Try again
-            </Button>
-            <Button variant="ghost" size="sm" onClick={dismissFailedDeletes}>
-              Dismiss
-            </Button>
-          </span>
-        </div>
-      )}
+      <div className="mb-4 empty:hidden">
+        <AccountDeleteFailuresNotice failures={deleteFailures} singular="sent speech" plural="sent speeches" />
+      </div>
 
       {loaded && linkedEntryId !== null && !linkedEntryFound && (
         <p role="status" className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
