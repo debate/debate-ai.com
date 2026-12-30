@@ -13,7 +13,9 @@ import { SIDEBAR_VIDEO_LINKS, VIDEO_GOAT_LINK } from "@debate-ai/videos";
 
 import {
   authorSitemapEntries,
+  buildProfileSitemap,
   buildSitemap,
+  MAX_SITEMAP_URLS,
   docsSitemapEntries,
   lectureCategorySitemapEntries,
   organizationSitemapEntries,
@@ -233,5 +235,32 @@ describe("organizationSitemapEntries", () => {
     const urls = buildSitemap({ ...VIDEO_INPUT, organizations: [{ path: "/org/lincoln" }] }).map((e) => e.url);
     expect(urls).toContain(absoluteUrl("/org/lincoln"));
     expect(buildSitemap(VIDEO_INPUT).map((e) => e.url)).not.toContain(absoluteUrl("/org/lincoln"));
+  });
+});
+
+describe("buildProfileSitemap", () => {
+  it("lists each school and team page once at its /@handle", () => {
+    const entries = buildProfileSitemap({
+      schools: ["college-prep", "michigan", "college-prep"],
+      teams: ["college-prep-yang-smith", "michigan", "@harker-daswani"],
+    });
+    expect(entries.map((entry) => entry.url)).toEqual([
+      absoluteUrl("/@college-prep"),
+      absoluteUrl("/@michigan"),
+      absoluteUrl("/@college-prep-yang-smith"),
+      absoluteUrl("/@harker-daswani"),
+    ]);
+    // A handle that is both a school and a team keeps the school's priority.
+    expect(entries[1].priority).toBeGreaterThan(entries[2].priority ?? 0);
+  });
+
+  it("drops handles that are not clean slugs", () => {
+    const entries = buildProfileSitemap({ schools: ["", "bad handle", "a/b", "../x"], teams: ["ok-1"] });
+    expect(entries.map((entry) => entry.url)).toEqual([absoluteUrl("/@ok-1")]);
+  });
+
+  it("stays under the per-file URL limit", () => {
+    const teams = Array.from({ length: MAX_SITEMAP_URLS + 5 }, (_, i) => `team-${i}`);
+    expect(buildProfileSitemap({ schools: [], teams })).toHaveLength(MAX_SITEMAP_URLS);
   });
 });
