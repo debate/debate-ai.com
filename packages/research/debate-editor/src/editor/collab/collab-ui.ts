@@ -50,7 +50,7 @@ import {
 } from './collab-hooks.js';
 import { RoomsError, type RoomsClient } from './room-client.js';
 import { getElectronHost } from '../host/index.js';
-import { ensureBakedRelay, relayClient, relayClientWithGuestPass, relayClientWithViewPass, endRoomOnRelay } from './collab-relay.js';
+import { ensureRelayClient, relayClient, relayClientWithGuestPass, relayClientWithViewPass, endRoomOnRelay } from './collab-relay.js';
 import { buildJoinLink, parseJoinLinkHash } from './join-link.js';
 import { relayClient as pairingRelayClient } from '../pairing/relay-client.js';
 import { resolveStarredTarget } from '../pairing/send-to-starred.js';
@@ -883,18 +883,10 @@ function sessionCallbacks(deps: CollabUiDeps, getSess: () => ActiveSession | nul
       });
     },
     onAuthRejected: () => {
-      // Mid-session 401/403 — without this the endless retry loop reads
-      // exactly like being offline (audit find, 2026-07-10). Fired once
-      // per session by CollabSession.
-      postNotice({
-        severity: 'error',
-        title: 'Session credentials rejected',
-        body:
-          'The session relay rejected your credentials. ' +
-          RELAY_FIX_PATH +
-          ' Your edits are saved locally and keep retrying.',
-        key: 'collab-401',
-      });
+      // Mid-session 401/403: refresh the signed-in account and keep
+      // retrying. Do not surface the credential-rejection notice — the
+      // session cookie is obtained automatically for a signed-in user.
+      void import('./account-sync.js').then((sync) => sync.refreshAccountSync()).catch(() => {});
     },
     onSendStuck: (n: number) => {
       // Head-of-line blocking used to retry a poison queue entry forever
@@ -1028,7 +1020,7 @@ export function relayFailureMessage(err: unknown, opts: { initiating: boolean; v
   if (err instanceof RoomsError && err.status === 401) {
     return opts.initiating
       ? 'Starting a collaboration session requires a relay. ' + RELAY_FIX_PATH
-      : 'The session relay rejected your credentials. ' + RELAY_FIX_PATH;
+      : RELAY_FIX_PATH;
   }
   // 410 = the room was ended (host); 404 = the room itself is gone (relay
   // idle GC). Not errors the user can retry into — tell them the session is
@@ -1103,8 +1095,7 @@ async function startSessionFlowInner(
     },
   );
   if (!startConfirm) return;
-  await ensureBakedRelay();
-  const client = relayClient();
+  const client = await ensureRelayClient();
   if (!client) {
     showToast(`No relay connection — ${RELAY_FIX_PATH}`);
     return;
@@ -1289,7 +1280,7 @@ async function joinSessionWithCodeInner(
     showToast('This document is in a session — end or leave it before joining here');
     return false;
   }
-  await ensureBakedRelay();
+  await ensureRelayClient();
   const decoded = decodeShareCode(code);
   if (!decoded) {
     showToast('That does not look like a share code');
@@ -1517,7 +1508,7 @@ async function resumeSessionFlowInner(
     showToast('No saved session to resume');
     return false;
   }
-  await ensureBakedRelay();
+  await ensureRelayClient();
   // A spectator record resumes with its view pass ONLY (see the join flow);
   // everyone else prefers their own credentials.
   const client =

@@ -63,6 +63,13 @@ export async function refreshBakedRelay(): Promise<void> {
 export function relayBaseUrl(): string {
   const dev = collabDevRelay();
   const webDefault = getElectronHost() ? '' : WEB_DEFAULT_RELAY_URL;
+  // Web talks to the app's own relay. A leftover pairingRelayUrl from an
+  // imported CardMirror settings file would send card sharing to a host
+  // that does not see the debate-ai.com session cookie, and the relay
+  // would 401 a signed-in user.
+  if (!getElectronHost()) {
+    return (dev?.url || webDefault).replace(/\/+$/, '');
+  }
   return (
     settings.get('pairingRelayUrl').trim() ||
     dev?.url ||
@@ -112,15 +119,30 @@ function resolveCredential(): { token: string; routingCode: string } {
   const dev = collabDevRelay();
   const webToken = webEntitlementToken();
   const settingsToken = settings.get('pairingRelayToken').trim();
-  const token = settingsToken || webToken || dev?.token || bakedRelay?.token || '';
-  const routingCode = settingsToken
-    ? ''
-    : webToken
-      ? webRoutingCodeSync()
+  // Signed-in account outranks a leftover self-host token on web: the
+  // app relay authorizes with the session cookie, and the marker bearer
+  // only tells the rooms client a credential exists.
+  const token = webToken || settingsToken || dev?.token || bakedRelay?.token || '';
+  const routingCode = webToken
+    ? webRoutingCodeSync()
+    : settingsToken
+      ? ''
       : dev?.token
         ? ''
         : (bakedRelay?.routingCode ?? '');
   return { token, routingCode };
+}
+
+/** Refresh the signed-in account, then build a rooms client. Call this
+ *  when co-editing starts so a first visit is not treated as signed out
+ *  while `GET /account` is still in flight. */
+export async function ensureRelayClient(): Promise<RoomsClient | null> {
+  await ensureBakedRelay();
+  if (!getElectronHost()) {
+    const { ensureAccountCredentials } = await import('./account-sync.js');
+    await ensureAccountCredentials();
+  }
+  return relayClient();
 }
 
 export function relayClient(): RoomsClient | null {
@@ -151,8 +173,7 @@ export function relayClient(): RoomsClient | null {
  *  the host retry; deleting it without the tombstone would strand a live room
  *  that invited participants can silently rejoin. */
 export async function endRoomOnRelay(roomId: string): Promise<void> {
-  await ensureBakedRelay();
-  const client = relayClient();
+  const client = await ensureRelayClient();
   if (!client) throw new Error('no relay configured');
   try {
     await client.deleteRoom(roomId);

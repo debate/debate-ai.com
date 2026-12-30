@@ -272,17 +272,6 @@ const FORMAT_GROUPS = [
     "ribbon-group-styles",
   ),
   group(
-    "Size and shading",
-    [
-      `<div class="ribbon-color-control" data-control="shading">`,
-      `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
-      `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `</div>`,
-      `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span></button>`,
-      `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-    ].join(""),
-  ),
-  group(
     "Document",
     [
       `<div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">`,
@@ -297,6 +286,10 @@ const FORMAT_GROUPS = [
         'aria-pressed="true" title="Paragraph Integrity"',
         "ribbon-doc-ops-btn ribbon-cmd-btn",
       ),
+      `</div>`,
+      `<div class="ribbon-color-control" data-control="shading">`,
+      `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
+      `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
       `</div>`,
     ].join(""),
   ),
@@ -406,22 +399,21 @@ const CLIPBOARD_GROUP = group(
 
 /**
  * Groups whose buttons exist nowhere else (Clipboard, adding comments
- * and notes, size and shading, document tools, numbering, reading,
- * Custom) sit on the Debate tab after Main. More keeps only the one-click
- * versions of commands Debate / Standard already reach from a menu: the
- * Speech and Dropzone sends, the comments toggle and Ask AI, and the six
- * structural styles. Custom stays last so user buttons trail the built-ins.
- * Quick Cards left the strip; those commands stay on the Card menu and
- * keyboard shortcuts. The File strip group (Open / New / Save / Save as /
- * Autosave) left the strip too; those commands stay on the File menu and
- * keyboard shortcuts.
+ * and notes, document tools, numbering, reading, Custom) sit on the
+ * Debate tab after Main. More keeps only the one-click versions of
+ * commands Debate / Standard already reach from a menu: the Speech and
+ * Dropzone sends, the comments toggle and Ask AI, and the six
+ * structural styles. Custom stays last so user buttons trail the
+ * built-ins. Quick Cards left the strip; those commands stay on the
+ * Card menu and keyboard shortcuts. The File strip group (Open / New
+ * / Save / Save as / Autosave) left the strip too; those commands
+ * stay on the File menu and keyboard shortcuts.
  */
 const [COMMENTS_GROUP, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
-const [STYLES_GROUP, SIZE_SHADING_GROUP, DOCUMENT_GROUP] = FORMAT_GROUPS;
+const [STYLES_GROUP, DOCUMENT_GROUP] = FORMAT_GROUPS;
 const HOME_EXTRA_GROUPS = [
   CLIPBOARD_GROUP,
   COMMENTS_GROUP,
-  SIZE_SHADING_GROUP,
   DOCUMENT_GROUP,
   NUMBERING_GROUP,
   ...VIEW_GROUPS,

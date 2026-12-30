@@ -42,9 +42,19 @@ describe("PracticeSidebarNav", () => {
     expect(document.querySelector('[data-practice-section="practice"]')?.getAttribute("aria-current")).toBeNull()
   })
 
-  it("defaults the active row to Practice when the URL names none", () => {
+  it("defaults the active row to Online Challenges when the URL names none", () => {
     mount(<PracticeSidebarNav />)
-    expect(document.querySelector('[data-practice-section="practice"]')?.getAttribute("aria-current")).toBe("page")
+    expect(document.querySelector('[data-practice-section="challenges"]')?.getAttribute("aria-current")).toBe("page")
+    expect(document.querySelector('[data-practice-section="practice"]')?.getAttribute("aria-current")).toBeNull()
+  })
+
+  it("lists Practice immediately after Topics", () => {
+    mount(<PracticeSidebarNav />)
+    const ids = [...document.querySelectorAll("[data-practice-section]")].map((el) =>
+      el.getAttribute("data-practice-section"),
+    )
+    expect(ids).toEqual(["challenges", "drills", "partners", "topics", "judges", "statistics", "practice"])
+    expect(ids.indexOf("practice")).toBe(ids.indexOf("statistics") + 1)
   })
 
   it("uses fallbackActiveId when ?section= is absent", () => {

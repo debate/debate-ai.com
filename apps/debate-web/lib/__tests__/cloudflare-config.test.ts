@@ -50,6 +50,13 @@ describe("cloudflare.config.ts", () => {
     expect(config).toContain(`schedule: "${TABROOM_CACHE_WARM_CRON}"`);
   });
 
+  it("registers the weekly Elo snapshot cron on the default Worker build", () => {
+    const defaultMode = config.slice(config.indexOf("default:"));
+    expect(defaultMode).toContain(`schedule: "${RANK_SNAPSHOT_CRON}"`);
+    expect(defaultMode).toContain('schedule: "0 8 * * MON"');
+    expect(defaultMode).toContain('schedule: "0 7 * * SUN"');
+  });
+
   it("binds CF_VERSION_METADATA for Sentry release tagging", () => {
     expect(config).toContain("CF_VERSION_METADATA: bindings.versionMetadata()");
   });

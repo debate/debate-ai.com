@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview Practice sidebar lists Practice first, then Practice Debates
- * including Topics (`?section=statistics`) and Topic Sign-ups (`?section=topics`).
+ * @fileoverview Practice sidebar lists Practice Debates including Topics
+ * (`?section=statistics`) and Topic Sign-ups (`?section=topics`), then Practice.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -63,15 +63,15 @@ async function renderPractice(initialSection?: "statistics" | "topics"): Promise
 }
 
 describe("Practice Debates Topics tab", () => {
-  it("lists Practice first, then Practice Debates ending with Topics", () => {
+  it("lists Practice Debates ending with Topics, then Practice", () => {
     expect(PRACTICE_DEBATES_SECTIONS.map((section) => [section.id, section.label])).toEqual([
-      ["practice", "Practice"],
       ["challenges", "Online Challenges"],
       ["drills", "Practice Drills"],
       ["partners", "Practice Partners"],
       ["topics", "Topic Sign-ups"],
       ["judges", "Judge Sign-ups"],
       ["statistics", "Topics"],
+      ["practice", "Practice"],
     ])
     expect(PRACTICE_DEBATES_SECTIONS.find((section) => section.id === "statistics")?.panels[0]?.href).toBe(
       "/topics",
