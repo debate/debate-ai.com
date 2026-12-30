@@ -442,6 +442,11 @@ export interface HydrateToolRecordsOptions {
    * answers was edited here meanwhile, and is kept over the account's copy.
    */
   before?: ReadonlyMap<string, string>;
+  /**
+   * Called with the store's records, by id, once the merge has written them and
+   * before it sends anything (`rememberMergedToolRecords`).
+   */
+  onMerged?: (records: ReadonlyMap<string, string>) => void;
 }
 
 /**
@@ -578,6 +583,7 @@ export async function hydrateToolRecords(
   }
 
   const written = snapshotLocalToolRecords(collection);
+  options.onMerged?.(written);
   const landed: unknown[] = [];
   const confirmedDeletes = new Set<string>();
   let writeError: string | undefined;

@@ -16,8 +16,10 @@ import {
 import {
   flushToolRecords,
   getToolRecordCollectionSyncStatus,
+  listToolRecordChangesOnClose,
   markToolRecordsSynced,
   notePendingToolRecordChanges,
+  rememberMergedToolRecords,
   rememberOpenedToolRecords,
   resetToolRecordAutoSync,
   startToolRecordAutoSync,
@@ -76,7 +78,11 @@ async function loadPage(accountId = "user-1") {
 
 /** The account merge on a page that is already open, as `useToolRecordSync` runs it. */
 async function mergeAccount(accountId = "user-1") {
-  const result = await hydrateToolRecords(KEY, { accountId, before: toolRecordsBeforeMerge(KEY) });
+  const result = await hydrateToolRecords(KEY, {
+    accountId,
+    before: toolRecordsBeforeMerge(KEY),
+    onMerged: (records) => rememberMergedToolRecords(KEY, records),
+  });
   markToolRecordsSynced(KEY, result.unsent);
   return result;
 }
@@ -325,6 +331,142 @@ describe("edits made while the account is still loading", () => {
     await loadPage();
     expect(requests).toEqual([]);
     expect(texts(readLocal())).toEqual({ a: "from phone", c: "new on phone" });
+  });
+});
+
+describe("a page closed before the account merge finished", () => {
+  let listeners: Map<string, (event?: unknown) => void>;
+  let stopListing: () => void;
+  let answerFetch: typeof fetch;
+
+  const fire = (type: string, event?: unknown) => listeners.get(type)!(event);
+
+  /** Another frame's write, whose `storage` event the browser delivers here. */
+  const otherFrameWrites = (notes: Note[]) => {
+    const oldValue = localStorage.getItem(storageKey);
+    writeLocal(notes);
+    fire("storage", { key: storageKey, oldValue, newValue: localStorage.getItem(storageKey), isTrusted: true });
+  };
+
+  /** Opens a page whose requests are never answered, as one closed early sees them. */
+  const openPage = async () => {
+    answerFetch = fetch;
+    await new Promise<void>((asked) => {
+      vi.stubGlobal("fetch", () => {
+        asked();
+        return new Promise(() => {});
+      });
+      void loadPage();
+    });
+  };
+
+  /** Closes that page and opens another, which the account does answer. */
+  const reopen = async () => {
+    stopListing();
+    vi.stubGlobal("fetch", answerFetch);
+    await loadPage();
+  };
+
+  beforeEach(() => {
+    listeners = new Map();
+    const target = {
+      addEventListener: (type: string, listener: () => void) => void listeners.set(type, listener),
+      removeEventListener: (type: string) => void listeners.delete(type),
+    };
+    vi.stubGlobal("window", target);
+    vi.stubGlobal("document", { ...target, visibilityState: "visible" });
+    stopListing = listToolRecordChangesOnClose();
+  });
+
+  afterEach(() => stopListing());
+
+  it("keeps an edit, a new record and a delete, and sends them on the next page load", async () => {
+    await openPage();
+    writeLocal([note("a", "a2"), note("c", "c1")]);
+    fire("pagehide");
+    expect(pendingIds()).toEqual({ saves: ["a", "c"], deletes: ["b"] });
+
+    await reopen();
+    expect(texts(readLocal())).toEqual({ a: "a2", c: "c1" });
+    expect(accountTexts()).toEqual({ a: "a2", c: "c1" });
+    expect(pendingIds()).toEqual({ saves: [], deletes: [] });
+  });
+
+  it("lists edits when the tab is hidden, but not when it is shown again", async () => {
+    await openPage();
+    writeLocal([note("a", "a2"), note("b", "b1")]);
+    fire("visibilitychange");
+    expect(pendingIds().saves).toEqual([]);
+    (document as unknown as { visibilityState: string }).visibilityState = "hidden";
+    fire("visibilitychange");
+    expect(pendingIds().saves).toEqual(["a"]);
+  });
+
+  it("doesn't list what another frame wrote, but does list its own edits around it", async () => {
+    await openPage();
+    writeLocal([note("a", "a2"), note("b", "b1")]);
+    otherFrameWrites([note("a", "a2"), note("c", "from the account")]);
+    writeLocal([note("a", "a2"), note("c", "from the account"), note("d", "d1")]);
+    fire("pagehide");
+    expect(pendingIds()).toEqual({ saves: ["a", "d"], deletes: [] });
+
+    account = new Map([["a", note("a", "a1")], ["c", note("c", "newer on phone")]]);
+    await reopen();
+    expect(accountTexts()).toEqual({ a: "a2", c: "newer on phone", d: "d1" });
+  });
+
+  it("lists a record edited here after another frame wrote it", async () => {
+    await openPage();
+    otherFrameWrites([note("a", "from the account"), note("b", "b1")]);
+    writeLocal([note("a", "edited here"), note("b", "b1")]);
+    fire("pagehide");
+    expect(pendingIds()).toEqual({ saves: ["a"], deletes: [] });
+  });
+
+  it("takes a panel's hand-made storage event for an edit made here", async () => {
+    await openPage();
+    const oldValue = localStorage.getItem(storageKey);
+    writeLocal([note("a", "a2"), note("b", "b1")]);
+    fire("storage", { key: storageKey, oldValue, newValue: localStorage.getItem(storageKey), isTrusted: false });
+    fire("pagehide");
+    expect(pendingIds().saves).toEqual(["a"]);
+  });
+
+  it("doesn't take a cleared browser for a delete of every record", async () => {
+    await openPage();
+    localStorage.removeItem(storageKey);
+    fire("storage", { key: null, oldValue: null, newValue: null, isTrusted: true });
+    fire("pagehide");
+    expect(pendingIds()).toEqual({ saves: [], deletes: [] });
+  });
+
+  it("doesn't list what the merge itself adopted, closed while it is sending", async () => {
+    writeLocal([note("a", "a1"), note("b", "b1"), note("mine", "m1")]);
+    account.set("b", note("b", "from phone"));
+    account.set("c", note("c", "new on phone"));
+    let listed: ReturnType<typeof pendingIds> | undefined;
+    duringWrite = () => {
+      writeLocal(readLocal().map((n) => (n[idField] === "a" ? note("a", "a2") : n)));
+      fire("pagehide");
+      listed = pendingIds();
+    };
+    await loadPage();
+    expect(listed).toEqual({ saves: ["a"], deletes: [] });
+
+    duringWrite = null;
+    await flushToolRecords();
+    expect(accountTexts()).toEqual({ a: "a2", b: "from phone", c: "new on phone", mine: "m1" });
+    expect(pendingIds()).toEqual({ saves: [], deletes: [] });
+  });
+
+  it("lists nothing before the account is known, and stops when told to", async () => {
+    await openPage();
+    setPendingToolRecordAccount(null);
+    writeLocal([note("a", "a2"), note("b", "b1")]);
+    fire("pagehide");
+    expect(localStorage.getItem(PENDING_TOOL_RECORD_CHANGES_KEY)).toBeNull();
+    stopListing();
+    expect([...listeners.keys()]).toEqual([]);
   });
 });
 
