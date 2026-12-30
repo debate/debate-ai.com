@@ -273,3 +273,40 @@ describe("profileSitemapEntries", () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 });
+
+describe("buildProfileSitemap", () => {
+  it("lists each team and school handle once, at its absolute URL", () => {
+    const entries = buildProfileSitemap({
+      schools: ["college-prep", "michigan"],
+      teams: ["harker-yang-smith", "college-prep-yang-smith"],
+    });
+    expect(entries.map((entry) => entry.url)).toEqual([
+      absoluteUrl("/@college-prep"),
+      absoluteUrl("/@michigan"),
+      absoluteUrl("/@harker-yang-smith"),
+      absoluteUrl("/@college-prep-yang-smith"),
+    ]);
+  });
+
+  it("lists a handle once when it names both a school and a team", () => {
+    const entries = buildProfileSitemap({ schools: ["college-prep"], teams: ["college-prep"] });
+    expect(entries.map((entry) => entry.url)).toEqual([absoluteUrl("/@college-prep")]);
+  });
+
+  it("drops handles that are not clean URL slugs", () => {
+    const entries = buildProfileSitemap({
+      schools: ["College Prep", "em-dash—x", "@college-prep"],
+      teams: ["harker-yang-smith"],
+    });
+    expect(entries.map((entry) => entry.url)).toEqual([
+      absoluteUrl("/@college-prep"),
+      absoluteUrl("/@harker-yang-smith"),
+    ]);
+  });
+
+  it("never exceeds the 50,000-URL sitemap limit", () => {
+    const many = Array.from({ length: MAX_SITEMAP_URLS * 2 }, (_, index) => `team-${index}`);
+    const entries = buildProfileSitemap({ schools: [], teams: many });
+    expect(entries.length).toBeLessThanOrEqual(MAX_SITEMAP_URLS);
+  });
+});

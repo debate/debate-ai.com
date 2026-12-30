@@ -347,7 +347,7 @@ export function buildProfileSitemap(input: ProfileSitemapInput): SitemapEntry[] 
     if (byUrl.has(url) || byUrl.size >= MAX_SITEMAP_URLS) return;
     byUrl.set(url, { url, changeFrequency: "weekly", priority });
   };
-  for (const handle of input.schools) add(handle, PRIORITY.school);
-  for (const handle of input.teams) add(handle, PRIORITY.team);
+  for (const handle of input.schools) add(handle, PRIORITY.schoolProfile);
+  for (const handle of input.teams) add(handle, PRIORITY.teamProfile);
   return [...byUrl.values()];
 }
