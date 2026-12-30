@@ -158,6 +158,8 @@ const SYNCED_ELSEWHERE = new Set([
 const DEVICE_LOCAL = new Set([
   // REASON file text a closing tab couldn't save (`my-files/unsent-saves.ts`): sent to the account on the next visit.
   "debate-ai:my-files:unsent:*",
+  // The same for a rename or move (`my-files/unsent-details.ts`).
+  "debate-ai:my-files:unsent-details:*",
   // apps/debate-web/lib/chunk-reload: when this tab last reloaded for a stale chunk.
   "dai-chunk-reload-at",
   // Drill ids whose win already paid Debater Level XP on this device; the drills themselves live in D1.

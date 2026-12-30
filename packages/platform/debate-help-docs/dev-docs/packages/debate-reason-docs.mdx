@@ -187,8 +187,7 @@ in the My Files copy, which is replaced by the account's rows on every load.
 - The queue also sends everything waiting on the browser's `online` event,
   instead of giving up after four attempts until the next edit.
 
-Known gaps: only text is kept, so a rename or move that never reached the account
-is still lost. A `.cmir` edit is kept only once it is encoded. A text too
+Known gaps: a `.cmir` edit is kept only once it is encoded. A text too
 large for `localStorage` (about 5 MB for the whole site) that is kept only as the
 tab closes can still be lost, and so, rarely, can a smaller one when the browser
 kills the tab at once. If a save landed but its answer was
@@ -201,6 +200,36 @@ sign-out, until their account signs in there again.
 Tests: `test/lib/my-files/unsent-saves.test.ts`,
 `test/lib/reason-docs/save-queue-unsent.test.ts` and
 `test/docs/ReasonDocsProvider.unsent.test.tsx`.
+
+## Renames and moves that outlive the tab
+
+A rename or move the account hasn't confirmed is kept in `localStorage`
+(`debate-ai:my-files:unsent-details:<id>`, `src/lib/my-files/unsent-details.ts`),
+one entry per file or folder, filed by account. Signed-out files aren't kept.
+
+- **Written** as the change is made, not when a save fails: it is small, and no
+  way of closing the tab can lose it.
+- **Each field** holds the `value` and what it `replaces`: the last value the
+  account confirmed, then any sent without an answer (`DocumentSaveQueue`'s
+  `onSending`).
+- **On the next load** it is shown at once, then compared with the account's rows
+  (`settleUnsentDetails`). If the account holds one of the replaced values, the
+  change is sent. If it already holds the new value, the entry is dropped. If it
+  holds anything else, another device has changed it since, and that one stands.
+  A change queued in the open tab is never dropped this way.
+- **Not sent before that comparison.** When the load couldn't read the account,
+  the browser's `online` event reads the file index and compares then.
+- **Removed** when a save confirms it, the server refuses it (a refused move also
+  goes back to the account's folder), or the file is deleted.
+
+Known gaps: a value changed on another device and then put back looks unchanged,
+so the unsent one wins. If the account is too busy to answer the load, a kept
+change waits for the next `online` event or visit. A file created and renamed in
+the same instant (a joined shared card) isn't on the list yet, so that rename is
+only in the queue. When another device's name wins, nothing says so.
+
+Tests: `test/lib/my-files/unsent-details.test.ts` and
+`test/docs/ReasonDocsProvider.unsent-details.test.tsx`.
 
 ## My Files list
 

@@ -37,7 +37,9 @@
  *  - **An unsent body outlives the tab.** `onUnsent` reports a body edit whose
  *    save failed, or that the closing page can't send, so the caller can keep
  *    it on the device and hand it back to {@link DocumentSaveQueue.resume} on
- *    the next visit.
+ *    the next visit. `onSending` does the same job for renames and moves: the
+ *    caller keeps those as they are made, and learns here which ones the
+ *    account may hold without having said so.
  *
  * Injectable `send`/timer hooks keep it unit-testable without a DOM or a
  * server (see `__tests__/save-queue.test.ts`).
@@ -105,6 +107,8 @@ export interface SaveQueueOptions {
   /** Notified after a write succeeds, with the fields it saved and, when the
    *  file had been changed elsewhere, the file that text was kept as. */
   onSaved?: (id: number, patch: DocumentPatch, otherVersion?: ReasonDocument) => void
+  /** Notified just before a write goes out, with the fields it carries. */
+  onSending?: (id: number, patch: DocumentPatch) => void
   /** Notified with a body edit the account may never get from this tab: its
    *  save failed, or the page is going away and can't send it. Only called
    *  when the text it was based on is known. `closing` is set when the page
@@ -181,6 +185,7 @@ export class DocumentSaveQueue {
   private readonly onRejected: SaveQueueOptions["onRejected"]
   private readonly onSaved: SaveQueueOptions["onSaved"]
   private readonly onUnsent: SaveQueueOptions["onUnsent"]
+  private readonly onSending: SaveQueueOptions["onSending"]
 
   constructor(options: SaveQueueOptions = {}) {
     this.delayMs = options.delayMs ?? DEFAULT_DELAY_MS
@@ -191,6 +196,7 @@ export class DocumentSaveQueue {
     this.onRejected = options.onRejected
     this.onSaved = options.onSaved
     this.onUnsent = options.onUnsent
+    this.onSending = options.onSending
   }
 
   /** Queue a patch for `id`, merging it into anything already waiting, and
@@ -208,6 +214,11 @@ export class DocumentSaveQueue {
       void this.write(id)
     }, this.delayMs)
     this.publish()
+  }
+
+  /** Whether an edit to `field` of `id` is queued or on its way. */
+  isWaiting(id: number, field: keyof DocumentPatch): boolean {
+    return this.entries.get(id)?.patch[field] !== undefined
   }
 
   /** Record the stored text `id`'s first edit starts from. Later calls do
@@ -395,6 +406,7 @@ export class DocumentSaveQueue {
     if (init.keepalive && baseVersions && (this.reported.has(id) || !canSendOnClose(patch, baseVersions))) {
       this.reportUnsent(id, entry, true)
     }
+    this.onSending?.(id, patch)
     entry.inFlight = true
     this.publish()
     let result: SendResult = { ok: false }
