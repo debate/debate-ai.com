@@ -1,5 +1,5 @@
 {
-  "inputs": "664d80e12a5255ce0cf0e7c8b793557c5abe3768e6ec464f2923e56404e52e49",
+  "inputs": "3a19f29860126194a5a89a20ba3e2bf0e060ca0365b824ece66d2623170bf084",
   "commit": "9b1b73866335de8f19399d864cb475565bd569ed",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -311,10 +311,11 @@
     "editor/quick-card-link.ts": "86df1749511df677a96ed4fd37584b0205c3af482809edd72cf9fc080cb2155c",
     "editor/quick-card-page-link.ts": "ae9129c95fefd198aedbd44dd20d7a9e5ebc5bbd9ba636cb748cd95b08f6e00a",
     "editor/quick-card-search-ui.ts": "cd0f2c8ab416822970bfa6434afc3cb650f3827cefb1240c6eb956f95fd144b0",
-    "editor/quick-cards-client.ts": "9a7799cf18fc445043f74c075cad2f6794ac86454940f1317d4883e0e08208c8",
+    "editor/quick-cards-client.ts": "7d1f7d8e8b9e04e7c7c646d44b60be1359f25090ee7a501dabd8802ad25a675d",
     "editor/quick-cards-manage-ui.ts": "6db26cbdaac386160fe36f581c98ee907530586af2a91e150283347d08b49cc2",
     "editor/quick-cards-match.ts": "09494867e3b7578164d1ba3abd44dbae5b8f2e35015899e1e7454ff7a6f0f9a5",
-    "editor/quick-cards-store.ts": "3254f51785c4ce3fbed9ce43798a6482b4a2218949336e2de3141f963e61db2e",
+    "editor/quick-cards-merge.ts": "424fc3a41c6d2ba958351aaccca3a05d8d5538835878ca531c3a03d81d76dae5",
+    "editor/quick-cards-store.ts": "b25215d30826971ea6a0bb99d3473ba80fcdedf5cb5ee270b0c53cace6384d0b",
     "editor/read-aloud-player.ts": "e62c043eecea7fecf99e96b975e991cfae726dd67d64439efa77d6a9726962c1",
     "editor/read-mode-copy.ts": "da9ef85c3926218eb9650b94f90d82b81f31479ff898beb743ccb9cb87094c92",
     "editor/read-mode-plugin.ts": "503e6e40de60bdd8dab62919e4516036c56d742fe9599efef09174f53f2abdb8",

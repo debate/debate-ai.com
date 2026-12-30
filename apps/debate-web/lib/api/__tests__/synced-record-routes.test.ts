@@ -269,22 +269,25 @@ describe("/api/coach-materials/[materialId]", () => {
   });
 });
 
-describe("GET /api/coach-materials names its account", () => {
+describe.each([
+  { path: "/api/coach-materials", table: schema.savedCoachMaterials },
+  { path: "/api/quick-cards", table: schema.savedQuickCards },
+] as const)("GET $path names its account", ({ path, table }) => {
   const list = () =>
-    (listRoutes["/api/coach-materials"].GET as (req: NextRequest) => Promise<Response>)(
-      new NextRequest("https://debate-ai.com/api/coach-materials"),
+    (listRoutes[path].GET as (req: NextRequest) => Promise<Response>)(
+      new NextRequest(`https://debate-ai.com${path}`),
     );
   const row = (clientId: string, data: string) => ({ userId: "alex", clientId, data });
 
   it("sends the caller's id with a complete list", async () => {
-    await db.insert(schema.savedCoachMaterials).values(row("m1", '{"id":"m1"}'));
+    await db.insert(table).values(row("m1", '{"id":"m1"}'));
     const res = await list();
     expect(res.headers.get("X-Account-Id")).toBe("alex");
     expect(await res.json()).toMatchObject([{ id: "m1" }]);
   });
 
   it("leaves it out when a stored row can't be read, so the gap isn't taken for a delete", async () => {
-    await db.insert(schema.savedCoachMaterials).values([row("m1", '{"id":"m1"}'), row("m2", "{nope")]);
+    await db.insert(table).values([row("m1", '{"id":"m1"}'), row("m2", "{nope")]);
     const res = await list();
     expect(res.headers.get("X-Account-Id")).toBeNull();
     expect(await res.json()).toHaveLength(1);

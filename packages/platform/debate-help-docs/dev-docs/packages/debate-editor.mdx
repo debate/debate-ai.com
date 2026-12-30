@@ -61,6 +61,41 @@ Known gaps: the link only acts where the editor boots, so a page that never
 mounts it ignores the parameter. The late-arrival watch lives in that tab's
 memory: a reload after the notice drops it (the parameter is already gone).
 
+## Quick card account sync
+
+`QuickCardsStore` (web only) merges the IndexedDB library with `GET /api/quick-cards` once per page
+load, then mirrors each change as it happens. `overlay/editor/quick-cards-merge.ts`
+(`planQuickCardMerge`, pure) decides:
+
+- **Both sides hold the card:** the later `updatedAt` wins. An edit whose save failed is newer than
+  the account's copy, so it is sent again.
+- **Deleted here, not confirmed:** `quickCards:pendingAccountDeletes` in `localStorage` keeps the id,
+  the time and the account (`createPendingAccountDeletes`). The merge leaves the card out and sends
+  the delete again, unless the account's copy was edited after the delete or the card was added back
+  here. If the account couldn't be loaded, the delete is filed under the account this browser last
+  synced with.
+- **Deleted on another device:** `createSyncedRecordBaseline("quickCards")` remembers which version of
+  each card the account held. That exact version, missing now, is dropped here. An edited one is
+  pushed. Deleting a card calls `forget`, so importing a backup of it doesn't look like this case.
+
+The baseline needs `X-Account-Id`, which the route leaves out when a stored row can't be read; that
+load drops nothing and sends no pending deletes. Account writes for one card go out one at a time,
+and wait for a **clear** before them, so a slow save can't land after the delete that followed it.
+
+Known gaps:
+
+- A change made elsewhere shows on the next page load, not live.
+- `updatedAt` is the device's clock, so one running ahead can win over a later edit.
+- Nothing on screen says a change hasn't reached the account yet.
+- A delete is forgotten if this browser has never synced with an account and the account couldn't be
+  loaded. At most 500 unconfirmed deletes are kept.
+- Writes are ordered within one tab only.
+- Flashcards and flashcard decks (`learn-cards-sync.ts`, `learn-decks-sync.ts`) still use the older
+  merge: a failed delete comes back, and one side's edit can be missed.
+
+Tests: `test/quick-cards-account-merge.test.ts`, `test/quick-cards-store.test.ts`, and the app's
+`lib/api/__tests__/synced-record-routes.test.ts`.
+
 ## Flashcard deck deep links
 
 `GET /api/settings/saved-data/more/<key>` links each

@@ -25,17 +25,15 @@ afterEach(() => {
 });
 
 describe('listSavedQuickCards', () => {
-  it('GETs the endpoint and returns the parsed card list', async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => [CARD],
-    })) as unknown as typeof fetch;
+  it('GETs the endpoint and returns the parsed cards and whose they are', async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json([CARD], { headers: { 'X-Account-Id': 'alex' } }),
+    ) as unknown as typeof fetch;
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await listSavedQuickCards();
 
-    expect(result).toEqual([CARD]);
+    expect(result).toEqual({ records: [CARD], accountId: 'alex' });
     expect(fetchMock).toHaveBeenCalledWith('/api/quick-cards');
   });
 
