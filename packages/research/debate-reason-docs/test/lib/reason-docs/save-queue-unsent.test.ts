@@ -99,3 +99,24 @@ describe("DocumentSaveQueue unsent edits", () => {
     expect(sent.mock.calls.map((call) => call[1])).toEqual([{ content: "newer" }]);
   });
 });
+
+describe("DocumentSaveQueue waiting fields", () => {
+  it("names each write's fields as it goes out, and knows which are still waiting", async () => {
+    const onSending = vi.fn();
+    let answer: (result: SendResult) => void = () => {};
+    const queue = new DocumentSaveQueue({
+      send: () => new Promise<SendResult>((resolve) => (answer = resolve)),
+      onSending,
+    });
+    expect(queue.isWaiting(1, "title")).toBe(false);
+    queue.queue(1, { parentId: null });
+    expect(queue.isWaiting(1, "parentId")).toBe(true);
+    expect(queue.isWaiting(1, "title")).toBe(false);
+    const sent = queue.flush(1);
+    expect(onSending).toHaveBeenCalledExactlyOnceWith(1, { parentId: null });
+    expect(queue.isWaiting(1, "parentId")).toBe(true);
+    answer({ ok: true });
+    await sent;
+    expect(queue.isWaiting(1, "parentId")).toBe(false);
+  });
+});

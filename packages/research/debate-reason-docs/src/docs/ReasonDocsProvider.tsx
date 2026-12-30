@@ -121,6 +121,16 @@ import {
   withUnsentSaves,
   type UnsentSave,
 } from "../lib/my-files/unsent-saves"
+import {
+  confirmDetails,
+  forgetUnsentDetails,
+  getUnsentDetails,
+  keepUnsentDetails,
+  noteDetailsSent,
+  settleUnsentDetails,
+  withUnsentDetails,
+  type DocumentDetails,
+} from "../lib/my-files/unsent-details"
 import { findImportedFolder, IMPORTED_FOLDER_TITLE } from "../lib/my-files/docx-handoff"
 import { useReasonSession } from "../session"
 
@@ -437,7 +447,9 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
         const save = { id, owner, title, content, baseVersions: [...baseVersions], ...(format ? { format } : {}) }
         void putUnsentSave(save, closing)
       },
+      onSending: noteDetailsSent,
       onSaved: (id, patch, otherVersion) => {
+        confirmDetails(id, patch)
         if (patch.content !== undefined) forgetUnsent(id)
         if ("parentId" in patch) confirmedParentRef.current.set(id, patch.parentId ?? null)
         // Changed on another device too: that text is now a file of its own.
@@ -450,6 +462,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
         }
       },
       onRejected: (rejection) => {
+        forgetUnsentDetails(rejection.id, Object.keys(rejection.patch))
         if (isGoneDocument(rejection)) {
           // Deleted on another device or tab: take it (and anything filed
           // under it) out of the tree and its tabs now, not on the next
@@ -539,6 +552,32 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
   const ownerRef = useRef<string | null>(null)
   const myFilesGenRef = useRef(0)
 
+  // Renames and moves the account hasn't confirmed (`lib/my-files/unsent-details.ts`),
+  // laid over any rows about to go on screen.
+  const withDetails = useCallback(
+    <T extends ReasonDocument>(rows: readonly T[]): T[] => withUnsentDetails(rows, getUnsentDetails(ownerRef.current)),
+    [],
+  )
+  // Whether this visit has compared them with the account's own rows. Until it
+  // has, they are shown but not sent: another device may have changed the file since.
+  const detailsSettledRef = useRef(false)
+  const settleDetails = (rows: readonly Pick<ReasonDocument, "id" | "title" | "parentId">[]) => {
+    detailsSettledRef.current = true
+    settleUnsentDetails(rows, getUnsentDetails(ownerRef.current), (id, field) => saveQueue.isWaiting(id, field))
+    // Where to put a file back if the server refuses its move.
+    const left = getUnsentDetails(ownerRef.current)
+    for (const row of rows) {
+      if (left.get(row.id)?.parentId) confirmedParentRef.current.set(row.id, row.parentId ?? null)
+    }
+  }
+  /** Keeps a rename or move until the account confirms it. */
+  const keepDetails = useCallback((id: number, change: DocumentDetails) => {
+    const owner = ownerRef.current
+    const row = documentsRef.current.find((d) => d.id === id)
+    // Signed-out files belong to no one, so there is no account to wait for.
+    if (owner && owner !== MY_FILES_ANONYMOUS_OWNER && row) keepUnsentDetails(owner, row, change)
+  }, [])
+
   // Returns nothing (not the load's promise): callers fire and forget, and a
   // returned promise turns a caller's `act(() => ensureLoaded())` async.
   const ensureLoaded = useCallback(() => {
@@ -571,10 +610,41 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
   // Sends them, once the files are loaded and the session says whose they are.
   const filesSyncedRef = useRef(false)
   const sendUnsent = () => {
-    if (!filesSyncedRef.current) return
-    for (const save of unsentRef.current.values()) {
-      if (save.owner === sessionOwnerRef.current) void saveQueue.resume(save.id, save.content)
+    const owner = sessionOwnerRef.current
+    if (!filesSyncedRef.current || owner === null) return
+    // Queued first, so a file with both goes out as one save.
+    const details = detailsSettledRef.current ? [...getUnsentDetails(owner).values()] : []
+    for (const { id, title, parentId } of details) {
+      if (title && !saveQueue.isWaiting(id, "title")) saveQueue.queue(id, { title: title.value })
+      if (parentId && !saveQueue.isWaiting(id, "parentId")) saveQueue.queue(id, { parentId: parentId.value })
     }
+    for (const save of unsentRef.current.values()) {
+      if (save.owner === owner) void saveQueue.resume(save.id, save.content)
+    }
+    for (const { id } of details) void saveQueue.flush(id)
+  }
+
+  // Back online after a load that couldn't read the account: compare the kept
+  // renames and moves with it now instead of on the next visit.
+  const recheckDetailsRef = useRef<() => Promise<void>>(async () => {})
+  recheckDetailsRef.current = async () => {
+    if (!filesSyncedRef.current || detailsSettledRef.current) return
+    const gen = myFilesGenRef.current
+    const kept = getUnsentDetails(ownerRef.current)
+    if (kept.size === 0) return
+    const { index } = await fetchMyFilesIndex({ storage: null })
+    if (!index || gen !== myFilesGenRef.current) return
+    settleDetails(index.items)
+    const account = new Map(index.items.filter((row) => kept.has(row.id)).map((row) => [row.id, row]))
+    setDocuments((prev) =>
+      withDetails(
+        prev.map((d) => {
+          const row = account.get(d.id)
+          return row ? { ...d, title: row.title, parentId: row.parentId } : d
+        }),
+      ),
+    )
+    sendUnsent()
   }
 
   /**
@@ -606,7 +676,8 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     if (index) {
       const { rows, stale: outdated, removed } = reconcileMyFilesIndex(index, cachedDocs)
       const stale = outdated.filter((id) => !unsentRef.current.has(id))
-      setDocuments(withUnsentSaves(rows, unsentRef.current))
+      settleDetails(index.items)
+      setDocuments(withDetails(withUnsentSaves(rows, unsentRef.current)))
       setFilesLoading(false)
       void removeCachedDocuments(removed)
       if (stale.length === 0) return
@@ -623,7 +694,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
         if (fresh.size === 0 || !current()) return
         void putCachedDocuments([...fresh.values()])
         // Only rows still waiting for content: an edit made meanwhile wins.
-        setDocuments((prev) => prev.map((d) => (isIndexOnlyDocument(d) && fresh.get(d.id)) || d))
+        setDocuments((prev) => withDetails(prev.map((d) => (isIndexOnlyDocument(d) && fresh.get(d.id)) || d)))
         return
       }
     }
@@ -631,7 +702,8 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       const res = await fetch("/api/doc/documents")
       const rows = res.ok ? ((await res.json()) as ReasonDocument[]) : null
       if (!Array.isArray(rows) || !current()) return
-      setDocuments(withUnsentSaves(rows, unsentRef.current))
+      settleDetails(rows)
+      setDocuments(withDetails(withUnsentSaves(rows, unsentRef.current)))
       const live = new Set(rows.map((doc) => doc.id))
       void removeCachedDocuments(cachedDocs.filter((doc) => !live.has(doc.id)).map((doc) => doc.id))
     } catch {
@@ -657,7 +729,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     if (stored && !storedFiles) clearStoredMyFilesIndex()
     ownerRef.current = storedFiles?.owner ?? sessionOwnerRef.current
     if (storedFiles) {
-      setDocuments(mergeMyFilesIndex([], storedFiles))
+      setDocuments(withDetails(mergeMyFilesIndex([], storedFiles)))
       // The tree is on screen now; everything below refreshes it quietly.
       setFilesLoading(false)
     }
@@ -678,7 +750,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       if (cachedDocs.length > 0 && (storedFiles || sessionOwnerRef.current === null)) {
         const listed = storedFiles ? new Set(storedFiles.items.map((entry) => entry.id)) : null
         const known = listed ? cachedDocs.filter((doc) => listed.has(doc.id)) : cachedDocs
-        setDocuments(withUnsentSaves(mergeMyFilesIndex(known, storedFiles), unsentRef.current))
+        setDocuments(withDetails(withUnsentSaves(mergeMyFilesIndex(known, storedFiles), unsentRef.current)))
         setFilesLoading(false)
       }
       await syncMyFiles(cachedDocs, indexRequest)
@@ -768,7 +840,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       }
     }
     if (!full) return null
-    const loadedRow = full
+    const loadedRow = withDetails([full])[0]!
     // A newer row (the network list landing meanwhile) is kept as it is.
     setDocuments((prev) => prev.map((d) => (d.id === loadedRow.id && isIndexOnlyDocument(d) ? loadedRow : d)))
     return loadedRow
@@ -838,6 +910,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     if (previous === null || previous === sessionOwner) return sendUnsent()
     myFilesGenRef.current += 1
     filesSyncedRef.current = false
+    detailsSettledRef.current = false
     unsentRef.current = new Map()
     clearStoredMyFilesIndex()
     writtenDocsRef.current = new Map()
@@ -1204,6 +1277,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       confirmedParentRef.current.delete(docId)
       saveQueue.forgetBase(docId)
       forgetUnsent(docId)
+      forgetUnsentDetails(docId)
     }
     setDocuments((prev) => prev.filter((d) => !gone.has(d.id)))
     setOpenTabs((prev) => prev.filter((tabId) => !gone.has(tabId)))
@@ -1232,6 +1306,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
 
   const moveDocument = useCallback(
     async (id: number, parentId: number | null) => {
+      keepDetails(id, { parentId })
       setDocuments((prev) => {
         const moved = prev.find((d) => d.id === id)
         // The first move since load starts from the folder the server sent.
@@ -1245,7 +1320,7 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       // fire-and-forget PUT that silently drops on a network blip.
       saveQueue.queue(id, { parentId })
     },
-    [saveQueue],
+    [saveQueue, keepDetails],
   )
 
   /**
@@ -1290,7 +1365,10 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState === "hidden") flush()
     }
     // The queue stops retrying after a few failures; the connection is back.
-    const onOnline = () => void saveQueue.flushAll()
+    const onOnline = () => {
+      void saveQueue.flushAll()
+      void recheckDetailsRef.current()
+    }
     window.addEventListener("online", onOnline)
     window.addEventListener("pagehide", flush)
     document.addEventListener("visibilitychange", onVisibility)
@@ -1312,10 +1390,11 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
 
   const updateTitle = useCallback(
     (id: number, title: string) => {
+      keepDetails(id, { title })
       setDocuments((prev) => prev.map((d) => (d.id === id ? { ...d, title } : d)))
       saveDocument(id, { title })
     },
-    [saveDocument],
+    [saveDocument, keepDetails],
   )
 
   // Set once the engine arrives, so `documentHtml` changes identity and a
