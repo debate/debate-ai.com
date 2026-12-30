@@ -1232,28 +1232,25 @@ export function VideoWatchPage({
             >
               {isRound && (
               <div className="flex items-start gap-1.5 flex-wrap min-w-0">
-                {/* Format stacks under the Top Pick badge (e.g. Policy under
-                    "Top 23 doubles"). Alone when the round is not a top pick. */}
-                {(isTopPick || formatStyle !== undefined) && (
-                  <div className="flex flex-col items-start gap-1" data-testid="watch-format-stack">
-                    {isTopPick && (
-                      <TopPickBadge
-                        videoId={videoId}
-                        affTeam={affTeam}
-                        negTeam={negTeam}
-                        title={title}
-                        tournament={tournament}
-                        year={year}
-                        roundLevel={roundLevel}
-                        size="lg"
-                      />
-                    )}
-                    <FormatBadge style={formatStyle} />
+                {/* Top Pick badge sits alone in its own column. */}
+                {isTopPick && (
+                  <div className="flex flex-col items-start gap-1" data-testid="watch-top-pick-stack">
+                    <TopPickBadge
+                      videoId={videoId}
+                      affTeam={affTeam}
+                      negTeam={negTeam}
+                      title={title}
+                      tournament={tournament}
+                      year={year}
+                      roundLevel={roundLevel}
+                      size="lg"
+                    />
                   </div>
                 )}
-                {/* Tournament + round level stack; year/month/season is a
-                    sibling column with views under it, before Aff. */}
-                {(tournament || year || roundLabel) && (
+                {/* Tournament + round level stack, with the format (e.g. Policy)
+                    under the round level; year/month/season is a sibling column
+                    with views under it, before Aff. */}
+                {(tournament || year || roundLabel || formatStyle !== undefined) && (
                   <div className="flex items-start gap-1.5">
                     <div className="flex flex-col items-start gap-0">
                       {tournament && (() => {
@@ -1331,6 +1328,11 @@ export function VideoWatchPage({
                               )
                             })()}
                           </span>
+                        </div>
+                      )}
+                      {formatStyle !== undefined && (
+                        <div className="mt-0.5" data-testid="watch-format-stack">
+                          <FormatBadge style={formatStyle} />
                         </div>
                       )}
                     </div>
