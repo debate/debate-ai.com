@@ -20,9 +20,10 @@ export const GROUP_PRACTICE_DEBATES = "Practice Debates"
 export type PracticeSectionId = "practice"
 
 /**
- * Practice section shown under the Practice sidebar icon. The panels match
- * the former Teamwork Practice section (and before that, Coach Workspace's
- * Practice stage) so `#panel-…` hashes keep landing on the same tools.
+ * Practice section shown under the Practice sidebar icon, after Topics. The
+ * panels match the former Teamwork Practice section (and before that, Coach
+ * Workspace's Practice stage) so `#panel-…` hashes keep landing on the same
+ * tools.
  */
 export const PRACTICE_SECTIONS: readonly HubSection<PracticeSectionId>[] = [
   {

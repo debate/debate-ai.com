@@ -497,15 +497,14 @@ export function LecturesVideoGridView({
     collapseDepth,
   }
 
-  // One row: the season dropdown and layout buttons sit to the right of the
-  // search input. Sort lives in LibraryResultsControls.
+  // One row: the season dropdown and remaining icon buttons sit to the right
+  // of the search input. Sort and the grid/row switch live in
+  // LibraryResultsControls.
   const searchBarNode = (
     <VideoSearchBar
       searchTerm={searchTerm}
       isSearchFocused={isSearchFocused}
       showThumbnails={showThumbnails}
-      viewMode={viewMode}
-      onViewModeChange={onViewModeChange}
       showFavoritesOnly={showFavoritesOnly}
       stackedPlaylists={stackedPlaylists}
       selectedYear={selectedYear}
@@ -700,6 +699,8 @@ export function LecturesVideoGridView({
             youtubeStats={youtubeStats}
             sortOrder={sortOrder}
             onSortChange={onSortChange}
+            viewMode={viewMode}
+            onViewModeChange={onViewModeChange}
           />
           {headerActionsSlot}
         </div>

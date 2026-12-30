@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Team ranking progress chart: saved weekly snapshots plus the live ranking,
- * hover info on each point, and a quiet empty state when nothing is plottable.
+ * hover info on each point, a short single-entry strip, and a quiet empty
+ * state when nothing is plottable.
  */
 
 import type { ReactNode } from "react"
@@ -9,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { click, mount, type Mounted } from "./helpers/mount"
 import {
   rankingMonthLabel,
+  teamRankingsChartHeightClass,
   teamRankingsChartPoints,
   TeamRankingsChart,
 } from "../src/leaderboard/profile/TeamRankingsChart"
@@ -33,11 +35,12 @@ vi.mock("recharts", async (importOriginal) => {
       dot: (p: { cx?: number; cy?: number; index?: number; payload?: Record<string, unknown> }) => ReactNode
     }) => {
       const data = React.useContext(DataContext)
+      if (props.dataKey !== "rating" && props.dataKey !== "rank") return null
       return (
-        <g>
+        <g data-series={props.dataKey}>
           {data.map((row, index) => (
-            <g key={String(row.period)} data-row={String(row.period)}>
-              {props.dot({ cx: 40 + index * 80, cy: 40, index, payload: row })}
+            <g key={`${props.dataKey}-${String(row.period)}`} data-row={String(row.period)}>
+              {props.dot({ cx: 40 + index * 80, cy: props.dataKey === "rank" ? 56 : 40, index, payload: row })}
             </g>
           ))}
         </g>
@@ -102,6 +105,15 @@ describe("teamRankingsChartPoints", () => {
   })
 })
 
+describe("teamRankingsChartHeightClass", () => {
+  it("keeps a single entry shorter than a week-by-week line", () => {
+    expect(teamRankingsChartHeightClass(1, true)).toBe("h-[40px]")
+    expect(teamRankingsChartHeightClass(3, true)).toBe("h-[72px]")
+    expect(teamRankingsChartHeightClass(1, false)).toBe("h-[56px]")
+    expect(teamRankingsChartHeightClass(4, false)).toBe("h-[112px]")
+  })
+})
+
 describe("TeamRankingsChart", () => {
   it("renders nothing when there is no ranking to plot", async () => {
     view = await mount(<TeamRankingsChart history={undefined} current={null} />)
@@ -120,6 +132,9 @@ describe("TeamRankingsChart", () => {
     )
     const root = view.container
     expect(root.querySelector('[data-testid="team-rankings-chart"]')?.textContent).toContain("2 saved weeks")
+    expect(root.querySelector('[data-testid="team-rankings-chart"]')?.getAttribute("data-chart-size")).toBe("history")
+    expect(root.querySelector('[data-series="rating"]')).not.toBeNull()
+    expect(root.querySelector('[data-series="rank"]')).not.toBeNull()
     expect(root.querySelector('[data-testid="team-rankings-tooltip"]')).toBeNull()
 
     const week = root.querySelector('[data-period="2026-W50"]') as Element
@@ -136,8 +151,14 @@ describe("TeamRankingsChart", () => {
   })
 
   it("still charts the current ranking when history failed or is empty", async () => {
-    view = await mount(<TeamRankingsChart history={[]} current={{ rating: 88, rank: 12 }} />)
+    view = await mount(<TeamRankingsChart compact history={[]} current={{ rating: 88, rank: 12 }} />)
+    const chart = view.container.querySelector('[data-testid="team-rankings-chart"]')
     expect(view.container.textContent).toContain("Current ranking")
-    expect(view.container.querySelector('[data-period="current"]')).not.toBeNull()
+    expect(view.container.textContent).toContain("8.8")
+    expect(view.container.textContent).toContain("#12")
+    expect(chart?.getAttribute("data-chart-size")).toBe("single")
+    expect(chart?.querySelector("[data-slot=chart]")).toBeNull()
+    expect(view.container.querySelector('[data-period="current"]')).toBeNull()
+    expect(view.container.querySelector('[data-series="rank"]')).toBeNull()
   })
 })
