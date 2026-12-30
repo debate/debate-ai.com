@@ -39,7 +39,6 @@ import {
   PracticePartnersPanel,
   RebuttalPlaylistsPanel,
   RebuttalRedosPanel,
-  RoundToolsCrossLinks,
   TopicSignupsPanel,
 } from "@debate-ai/practice-rounds"
 import { TopicsExperience } from "@debate-ai/videos"
@@ -48,7 +47,7 @@ import { HubSectionIntro, HubSectionPanel, useHubSection } from "../hubs/HubSect
 import { PracticeSidebarNav } from "../layout/app-sidebar/PracticeSidebarNav"
 import { PracticeSectionPanels } from "./PracticePanels"
 import { GROUP_PRACTICE_DEBATES, PRACTICE_SECTIONS } from "./practice-sections"
-import { practiceDebatesHref, PRACTICE_DEBATES_HREF, type PracticeDebatesSectionId } from "./practice-debates-sections"
+import { PRACTICE_DEBATES_HREF, type PracticeDebatesSectionId } from "./practice-debates-sections"
 
 /** localStorage key remembering the last open section. */
 const SECTION_KEY = "practiceDebatesSection"
@@ -157,7 +156,6 @@ export function PracticeDebates({ initialSection }: PracticeDebatesProps) {
         {section === "challenges" ? <ChallengesPanel /> : null}
         {section === "drills" ? (
           <div className="flex flex-col gap-4">
-            <RoundToolsCrossLinks currentHref={practiceDebatesHref("drills")} />
             <RebuttalRedosPanel />
             <RebuttalPlaylistsPanel />
             <DrillSetsPanel />

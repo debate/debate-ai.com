@@ -13,8 +13,7 @@
  * - a "Download" link to what the tool saved to the account, signed in, for
  *   tools one export file fully covers (`ToolDataDownloadLink`,
  *   `lib/tools/tool-data-export`),
- * - the same favorite-star toggle as the `/tools` grid, and
- * - an optional row of related-tool links (`RoundToolsCrossLinks`).
+ * - and the same favorite-star toggle as the `/tools` grid.
  *
  * Catalog copy (`title` / `description` / `icon` / `highlights`) is still
  * accepted so pages and the coverage test can resolve a label for Docs and
@@ -91,7 +90,7 @@ export interface ToolPageHeaderProps {
   guide?: DocsGuide
   /** Extra controls rendered next to the docs links (right side of the top row). */
   actions?: ReactNode
-  /** Rendered under the controls row — typically a related-tools link row. */
+  /** Optional extra content rendered under the controls row. */
   children?: ReactNode
 }
 

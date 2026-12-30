@@ -1,5 +1,4 @@
 export * from "./panels";
-export { RoundToolsCrossLinks } from "./layout/RoundToolsCrossLinks";
 export {
   buildOpponentPersonaSelectionsPanelView,
   deleteOpponentPersonaSelection,

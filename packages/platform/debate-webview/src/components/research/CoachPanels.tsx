@@ -11,7 +11,7 @@
  */
 
 import { useSearchParams } from "next/navigation"
-import { CoachingSessionsPanel, RoundToolsCrossLinks } from "@debate-ai/practice-rounds"
+import { CoachingSessionsPanel } from "@debate-ai/practice-rounds"
 import { PredictionMarketsPanel } from "@debate-ai/predictions/ui"
 import { CoachingProgramsPanel, TeamCalendarPanel } from "@debate-ai/team-collaboration"
 import { COACH_MATERIAL_LINK_PARAM, CoachMaterialsPanel } from "@debate-ai/speech-writer"
@@ -47,12 +47,7 @@ export function CoachingSectionPanels({ section }: { section: CoachingSectionId 
   return (
     <>
       {section === "workspace" ? <CoachHub /> : null}
-      {section === "ai-coach" ? (
-        <>
-          <RoundToolsCrossLinks currentHref={coachingHref("ai-coach")} />
-          <CoachingSessionsPanel />
-        </>
-      ) : null}
+      {section === "ai-coach" ? <CoachingSessionsPanel /> : null}
       {section === "programs" ? (
         <>
           <CoachingProgramsPanel />

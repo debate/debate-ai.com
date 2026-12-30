@@ -31,7 +31,6 @@ vi.mock("@debate-ai/practice-rounds", async (importOriginal) => ({
     "PracticeRoundSimulatorPanel",
     "RebuttalPlaylistsPanel",
     "RebuttalRedosPanel",
-    "RoundToolsCrossLinks",
     "TopicSignupsPanel",
     "WordCountRoundsPanel",
   ]),
