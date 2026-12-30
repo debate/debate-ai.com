@@ -1,6 +1,7 @@
 /**
  * @fileoverview Search bar with debounced text input plus season, style, and icon-button filters.
- * Sort order is owned by {@link LibraryResultsControls}, not this bar.
+ * Sort order and the grid/row layout switch are owned by
+ * {@link LibraryResultsControls}, not this bar.
  * @module components/video-search/VideoSearchBar
  */
 
@@ -17,7 +18,6 @@ import {
   TooltipProvider,
 } from "../../../ui/primitives/tooltip"
 import type { DebateStyle, VideoFacets } from "../../../types/videos"
-import type { VideoViewMode } from "../../../hooks/useVideoState"
 import { useVideoSearchCounts } from "./useVideoSearchCounts"
 import { SeasonDropdown } from "./SeasonDropdown"
 import { StyleDropdown } from "./StyleDropdown"
@@ -41,10 +41,6 @@ interface VideoSearchBarProps {
   onSearchBlur: () => void
   /** Callback invoked when the clear-search (×) button is clicked. */
   onClearSearch: () => void
-  /** Current results layout. When omitted, the grid/list toggle button is hidden. */
-  viewMode?: VideoViewMode
-  /** Callback invoked with the new layout when the grid/list toggle is clicked. */
-  onViewModeChange?: (mode: VideoViewMode) => void
   /** Callback invoked with the new season year, or empty string to clear. */
   onYearChange?: (value: string) => void
   /** Callback invoked to toggle thumbnail visibility. */
@@ -95,7 +91,7 @@ interface VideoSearchBarProps {
 /**
  * Toolbar row containing a debounced text search input, an optional season-year
  * dropdown, an optional debate-style dropdown, a compact icon-button strip
- * (layout, favourites, top picks, rankings), and a total-video count badge.
+ * (stacked playlists, top picks, rankings), and a total-video count badge.
  *
  * Input changes are debounced by 2 s before propagating to the parent via
  * {@link VideoSearchBarProps.onSearchChange}, keeping expensive filter passes
@@ -112,8 +108,6 @@ export function VideoSearchBar({
   onSearchFocus,
   onSearchBlur,
   onClearSearch,
-  viewMode,
-  onViewModeChange,
   onYearChange,
   onToggleThumbnails,
   showFavoritesOnly,
@@ -189,8 +183,6 @@ export function VideoSearchBar({
       {afterSeasonElement}
 
       <SearchBarIconButtons
-        viewMode={viewMode}
-        onViewModeChange={onViewModeChange}
         showFavoritesOnly={showFavoritesOnly}
         onToggleFavoritesOnly={onToggleFavoritesOnly}
         stackedPlaylists={stackedPlaylists}
