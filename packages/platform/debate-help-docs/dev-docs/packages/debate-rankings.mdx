@@ -103,11 +103,17 @@ catalog diff, and `/api/admin/topics/approve`) without rewriting the seed file.
 
 The tournament-results store has a page: `TournamentResultsPanel`
 (`src/leaderboard/standings/`, exported from `./leaderboard`), mounted by `debate-webview` at
-`/coaching/standings`. It joins this browser's `tournamentResults` with `GET /api/tournament-results`
-through `mergeTournamentResults` (by `id`; a result is logged or removed, never edited, so the
-browser's copy wins), adopts the account's extra results with `replaceTournamentResults`, uploads the
-browser's unsynced ones, and pushes each log, import and remove to the account when signed in. It
-takes the `?result=` highlight as a prop (`highlightId`), so the package stays free of
+`/coaching/standings`. `state/tournamentResultsAccount.ts` joins this browser's `tournamentResults`
+with `GET /api/tournament-results` through `mergeTournamentResults` (by `id`; a result is logged or
+removed, never edited, so the browser's copy wins), adopts the account's extra results, uploads the
+browser's unsynced ones, and pushes each log, import and remove to the account when signed in. This
+browser's results are read when the account answers, so one logged or removed while it loads counts.
+Removals wait in the shared `account-delete-queue` (`tournamentResults:pendingAccountDeletes`) until
+the account confirms, and are never adopted back; `AccountDeleteFailuresNotice` reports failed ones.
+A result the account held at this browser's last load and lacks now (`synced-history-baseline`) was
+removed elsewhere, so it is dropped rather than uploaded. That needs the list's `X-Account-Id`
+header, which the route leaves out when a stored row can't be read. Tests:
+`test/standings/tournament-results-account.test.tsx`. The panel takes the `?result=` highlight as a prop (`highlightId`), so the package stays free of
 `next/navigation`; `buildTournamentResultOpenHref` is the link `GET /api/settings/saved-data/more/<key>` returns for each result.
 Default scoring is `sync/tournament-points.ts`: `min(entries, cap) × DTM × PWM × ESM`, rounded
 half-up. Caps are 80 Policy, 100 LD and 125 PF for both high school and college; other divisions
@@ -124,7 +130,9 @@ best-N cap). The older illustrative `QualificationPointsTable` is used only when
 `pointsTable`.
 Known gaps: DTM and PWM intermediate tiers are unpublished; doubles and triples have no published
 ESM; team ids are free text, not linked to ranked teams; `/rank` school strength still uses
-championship finish weights.
+championship finish weights. For account sync: a result removed while signed out comes back if the
+account has it; one removed elsewhere goes away on the next page load, not live; results left in a
+shared browser are uploaded to whoever signs in next.
 
 NPDL (high school parliamentary) rankings come from `src/sync/sync-npdl-rankings.ts`: it reads a
 parliamentarydebate.org season page, which publishes them one of three ways: HTML tables written into

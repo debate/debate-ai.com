@@ -6,10 +6,10 @@
  * the account had no page to show it.
  *
  * On load it joins this browser's results with the account's
- * (`mergeTournamentResults`): results only the account has are adopted
- * locally, results only this browser has are uploaded. Signed out, it works
- * on this browser's copy alone and says so. A result is logged or removed,
- * never edited in place, which is why the merge can key on `id` alone.
+ * (`state/tournamentResultsAccount.ts`): results only the account has are
+ * adopted locally, results only this browser has are uploaded, and removals
+ * reach the other side. Signed out, it works on this browser's copy alone and
+ * says so.
  *
  * The standings tables rank teams, schools and tournaments with the
  * tournament-points formula (`Entries × DTM × PWM × ESM`). A result whose
@@ -24,23 +24,17 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import type { OutroundFinish } from "../../sync/ndca-standings"
 import { explainTournamentPoints } from "../../sync/ndca-standings"
 import { isValidTournamentResultRecord } from "../../state/savedTournamentResults"
-import {
-  deleteSavedTournamentResultFromAccount,
-  listSavedTournamentResults,
-  saveTournamentResultToAccount,
-} from "../../state/tournament-results-client"
+import { createTournamentResultsAccount } from "../../state/tournamentResultsAccount"
 import {
   buildSchoolStandingsFromStore,
   buildStandingsFromStore,
   buildTournamentStandingsFromStore,
   bulkImportTournamentResults,
-  deleteTournamentResult,
   listTournamentResults,
-  mergeTournamentResults,
-  replaceTournamentResults,
   saveTournamentResult,
   type TournamentResultRecord,
 } from "../../state/tournamentResults"
@@ -135,12 +129,13 @@ export function draftToTournamentResult(draft: Draft, id: string): TournamentRes
 export interface TournamentResultsPanelProps {
   /** A result id to highlight and scroll to (the page's `?result=`). */
   highlightId?: string | null
-  /** The sync routes' base path; tests point it elsewhere. */
+  /** The sync routes' base path, read once on mount; tests point it elsewhere. */
   endpoint?: string
 }
 
 /** The tournament-results log, its import, and the standings it ranks. */
 export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/tournament-results" }: TournamentResultsPanelProps) {
+  const [sync] = useState(() => createTournamentResultsAccount(endpoint))
   const [records, setRecords] = useState<TournamentResultRecord[]>([])
   const [account, setAccount] = useState<AccountState>("loading")
   const [status, setStatus] = useState<string | null>(null)
@@ -151,47 +146,34 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
 
   const refresh = useCallback(() => setRecords(listTournamentResults()), [])
 
-  // Join this browser's log with the account's once, on load.
+  // Join this browser's log with the account's on load, and again when retrying a removal needs it.
   useEffect(() => {
-    let cancelled = false
-    const local = listTournamentResults()
-    setRecords(local)
-    ;(async () => {
-      try {
-        const saved = await listSavedTournamentResults(endpoint)
-        if (cancelled) return
-        if (saved === null) {
-          setAccount("signed-out")
-          return
-        }
-        const { merged, localOnly, accountOnly } = mergeTournamentResults(local, saved, isValidTournamentResultRecord)
-        if (accountOnly.length > 0) replaceTournamentResults(merged)
-        setRecords(merged)
-        setAccount("signed-in")
-        if (localOnly.length > 0) {
-          const uploads = await Promise.allSettled(localOnly.map((record) => saveTournamentResultToAccount(record, endpoint)))
-          const failed = uploads.filter((u) => u.status === "rejected").length
-          if (!cancelled && failed > 0) {
-            setStatus(`${failed} result${failed === 1 ? "" : "s"} from this browser couldn't be saved to your account. They're still here.`)
-          }
-        }
-      } catch {
-        if (!cancelled) setAccount("error")
+    const load = async () => {
+      const loaded = await sync.load()
+      if (!loaded) return
+      refresh()
+      setAccount(loaded.state)
+      if (loaded.state !== "signed-in" || loaded.unsent.length === 0) return
+      const failed = await sync.upload(loaded.unsent)
+      if (failed > 0) {
+        setStatus(`${failed} result${failed === 1 ? "" : "s"} from this browser couldn't be saved to your account. ${failed === 1 ? "It's" : "They're"} still here.`)
       }
-    })()
-    return () => {
-      cancelled = true
     }
-  }, [endpoint])
+    refresh()
+    void load()
+    const stopReloading = sync.onReload(() => void load())
+    return () => {
+      stopReloading()
+      sync.cancel()
+    }
+  }, [sync, refresh])
 
   useEffect(() => {
     if (highlightId && highlightRef.current) highlightRef.current.scrollIntoView?.({ block: "center" })
   }, [highlightId, records])
 
   const upload = async (added: TournamentResultRecord[]) => {
-    if (account !== "signed-in" || added.length === 0) return
-    const uploads = await Promise.allSettled(added.map((record) => saveTournamentResultToAccount(record, endpoint)))
-    const failed = uploads.filter((u) => u.status === "rejected").length
+    const failed = await sync.upload(added)
     if (failed > 0) setStatus(`Saved in this browser, but ${failed} couldn't be saved to your account.`)
   }
 
@@ -228,15 +210,9 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
     await upload(added)
   }
 
-  const onRemove = async (id: string) => {
-    deleteTournamentResult(id)
+  const onRemove = (id: string) => {
+    sync.remove(id)
     refresh()
-    if (account !== "signed-in") return
-    try {
-      await deleteSavedTournamentResultFromAccount(id, endpoint)
-    } catch {
-      setStatus("Removed here, but it couldn't be removed from your account. Try again later.")
-    }
   }
 
   // `records` mirrors the store, so re-rank whenever it changes.
@@ -261,6 +237,8 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
           {status}
         </p>
       )}
+
+      <AccountDeleteFailuresNotice failures={sync.deleteFailures} singular="tournament result" plural="tournament results" />
 
       <section aria-labelledby="standings-heading" className="space-y-2">
         <h2 id="standings-heading" className="text-base font-semibold">
@@ -414,7 +392,7 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
                         : ` · ${score.points} pts · weight ${score.weight} · DTM ${score.dtm} · PWM ${score.pwm} · ESM ${score.esm}`}
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => void onRemove(r.id)} aria-label={`Remove ${r.teamId} at ${r.tournamentName}`}>
+                  <Button variant="ghost" size="sm" onClick={() => onRemove(r.id)} aria-label={`Remove ${r.teamId} at ${r.tournamentName}`}>
                     Remove
                   </Button>
                 </li>

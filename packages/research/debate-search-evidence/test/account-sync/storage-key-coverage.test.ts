@@ -241,6 +241,7 @@ const DEVICE_LOCAL = new Set([
   "judgeDecisions:pendingAccountDeletes",
   "roundPairings:pendingAccountDeletes",
   "strategyRecommendations:pendingAccountDeletes",
+  "tournamentResults:pendingAccountDeletes",
   // Sent speeches removed here that the account hasn't confirmed removing yet (`useSpeechSendLogSync.ts`).
   "speechSendLog:pendingAccountDeletes",
   // Coach materials deleted here that the account hasn't confirmed removing yet (`useCoachMaterialsSync.ts`).

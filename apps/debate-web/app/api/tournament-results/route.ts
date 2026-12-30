@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseSavedRows } from "@/lib/api/saved-rows"
+import { savedRecordsResponse } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedTournamentResults } from "@/lib/database/schema"
@@ -17,8 +17,14 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  *
  * GET — every one of the current user's synced tournament results, in full
  *   (`TournamentResultRecord[]`). Mirrors `/api/word-count-rounds`: a
- *   result's payload is small enough that `useStandingsAccountSync`'s merge
- *   can use this one call directly without a per-result follow-up fetch.
+ *   result's payload is small enough that the results page's merge
+ *   (`tournamentResultsAccount.ts`) can use this one call directly without a
+ *   per-result follow-up fetch.
+ *
+ *   The `X-Account-Id` header names the account the list belongs to, so the
+ *   merge can tell a result removed on another device from one never uploaded.
+ *   It is left out when a stored row couldn't be read, as that gap would look
+ *   like a removal.
  *
  * DELETE — removes every one of the current user's synced tournament
  *   results at once. Single-result deletion still goes through
@@ -41,7 +47,7 @@ export const GET = withRouteErrors(
       .where(eq(savedTournamentResults.userId, userId))
       .orderBy(asc(savedTournamentResults.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    return savedRecordsResponse(rows, userId)
   },
 )
 
