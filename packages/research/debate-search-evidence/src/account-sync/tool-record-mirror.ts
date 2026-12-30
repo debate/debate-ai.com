@@ -56,6 +56,13 @@ import {
 } from "./tool-records-client";
 import { isSampleToolRecord } from "./sampleRecords";
 import {
+  bulkStorage,
+  isBulkStorageKey,
+  isBulkStorageLoaded,
+  loadBulkStorage,
+  refreshBulkItem,
+} from "./bulk-storage";
+import {
   readPendingToolRecordChanges,
   updatePendingToolRecordChanges,
 } from "./pending-tool-record-changes";
@@ -243,6 +250,54 @@ export function mirrorToolRecordsClear(collectionKey: string): void {
   mirror(collectionKey, () => clearToolRecordsInAccount(collectionKey));
 }
 
+/** How long a merge waits for the bulk store before leaving that collection for later, in ms. */
+const BULK_STORE_TIMEOUT_MS = 5_000;
+
+/**
+ * Where a collection's store is kept: the bulk store (IndexedDB) for the few
+ * keys that live there, `localStorage` for the rest. The bulk store removes the
+ * `localStorage` copy of its keys, so reading one there would look as if the
+ * user had deleted every record.
+ */
+function storageFor(collection: ToolRecordCollection): Pick<Storage, "getItem" | "setItem"> | null {
+  if (isBulkStorageKey(collection.storageKey)) return bulkStorage;
+  return typeof localStorage === "undefined" ? null : localStorage;
+}
+
+/** A collection's stored string as it stands, or `null` when it has none. */
+export function readStoredToolRecords(collection: ToolRecordCollection): string | null {
+  try {
+    return storageFor(collection)?.getItem(collection.storageKey) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a collection's store can be compared with the account. A bulk store
+ * loads in the background, and until it has, its records only look missing.
+ */
+export function isToolRecordStoreLoaded(collection: ToolRecordCollection): boolean {
+  return !isBulkStorageKey(collection.storageKey) || isBulkStorageLoaded();
+}
+
+/**
+ * Loads a bulk collection's store and picks up what other tabs wrote to it.
+ *
+ * @returns False when the browser didn't answer in time. The merge walks the
+ *   catalog in order, so one stuck store must not hold up every other tool.
+ */
+async function prepareToolRecordStore(collection: ToolRecordCollection): Promise<boolean> {
+  if (!isBulkStorageKey(collection.storageKey)) return true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, BULK_STORE_TIMEOUT_MS);
+  });
+  await Promise.race([loadBulkStorage().then(() => refreshBulkItem(collection.storageKey)), timeout]);
+  clearTimeout(timer);
+  return isBulkStorageLoaded();
+}
+
 /**
  * Reads a collection's records straight out of this browser's store.
  *
@@ -255,12 +310,7 @@ export function mirrorToolRecordsClear(collectionKey: string): void {
  * @returns Its records, or `[]` when there is no store (or no localStorage).
  */
 export function readLocalToolRecords(collection: ToolRecordCollection): unknown[] {
-  if (typeof localStorage === "undefined") return [];
-  try {
-    return parseToolRecords(collection, localStorage.getItem(collection.storageKey));
-  } catch {
-    return [];
-  }
+  return parseToolRecords(collection, readStoredToolRecords(collection));
 }
 
 /** The records in one stored string of a collection, or `[]` when it is empty or unreadable. */
@@ -339,9 +389,10 @@ export function writeLocalToolRecords(
   collection: ToolRecordCollection,
   records: readonly unknown[],
 ): void {
-  if (typeof localStorage === "undefined") return;
+  const storage = storageFor(collection);
+  if (!storage) return;
   const newValue = JSON.stringify(collection.codec ? collection.codec.encode(records) : records);
-  localStorage.setItem(collection.storageKey, newValue);
+  storage.setItem(collection.storageKey, newValue);
 
   if (typeof window === "undefined" || typeof StorageEvent === "undefined") return;
   try {
@@ -350,7 +401,7 @@ export function writeLocalToolRecords(
     );
   } catch {
     // A host without a constructible StorageEvent just doesn't live-update;
-    // the merged records are already in localStorage either way.
+    // the merged records are already in the store either way.
   }
 }
 
@@ -444,6 +495,16 @@ export async function hydrateToolRecords(
   const collection = findToolRecordCollection(collectionKey);
   if (!collection) {
     return { collection: collectionKey, adopted: 0, pushed: 0, synced: false, error: "Unknown collection." };
+  }
+
+  if (!(await prepareToolRecordStore(collection))) {
+    return {
+      collection: collectionKey,
+      adopted: 0,
+      pushed: 0,
+      synced: false,
+      error: "This browser's storage didn't answer.",
+    };
   }
 
   let remote: unknown[] | null;

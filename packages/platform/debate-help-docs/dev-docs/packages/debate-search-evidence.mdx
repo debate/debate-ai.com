@@ -122,6 +122,35 @@ collection whose account merge failed. flow2's saved rounds, Flow History, the F
 Editor's personal dictionary all use it.
 Tests: `test/account-sync/account-copy-status.test.ts`.
 
+## Collections kept in the bulk store
+
+`flowHistory` lives in the bulk store (`src/account-sync/bulk-storage.ts`, IndexedDB), which removes the
+`localStorage` copy of its keys. Until December 30, 2026 the sync read that copy anyway: opening the flow
+workspace looked like deleting every entry, so the account's history was deleted, and history saved on
+the device was never uploaded.
+
+`tool-record-mirror.ts` now picks the store by key (`isBulkStorageKey`), so a collection whose
+`storageKey` is in `BULK_STORAGE_KEYS` needs nothing else. Three rules keep a missing value from passing
+for a delete:
+
+- **Not loaded yet.** The watcher skips the collection until `isBulkStorageLoaded()`. The merge calls
+  `loadBulkStorage()` first and waits 5 seconds at most, so a browser whose storage doesn't answer only
+  loses this collection's sync. That call never asks for persistent storage, which can show a permission
+  prompt; `hydrateBulkStorage()`, used by the flow workspace and Settings, does.
+- **Changed by another tab.** IndexedDB sends no `storage` event, so the merge re-reads the key
+  (`refreshBulkItem`) before it compares and writes.
+- **Gone from IndexedDB.** That can be an eviction, so this page keeps the copy it has.
+
+Known gaps:
+
+- History deleted from an account before the fix can only come back from a device that still has it.
+- Two open tabs each write the whole history, so an entry saved in one can drop out of IndexedDB until
+  that tab saves again or the account merge brings it back.
+- Clearing the history in one tab or device doesn't clear it elsewhere: another open tab, or another
+  device's next merge, uploads its copy again.
+
+Tests: `test/account-sync/bulk-store-sync.test.ts`.
+
 ## Unconfirmed tool-record changes
 
 The watcher (`src/account-sync/tool-record-auto-sync.ts`) knows what it still has to send only

@@ -27,6 +27,27 @@ function makeFlow(id: number, content = "AC", extra: Partial<Flow> = {}): Flow {
   }
 }
 
+describe("history merged with another device's", () => {
+  it("reads newest first, so a full history drops the oldest entry and not the other device's work", () => {
+    const at = (timestamp: number): FlowHistoryEntry => ({
+      id: `e-${timestamp}`,
+      flow: makeFlow(timestamp),
+      timestamp,
+      label: "AC",
+    })
+    const mine = Array.from({ length: MAX_HISTORY_ENTRIES }, (_, i) => at(1_000 - i))
+    // The account merge adds the other device's entries after this browser's.
+    const merged = [...mine, at(5_000)]
+    const history = readFlowHistory({ getItem: () => JSON.stringify(merged) })
+    expect(history[0].id).toBe("e-5000")
+
+    const next = addFlowHistoryEntry(history, makeFlow(1), 9_000)
+    expect(next).toHaveLength(MAX_HISTORY_ENTRIES)
+    expect(next.map((e) => e.id)).toContain("e-5000")
+    expect(next.map((e) => e.id)).not.toContain(mine.at(-1)!.id)
+  })
+})
+
 describe("addFlowHistoryEntry", () => {
   it("adds a newest-first entry labelled with the flow name", () => {
     const history = addFlowHistoryEntry([], makeFlow(1, "1AC"), 1000)

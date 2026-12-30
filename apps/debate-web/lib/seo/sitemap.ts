@@ -107,8 +107,8 @@ const PRIORITY = {
   docs: 0.7,
   author: 0.5,
   organization: 0.5,
-  school: 0.6,
-  team: 0.5,
+  teamProfile: 0.5,
+  schoolProfile: 0.5,
 } as const;
 
 /**
@@ -223,6 +223,25 @@ export function organizationSitemapEntries(entries: readonly { path: string; las
 }
 
 /**
+ * One entry per team or school profile page, `/@<handle>`.
+ *
+ * Teams and schools share the same `@handle` address space, so the input is
+ * just a deduplicated set of profile paths. Each one is indexed at its own
+ * address: `/@harker-lin-lee` for a ranked team, `/@college-prep` for a
+ * school.
+ *
+ * @param entries - Profile paths returned by the ranking dataset loader.
+ */
+export function profileSitemapEntries(entries: readonly { path: string }[]): SitemapEntry[] {
+  const paths = new Set(entries.map((entry) => entry?.path).filter((path): path is string => !!path && path.startsWith("/@")));
+  return [...paths].map((path) => ({
+    url: absoluteUrl(path),
+    changeFrequency: "weekly" as const,
+    priority: PRIORITY.teamProfile,
+  }));
+}
+
+/**
  * One entry per video, at its canonical path.
  *
  * Deduplicated by path, because a round whose videos share a title slug can
@@ -278,6 +297,8 @@ export function buildSitemap(input: {
   authors?: readonly { path: string }[];
   /** Public organization pages and their posts; optional like `authors`. */
   organizations?: readonly { path: string; lastModified?: Date }[];
+  /** Team and school profile pages, `/@<handle>`; optional like `authors`. */
+  profiles?: readonly { path: string }[];
 }): SitemapEntry[] {
   const entries = [
     ...staticSitemapEntries(),
@@ -285,6 +306,7 @@ export function buildSitemap(input: {
     ...docsSitemapEntries(input.docsPages),
     ...authorSitemapEntries(input.authors ?? []),
     ...organizationSitemapEntries(input.organizations ?? []),
+    ...profileSitemapEntries(input.profiles ?? []),
     ...videoSitemapEntries(input.videos),
   ];
 

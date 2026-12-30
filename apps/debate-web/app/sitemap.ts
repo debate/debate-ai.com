@@ -37,9 +37,30 @@ import { getAuthorSitemapEntries } from "@/lib/authors/author-repository"
 import { getDBFromContext } from "@/lib/database/context"
 import { listOrganizationSitemapEntries } from "@/lib/organizations/blog-queries"
 import { blogPageUrls, docsPageUrls } from "@debate-ai/help-docs/lib/fumadocs/sitemap-helper"
+import { loadFullSeasonRankingDatasets } from "@debate-ai/rankings/src/leaderboard/hooks/fullSeasonRankingDatasets"
+import { teamHref, schoolHref } from "@debate-ai/rankings/src/leaderboard/profile/rankingProfileHelpers"
 
 /** Read the library on each request rather than freezing it at build time. */
 export const dynamic = "force-dynamic"
+
+/**
+ * Every team and school profile address on the `@` handle space: one path
+ * per ranked team (`/@<team handle>`) and one per ranked school
+ * (`/@<school handle>`). The two share the same address space — a handle
+ * that names neither still resolves to a school page — so both are read
+ * from the same dataset entries.
+ */
+async function loadProfilePaths(): Promise<{ path: string }[]> {
+  const datasets = await loadFullSeasonRankingDatasets();
+  const paths = new Set<string>();
+  for (const dataset of datasets) {
+    for (const entry of dataset.entries) {
+      paths.add(teamHref(entry));
+      paths.add(schoolHref(entry.school));
+    }
+  }
+  return [...paths].map((path) => ({ path }));
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [videos, meta] = await Promise.all([
@@ -82,11 +103,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("sitemap: organization page list failed", error)
   }
 
+  // Team and school profile pages from the rankings datasets; a failure
+  // (datasets not available) costs only these entries.
+  let profilePages: { path: string }[] = []
+  try {
+    profilePages = await loadProfilePaths()
+  } catch (error) {
+    console.error("sitemap: profile page list failed", error)
+  }
+
   return buildSitemap({
     videos,
     lectureCategories: meta.lectureCategories.map((category) => category.key),
     docsPages,
     authors: authorPages,
     organizations: organizationPages,
+    profiles: profilePages,
   })
 }
