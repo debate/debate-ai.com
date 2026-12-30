@@ -1,41 +1,13 @@
-// @vitest-environment jsdom
 /**
- * @fileoverview The "Other round tools" cross-link row, the counsel-panel
- * reply validation for malformed shapes, and the Standard Judge request's
- * error handling.
+ * @fileoverview Counsel-panel reply validation for malformed shapes, and the
+ * Standard Judge request's error handling.
  */
-import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { FLOW_TOOL_LINKS } from "@debate-ai/round/src/round/flow-tool-links";
 import { parseCounselPanelAiResponse } from "../src/flow/response-outcome-ai";
-import { RoundToolsCrossLinks } from "../src/layout/RoundToolsCrossLinks";
 import { buildSpeechJudgeUserPrompt, requestSpeechJudgeDecision } from "../src/round/speech-judge-ai";
-import { mount, type Mounted } from "./helpers/mount";
 
-let view: Mounted | null = null;
-afterEach(async () => {
+afterEach(() => {
   vi.unstubAllGlobals();
-  await view?.unmount();
-  view = null;
-});
-
-describe("RoundToolsCrossLinks", () => {
-  it("links to every other round tool, titled with its description, but not the current page", async () => {
-    const current = FLOW_TOOL_LINKS[0];
-    view = await mount(createElement(RoundToolsCrossLinks, { currentHref: current.href }));
-    const nav = view.container.querySelector('nav[aria-label="Other round tools"]')!;
-    const anchors = Array.from(nav.querySelectorAll("a"));
-    expect(anchors.map((a) => a.textContent)).toEqual(FLOW_TOOL_LINKS.slice(1).map((l) => l.label));
-    expect(anchors.map((a) => a.getAttribute("href"))).toEqual(FLOW_TOOL_LINKS.slice(1).map((l) => l.href));
-    expect(anchors[0].getAttribute("title")).toBe(FLOW_TOOL_LINKS[1].description);
-    expect(nav.textContent).toContain("Other round tools:");
-    expect(anchors.some((a) => a.getAttribute("href") === current.href)).toBe(false);
-  });
-
-  it("lists every tool on a page that is not one of them", async () => {
-    view = await mount(createElement(RoundToolsCrossLinks, { currentHref: "/somewhere-else" }));
-    expect(view.container.querySelectorAll("nav a")).toHaveLength(FLOW_TOOL_LINKS.length);
-  });
 });
 
 describe("parseCounselPanelAiResponse malformed shapes", () => {

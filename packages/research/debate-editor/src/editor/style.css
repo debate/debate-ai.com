@@ -5821,22 +5821,45 @@ body.pmd-nav-resize-active {
 
 .pmd-nav-level-group {
   display: flex;
-  gap: 3px;
+  gap: 4px;
+  align-items: stretch;
 }
 
 .pmd-nav-level-btn {
   font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  width: 1.6rem;
-  height: 1.6rem;
-  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  width: auto;
+  min-width: 2.45rem;
+  height: auto;
+  min-height: 2.45rem;
+  padding: 0.22rem 0.28rem 0.16rem;
   border: 1px solid var(--pmd-c-border);
   background: var(--pmd-c-bg);
   color: var(--pmd-c-text-secondary);
   cursor: pointer;
   border-radius: 3px;
   line-height: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+}
+
+.pmd-nav-header-glyph {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Small one-word caption under each outline header control. */
+.pmd-nav-header-label {
+  font-size: 0.55rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 .pmd-nav-level-btn:hover {
@@ -5863,24 +5886,33 @@ body.pmd-nav-resize-active {
   background: var(--pmd-c-accent-hover);
 }
 
-/* Close (×) button in the nav-pane header. Sized to match the
-   level buttons' rhythm; sits at the right edge of the header
+/* Close (×) and search buttons in the nav-pane header. Sized to match
+   the labeled level buttons; sits at the right edge of the header
    because the header's flex justifies space-between. */
 .pmd-nav-close {
   flex: 0 0 auto;
-  width: 1.4rem;
-  height: 1.4rem;
-  padding: 0;
+  width: auto;
+  min-width: 2.35rem;
+  height: auto;
+  min-height: 2.45rem;
+  padding: 0.22rem 0.28rem 0.16rem;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 3px;
   cursor: pointer;
-  font-size: 1.1rem;
+  font-size: 1.35rem;
   line-height: 1;
   color: var(--pmd-c-text-muted);
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.12rem;
+}
+.pmd-nav-close .pmd-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  font-size: 1.3rem;
 }
 .pmd-nav-close:hover {
   background: var(--pmd-c-hover);
@@ -5892,7 +5924,7 @@ body.pmd-nav-resize-active {
 .pmd-nav-header-actions {
   flex: 0 0 auto;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 0.25rem;
   margin-left: auto;
 }

@@ -1,13 +1,11 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview AI Coach Mode, one of the round workspace's "Tools for this
- * round" (`FLOW_TOOL_LINKS`), shows the same **Other round tools** row as the
- * other targets, and only on its own Teamwork tab.
+ * @fileoverview AI Coach Mode on Teamwork (`/research?section=ai-coach`)
+ * mounts the coach panel without an "Other round tools" cross-link row.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
-import { FLOW_TOOL_LINKS } from "@debate-ai/round/src/round/flow-tool-links"
 
 let search = ""
 vi.mock("next/navigation", () => ({ usePathname: () => "/research", useRouter: () => ({ replace: vi.fn() }), useSearchParams: () => new URLSearchParams(search) }))
@@ -46,12 +44,7 @@ vi.mock("../../../src/components/research/CoachPanels", async () => {
     CoachingSectionPanels: ({ section }: { section: string }) => {
       if (section === "workspace") return <div data-testid="coach-hub" />
       if (section === "ai-coach") {
-        return (
-          <>
-            <nav data-testid="cross-links" data-current={coachingHref("ai-coach")} />
-            <section data-testid="ai-coach-panel" />
-          </>
-        )
+        return <section data-testid="ai-coach-panel" />
       }
       if (section === "materials") {
         const linked = useSearchParams()?.get("material") ?? ""
@@ -63,7 +56,6 @@ vi.mock("../../../src/components/research/CoachPanels", async () => {
   }
 })
 
-import { coachingHref } from "../../../src/components/research/coaching-section-ids"
 import { ResearchHub } from "../../../src/components/research/ResearchHub"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -89,32 +81,26 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe("Teamwork Coaching — Other round tools", () => {
-  it("keys the AI Coach Mode row by the same href the round-tool list links to", () => {
-    expect(FLOW_TOOL_LINKS.map((link) => link.href)).toContain(coachingHref("ai-coach"))
-  })
-
-  it("shows the row above the AI Coach Mode panel, leaving AI Coach Mode itself out", () => {
+describe("Teamwork Coaching — AI Coach Mode", () => {
+  it("shows the AI Coach Mode panel without an Other round tools row", () => {
     const el = mount("section=ai-coach")
-    const row = el.querySelector('[data-testid="cross-links"]')
-    expect(row?.getAttribute("data-current")).toBe("/research?section=ai-coach")
-    const panel = el.querySelector('[data-testid="ai-coach-panel"]')
-    expect(panel).not.toBeNull()
-    expect(row!.compareDocumentPosition(panel!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(el.querySelector('[data-testid="ai-coach-panel"]')).not.toBeNull()
+    expect(el.querySelector('nav[aria-label="Other round tools"]')).toBeNull()
+    expect(el.textContent).not.toContain("Other round tools")
   })
 
   it.each(["materials", "calendar", "programs", "predictions", "laptopless", "institute"])(
-    "does not show the row on the %s tab",
+    "does not show an Other round tools row on the %s tab",
     (section) => {
       const el = mount(`section=${section}`)
-      expect(el.querySelector('[data-testid="cross-links"]')).toBeNull()
+      expect(el.querySelector('nav[aria-label="Other round tools"]')).toBeNull()
     },
   )
 
-  it("does not show the row on the Coach Workspace tab", () => {
+  it("does not show an Other round tools row on the Coach Workspace tab", () => {
     const el = mount("section=workspace")
     expect(el.querySelector('[data-testid="coach-hub"]')).not.toBeNull()
-    expect(el.querySelector('[data-testid="cross-links"]')).toBeNull()
+    expect(el.querySelector('nav[aria-label="Other round tools"]')).toBeNull()
   })
 
   it("mounts Prediction Markets on its tab", () => {
