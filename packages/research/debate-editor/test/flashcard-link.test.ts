@@ -254,7 +254,7 @@ describe('LearnCardsSync.ready', () => {
       vi.fn(async (_url: string, init?: RequestInit) => {
         if ((init?.method ?? 'GET') === 'GET') {
           await gate;
-          return { ok: true, status: 200, json: async () => [{ id: 'remote-1', type: 'qa', front: 'What is fiat?', back: 'Assumed action' }] };
+          return { ok: true, status: 200, headers: new Headers(), json: async () => [{ id: 'remote-1', type: 'qa', front: 'What is fiat?', back: 'Assumed action' }] };
         }
         return { ok: true, status: 200, json: async () => ({}) };
       }),

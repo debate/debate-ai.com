@@ -42,7 +42,7 @@ function stubFetch(opts: {
       if (opts.get === 'signed-out' || opts.get === undefined) {
         return { ok: false, status: 401 };
       }
-      return { ok: true, status: 200, json: async () => opts.get };
+      return { ok: true, status: 200, headers: new Headers(), json: async () => opts.get };
     }
     if (method === 'PUT') {
       const id = decodeURIComponent(url.split('/').pop()!);
@@ -64,8 +64,12 @@ function stubFetch(opts: {
   return fetchMock;
 }
 
+/** Lets queued account writes go out: two for one card are sent one after the other. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe('LearnCardsSync init merge', () => {
@@ -106,7 +110,7 @@ describe('LearnCardsSync init merge', () => {
     expect(pushed).toEqual(['local-1']);
   });
 
-  it('does not touch an id present on both sides', async () => {
+  it('leaves both copies alone when they differ but were edited at the same time', async () => {
     const shared = card('shared-1', { front: 'Local front' });
     const pushed: string[] = [];
     stubFetch({ get: [card('shared-1', { front: 'Remote front' })], onPut: (id) => pushed.push(id) });
@@ -116,7 +120,6 @@ describe('LearnCardsSync init merge', () => {
 
     await sync.init();
 
-    // Present on both sides — merge does not overwrite either way.
     expect(pushed).toEqual([]);
     expect(store.getCard('shared-1')?.front).toBe('Local front');
   });
@@ -156,6 +159,7 @@ describe('LearnCardsSync ongoing mirror', () => {
 
     store.upsertCard(card('edit-1', { front: 'v1' }), TODAY);
     store.upsertCard(card('edit-1', { front: 'v2' }), TODAY);
+    await settle();
 
     expect(pushed).toEqual([
       { card: card('edit-1', { front: 'v1' }) },
@@ -187,6 +191,7 @@ describe('LearnCardsSync ongoing mirror', () => {
     store.upsertCard(card('gone'), TODAY);
 
     store.deleteCard('gone');
+    await settle();
 
     expect(deleted).toEqual(['gone']);
   });
@@ -201,6 +206,7 @@ describe('LearnCardsSync ongoing mirror', () => {
     store.setAnchor('anchored-only', 'doc-1', null);
 
     store.forgetDoc('doc-1', 'delete');
+    await settle();
 
     expect(store.getCard('anchored-only')).toBeUndefined();
     expect(deleted).toEqual(['anchored-only']);
@@ -221,7 +227,7 @@ describe('LearnCardsSync ongoing mirror', () => {
   it('applies the local change even when the account push rejects', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      if (method === 'GET') return { ok: true, status: 200, json: async () => [] };
+      if (method === 'GET') return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
       return { ok: false, status: 500, json: async () => ({ error: 'down' }) };
     }) as unknown as typeof fetch;
     vi.stubGlobal('fetch', fetchMock);

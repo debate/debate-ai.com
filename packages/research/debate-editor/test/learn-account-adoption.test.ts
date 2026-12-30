@@ -47,7 +47,7 @@ function stubAccount(held: { cards?: CardDef[]; decks?: CustomDeck[]; log?: Revi
     vi.fn(async (url: string, init?: RequestInit) => {
       const [, , route, id] = url.split('/');
       if (init?.method === 'DELETE') deletes.push(`${route}/${decodeURIComponent(id!)}`);
-      return { ok: true, status: 200, json: async () => lists[route!] };
+      return { ok: true, status: 200, headers: new Headers(), json: async () => lists[route!] };
     }),
   );
   return { deletes };

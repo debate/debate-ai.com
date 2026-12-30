@@ -19,6 +19,7 @@
  * @module editor/learn-cards-client
  */
 
+import { readAccountRecords, type AccountRecords } from '@debate-ai/research-evidence/src/account-sync/synced-record-baseline';
 import type { CardDef } from './learn-store.js';
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -30,16 +31,16 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every flashcard (content only — no schedule/anchor) synced to the current user's account. Returns `null` when signed out (a `401` response). */
+/** Lists every flashcard (content only — no schedule/anchor) synced to the current user's account, and names that account. Returns `null` when signed out (a `401` response). */
 export async function listSavedLearnCards(
   endpoint = '/api/learn-cards',
-): Promise<CardDef[] | null> {
+): Promise<AccountRecords<CardDef> | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, 'Failed to load your synced flashcards.'));
   }
-  return (await res.json()) as CardDef[];
+  return readAccountRecords<CardDef>(res);
 }
 
 /** Result of a `saveLearnCardToAccount` call: either it saved, or the account already had a newer edit of this card (see `hasLearnCardSaveConflict`). */

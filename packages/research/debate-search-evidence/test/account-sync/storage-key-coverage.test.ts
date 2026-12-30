@@ -249,6 +249,8 @@ const DEVICE_LOCAL = new Set([
   "coachMaterials:pendingAccountDeletes",
   // The same for Debate Editor quick cards (`quick-cards-store.ts`).
   "quickCards:pendingAccountDeletes",
+  // The same for Debate Editor flashcards (`learn-cards-sync.ts`).
+  "learnCards:pendingAccountDeletes",
   // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`useSprintSessionsSync.ts`).
   "sprintSessions:pendingAccountDeletes",
   // The brainstorm timer change the account hasn't confirmed yet, per account (`pendingBrainstormTimerChange.ts`).
