@@ -116,6 +116,9 @@ describe("AppSidebar", () => {
     state.pathname = "/docs/intro"
     mount(<AppSidebar />)
     expect(document.getElementById(DOCS_SIDEBAR_SLOT_ID)).not.toBeNull()
+    // The docs column is the docs tree alone: no app dock and no tool sections.
+    expect(stub("dock")).toBeNull()
+    expect(stub("tree")).toBeNull()
     cleanup()
     state.pathname = null
     mount(<AppSidebar />)
