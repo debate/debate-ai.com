@@ -40,6 +40,11 @@ export const BULK_STORAGE_KEYS = ["flows", "rounds", "flow-history"] as const
 
 export type BulkStorageKey = (typeof BULK_STORAGE_KEYS)[number]
 
+/** Whether a key is kept here rather than in `localStorage`. */
+export function isBulkStorageKey(key: string): key is BulkStorageKey {
+  return (BULK_STORAGE_KEYS as readonly string[]).includes(key)
+}
+
 /**
  * Chrome Web Store id of `apps/debate-browser-ext`, derived from the `key` in
  * its manifest. Same value as `debate-webview`'s `lib/config/site.ts`
@@ -80,12 +85,16 @@ const cache = new Map<string, string | null>()
 const listeners = new Set<() => void>()
 // Primary-backend writes still in flight; see `settleBulkWrites`.
 const pendingWrites = new Set<Promise<void>>()
+// Keys whose newest value the primary backend refused; its copy is out of date.
+const refusedKeys = new Set<string>()
 
 let primary: BulkStorageBackend | null = null
 let mirror: BulkStorageBackend | null = null
 let insideExtension = false
 let persisted = false
-let hydration: Promise<void> | null = null
+let loading: Promise<void> | null = null
+let loaded = false
+let persistence: Promise<void> | null = null
 
 function legacy(): LegacyStorage | null {
   try {
@@ -131,8 +140,14 @@ export function setBulkItem(key: string, value: string): void {
   void mirror?.set(key, value).catch(() => {})
   if (primary) {
     const write = primary.set(key, value).then(
-      () => dropLegacy(key),
-      () => void writeLegacy(key, value),
+      () => {
+        refusedKeys.delete(key)
+        dropLegacy(key)
+      },
+      () => {
+        refusedKeys.add(key)
+        writeLegacy(key, value)
+      },
     )
     pendingWrites.add(write)
     void write.finally(() => pendingWrites.delete(write))
@@ -202,30 +217,72 @@ export function resetBulkStorageForTests(): void {
   cache.clear()
   listeners.clear()
   pendingWrites.clear()
+  refusedKeys.clear()
   primary = null
   mirror = null
   insideExtension = false
   persisted = false
-  hydration = null
+  loading = null
+  loaded = false
+  persistence = null
+}
+
+/**
+ * Loads every bulk key as {@link loadBulkStorage} does, and asks the browser
+ * not to evict them. Safe to call many times; the first call does the work and
+ * later ones wait on it. Call it before the first {@link getBulkItem} that
+ * matters (the flow workspace awaits it before reading its flows).
+ */
+export async function hydrateBulkStorage(options: { extensionId?: string } = {}): Promise<void> {
+  await loadBulkStorage(options)
+  persistence ??= requestPersistence().then((granted) => {
+    persisted = granted
+  })
+  await persistence
 }
 
 /**
  * Loads every bulk key from the backends into memory and migrates legacy
- * `localStorage` copies out. Safe to call many times; the first call does the
- * work and later ones wait on it. Call it before the first {@link getBulkItem}
- * that matters (the flow workspace awaits it before reading its flows).
+ * `localStorage` copies out, once per page. Unlike {@link hydrateBulkStorage}
+ * it never asks for persistent storage, which some browsers show the user a
+ * prompt for, so the account sync can call it on every page.
  */
-export function hydrateBulkStorage(options: { extensionId?: string } = {}): Promise<void> {
-  if (!hydration) hydration = hydrate(options.extensionId ?? DEBATE_EXTENSION_ID)
-  return hydration
+export function loadBulkStorage(options: { extensionId?: string } = {}): Promise<void> {
+  loading ??= load(options.extensionId ?? DEBATE_EXTENSION_ID).finally(() => {
+    loaded = true
+  })
+  return loading
 }
 
-async function hydrate(extensionId: string | undefined): Promise<void> {
+/**
+ * Whether the backends have been read. Until then a missing value may only mean
+ * "not loaded yet", never "deleted".
+ */
+export function isBulkStorageLoaded(): boolean {
+  return loaded
+}
+
+/**
+ * Re-reads one key from the primary backend, picking up what another tab or
+ * dock frame wrote since this page loaded it. A value this page is still
+ * writing, or that the backend refused, is kept. So is one the backend no
+ * longer has: that can be an eviction, which must not read as a delete.
+ */
+export async function refreshBulkItem(key: string): Promise<void> {
+  await loadBulkStorage()
+  await settleBulkWrites()
+  if (!primary || refusedKeys.has(key)) return
+  const before = cache.get(key)
+  const stored = (await safeGetMany(primary, [key]))[key] ?? null
+  if (stored === null || pendingWrites.size > 0 || cache.get(key) !== before) return
+  cache.set(key, stored)
+}
+
+async function load(extensionId: string | undefined): Promise<void> {
   if (primary === null && mirror === null) {
     primary = openIndexedDbBackend()
     insideExtension = isInsideExtension()
     if (!insideExtension && extensionId) mirror = await connectExtensionBackend(extensionId)
-    persisted = await requestPersistence()
   }
   if (!primary && !mirror) {
     // Nothing to load from; `localStorage` is read through directly.

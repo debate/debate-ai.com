@@ -45,9 +45,12 @@ import {
   MAX_TOOL_RECORDS_PER_PUSH,
   type ToolRecordCollection,
 } from "./toolRecordCollections";
+import { isBulkStorageKey, loadBulkStorage } from "./bulk-storage";
 import {
+  isToolRecordStoreLoaded,
   isToolRecordSyncEnabled,
   oversizedToolRecordsMessage,
+  readStoredToolRecords,
   setToolRecordSyncEnabled,
   snapshotLocalToolRecords,
   snapshotStoredToolRecords,
@@ -108,12 +111,7 @@ let flushing = false;
 
 /** A collection's stored string as it stands, or `""` when it has none. */
 function rawOf(collection: ToolRecordCollection): string {
-  if (typeof localStorage === "undefined") return "";
-  try {
-    return localStorage.getItem(collection.storageKey) ?? "";
-  } catch {
-    return "";
-  }
+  return readStoredToolRecords(collection) ?? "";
 }
 
 /**
@@ -121,6 +119,7 @@ function rawOf(collection: ToolRecordCollection): string {
  * the persisted pending list, so the change survives this page.
  */
 function notePendingChanges(collection: ToolRecordCollection): void {
+  if (!isToolRecordStoreLoaded(collection)) return;
   const before = opened.get(collection.key) ?? snapshots.get(collection.key);
   if (!before || rawSnapshots.get(collection.key) === rawOf(collection)) return;
   noteDifference(collection, before, snapshotLocalToolRecords(collection));
@@ -148,6 +147,8 @@ function noteDifference(
  * page's own changes up to that write are listed first.
  */
 function skipOtherDocumentsWrite(collection: ToolRecordCollection, event: StorageEvent): void {
+  // A bulk store's records aren't in localStorage, so the event says nothing about them.
+  if (isBulkStorageKey(collection.storageKey)) return;
   const before = opened.get(collection.key) ?? snapshots.get(collection.key);
   if (!before) return;
   // A cleared browser (`key` is null) carries no old value, and isn't a delete of every record.
@@ -178,6 +179,8 @@ export function notePendingToolRecordChanges(): void {
 export function rememberOpenedToolRecords(): void {
   for (const collection of TOOL_RECORD_COLLECTIONS) {
     if (snapshots.has(collection.key) || opened.has(collection.key)) continue;
+    // An unloaded store looks empty, and everything in it would then pass for new.
+    if (!isToolRecordStoreLoaded(collection)) continue;
     opened.set(collection.key, snapshotLocalToolRecords(collection));
   }
 }
@@ -328,6 +331,11 @@ export async function flushToolRecordCollection(
     return { collection: collectionKey, pushed: 0, deleted: 0, error: "Unknown collection." };
   }
   if (!isToolRecordSyncEnabled() || typeof fetch === "undefined") {
+    return { collection: collectionKey, pushed: 0, deleted: 0 };
+  }
+
+  // Records that haven't loaded yet would be taken for deleted ones.
+  if (!isToolRecordStoreLoaded(collection)) {
     return { collection: collectionKey, pushed: 0, deleted: 0 };
   }
 
@@ -529,6 +537,8 @@ export function startToolRecordAutoSync(
 ): () => void {
   stopToolRecordAutoSync();
   if (typeof window === "undefined") return () => {};
+  // Already loaded after a merge; a page that skipped it still has to load it.
+  void loadBulkStorage();
   rememberOpenedToolRecords();
 
   const tick = () => {
