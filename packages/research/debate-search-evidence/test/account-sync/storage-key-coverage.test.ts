@@ -243,7 +243,7 @@ const DEVICE_LOCAL = new Set([
   "speechSendLog:pendingAccountDeletes",
   // Coach materials deleted here that the account hasn't confirmed removing yet (`useCoachMaterialsSync.ts`).
   "coachMaterials:pendingAccountDeletes",
-  // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
+  // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`useSprintSessionsSync.ts`).
   "sprintSessions:pendingAccountDeletes",
   // The brainstorm timer change the account hasn't confirmed yet, per account (`pendingBrainstormTimerChange.ts`).
   "brainstormSessionTimer:pendingAccountChange",
