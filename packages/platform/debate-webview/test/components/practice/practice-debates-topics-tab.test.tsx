@@ -22,7 +22,6 @@ vi.mock("@debate-ai/practice-rounds", () => {
     JudgeDecisionPanel: stub,
     PracticeRoundSimulatorPanel: stub,
     WordCountRoundsPanel: stub,
-    RoundToolsCrossLinks: stub,
     ChallengesPanel: stub,
     DrillSetsPanel: stub,
     JudgePoolPanel: stub,

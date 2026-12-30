@@ -10,7 +10,7 @@
  */
 import { Suspense } from "react"
 import { BarChart3 } from "lucide-react"
-import { RoundToolsCrossLinks, VulnerabilityChartsPanel } from "@debate-ai/practice-rounds"
+import { VulnerabilityChartsPanel } from "@debate-ai/practice-rounds"
 import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
 
 const OUTCOMES_HREF = "/coaching/outcomes"
@@ -26,9 +26,7 @@ export default function OutcomesPage() {
         title="AI Response-Outcome Charts"
         description="See which arguments in each round's flow are most exposed, try what-if responses, and ask an AI counsel panel."
         icon={BarChart3}
-      >
-        <RoundToolsCrossLinks currentHref={OUTCOMES_HREF} />
-      </ToolPageHeader>
+      />
       <Suspense>
         <VulnerabilityChartsPanel />
       </Suspense>
