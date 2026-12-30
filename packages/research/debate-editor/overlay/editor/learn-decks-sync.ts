@@ -33,7 +33,8 @@
  *      each notification, diffs the current deck list against the
  *      last-synced snapshot: a brand-new deck is pushed in full (no
  *      concurrent-edit race for a row that doesn't exist yet), a deck no
- *      longer present is removed from the account, and a deck that changed
+ *      longer present is removed from the account (only after an edit in
+ *      this tab, as `learn-cards-sync.ts` explains), and a deck that changed
  *      sends one op per actual change (`addCardId`/`removeCardId` per
  *      card, `rename` for a name change) via `pushDeckChange` instead of a
  *      whole-deck snapshot — the fix for the "two devices edit the same
@@ -55,7 +56,7 @@
  * when a fire-and-forget push settles, since nothing else re-renders on that.
  */
 
-import type { CustomDeck, LearnStore } from './learn-store.js';
+import type { CustomDeck, LearnStore, LearnStoreChange } from './learn-store.js';
 import { learnStore } from './learn-store-host.js';
 import { getElectronHost } from './host/index.js';
 import type { LearnDeckOp } from './learn-deck-op.js';
@@ -179,10 +180,10 @@ export class LearnDecksSync {
     }
 
     for (const deck of this.store.listDecks()) this.baseline.set(deck.deckId, cloneDeck(deck));
-    this.store.subscribe(() => this.handleStoreChange());
+    this.store.subscribe((change) => this.handleStoreChange(change));
   }
 
-  private handleStoreChange(): void {
+  private handleStoreChange(change: LearnStoreChange): void {
     if (!this.remoteAvailable) return;
     const seen = new Set<string>();
     for (const deck of this.store.listDecks()) {
@@ -225,6 +226,7 @@ export class LearnDecksSync {
         // reports "unknown" for it regardless of `landed` — drop it here too
         // rather than leaving a stale entry around either way.
         this.landed.delete(id);
+        if (change === 'replaced') continue;
         void deleteSavedLearnDeckFromAccount(id).catch(() => {
           // Best-effort — see above.
         });

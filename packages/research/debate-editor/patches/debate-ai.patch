@@ -2091,7 +2091,7 @@ index d23d434..bc1f1a1 100644
  
  /** Link an unanchored card to a file the user picks. Reads the file's
 diff --git a/src/editor/learn-store.ts b/src/editor/learn-store.ts
-index e90d1c8..54dbaed 100644
+index e90d1c8..947f0f4 100644
 --- a/src/editor/learn-store.ts
 +++ b/src/editor/learn-store.ts
 @@ -23,6 +23,51 @@ export interface CardDef {
@@ -2217,7 +2217,59 @@ index e90d1c8..54dbaed 100644
  export interface DocRegistryEntry {
    docId: string;
    knownPaths: string[]; // newest first
-@@ -191,6 +293,11 @@ export class LearnStore {
+@@ -112,6 +214,12 @@ interface Blob {
+ const VERSION = 1;
+ const EMPTY: Blob = { version: VERSION, cards: [], schedules: [], anchors: [], aiThreads: [], notes: [], log: [], decks: [], docs: [] };
+ 
++/** Why a subscriber was called: a mutation made in this window (`edited`),
++ *  or the whole content was swapped for another copy (`replaced`). Only an
++ *  edit says the user removed something: a record missing after a
++ *  replacement may never have been stored. */
++export type LearnStoreChange = 'edited' | 'replaced';
++
+ export class LearnStore {
+   private cards = new Map<string, CardDef>();
+   private schedules = new Map<string, ScheduleEntry>();
+@@ -121,7 +229,7 @@ export class LearnStore {
+   private log: ReviewLogEntry[] = [];
+   private decks: CustomDeck[] = [];
+   private docs = new Map<string, DocRegistryEntry>();
+-  private listeners = new Set<() => void>();
++  private listeners = new Set<(change: LearnStoreChange) => void>();
+ 
+   /** `persist` is called (debounced by the caller) with the serialized blob. */
+   constructor(private persist: (json: string) => void = () => {}) {}
+@@ -146,7 +254,7 @@ export class LearnStore {
+     this.docs = new Map((b.docs ?? []).map((d) => [d.docId, d]));
+     // Notify (but don't persist) so subscribers mounted before the
+     // async boot load — e.g. the Home screen's Learn section — refresh.
+-    this.notify();
++    this.notify('replaced');
+   }
+ 
+   toJson(): string {
+@@ -164,16 +272,16 @@ export class LearnStore {
+     return JSON.stringify(b);
+   }
+ 
+-  private notify(): void {
+-    for (const fn of this.listeners) fn();
++  private notify(change: LearnStoreChange): void {
++    for (const fn of this.listeners) fn(change);
+   }
+ 
+   private changed(): void {
+     this.persist(this.toJson());
+-    this.notify();
++    this.notify('edited');
+   }
+ 
+-  subscribe(fn: () => void): () => void {
++  subscribe(fn: (change: LearnStoreChange) => void): () => void {
+     this.listeners.add(fn);
+     return () => this.listeners.delete(fn);
+   }
+@@ -191,6 +299,11 @@ export class LearnStore {
    listDocs(): DocRegistryEntry[] {
      return [...this.docs.values()];
    }
@@ -2229,7 +2281,7 @@ index e90d1c8..54dbaed 100644
    /** Every card (content only) — for the manage GUI. */
    listCards(): CardDef[] {
      return [...this.cards.values()];
-@@ -267,9 +374,12 @@ export class LearnStore {
+@@ -267,9 +380,12 @@ export class LearnStore {
    }
  
    // ── mutations ─────────────────────────────────────────────────────
@@ -2244,7 +2296,7 @@ index e90d1c8..54dbaed 100644
      if (!this.schedules.has(card.id)) this.schedules.set(card.id, newSchedule(card.id, today));
      this.changed();
    }
-@@ -282,7 +392,7 @@ export class LearnStore {
+@@ -282,7 +398,7 @@ export class LearnStore {
      let added = 0;
      for (const e of entries) {
        const id = crypto.randomUUID();
@@ -2253,28 +2305,35 @@ index e90d1c8..54dbaed 100644
        this.schedules.set(id, e.schedule ? { ...e.schedule, cardId: id } : newSchedule(id, today));
        for (const a of e.anchors) this.anchors.push({ cardId: id, docId: a.docId, anchor: a.anchor });
        added += 1;
-@@ -395,6 +505,20 @@ export class LearnStore {
+@@ -395,6 +511,27 @@ export class LearnStore {
      return retryInSession;
    }
  
-+  /** Adopts a review-log entry synced from another device — appends it if
-+   *  this store doesn't already hold an entry for the same card at the
-+   *  same timestamp (see `reviewLogEntryId`). The account-sync merge's
++  /** Adopts review-log entries synced from another device — appends each
++   *  one this store doesn't already hold for the same card at the same
++   *  timestamp (see `reviewLogEntryId`). Takes them all at once because
++   *  every operation rewrites the whole stored blob. The account-sync merge's
 +   *  adoption path, mirroring `upsertDeck`, but never touches the
 +   *  schedule: review-log sync is purely informational history, not a
 +   *  replay of another device's grading — this device's own due dates,
 +   *  intervals, and lapses stay exactly as they were. */
-+  adoptLogEntry(entry: ReviewLogEntry): void {
-+    const exists = this.log.some((l) => l.cardId === entry.cardId && l.at === entry.at);
-+    if (exists) return;
-+    this.log.push(entry);
-+    this.changed();
++  adoptLogEntries(entries: ReviewLogEntry[]): void {
++    const held = new Set(this.log.map(reviewLogEntryId));
++    let added = false;
++    for (const entry of entries) {
++      const id = reviewLogEntryId(entry);
++      if (held.has(id)) continue;
++      held.add(id);
++      this.log.push(entry);
++      added = true;
++    }
++    if (added) this.changed();
 +  }
 +
    suspend(cardId: string): void {
      const s = this.schedules.get(cardId);
      if (s) {
-@@ -463,6 +587,14 @@ export class LearnStore {
+@@ -463,6 +600,14 @@ export class LearnStore {
      this.decks.push({ deckId, name, cardIds: [], createdAt: now });
      this.changed();
    }
@@ -2289,6 +2348,20 @@ index e90d1c8..54dbaed 100644
    renameDeck(deckId: string, name: string): void {
      const d = this.decks.find((x) => x.deckId === deckId);
      if (d) {
+@@ -565,11 +710,13 @@ export const LEARN_MUTATIONS = [
+   'setNoteAnchor',
+   'removeNote',
+   'grade',
++  'adoptLogEntries',
+   'suspend',
+   'setSuspended',
+   'deleteCard',
+   'forgetDoc',
+   'createDeck',
++  'upsertDeck',
+   'renameDeck',
+   'deleteDeck',
+   'setDeckMembership',
 diff --git a/src/editor/lite.ts b/src/editor/lite.ts
 index 5616a82..2070808 100644
 --- a/src/editor/lite.ts

@@ -134,6 +134,15 @@ describe("subscribe", () => {
     expect(seen).not.toHaveBeenCalled();
   });
 
+  it("says whether the store was edited or replaced by another copy", () => {
+    const { store } = makeStore();
+    const seen: string[] = [];
+    store.subscribe((change) => seen.push(change));
+    store.upsertCard(card("c1"), TODAY);
+    store.loadJson(null);
+    expect(seen).toEqual(["edited", "replaced"]);
+  });
+
   it("persists on every change", () => {
     const { store, persisted } = makeStore();
     store.upsertCard(card("c1"), TODAY);
@@ -240,7 +249,7 @@ describe("grade", () => {
   });
 });
 
-describe("listLog / adoptLogEntry", () => {
+describe("listLog / adoptLogEntries", () => {
   const entry = (over: Partial<ReviewLogEntry> = {}): ReviewLogEntry => ({
     cardId: "c1",
     at: NOW,
@@ -261,7 +270,7 @@ describe("listLog / adoptLogEntry", () => {
 
   it("adopts a remote entry missing locally", () => {
     const { store, persisted } = makeStore();
-    store.adoptLogEntry(entry());
+    store.adoptLogEntries([entry()]);
     expect(store.listLog()).toEqual([entry()]);
     expect(persisted).toHaveLength(1); // persists like any other mutation
   });
@@ -272,17 +281,25 @@ describe("listLog / adoptLogEntry", () => {
     store.grade("c1", "remembered", TODAY, NOW);
     persisted.length = 0;
 
-    store.adoptLogEntry({ ...store.listLog()[0]! });
+    store.adoptLogEntries([{ ...store.listLog()[0]! }]);
 
     expect(store.listLog()).toHaveLength(1);
     expect(persisted).toHaveLength(0); // no-op — never re-persists
+  });
+
+  it("adopts several entries as one change, each only once", () => {
+    const { store, persisted } = makeStore();
+    const later = entry({ at: "2026-03-15T00:00:00.000Z" });
+    store.adoptLogEntries([entry(), later, entry()]);
+    expect(store.listLog()).toEqual([entry(), later]);
+    expect(persisted).toHaveLength(1);
   });
 
   it("never touches the schedule when adopting", () => {
     const { store } = makeStore();
     // No card/schedule exists locally at all — adopting a synced entry for
     // it must not mint one; the schedule sync boundary stays local-only.
-    store.adoptLogEntry(entry());
+    store.adoptLogEntries([entry()]);
     expect(store.getSchedule("c1")).toBeUndefined();
   });
 });

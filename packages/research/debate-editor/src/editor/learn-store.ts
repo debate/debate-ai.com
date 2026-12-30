@@ -214,6 +214,12 @@ interface Blob {
 const VERSION = 1;
 const EMPTY: Blob = { version: VERSION, cards: [], schedules: [], anchors: [], aiThreads: [], notes: [], log: [], decks: [], docs: [] };
 
+/** Why a subscriber was called: a mutation made in this window (`edited`),
+ *  or the whole content was swapped for another copy (`replaced`). Only an
+ *  edit says the user removed something: a record missing after a
+ *  replacement may never have been stored. */
+export type LearnStoreChange = 'edited' | 'replaced';
+
 export class LearnStore {
   private cards = new Map<string, CardDef>();
   private schedules = new Map<string, ScheduleEntry>();
@@ -223,7 +229,7 @@ export class LearnStore {
   private log: ReviewLogEntry[] = [];
   private decks: CustomDeck[] = [];
   private docs = new Map<string, DocRegistryEntry>();
-  private listeners = new Set<() => void>();
+  private listeners = new Set<(change: LearnStoreChange) => void>();
 
   /** `persist` is called (debounced by the caller) with the serialized blob. */
   constructor(private persist: (json: string) => void = () => {}) {}
@@ -248,7 +254,7 @@ export class LearnStore {
     this.docs = new Map((b.docs ?? []).map((d) => [d.docId, d]));
     // Notify (but don't persist) so subscribers mounted before the
     // async boot load — e.g. the Home screen's Learn section — refresh.
-    this.notify();
+    this.notify('replaced');
   }
 
   toJson(): string {
@@ -266,16 +272,16 @@ export class LearnStore {
     return JSON.stringify(b);
   }
 
-  private notify(): void {
-    for (const fn of this.listeners) fn();
+  private notify(change: LearnStoreChange): void {
+    for (const fn of this.listeners) fn(change);
   }
 
   private changed(): void {
     this.persist(this.toJson());
-    this.notify();
+    this.notify('edited');
   }
 
-  subscribe(fn: () => void): () => void {
+  subscribe(fn: (change: LearnStoreChange) => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
@@ -505,18 +511,25 @@ export class LearnStore {
     return retryInSession;
   }
 
-  /** Adopts a review-log entry synced from another device — appends it if
-   *  this store doesn't already hold an entry for the same card at the
-   *  same timestamp (see `reviewLogEntryId`). The account-sync merge's
+  /** Adopts review-log entries synced from another device — appends each
+   *  one this store doesn't already hold for the same card at the same
+   *  timestamp (see `reviewLogEntryId`). Takes them all at once because
+   *  every operation rewrites the whole stored blob. The account-sync merge's
    *  adoption path, mirroring `upsertDeck`, but never touches the
    *  schedule: review-log sync is purely informational history, not a
    *  replay of another device's grading — this device's own due dates,
    *  intervals, and lapses stay exactly as they were. */
-  adoptLogEntry(entry: ReviewLogEntry): void {
-    const exists = this.log.some((l) => l.cardId === entry.cardId && l.at === entry.at);
-    if (exists) return;
-    this.log.push(entry);
-    this.changed();
+  adoptLogEntries(entries: ReviewLogEntry[]): void {
+    const held = new Set(this.log.map(reviewLogEntryId));
+    let added = false;
+    for (const entry of entries) {
+      const id = reviewLogEntryId(entry);
+      if (held.has(id)) continue;
+      held.add(id);
+      this.log.push(entry);
+      added = true;
+    }
+    if (added) this.changed();
   }
 
   suspend(cardId: string): void {
@@ -697,11 +710,13 @@ export const LEARN_MUTATIONS = [
   'setNoteAnchor',
   'removeNote',
   'grade',
+  'adoptLogEntries',
   'suspend',
   'setSuspended',
   'deleteCard',
   'forgetDoc',
   'createDeck',
+  'upsertDeck',
   'renameDeck',
   'deleteDeck',
   'setDeckMembership',
