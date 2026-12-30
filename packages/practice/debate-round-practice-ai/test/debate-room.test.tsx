@@ -323,9 +323,6 @@ describe("DebateRoom when a speech can't be saved", () => {
     expect(resumed.textContent).toContain("My opening.");
     expect(saves()).toBe(3);
     expect(lastSaved()).toEqual(["My opening."]);
-    await mounted!.unmount();
-    mounted = null;
-    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
   });
 
   it("stops warning once conceding has stored the transcript, and leaves no draft", async () => {
@@ -511,7 +508,7 @@ describe("DebateRoom concede", () => {
 });
 
 describe("DebateRoom persistence", () => {
-  it("resumes a saved round and clears the draft on unmount", async () => {
+  it("resumes a saved round and keeps the draft on unmount, so it can be resumed again", async () => {
     const key = "debate_ada_Pineapple on pizza_debate-1";
     localStorage.setItem(
       key,
@@ -532,7 +529,7 @@ describe("DebateRoom persistence", () => {
 
     await mounted!.unmount();
     mounted = null;
-    expect(localStorage.getItem(key)).toBeNull();
+    expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({ currentPhase: 2, messages: [{ text: "Saved opening" }] });
   });
 
   it("starts fresh when the saved draft is corrupt", async () => {

@@ -80,6 +80,43 @@ interface RoomState {
   botStance: string
   timer: number
   isDebateEnded: boolean
+  /** The phase's last turn is over and the next phase hasn't begun: the pause between them. */
+  phaseOver?: boolean
+}
+
+/** What the round's localStorage draft holds: the room, and the speech still being typed. */
+type RoomDraft = RoomState & { typedSpeech?: string }
+
+/**
+ * The draft of a round left earlier, or `null` when there is none this round
+ * can resume from. One left in the pause between two phases starts the next
+ * phase; its last turn was already given.
+ */
+function readRoomDraft(key: string, phases: DebateRoomProps["phaseTimings"]): RoomDraft | null {
+  const saved = typeof window === "undefined" ? null : localStorage.getItem(key)
+  if (!saved) return null
+  let draft: RoomDraft | null
+  try {
+    draft = JSON.parse(saved) as RoomDraft | null
+  } catch {
+    return null
+  }
+  if (!Array.isArray(draft?.messages) || !phases[draft.currentPhase]) return null
+  if (!PHASE_SEQUENCES[draft.currentPhase]?.[draft.phaseStep]) return null
+  return draft.phaseOver && phases[draft.currentPhase + 1] ? startNextPhase(draft, phases) : draft
+}
+
+/** The first turn of the phase after `state`'s. */
+function startNextPhase<T extends RoomState>(state: T, phases: DebateRoomProps["phaseTimings"]): T {
+  const currentPhase = state.currentPhase + 1
+  return {
+    ...state,
+    currentPhase,
+    phaseStep: 0,
+    isBotTurn: state.userStance !== PHASE_SEQUENCES[currentPhase][0],
+    timer: phases[currentPhase].time,
+    phaseOver: false,
+  }
 }
 
 export interface DebateRoomProps {
@@ -102,6 +139,8 @@ export interface DebateRoomProps {
   coachSkills?: CoachSkill[]
   /** The arguments each side chose on the setup wizard's last step; steers every bot turn. */
   plan?: RoundPlan
+  /** Called once the round is over (judged or conceded) and must not be resumed. The room stays up. */
+  onFinished?: () => void
   /** Called when the user leaves the finished round. */
   onExit?: () => void
 }
@@ -168,6 +207,7 @@ export function DebateRoom(props: DebateRoomProps) {
     apiBaseUrl,
     coachSkills,
     plan,
+    onFinished,
     onExit,
   } = props
 
@@ -176,14 +216,12 @@ export function DebateRoom(props: DebateRoomProps) {
 
   const initialStance = stance.toLowerCase() === "against" ? "Against" : "For"
 
+  // Read once, when the room opens.
+  const [resumed] = useState(() => readRoomDraft(debateKey, phases))
   const [state, setState] = useState<RoomState>(() => {
-    const saved = typeof window === "undefined" ? null : localStorage.getItem(debateKey)
-    if (saved) {
-      try {
-        return JSON.parse(saved) as RoomState
-      } catch {
-        // A corrupt draft is no reason to refuse the round.
-      }
+    if (resumed) {
+      const { typedSpeech: _typedSpeech, ...room } = resumed
+      return room
     }
     return {
       messages: [],
@@ -203,7 +241,9 @@ export function DebateRoom(props: DebateRoomProps) {
   const stateRef = useRef(state)
   stateRef.current = state
 
-  const [finalInput, setFinalInput] = useState("")
+  const [finalInput, setFinalInput] = useState(() =>
+    typeof resumed?.typedSpeech === "string" ? resumed.typedSpeech : "",
+  )
   const [interimInput, setInterimInput] = useState("")
   const [popup, setPopup] = useState<{ show: boolean; message: string; isJudging?: boolean }>({
     show: false,
@@ -255,10 +295,24 @@ export function DebateRoom(props: DebateRoomProps) {
 
   const resolvedUserAvatar = userAvatar || DEFAULT_AVATAR
 
+  // The draft outlives the room, so leaving the page, by a link or by closing
+  // the tab, never costs the round. Only `finishRound` drops it.
+  const finishedRef = useRef(false)
   useEffect(() => {
-    if (typeof window === "undefined") return
-    localStorage.setItem(debateKey, JSON.stringify(state))
-  }, [state, debateKey])
+    if (finishedRef.current) return
+    const draft: RoomDraft = finalInput ? { ...state, typedSpeech: finalInput } : state
+    localStorage.setItem(debateKey, JSON.stringify(draft))
+  }, [state, finalInput, debateKey])
+
+  const onFinishedRef = useRef(onFinished)
+  onFinishedRef.current = onFinished
+
+  /** The round has its result (or was closed without one): nothing is left to resume. */
+  const finishRound = useCallback(() => {
+    finishedRef.current = true
+    localStorage.removeItem(debateKey)
+    onFinishedRef.current?.()
+  }, [debateKey])
 
   // --- Keeping the transcript in the account ------------------------------
 
@@ -292,16 +346,6 @@ export function DebateRoom(props: DebateRoomProps) {
     [apiBaseUrl, debateId, markTranscriptSaved],
   )
 
-  // A resumed draft may hold a speech whose save failed before the reload, so
-  // send it again. The server ignores it if the account already holds more.
-  const resumedRef = useRef(false)
-  useEffect(() => {
-    if (resumedRef.current) return
-    resumedRef.current = true
-    const { messages } = stateRef.current
-    if (messages.some((message) => message.sender === "User")) saveTranscript(messages)
-  }, [saveTranscript])
-
   // After a failure, try again when the opponent speaks and when the browser
   // is back online. The user's own next speech sends everything anyway.
   useEffect(() => {
@@ -318,15 +362,9 @@ export function DebateRoom(props: DebateRoomProps) {
 
   useEffect(
     () => () => {
-      const { status } = saveRef.current
-      const { isDebateEnded, messages } = stateRef.current
-      if (status === "failed") saveTranscript(messages)
-      // The draft may be the only copy of an unsaved speech. Keep it, so coming
-      // back to the round resumes it and saves it. A finished round has no turn
-      // left to resume.
-      if (status === "saved" || isDebateEnded) localStorage.removeItem(debateKey)
+      if (saveRef.current.status === "failed") saveTranscript(stateRef.current.messages)
     },
-    [debateKey, saveTranscript],
+    [saveTranscript],
   )
 
   useEffect(() => {
@@ -410,6 +448,7 @@ export function DebateRoom(props: DebateRoomProps) {
         setResultUnsaved(unsaved === true)
         // The outcome is stored together with the whole transcript.
         if (unsaved !== true) markTranscriptSaved()
+        finishRound()
         dispatchDebaterActivity("practice_round")
         if (award?.action === "debate_win" || /^user$/i.test(judgment.verdict.winner.trim())) {
           dispatchDebaterActivity("practice_win")
@@ -427,8 +466,29 @@ export function DebateRoom(props: DebateRoomProps) {
         setTimeout(() => setPopup({ show: false, message: "" }), 3000)
       }
     },
-    [apiBaseUrl, debateId, markTranscriptSaved],
+    [apiBaseUrl, debateId, finishRound, markTranscriptSaved],
   )
+
+  /** Every speech has been given: show the wait and ask for the verdict. */
+  const startJudging = useCallback(
+    (messages: RoomMessage[]) => {
+      setPopup({ show: true, message: "Calculating scores and judging results...", isJudging: true })
+      void judgeRound(messages)
+    },
+    [judgeRound],
+  )
+
+  // A resumed draft may hold a speech whose save failed before the reload, so
+  // send it again. The server ignores it if the account already holds more. A
+  // round left while it was being judged asks for its verdict again.
+  const resumedRef = useRef(false)
+  useEffect(() => {
+    if (resumedRef.current) return
+    resumedRef.current = true
+    const { messages, isDebateEnded } = stateRef.current
+    if (isDebateEnded) startJudging(messages)
+    else if (messages.some((message) => message.sender === "User")) saveTranscript(messages)
+  }, [saveTranscript, startJudging])
 
   // --- Turn advancement --------------------------------------------------
 
@@ -464,26 +524,20 @@ export function DebateRoom(props: DebateRoomProps) {
           } - ${phaseInstructions(newPhase)}`,
         })
         if (phaseTimeoutRef.current) clearTimeout(phaseTimeoutRef.current)
+        setState((prev) => ({ ...prev, phaseOver: true }))
         phaseTimeoutRef.current = setTimeout(() => {
           setPopup({ show: false, message: "" })
-          setState((prev) => ({
-            ...prev,
-            currentPhase: newPhase,
-            phaseStep: 0,
-            isBotTurn: prev.userStance !== PHASE_SEQUENCES[newPhase][0],
-            timer: phases[newPhase].time,
-          }))
+          setState((prev) => startNextPhase(prev, phases))
           setNextTurnPending(false)
         }, 4000)
         return
       }
 
-      setPopup({ show: true, message: "Calculating scores and judging results...", isJudging: true })
       setState({ ...snapshot, isDebateEnded: true })
       setNextTurnPending(false)
-      void judgeRound(snapshot.messages)
+      startJudging(snapshot.messages)
     },
-    [judgeRound, phases],
+    [phases, startJudging],
   )
 
   // --- Countdown ---------------------------------------------------------
@@ -622,6 +676,7 @@ export function DebateRoom(props: DebateRoomProps) {
         ? await concedeDebate(debateId, state.messages, { baseUrl: apiBaseUrl })
         : null
       markTranscriptSaved()
+      finishRound()
       setState((prev) => ({ ...prev, isDebateEnded: true }))
       const pointsNote = response?.gamification ? ` (+${response.gamification.points} points)` : ""
       setPopup({
@@ -700,6 +755,8 @@ export function DebateRoom(props: DebateRoomProps) {
               : undefined
           }
           onClose={() => {
+            // Judging may have failed, which leaves the round resumable until here.
+            finishRound()
             setJudgmentData(null)
             onExit?.()
           }}
