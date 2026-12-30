@@ -43,12 +43,32 @@ export class SessionUnavailableError extends Error {
  */
 export const SESSION_LOOKUP_RETRY = { label: "session lookup", attempts: 2, timeoutMs: 6000, deadlineMs: 8000 } as const;
 
+/** Must match `ACCOUNT_BEARER` in lib/collab-relay/handler.ts and the editor's
+ *  `ACCOUNT_SYNC_TOKEN`. The card-sharing clients send this marker so they do
+ *  not refuse locally; it is not a better-auth session token. */
+export const ACCOUNT_SESSION_BEARER = "account-session";
+
+/** Drop the card-sharing marker bearer before a session lookup. The
+ *  better-auth `bearer()` plugin treats any `Authorization: Bearer` value as a
+ *  session token and then ignores the cookie, so leaving `account-session` on
+ *  the request made a signed-in user look signed out and the relay answered
+ *  401. A real session bearer (the browser extension) is left in place. */
+export function headersForSessionLookup(headers: Headers): Headers {
+  const auth = headers.get("authorization");
+  if (!auth) return headers;
+  const match = /^Bearer\s+(\S+)\s*$/i.exec(auth);
+  if (match?.[1] !== ACCOUNT_SESSION_BEARER) return headers;
+  const next = new Headers(headers);
+  next.delete("authorization");
+  return next;
+}
+
 async function lookupSession(requestHeaders?: Headers): Promise<AuthSession | null> {
   const auth = await getAuth();
   // The Worker answers POST /api/videos/watch-beacon before vinext starts the
   // App Router request, so `next/headers` has no async context and throws.
   // That caller passes the Request's headers; route handlers omit them.
-  const resolvedHeaders = requestHeaders ?? (await headers());
+  const resolvedHeaders = headersForSessionLookup(requestHeaders ?? (await headers()));
   const session = await withD1Retry(() => auth.api.getSession({ headers: resolvedHeaders }), SESSION_LOOKUP_RETRY);
   return session as AuthSession | null;
 }

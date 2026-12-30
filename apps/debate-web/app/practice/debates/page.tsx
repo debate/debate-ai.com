@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * Practice: Practice section plus Online Challenges, Practice Drills,
- * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics.
+ * Practice: Online Challenges, Practice Drills, Practice Partners, Topic
+ * Sign-ups, Judge Sign-ups and Topics, then the Practice section after Topics.
  */
 export { default } from "@debate-ai/webview/routes/practice-debates/page"

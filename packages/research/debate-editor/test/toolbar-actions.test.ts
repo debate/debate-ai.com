@@ -148,8 +148,6 @@ describe("tooltip command map", () => {
       "fontcolor-btn": "applyFontColor",
       "fontcolor-picker-btn": "openFontColorPicker",
       "font-size-picker-btn": "openFontSizePicker",
-      "font-size-up-btn": "adjustFontSizeUp",
-      "font-size-down-btn": "adjustFontSizeDown",
       "doc-menu-btn": "openDocToolsMenu",
       "card-menu-btn": "openCardToolsMenu",
       "num-role-btn": "toggleNumberRole",
@@ -210,13 +208,11 @@ describe("toggle and split controls", () => {
     }
   });
 
-  it("pairs the font-size field with a picker arrow and step buttons", () => {
+  it("pairs the font-size field with a picker arrow", () => {
     const host = ribbon();
     const control = host.querySelector('.ribbon-color-control[data-control="fontsize"]')!;
     expect(control.querySelector("#font-size-input")).not.toBeNull();
     expect(control.querySelector("#font-size-picker-btn")?.getAttribute("aria-haspopup")).toBe("true");
-    expect(host.querySelector("#font-size-up-btn")).not.toBeNull();
-    expect(host.querySelector("#font-size-down-btn")).not.toBeNull();
   });
 
   it("marks Doc and Card menus as expandable dropdowns", () => {

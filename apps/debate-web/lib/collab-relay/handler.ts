@@ -74,7 +74,10 @@ const HEARTBEAT_MS = 20_000
 
 /** The bearer the editor sends when the signed-in account is the credential
  *  (`ACCOUNT_SYNC_TOKEN` in the editor's `account-sync.ts`). The session
- *  cookie is what authorizes; this only marks the request as account-backed. */
+ *  cookie is what authorizes; this only marks the request as account-backed.
+ *  Session lookup strips this marker (`headersForSessionLookup`) because the
+ *  better-auth bearer plugin would otherwise treat it as a session token and
+ *  ignore the cookie. */
 export const ACCOUNT_BEARER = "account-session"
 
 export interface RelayContext {
