@@ -33,7 +33,7 @@ describe("history changelog Wikipedia summary", () => {
     expect(source).toMatch(/renamed the National Speech & Debate Association in 2014/)
     expect(source).toMatch(/Miami, Oklahoma, won the first title/)
     expect(source).toMatch(
-      /2023: Chris Palmer and Ryan Tullis are rewriting Tabroom in a modern language to replace its roughly 20-year-old codebase/,
+      /Chris Palmer and Ryan Tullis are rewriting Tabroom in a modern Node\.js to replace its roughly 20-year-old codebase/,
     )
     expect(source).toMatch(
       /The NSDA takes over Tabroom and keeps Palmer on to manage it\. The web-based system then displaces desktop TRPC as the standard/,
@@ -54,7 +54,7 @@ describe("history changelog Wikipedia summary", () => {
     expect(years).toEqual([...years].sort((a, b) => b - a))
     expect(years).toEqual(expect.arrayContaining([2005, 2002, 1997, 1980, 1947, 1938, 1931, 1925, 1892]))
 
-    const tabroom = source.indexOf("## 2016–2026 - Tabroom")
+    const tabroom = source.indexOf("## 2014+ - Tabroom")
     const nsdaTabroom = source.indexOf("- 2014: The NSDA takes over Tabroom")
     const paperless = source.indexOf("## 2010 — Paperless debate template")
     expect(tabroom).toBeGreaterThan(-1)
