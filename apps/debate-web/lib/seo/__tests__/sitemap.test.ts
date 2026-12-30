@@ -13,7 +13,9 @@ import { SIDEBAR_VIDEO_LINKS, VIDEO_GOAT_LINK } from "@debate-ai/videos";
 
 import {
   authorSitemapEntries,
+  buildProfileSitemap,
   buildSitemap,
+  MAX_SITEMAP_URLS,
   docsSitemapEntries,
   lectureCategorySitemapEntries,
   organizationSitemapEntries,

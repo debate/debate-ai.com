@@ -63,6 +63,14 @@ const STATIC_PAGES: ReadonlyArray<{ path: string; priority: number; changeFreque
   { path: "/videos/pf", priority: 0.8, changeFrequency: "weekly" },
   // Topics & Statistics — formerly `/practice/statistics`.
   { path: "/topics", priority: 0.8, changeFrequency: "weekly" },
+  // Rankings, tournaments and the other public tools that render for a
+  // signed-out visitor. Team and school pages (`/@handle`) are in their own
+  // sitemap, `/profiles/sitemap.xml` (see `buildProfileSitemap`).
+  { path: "/rank", priority: 0.8, changeFrequency: "daily" },
+  { path: "/tournament", priority: 0.7, changeFrequency: "daily" },
+  { path: "/news", priority: 0.6, changeFrequency: "daily" },
+  { path: "/flow2", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/word-count", priority: 0.4, changeFrequency: "monthly" },
   { path: "/docs", priority: 0.8, changeFrequency: "weekly" },
   { path: "/blog", priority: 0.7, changeFrequency: "weekly" },
   { path: "/authors", priority: 0.6, changeFrequency: "monthly" },
@@ -102,6 +110,12 @@ const PRIORITY = {
   teamProfile: 0.5,
   schoolProfile: 0.5,
 } as const;
+
+/**
+ * Google reads at most 50,000 URLs from one sitemap file; past that the file
+ * is rejected whole. The profile sitemap stops short of it.
+ */
+export const MAX_SITEMAP_URLS = 50_000;
 
 /**
  * The sitemap's fixed pages: the homepage, the content routes, and the video
@@ -300,5 +314,40 @@ export function buildSitemap(input: {
   for (const entry of entries) {
     if (!byUrl.has(entry.url)) byUrl.set(entry.url, entry);
   }
+  return [...byUrl.values()];
+}
+
+/** What `/profiles/sitemap.xml` is built from: `@handle`s, without the `@`. */
+export interface ProfileSitemapInput {
+  /** School page handles (`college-prep`, `michigan`). */
+  schools: readonly string[];
+  /** Team page handles (`college-prep-yang-smith`). */
+  teams: readonly string[];
+}
+
+/** A handle as it can appear in a URL: lower-case slug words, nothing else. */
+const PROFILE_HANDLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * The team and school pages, `/@<handle>`, for the separate profile sitemap.
+ *
+ * Kept apart from `/sitemap.xml` so neither file nears Google's
+ * {@link MAX_SITEMAP_URLS} limit as the video library and the rankings grow.
+ * Schools come first (they are the pages people search for by name) and a
+ * handle that is both a school and a team is listed once, as the school.
+ * A handle that is not a clean slug is dropped rather than listed as a URL
+ * that may not resolve.
+ */
+export function buildProfileSitemap(input: ProfileSitemapInput): SitemapEntry[] {
+  const byUrl = new Map<string, SitemapEntry>();
+  const add = (handle: string, priority: number) => {
+    const clean = (handle ?? "").trim().replace(/^@/, "").toLowerCase();
+    if (!PROFILE_HANDLE.test(clean)) return;
+    const url = absoluteUrl(`/@${clean}`);
+    if (byUrl.has(url) || byUrl.size >= MAX_SITEMAP_URLS) return;
+    byUrl.set(url, { url, changeFrequency: "weekly", priority });
+  };
+  for (const handle of input.schools) add(handle, PRIORITY.school);
+  for (const handle of input.teams) add(handle, PRIORITY.team);
   return [...byUrl.values()];
 }

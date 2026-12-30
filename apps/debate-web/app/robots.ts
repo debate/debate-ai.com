@@ -38,8 +38,9 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [...DISALLOWED_PATHS],
       },
     ],
-    // The pointer that makes /sitemap.xml discoverable at all.
-    sitemap: absoluteUrl("/sitemap.xml"),
+    // The pointers that make the sitemaps discoverable at all: the main one,
+    // and the team and school pages (`/@handle`), kept in their own file.
+    sitemap: [absoluteUrl("/sitemap.xml"), absoluteUrl("/profiles/sitemap.xml")],
     // Tells Yandex which host to treat as canonical when it sees the app served
     // from more than one — the app answers on `debate-ai.com` as well as on the
     // canonical host.
