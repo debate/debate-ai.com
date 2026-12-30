@@ -99,7 +99,7 @@ describe('LearnReviewLogSync init merge', () => {
     const pushed: string[] = [];
     stubFetch({ get: [shared], onPut: (id) => pushed.push(id) });
     const store = new LearnStore();
-    store.adoptLogEntry(shared);
+    store.adoptLogEntries([shared]);
     const sync = new LearnReviewLogSync(store);
 
     await sync.init();

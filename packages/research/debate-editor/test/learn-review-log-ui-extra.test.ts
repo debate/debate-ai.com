@@ -15,7 +15,7 @@ describe("review log section extras", () => {
     const store = new LearnStore();
     store.upsertCard({ id: "c1", type: "qa", front: "y".repeat(100), back: "b" }, TODAY);
     store.grade("c1", "forgot", TODAY, `${TODAY}T12:00:00.000Z`);
-    store.adoptLogEntry({ cardId: "gone", at: `${TODAY}T13:00:00.000Z`, grade: "remembered", intervalBefore: 1, intervalAfter: 2 });
+    store.adoptLogEntries([{ cardId: "gone", at: `${TODAY}T13:00:00.000Z`, grade: "remembered", intervalBefore: 1, intervalAfter: 2 }]);
     let initDone: () => void = () => {};
     const sync = {
       isSynced: () => true,

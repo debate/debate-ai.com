@@ -38,7 +38,12 @@
  *      mutation — grading, notes, decks, ... — not just card edits) and,
  *      on each notification, diffs the current card list's content against
  *      the last-synced snapshot: a new or content-changed card is pushed,
- *      a card no longer present is removed from the account. This catches
+ *      a card no longer present is removed from the account — but only
+ *      after an edit in this tab (`LearnStoreChange`). The canonical copy
+ *      replaces this tab's after every operation, and a card missing from it
+ *      may just not have been stored (full storage, a refused operation), so
+ *      that never deletes the account's. Another tab's delete is sent by
+ *      that tab. This catches
  *      every card-mutating path (`upsertCard`, `importCards`, `deleteCard`,
  *      and `forgetDoc`'s bulk prune) without `LearnStore` having to name
  *      them individually — cheap even on an unrelated change, since the
@@ -50,7 +55,7 @@
  * mirroring `quick-cards-store.ts`'s `QuickCardsStore` convention.
  */
 
-import type { CardDef, LearnStore } from './learn-store.js';
+import type { CardDef, LearnStore, LearnStoreChange } from './learn-store.js';
 import { learnStore, localToday } from './learn-store-host.js';
 import { getElectronHost } from './host/index.js';
 import {
@@ -130,7 +135,7 @@ export class LearnCardsSync {
     }
 
     for (const card of this.store.listCards()) this.baseline.set(card.id, contentKey(card));
-    this.store.subscribe(() => this.handleStoreChange());
+    this.store.subscribe((change) => this.handleStoreChange(change));
   }
 
   /** Pushes a card to the account; on a stale-write conflict (409 — the
@@ -150,7 +155,7 @@ export class LearnCardsSync {
     }
   }
 
-  private handleStoreChange(): void {
+  private handleStoreChange(change: LearnStoreChange): void {
     if (!this.remoteAvailable) return;
     const seen = new Set<string>();
     for (const card of this.store.listCards()) {
@@ -167,6 +172,7 @@ export class LearnCardsSync {
     for (const id of [...this.baseline.keys()]) {
       if (!seen.has(id)) {
         this.baseline.delete(id);
+        if (change === 'replaced') continue;
         void deleteSavedLearnCardFromAccount(id).catch(() => {
           // Best-effort — see above.
         });

@@ -96,6 +96,36 @@ Known gaps:
 Tests: `test/quick-cards-account-merge.test.ts`, `test/quick-cards-store.test.ts`, and the app's
 `lib/api/__tests__/synced-record-routes.test.ts`.
 
+## Flashcard account syncs and the Learn store
+
+`learn-cards-sync.ts`, `learn-decks-sync.ts` and `learn-review-log-sync.ts` read and write
+`learnStore`, a tab's mirror of the stored copy (`pmd-learn-store` in `localStorage` on the web).
+After every operation, and on every change from another tab, the stored copy **replaces** the
+mirror's contents (`learn-store-host.ts`). Two rules follow:
+
+- **Every `LearnStore` method that calls `changed()` must be in `LEARN_MUTATIONS`.** One left out
+  changes only the mirror, and the next replacement undoes it. `upsertDeck` and the review log's
+  adopt method were left out until December 30, 2026: decks and history that a browser adopted from
+  the account disappeared from it moments later, and the syncs then deleted them from the account.
+- **A missing record is not a deleted one.** `subscribe` passes a `LearnStoreChange`: `edited` for a
+  mutation made in this window, `replaced` for a swapped copy. The syncs send an account delete only
+  on `edited`. A record can be missing from a replacement because `localStorage` was full or the
+  operation was refused. A delete made in another tab is sent by that tab.
+
+`adoptLogEntries` takes the whole missing history at once, since each operation rewrites the full
+stored copy.
+
+Known gaps:
+
+- Decks and history already deleted from an account this way come back only from a browser that still
+  holds them, the next time the editor opens there.
+- If the tab that deleted a record couldn't reach the account, no other tab sends the delete for it,
+  so the record comes back on the next page load.
+- When storage is full, an edit to a record undone by a replacement is still pushed back as the older
+  text or name.
+
+Tests: `test/learn-account-adoption.test.ts` (the syncs on the real mirror and `BrowserHost`).
+
 ## Flashcard deck deep links
 
 `GET /api/settings/saved-data/more/<key>` links each
