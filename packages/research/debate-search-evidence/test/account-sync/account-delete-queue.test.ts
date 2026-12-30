@@ -47,6 +47,17 @@ describe("createAccountDeleteQueue", () => {
     expect(stored()).toEqual([])
   })
 
+  it("has an id from its delete until the account confirms it", async () => {
+    const queue = createAccountDeleteQueue(KEY, async () => {})
+    expect(queue.has("a")).toBe(false)
+    queue.request(["a"])
+    expect(queue.has("a")).toBe(true)
+    queue.applyToMerge(rows("a"), idOf)
+    expect(queue.has("a")).toBe(true)
+    await settle()
+    expect(queue.has("a")).toBe(false)
+  })
+
   it("adopts a record whose delete was cancelled", () => {
     const send = vi.fn(async (_id: string) => {})
     const queue = createAccountDeleteQueue(KEY, send)
