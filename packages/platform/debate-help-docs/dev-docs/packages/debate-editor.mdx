@@ -231,10 +231,10 @@ The product embed is one toolbar when `showToolbar` is on:
 1. **`MenuBar`** — File / Speech / Card / Edit / … dropdowns over every
    `RIBBON_GROUPS` command (including ones with no strip button), portaled
    into `#ribbon-command-menus` on the ribbon header.
-2. **Word-style ribbon** — `#ribbon-tabs` (Debate / Standard / More)
-   under those menus, then one row of labeled groups in `#ribbon-strip`.
-   More merges the old Insert / Format / Debate / View / Tools tabs (a
-   stored old tab id opens More). Every group lays its buttons on two
+2. **Word-style ribbon** — `#ribbon-tabs` (Debate / Standard)
+   before those menus, then one row of labeled groups in `#ribbon-strip`.
+   A stored old tab id, including the removed More tab, opens Debate.
+   Every group lays its buttons on two
    compact rows (icon only, caret beside dropdowns); wrapper panels use
    `display: contents` so their buttons join the group's two-row grid.
    Debate (the former Home tab, still id `home`) leads with
@@ -248,16 +248,18 @@ The product embed is one toolbar when `showToolbar` is on:
    existing `indent` attr. Line spacing writes the paragraph `spacing`
    attr and paints `line-height`. Paragraph opens alignment and indent;
    Page sets the editor paper size and margins. Font color sits next to
-   Highlight on Standard; shading and the font-size steppers stay on
-   More. A fresh document shows Georgia and 11 in that Standard block.
+   Highlight on Standard; shading and the font-size steppers sit on
+   Debate. A fresh document shows Georgia and 11 in that Standard block.
    Inside Main, File Search is a magnifier. Show Quality, its dropdown,
    and the two star icons left the strip; those highlight commands stay
    on the Document and Card menus. An embed `updateState` refreshes the
    size box, because that swap skips the dispatch that would otherwise
    leave the boot pocket size of 26. Undo / Redo sit on Debate after
-   Main. The File strip group (Open, New, Save, Save as, Autosave)
+   Main. Speech (New speech document, Speech document, Send to speech
+   at cursor, Send to speech at end, Dropzone) sits at the end of
+   Debate after Reading. The File strip group (Open, New, Save, Save as, Autosave)
    left the ribbon; those commands stay on the File menu and keyboard
-   shortcuts. Quick Cards left the More strip; those commands stay on
+   shortcuts. Quick Cards left the strip; those commands stay on
    the Card menu.
    flyouts (`overlay/editor/ribbon-menus.ts`) call existing `runRibbon`
    commands. Send / Receive sit on the tab bar (`#ribbon-pairing-dock`), just

@@ -229,17 +229,19 @@ forms:
   `exportDocxBlob` / `outlineOf` / `cardsOf` helpers merged in from the former
   `debate-editor-cm-adapter` package and exported from `@debate-ai/editor/engine`.
 
-The toolbar is a Microsoft Word-style ribbon: tabs (Debate / Standard / More)
-with one row of grouped icon buttons labeled underneath
-(`overlay/react/ribbon-template.ts`, `overlay/editor/ribbon-tabs.ts`,
+The toolbar is a Microsoft Word-style ribbon: tabs (Debate / Standard)
+sit before the File menu, with one row of grouped icon buttons labeled
+underneath (`overlay/react/ribbon-template.ts`, `overlay/editor/ribbon-tabs.ts`,
 `overlay/editor/ribbon-shadcn.css`). Debate leads with Paperless, then one Main
 group that holds Paste, Formatting, Advanced, and File Search, with
 `@debate-ai/icons/editor` glyphs and flyouts for the dropdown commands.
 Standard is its own tab: font, paragraph, and the Font / Paragraph / Page /
-Style dialogs. Undo / Redo sit on Debate after Main. The File strip group
+Style dialogs. Undo / Redo sit on Debate after Main. Speech (New speech
+document, Speech document, Send to speech at cursor, Send to speech at
+end, Dropzone) sits at the end of Debate after Reading. The File strip group
 (Open, New, Save, Save as, Autosave) left the ribbon; those commands stay
-on the File menu. Quick Cards left the More strip; those commands stay on the Card menu. The
-dropdown `MenuBar` above it still lists every command (including ones with no ribbon
+on the File menu. Quick Cards left the strip; those commands stay on the Card menu. The
+dropdown `MenuBar` still lists every command (including ones with no ribbon
 button). Debate Editor's settings
 categories are exported for host pages (`@debate-ai/editor/settings-tabs`,
 `@debate-ai/editor/settings-section`) and listed in the site's Settings sidebars.

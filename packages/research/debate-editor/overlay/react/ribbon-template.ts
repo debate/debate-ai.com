@@ -27,17 +27,19 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * "Debate Editor on GitHub") are dropped: they're optional and don't belong in
  * an embedded product surface.
  *
- * The product toolbar is one Microsoft Word-style ribbon: command menus on
- * the first row, a tablist (`#ribbon-tabs`: Debate / Standard / More) on
- * the next, and one row of labeled groups whose buttons sit on two compact
- * rows. More merges the old Insert / Format / Debate / View / Tools tabs.
- * Menus and tabs share this header so they stay readable. Debate (the
- * former Home tab) leads with Paperless, then one Main group that holds
- * Paste, Formatting, Advanced, and File Search, and reuses the Verbatim
- * glyphs in `@debate-ai/icons/editor`. Standard is its own tab: family
- * and size, indent, and numbering; Bold / Italic / Underline, highlight,
- * font color, spacing, align, and bullets; then Font / Paragraph / Page /
- * Style as a 2×2 block. Undo / Redo sit on Debate after Main. Send / Receive
+ * The product toolbar is one Microsoft Word-style ribbon: a tablist
+ * (`#ribbon-tabs`: Debate / Standard) first on the header row, then the
+ * File / Speech / Card command menus, then one row of labeled groups
+ * whose buttons sit on two compact rows. Menus and tabs share this
+ * header so they stay readable. Debate (the former Home tab) leads with
+ * Paperless, then one Main group that holds Paste, Formatting, Advanced,
+ * and File Search, and reuses the Verbatim glyphs in
+ * `@debate-ai/icons/editor`. Standard is its own tab: family and size,
+ * indent, and numbering; Bold / Italic / Underline, highlight, font
+ * color, spacing, align, and bullets; then Font / Paragraph / Page /
+ * Style as a 2×2 block. Undo / Redo sit on Debate after Main. The
+ * Speech group (New speech, Speech document, Send here, Send end,
+ * Dropzone) sits at the end of Debate after Reading. Send / Receive
  * sit on that tab bar (`#ribbon-pairing-dock`), just under the Tools menu.
  * Every control keeps its stable DOM id so
  * the engine's wiring is unchanged; inactive tabpanels stay in the
@@ -220,6 +222,24 @@ const INSERT_GROUPS = [
         "ribbon-doc-ops-btn ribbon-cmd-btn",
       ),
       `</div>`,
+      // Show/hide comments and Ask AI used to sit on More. They stay
+      // in the same Comments group now that the ribbon has no More tab.
+      `<div id="comments-view-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comment view">`,
+      cmd(
+        "comments-toggle-btn",
+        "comments",
+        "Comments",
+        'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "ask-ai-btn",
+        "ai",
+        "Ask AI",
+        'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
     ].join(""),
   ),
   group(
@@ -302,29 +322,6 @@ const FORMAT_GROUPS = [
   ),
 ];
 
-/** Comment controls Debate already reaches from its Windows / Warrants menus. */
-const COMMENTS_MORE_GROUP = group(
-  "Comments",
-  [
-    `<div id="comments-view-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comment view">`,
-    cmd(
-      "comments-toggle-btn",
-      "comments",
-      "Comments",
-      'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
-      "ribbon-doc-ops-btn ribbon-cmd-btn",
-    ),
-    cmd(
-      "ask-ai-btn",
-      "ai",
-      "Ask AI",
-      'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
-      "ribbon-doc-ops-btn ribbon-cmd-btn",
-    ),
-    `</div>`,
-  ].join(""),
-);
-
 const SPEECH_GROUPS = [
   group(
     "Speech",
@@ -405,16 +402,15 @@ const CLIPBOARD_GROUP = group(
 );
 
 /**
- * Groups whose buttons exist nowhere else (Clipboard, adding comments
- * and notes, size and shading, document tools, numbering, reading,
- * Custom) sit on the Debate tab after Main. More keeps only the one-click
- * versions of commands Debate / Standard already reach from a menu: the
- * Speech and Dropzone sends, the comments toggle and Ask AI, and the six
- * structural styles. Custom stays last so user buttons trail the built-ins.
- * Quick Cards left the strip; those commands stay on the Card menu and
- * keyboard shortcuts. The File strip group (Open / New / Save / Save as /
- * Autosave) left the strip too; those commands stay on the File menu and
- * keyboard shortcuts.
+ * Groups whose buttons exist nowhere else (Clipboard, comments and notes,
+ * size and shading, document tools, numbering, styles, reading, Speech,
+ * Custom) sit on the Debate tab after Main. Speech (New speech, Speech
+ * document, Send here, Send end, Dropzone) follows Reading so those
+ * one-click sends stay on the ribbon after More left. Custom stays last
+ * so user buttons trail the built-ins. Quick Cards left the strip; those
+ * commands stay on the Card menu and keyboard shortcuts. The File strip
+ * group (Open / New / Save / Save as / Autosave) left the strip too;
+ * those commands stay on the File menu and keyboard shortcuts.
  */
 const [COMMENTS_GROUP, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
 const [STYLES_GROUP, SIZE_SHADING_GROUP, DOCUMENT_GROUP] = FORMAT_GROUPS;
@@ -424,7 +420,9 @@ const HOME_EXTRA_GROUPS = [
   SIZE_SHADING_GROUP,
   DOCUMENT_GROUP,
   NUMBERING_GROUP,
+  STYLES_GROUP,
   ...VIEW_GROUPS,
+  ...SPEECH_GROUPS,
   CUSTOM_GROUP,
 ].join("");
 const HOME_PANEL = tabPanel(
@@ -539,24 +537,17 @@ const HOME_PANEL = tabPanel(
   false,
 );
 
-const MORE_PANEL = tabPanel(
-  "more",
-  [...SPEECH_GROUPS, COMMENTS_MORE_GROUP, STYLES_GROUP].join(""),
-  true,
-);
-
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
   <div id="ribbon-tabbar" class="ribbon-tabbar">
-    <div id="ribbon-command-menus" class="ribbon-command-menus"></div>
     <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon">${tabButtons()}</div>
+    <div id="ribbon-command-menus" class="ribbon-command-menus"></div>
     <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
   <div id="ribbon-strip" class="ribbon-strip">
   <div class="ribbon-tab-panels">
   ${HOME_PANEL}
   ${STANDARD_PANEL}
-  ${MORE_PANEL}
   </div>
   <div class="ribbon-section ribbon-center">
     <div id="doc-name-chip" class="pmd-doc-name-chip" title="" hidden>

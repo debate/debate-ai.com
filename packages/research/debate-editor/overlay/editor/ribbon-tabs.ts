@@ -1,25 +1,24 @@
 /**
- * Word-style ribbon tabs: the strip's panels are paged into three tabs —
- * Debate (the former Home ribbon, minus Standard), Standard (font, paragraph,
- * and dialogs), and More (every other group, merged into one compact
- * two-row panel). The Debate tab keeps the `home` id so a stored selection
- * of Home still opens it. Every control stays in the DOM so the engine's
- * `getElementById` wiring and settings that toggle `hidden` on a panel
- * keep working — inactive tabpanels are only `hidden`.
+ * Word-style ribbon tabs: the strip's panels are paged into two tabs —
+ * Debate (the former Home ribbon, minus Standard, plus Speech after
+ * Reading) and Standard (font, paragraph, and dialogs). The Debate tab
+ * keeps the `home` id so a stored selection of Home still opens it.
+ * Every control stays in the DOM so the engine's `getElementById` wiring
+ * and settings that toggle `hidden` on a panel keep working — inactive
+ * tabpanels are only `hidden`.
  */
 
-export const RIBBON_TAB_IDS = ['home', 'standard', 'more'] as const;
+export const RIBBON_TAB_IDS = ['home', 'standard'] as const;
 
 export type RibbonTabId = (typeof RIBBON_TAB_IDS)[number];
 
 export const RIBBON_TAB_LABELS: Record<RibbonTabId, string> = {
   home: 'Debate',
   standard: 'Standard',
-  more: 'More',
 };
 
-/** Tabs from the old six-tab ribbon; a stored one now opens More. */
-const LEGACY_TAB_IDS = ['insert', 'format', 'speech', 'view', 'tools'];
+/** Tabs from the old six-tab ribbon, and the removed More tab; a stored one now opens Debate. */
+const LEGACY_TAB_IDS = ['insert', 'format', 'speech', 'view', 'tools', 'more'];
 
 const STORAGE_KEY = 'dec-ribbon-tab';
 
@@ -53,7 +52,7 @@ function readStoredTab(): RibbonTabId {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (isRibbonTabId(stored)) return stored;
-    if (stored != null && LEGACY_TAB_IDS.includes(stored)) return 'more';
+    if (stored != null && LEGACY_TAB_IDS.includes(stored)) return 'home';
   } catch {
     /* ignore */
   }

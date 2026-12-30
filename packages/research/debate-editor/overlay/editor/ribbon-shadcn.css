@@ -1,7 +1,7 @@
 /*
  * Toolbar skin: tablist + labeled Lucide icon groups drawn with the site's
  * general shadcn theme — ghost `Button`s (accent on hover / pressed), a
- * `Tabs` list for Debate / Standard / More, and the plain `--background`
+ * `Tabs` list for Debate / Standard, and the plain `--background`
  * surface — instead of a custom Word-style ribbon (tinted band, underlined
  * tabs, primary File tab, bordered hover boxes). Lets the shadcn classes
  * that `applyShadcnToRibbon` puts on every ribbon <button> actually apply.
@@ -24,7 +24,7 @@
  */
 
 .dec-cardmirror-root {
-  /* One toolbar: command menus, then tabs, then a single group row.
+  /* One toolbar: Debate / Standard tabs, then command menus, then a single group row.
      #app / the nav pane offset themselves by this token, so it has to
      match the painted ribbon. Home no longer wraps File onto a second row. */
   --ribbon-height: 9.5rem;
@@ -97,8 +97,8 @@
   overflow-x: auto;
 }
 
-/* Menus and tabs share one header row so the toolbar stays a single
-   chrome band above one group row. */
+/* Tabs lead the header row, then the File menu and the other command
+   menus, so Debate / Standard sit before the File dropdown. */
 #ribbon.dec-ribbon .ribbon-command-menus {
   display: flex;
   align-items: center;
@@ -144,7 +144,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0;
-  min-width: 0;
+  /* Keep Debate / Standard fully labeled when the header is narrow;
+     the tab bar scrolls instead of clipping Standard to one letter. */
+  flex: 0 0 auto;
+  min-width: max-content;
   height: 1.75rem;
   padding: 3px;
   border-radius: var(--radius, 0.5rem);
@@ -1089,7 +1092,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   }
 }
 
-/* ── Compact two-row ribbon (Home + More) ────────────────────────────────
+/* ── Compact two-row ribbon (Debate + Standard) ──────────────────────────
    Every group lays its buttons out on two short rows (icon left of the
    label) instead of one row of tall icon-over-label buttons, with tighter
    padding so more fits before the strip scrolls. Wrapper panels inside a
@@ -1288,7 +1291,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 /* ── Ribbon tabs: primary chip ───────────────────────────────────────────
-   The selected Debate / Standard / More tab takes the theme's primary
+   The selected Debate / Standard tab takes the theme's primary
    colour, so the ribbon carries the theme's brand while the sidebar
    carries its sidebar palette. */
 #ribbon.dec-ribbon .ribbon-tab[aria-selected="true"][data-slot="button"][data-slot="button"] {
