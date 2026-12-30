@@ -108,6 +108,7 @@ submodule. Two entry points with different rules:
   contact). Tests use `test/fixtures/npdl/`.
 - `src/state/` holds the qualification points table/cutoff and tournament-results
   stores the app's `/api/settings` and `/api/tournament-results` read.
+  `qualificationCutoffAccount.ts` keeps the cutoff in step with the account.
   `tournamentResultsAccount.ts` keeps the results in step with the account, on
   `@debate-ai/research-evidence`'s account-sync helpers. Import those only from
   UI files: the root entry must stay free of that package.

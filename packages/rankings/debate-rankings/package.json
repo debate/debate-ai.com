@@ -399,6 +399,8 @@
     "./src/state/qualification-settings-sync-client.ts": "./src/state/qualification-settings-sync-client.ts",
     "./src/state/qualificationCutoff": "./src/state/qualificationCutoff.ts",
     "./src/state/qualificationCutoff.ts": "./src/state/qualificationCutoff.ts",
+    "./src/state/qualificationCutoffAccount": "./src/state/qualificationCutoffAccount.ts",
+    "./src/state/qualificationCutoffAccount.ts": "./src/state/qualificationCutoffAccount.ts",
     "./src/state/qualificationPointsTable": "./src/state/qualificationPointsTable.ts",
     "./src/state/qualificationPointsTable.ts": "./src/state/qualificationPointsTable.ts",
     "./src/state/savedTournamentResults": "./src/state/savedTournamentResults.ts",
