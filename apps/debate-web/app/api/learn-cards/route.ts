@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseSavedRows } from "@/lib/api/saved-rows"
+import { savedRecordsResponse } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedLearnCards } from "@/lib/database/schema"
@@ -19,7 +19,9 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * only exists once explicitly merged/pushed.
  *
  * GET — every one of the current user's synced flashcards, in full
- *   (`CardDef[]`), for `learn-cards-sync.ts`'s merge-on-init.
+ *   (`CardDef[]`), for `learn-cards-sync.ts`'s merge-on-init. The
+ *   `X-Account-Id` header names the account the list belongs to, and is left
+ *   out when a stored row couldn't be read (see `savedRecordsResponse`).
  */
 
 export const GET = withRouteErrors(
@@ -37,6 +39,6 @@ export const GET = withRouteErrors(
       .where(eq(savedLearnCards.userId, userId))
       .orderBy(asc(savedLearnCards.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    return savedRecordsResponse(rows, userId)
   },
 )

@@ -22,6 +22,7 @@
 import type { Round } from "../types/flow";
 import type { DeleteSavedRoundResult, SavedRoundSummary } from "../state/savedRounds";
 import { noteFlowAccount } from "../state/flowAccountStatus";
+import { putJson } from "./keepalive-put";
 
 /** Result of a `saveRoundToAccount` call: either it saved, or it hit a conflict (see `hasRoundSaveConflict`). */
 export type SaveRoundResult =
@@ -105,24 +106,25 @@ export async function fetchSavedRound(clientId: number, endpoint = "/api/rounds"
  * mismatch against what's actually saved resolves to `{ conflict: true }`
  * rather than overwriting it, unless `force` is set. With `requireExisting` a
  * round no longer in the account is refused (status 410) rather than put back.
+ * `keepalive` lets the request finish after the page closes (`putJson`).
  * Throws on any other
  * failure, `401` included (a `SavedRoundRequestError` when the server answered).
  */
 export async function saveRoundToAccount(
   round: Round,
-  opts: { baseUpdatedAt?: string | null; force?: boolean; requireExisting?: boolean } = {},
+  opts: { baseUpdatedAt?: string | null; force?: boolean; requireExisting?: boolean; keepalive?: boolean } = {},
   endpoint = "/api/rounds",
 ): Promise<SaveRoundResult> {
-  const res = await fetch(`${endpoint}/${round.id}`, {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
+  const res = await putJson(
+    `${endpoint}/${round.id}`,
+    {
       round,
       baseUpdatedAt: opts.baseUpdatedAt ?? null,
       force: opts.force ?? false,
       ...(opts.requireExisting ? { requireExisting: true } : {}),
-    }),
-  });
+    },
+    opts.keepalive,
+  );
   if (res.status === 409) {
     const payload = (await res.json()) as { current: SavedRoundSummary };
     return { conflict: true, current: payload.current };

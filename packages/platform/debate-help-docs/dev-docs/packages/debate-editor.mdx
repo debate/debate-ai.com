@@ -64,8 +64,8 @@ memory: a reload after the notice drops it (the parameter is already gone).
 ## Quick card account sync
 
 `QuickCardsStore` (web only) merges the IndexedDB library with `GET /api/quick-cards` once per page
-load, then mirrors each change as it happens. `overlay/editor/quick-cards-merge.ts`
-(`planQuickCardMerge`, pure) decides:
+load, then mirrors each change as it happens. `overlay/editor/account-record-merge.ts`
+(`planAccountRecordMerge`, pure, called through `quick-cards-merge.ts`) decides:
 
 - **Both sides hold the card:** the later `updatedAt` wins. An edit whose save failed is newer than
   the account's copy, so it is sent again.
@@ -90,8 +90,6 @@ Known gaps:
 - A delete is forgotten if this browser has never synced with an account and the account couldn't be
   loaded. At most 500 unconfirmed deletes are kept.
 - Writes are ordered within one tab only.
-- Flashcards and flashcard decks (`learn-cards-sync.ts`, `learn-decks-sync.ts`) still use the older
-  merge: a failed delete comes back, and one side's edit can be missed.
 
 Tests: `test/quick-cards-account-merge.test.ts`, `test/quick-cards-store.test.ts`, and the app's
 `lib/api/__tests__/synced-record-routes.test.ts`.
@@ -115,16 +113,42 @@ mirror's contents (`learn-store-host.ts`). Two rules follow:
 `adoptLogEntries` takes the whole missing history at once, since each operation rewrites the full
 stored copy.
 
+### Flashcard merge
+
+`LearnCardsSync` merges with `GET /api/learn-cards` by the same rules as quick cards
+(`planAccountRecordMerge`), with the same two records: `learnCards:pendingAccountDeletes` and
+`createSyncedRecordBaseline("learnCards")`. What differs:
+
+- **The baseline remembers a hash of each card's content, not its `updatedAt`.** An edit is stamped
+  twice: by the tab's mirror, whose copy is pushed, and by the canonical copy that then replaces it.
+  So the stored time rarely equals the account's.
+- Copies with the same content are left alone, whatever their times say.
+- An account card with no `updatedAt` is adopted with `0`. Stamped with the time of adoption, it
+  would beat a real edit made earlier on another device.
+- It subscribes to the store before asking the account, so a delete made while the account answers is
+  recorded. Edits made then are sent by the merge.
+- A card deleted on another device is removed with `deleteCard`, which also drops its schedule, deck
+  membership and review history, as the delete did there.
+
 Known gaps:
+
+- Decks (`learn-decks-sync.ts`) still use the older merge: a failed delete comes back, one deleted on
+  another device is pushed back up, and a deck changed on both sides isn't compared. A deck has no
+  `updatedAt`, so it can't use the flashcard rules as they are.
+- Two flashcard copies that differ but carry the same `updatedAt`, or none, stay different until one
+  is edited.
+- The quick card gaps about live updates, device clocks, the first sync and tab ordering apply to
+  flashcards too.
 
 - Decks and history already deleted from an account this way come back only from a browser that still
   holds them, the next time the editor opens there.
-- If the tab that deleted a record couldn't reach the account, no other tab sends the delete for it,
-  so the record comes back on the next page load.
+- If the tab that deleted a deck or history entry couldn't reach the account, no other tab sends the
+  delete for it, so the record comes back on the next page load.
 - When storage is full, an edit to a record undone by a replacement is still pushed back as the older
   text or name.
 
-Tests: `test/learn-account-adoption.test.ts` (the syncs on the real mirror and `BrowserHost`).
+Tests: `test/learn-account-adoption.test.ts` (the syncs on the real mirror and `BrowserHost`) and
+`test/learn-cards-account-merge.test.ts` (flashcards across page loads and devices).
 
 ## Flashcard deck deep links
 

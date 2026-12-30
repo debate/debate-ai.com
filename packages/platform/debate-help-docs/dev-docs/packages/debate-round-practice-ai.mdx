@@ -88,17 +88,44 @@ sends, so that is what gets stored:
 
 When a save fails, `DebateRoom` tells a signed-in user, with **Try again**, and
 sends the whole transcript again by itself after the opponent's next turn, on the
-browser's `online` event and on unmount. The `localStorage` draft is normally
-dropped on unmount; it is kept while an unfinished round's transcript isn't known
-to be stored. The active round then resumes from it, and a resumed draft is
-always sent once. Only the latest request decides what the notice says. Tests:
+browser's `online` event and on unmount. A round resumed later (below) always sends its
+transcript once. Only the latest request decides what the notice says. Tests:
 `test/debate-room.test.tsx` ("when a speech can't be saved").
 
 Known gaps: rounds played before this was added (December 2026) hold only the
 opponent's turns, and the missing speeches can't be recovered. A lapsed
 login answers `{ saved: false }` like a signed-out player's, so the room shows no
 notice for it. A speech left unsaved is only recovered in the same browser, and
-not once the round has ended. Text typed but not sent isn't stored.
+not once the round has ended.
+
+### Coming back to a round
+
+Two `localStorage` records bring a round back in the same browser:
+`practiceVsAiActiveRound_<user>` (`ui/active-round.ts`) says which round is
+open, and `debate_<user>_<topic>_<round id>` holds the room's state plus
+`typedSpeech`, the text in the message box. The room writes the second on every
+change, so nothing depends on cleanup running when a tab closes.
+
+Both stay until the round has a result. `DebateRoom`'s `finishRound` drops the
+draft and calls `onFinished`, which clears the active round, when the verdict
+arrives, when a concede is accepted, or when the scorecard is closed. Before,
+the draft was dropped whenever the room unmounted with its speeches saved while
+the active round stayed, so following a link away and coming back restarted the
+same round from an empty opening.
+
+- A round left in the pause between two phases (`phaseOver`) resumes at the next
+  phase, so the opponent doesn't repeat its last turn.
+- A round left while it was being judged, or whose judging failed, asks for the
+  verdict again. The award is still given once (see "Points, badges and the
+  streak").
+- A draft that isn't a room this round could be in (`readRoomDraft`) is ignored.
+
+Tests: `test/round-resume.test.tsx`.
+
+Known gaps: the clock stops while the page is closed. Dictated words not yet
+final when the page closes are lost. The extension's page learns who is signed
+in after it mounts, so it looks for a guest's round first and doesn't resume a
+signed-in one.
 
 ### Two writes at once
 
