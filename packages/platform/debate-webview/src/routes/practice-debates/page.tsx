@@ -4,11 +4,11 @@ import type { PracticeDebatesSectionId } from "../../components/practice/practic
 import { RecordToolVisit } from "../../components/tools/favorites/RecordToolVisit"
 
 /**
- * `/practice/debates` — Practice: the Practice section (Group Lessons,
- * Practice Partners, Practice Round Simulator, Practice vs AI, Word-Count
- * Speeches, AI Judge Decision, Forums) plus Online Challenges, Practice
- * Drills, Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics,
- * navigated from `PracticeSidebarNav`. Outside Next the old
+ * `/practice/debates` — Practice: Online Challenges, Practice Drills,
+ * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics, then the
+ * Practice section (Group Lessons, Practice Partners, Practice Round
+ * Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision, Forums)
+ * after Topics, navigated from `PracticeSidebarNav`. Outside Next the old
  * `/practice/challenges`, `/practice/drills` and `/practice/partners` routes
  * mount this too, opening on their section (the Next app redirects them to
  * `?section=` instead).

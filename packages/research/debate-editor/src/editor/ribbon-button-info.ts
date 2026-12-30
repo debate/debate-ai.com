@@ -105,8 +105,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     description: "Choose a size from the list of common sizes.",
     command: "openFontSizePicker",
   },
-  "font-size-up-btn": { label: "Increase font size", description: "Make the selected text one step larger.", command: "adjustFontSizeUp" },
-  "font-size-down-btn": { label: "Decrease font size", description: "Make the selected text one step smaller.", command: "adjustFontSizeDown" },
 
   "doc-menu-btn": {
     label: "Document tools",
