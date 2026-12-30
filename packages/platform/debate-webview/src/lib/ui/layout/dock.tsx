@@ -170,8 +170,13 @@ function useFinePointer() {
   return fine
 }
 
+/**
+ * The glass shell, after shadcn-app-dock: a translucent, blurred panel with a
+ * hairline light border, a 1px inner top highlight and a soft drop shadow, so
+ * the row reads as a raised sheet of glass over the page in light and dark.
+ */
 const dockVariants = cva(
-  "flex rounded-2xl border supports-backdrop-blur:bg-white/10 supports-backdrop-blur:dark:bg-black/10 backdrop-blur-md",
+  "flex rounded-2xl border border-white/40 dark:border-white/10 bg-white/30 dark:bg-black/30 supports-backdrop-blur:bg-white/10 supports-backdrop-blur:dark:bg-black/10 backdrop-blur-md backdrop-saturate-150 shadow-[0_8px_24px_-6px_rgba(0,0,0,0.25),inset_0_1px_0_0_rgba(255,255,255,0.35)] dark:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.08)]",
   {
     variants: {
       /**
@@ -327,6 +332,10 @@ const DockIcon = ({
       if (!node) return
       const scale = scaleAt(x - centerRef.current, distance, scaleTarget)
       node.style.transform = scale === 1 ? "none" : `scale(${scale})`
+      // 0 at rest, 1 at full magnification: drives the glow halo, so the
+      // icon under the cursor lights up most and its neighbours a little.
+      const glow = scaleTarget > 1 ? (scale - 1) / (scaleTarget - 1) : 0
+      node.style.setProperty("--dock-glow", glow > 0 ? glow.toFixed(3) : "0")
     }
     apply(mousex.get())
     return mousex.subscribe(apply)
@@ -349,9 +358,22 @@ const DockIcon = ({
         // it in the markup matches the first paint on the server. Dock icons
         // never wiggle or spin; that hover effect is for sidebar rows only.
         style={{ transform: "none", width: iconSize, height: iconSize }}
-        className="pointer-events-none flex items-center justify-center rounded-full will-change-transform transition-transform duration-150 ease-out"
+        className="pointer-events-none relative flex items-center justify-center rounded-full will-change-transform transition-transform duration-150 ease-out"
       >
-        {children}
+        {/*
+          Glow halo behind the icon: a blurred primary-coloured disc whose
+          opacity follows the magnification (`--dock-glow`, written above),
+          plus a fixed glow on keyboard focus and on the current page's item
+          (`aria-current`). Visual only, like the layer it sits in.
+        */}
+        <span
+          aria-hidden="true"
+          data-dock-glow=""
+          className="absolute inset-0 -z-10 rounded-full bg-primary/45 blur-[6px] opacity-[calc(var(--dock-glow,0)*0.85)] transition-opacity duration-150 ease-out group-focus-visible:opacity-70 group-aria-[current=page]:opacity-60"
+        />
+        <span className="relative flex h-full w-full items-center justify-center rounded-full transition-[filter] duration-150 group-hover:brightness-110 group-hover:drop-shadow-[0_0_6px_var(--color-primary)]">
+          {children}
+        </span>
       </div>
     </div>
   )

@@ -457,6 +457,16 @@ function CollapsibleDock({
  * scroll sideways or reaches over its border onto the page beside it — the
  * Debate Editor, on `/reason-editor` and `/doc`.
  */
+/**
+ * Dock item chrome, after shadcn-app-dock: a round glassy chip with a hairline
+ * ring and a soft shadow; hovering lifts its ring and casts a primary glow
+ * (the icon's own halo comes from `DockIcon`).
+ */
+const DOCK_ITEM_CLASS =
+  "relative flex flex-col items-center gap-0.5 rounded-full cursor-pointer transition-[background-color,box-shadow] duration-200 ease-out"
+const DOCK_ITEM_IDLE_CLASS =
+  "bg-gradient-to-b from-white to-gray-200 dark:from-neutral-700 dark:to-neutral-900 ring-1 ring-black/5 dark:ring-white/10 shadow-[0_1px_2px_rgba(0,0,0,0.15)] hover:ring-primary/50 hover:shadow-[0_0_12px_1px_color-mix(in_oklab,var(--color-primary)_45%,transparent)]"
+
 function DockInstance({
   dockClassName,
   side,
@@ -492,10 +502,10 @@ function DockInstance({
               tooltipSide={side}
               aria-current={item.active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center gap-0.5 rounded-full transition-colors cursor-pointer",
+                DOCK_ITEM_CLASS,
                 item.active
-                  ? "bg-primary/20 ring-2 ring-primary"
-                  : "bg-gray-200 dark:bg-neutral-800",
+                  ? "bg-primary/20 ring-2 ring-primary shadow-[0_0_14px_2px_color-mix(in_oklab,var(--color-primary)_55%,transparent)]"
+                  : DOCK_ITEM_IDLE_CLASS,
               )}
             >
               <DockIcon>
@@ -507,7 +517,7 @@ function DockInstance({
           ),
         )}
         <DropdownMenuTrigger asChild>
-          <DockItem aria-label="Settings" tooltip="Settings" tooltipSide={side} className="relative flex flex-col items-center gap-0.5 rounded-full transition-colors cursor-pointer bg-gray-200 dark:bg-neutral-800">
+          <DockItem aria-label="Settings" tooltip="Settings" tooltipSide={side} className={cn(DOCK_ITEM_CLASS, DOCK_ITEM_IDLE_CLASS)}>
             <DockIcon>
               <Image src={IconSettings} alt="settings" width={24} height={24} className="w-full h-full" unoptimized />
             </DockIcon>
@@ -766,7 +776,7 @@ export function CategoryDock({ embedded = false }: { embedded?: boolean } = {}) 
               )
             })}
             <DropdownMenuTrigger asChild>
-              <DockItem aria-label="Settings" tooltip="Settings" tooltipSide="top" className="relative flex flex-col items-center gap-0.5 rounded-full transition-colors cursor-pointer bg-gray-200 dark:bg-neutral-800">
+              <DockItem aria-label="Settings" tooltip="Settings" tooltipSide="top" className={cn(DOCK_ITEM_CLASS, DOCK_ITEM_IDLE_CLASS)}>
                 <DockIcon>
                   <Image src={IconSettings} alt="settings" width={24} height={24} className="w-full h-full" unoptimized />
                 </DockIcon>
