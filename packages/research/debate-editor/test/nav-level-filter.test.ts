@@ -49,4 +49,38 @@ describe("nav pane level buttons", () => {
     panel.setMaxLevel(1);
     expect(levels()).toEqual([1]);
   });
+
+  it("labels each header control with a one-word caption", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const view = new EditorView(document.createElement("div"), {
+      state: EditorState.create({ doc: d }),
+    });
+    const panel = new NavigationPanel(host, { readOnly: true });
+    panel.attach(view);
+
+    const captions = [...host.querySelectorAll(".pmd-nav-header-label")].map(
+      (el) => el.textContent,
+    );
+    expect(captions).toEqual(["Pocket", "Hat", "Block", "Tag", "Search", "Close"]);
+
+    const glyphs = [...host.querySelectorAll(".pmd-nav-header-glyph")].map(
+      (el) => el.textContent,
+    );
+    expect(glyphs).toEqual(["1", "2", "3", "4"]);
+
+    const level2 = host.querySelector<HTMLButtonElement>(
+      '.pmd-nav-level-btn[data-level="2"]',
+    )!;
+    level2.click();
+    expect(
+      [...host.querySelectorAll<HTMLElement>(".pmd-nav-item")].map((li) =>
+        Number(/pmd-nav-level-(\d)/.exec(li.className)![1]),
+      ),
+    ).toEqual([1, 2, 2]);
+
+    panel.destroy();
+    view.destroy();
+    host.remove();
+  });
 });
