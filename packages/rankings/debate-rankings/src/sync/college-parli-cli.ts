@@ -1,6 +1,6 @@
 /**
  * @fileoverview CLI: fetch the college Parli head-to-head snapshot and write
- * the seed files `data/college-parli-h2h.json` and
+ * the local (gitignored) `data/college-parli-h2h.json` plus derived
  * `data/college-parli-rankings.json`. Runtime reads D1 only; re-seed after a
  * refresh (`bun run db:seed:rankings` from `apps/debate-web`).
  *

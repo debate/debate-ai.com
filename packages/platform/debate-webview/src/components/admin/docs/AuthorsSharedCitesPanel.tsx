@@ -12,7 +12,7 @@ interface AuthorsSharedCitesStatus {
 
 /**
  * Admin seed control for journal References → Shared Cites (`debate_cards`).
- * Loads `authors-snapshot.json` into the existing card corpus so
+ * Loads the authors SQL tables into the existing card corpus so
  * `/research/cards` search finds those citations — no separate authors search
  * index.
  */

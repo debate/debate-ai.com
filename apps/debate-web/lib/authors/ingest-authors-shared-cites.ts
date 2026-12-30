@@ -1,5 +1,6 @@
 /**
- * @fileoverview Loads the authors snapshot into Shared Cites (`debate_cards`).
+ * @fileoverview Loads journal References from the authors SQL tables into
+ * Shared Cites (`debate_cards`).
  *
  * The `/authors` pages keep their own tables; Shared Cites search only reads
  * `debate_cards`. This writes each References citation as a card (stable
@@ -15,7 +16,7 @@ import { recordCardImportBatch, writeDebateCardBatch } from "@/lib/admin/debate-
 import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 import { debateCards } from "@/lib/database/schema";
 import type { CardTextBucket } from "@/lib/search/card-text-store";
-import { loadAuthorsSnapshot } from "./author-repository";
+import { loadAuthorsDatasetFromDb } from "./load-authors-dataset";
 import {
   AUTHORS_REF_SOURCE_PREFIX,
   authorsDatasetToDebateCardBatches,
@@ -33,7 +34,7 @@ export interface AuthorsSharedCitesSeedResult {
   seeded: boolean;
 }
 
-/** How many Shared Cites rows came from the authors snapshot. */
+/** How many Shared Cites rows came from the authors tables. */
 export async function countAuthorsSharedCiteCards(db: Database): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)` })
@@ -54,7 +55,7 @@ export async function seedAuthorsSharedCites(
   const startedAt = Date.now();
   const batches = authorsDatasetToDebateCardBatches(dataset);
   if (batches.length === 0) {
-    throw new Error("The authors snapshot has no searchable citations to load into Shared Cites.");
+    throw new Error("The authors tables have no searchable citations to load into Shared Cites.");
   }
 
   const importId = newImportId();
@@ -89,22 +90,22 @@ export async function seedAuthorsSharedCites(
   };
 }
 
-/** Loads the committed snapshot and upserts it into Shared Cites. */
-export async function seedAuthorsSharedCitesFromBundle(
+/** Loads citations from the authors SQL tables and upserts them into Shared Cites. */
+export async function seedAuthorsSharedCitesFromSql(
   db: Database,
   options: { actor?: string; textBucket?: CardTextBucket | null } = {},
 ): Promise<AuthorsSharedCitesSeedResult> {
-  const dataset = await loadAuthorsSnapshot();
+  const dataset = await loadAuthorsDatasetFromDb(db);
   if (dataset.citations.length === 0) {
-    throw new Error("The authors snapshot could not be loaded, so Shared Cites was left as it was.");
+    throw new Error("The authors tables are empty, so Shared Cites was left as it was. Run bun run db:sync:authors.");
   }
   return seedAuthorsSharedCites(db, dataset, options);
 }
 
 /**
- * When no authors-ref cards exist yet, seed from the bundled snapshot so
+ * When no authors-ref cards exist yet, seed from the authors SQL tables so
  * Shared Cites search includes journal References after a fresh D1 without a
- * manual admin run.
+ * manual admin run. One count, then three table reads only on a miss.
  */
 export async function ensureAuthorsSharedCitesSeeded(
   db: Database,
@@ -123,6 +124,6 @@ export async function ensureAuthorsSharedCitesSeeded(
       alreadyPresent: true,
     };
   }
-  const result = await seedAuthorsSharedCitesFromBundle(db, options);
+  const result = await seedAuthorsSharedCitesFromSql(db, options);
   return { ...result, alreadyPresent: false };
 }

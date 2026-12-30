@@ -456,9 +456,6 @@ const ROOT_ASSETS: Record<string, string> = {
     appDir,
     "../../packages/platform/debate-api-client/debate-openapi.yml",
   ),
-  // Read by the Worker through the ASSETS binding (lib/authors/author-repository.ts)
-  // instead of being compiled into a 2.2 MiB Worker module.
-  "_data/authors-snapshot.json": path.resolve(appDir, "lib/authors/authors-snapshot.json"),
   // Synergy Slayer journal seed (~1.5 MiB). Source lives under
   // packages/platform/debate-help-docs/journal-mdx/ (outside the Vite/RSC graph); the
   // Worker reads it through ASSETS to fill missing D1 slugs — never as a module.
@@ -471,12 +468,6 @@ const ROOT_ASSETS: Record<string, string> = {
   "_data/ndt-school-history.json": path.resolve(
     appDir,
     "../../packages/rankings/debate-rankings/data/ndt-school-history.json",
-  ),
-  // HS policy tournament archive (~1.7 MB, the3nr 1982-2015). Empty D1 auto-seeds
-  // via ASSETS on first `/api/rankings/hs-archive` (lib/rankings/hs-archive-store.ts).
-  "_data/hs-tournament-archive.json": path.resolve(
-    appDir,
-    "../../packages/rankings/debate-rankings/data/hs-tournament-archive.json",
   ),
   // College Parli derived season tables. Empty D1 auto-seeds via ASSETS on
   // first `/api/rankings/college-parli` (lib/rankings/college-parli-seed.ts).

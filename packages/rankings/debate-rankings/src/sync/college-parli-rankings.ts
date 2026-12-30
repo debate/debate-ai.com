@@ -1,6 +1,6 @@
 /**
  * @fileoverview College Parli rankings derived from the NPTE head-to-head
- * snapshot (`data/college-parli-h2h.json`, fetched from
+ * snapshot (D1 `college_parli_h2h`, fetched from
  * `debate/debate-ranking-college-parli` `data/h2h.json`).
  *
  * That file is matchups only: each row is

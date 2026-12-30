@@ -34,8 +34,8 @@ vi.mock("node:fs", () => ({
   writeFileSync: h.writeFileSync,
 }))
 vi.mock("node:child_process", () => ({ execFileSync: h.execFileSync }))
-vi.mock("../../data/npdl-rankings.json", () => ({
-  default: { "2024-25": { teams: [{ rank: 1 }], schools: [] }, "2023-24": { teams: [], schools: [] } },
+vi.mock("../../src/sync/local-npdl-rankings", () => ({
+  readLocalNpdlRankings: () => ({ "2024-25": { teams: [{ rank: 1 }], schools: [] }, "2023-24": { teams: [], schools: [] } }),
 }))
 vi.mock("../../src/sync/head-to-head-history", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/sync/head-to-head-history")>()

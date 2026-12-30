@@ -3,14 +3,13 @@ import { drizzle } from "drizzle-orm/libsql";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { createClient } from "@libsql/client";
 import { describe, expect, it } from "vite-plus/test";
-import type { AuthorsDataset } from "@debate-ai/help-docs/lib/authors/types";
-import snapshot from "../authors-snapshot.json";
+import { authorsDatasetForTests } from "./authors-dataset";
 import { AUTHORS_DDL } from "../authors-ddl";
 import { D1_STATEMENT_LIMIT_BYTES, buildAuthorSeedStatements, sqlText } from "../seed-sql";
 import { authors, citationAuthors, citations } from "@/lib/database/schema";
 import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 
-const dataset = snapshot as unknown as AuthorsDataset;
+const dataset = authorsDatasetForTests();
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 
 async function seed(db: Awaited<ReturnType<typeof freshSchemaDb>>, data = dataset) {

@@ -6,12 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { NextRequest } from "next/server";
 
 const getStaffAccess = vi.fn();
-const loadAuthorsSnapshot = vi.fn();
+const loadAuthorsDatasetFromDb = vi.fn();
 const checkCitationUrl = vi.fn();
 const findCitationUrl = vi.fn();
 
 vi.mock("@/lib/auth/admin", () => ({ getStaffAccess }));
-vi.mock("@/lib/authors/author-repository", () => ({ loadAuthorsSnapshot }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => ({}) }));
+vi.mock("@/lib/authors/load-authors-dataset", () => ({ loadAuthorsDatasetFromDb }));
 vi.mock("@/lib/authors/short-url-check", () => ({ checkCitationUrl, findCitationUrl }));
 
 const { GET, POST } = await import("@/app/api/admin/authors/short-url-audit/route");
@@ -87,11 +88,11 @@ const snapshot = {
 
 beforeEach(() => {
   getStaffAccess.mockReset();
-  loadAuthorsSnapshot.mockReset();
+  loadAuthorsDatasetFromDb.mockReset();
   checkCitationUrl.mockReset();
   findCitationUrl.mockReset();
   getStaffAccess.mockResolvedValue({ canEditContent: true, isAdmin: true, email: "a@b.c", role: "admin", isModerator: false });
-  loadAuthorsSnapshot.mockResolvedValue(snapshot);
+  loadAuthorsDatasetFromDb.mockResolvedValue(snapshot);
 });
 
 describe("/api/admin/authors/short-url-audit", () => {
@@ -107,7 +108,7 @@ describe("/api/admin/authors/short-url-audit", () => {
     expect(res.status).toBe(403);
   });
 
-  it("returns the classified audit from the authors snapshot", async () => {
+  it("returns the classified audit from the authors SQL tables", async () => {
     const res = await GET();
     const body = await res.json();
     expect(res.status).toBe(200);

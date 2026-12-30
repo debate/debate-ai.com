@@ -1,61 +1,58 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import snapshot from "../authors-snapshot.json";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { sql } from "drizzle-orm";
+import { authorsDatasetForTests } from "./authors-dataset";
+import { buildAuthorSeedStatements } from "../seed-sql";
+import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 
-let assets: { fetch: (request: Request) => Promise<Response> } | undefined;
+const dataset = authorsDatasetForTests();
+
+let current: unknown;
 vi.mock("@/lib/database/context", () => ({
-  getCloudflareContext: () => ({ env: { ASSETS: assets } }),
-  getDBFromContext: async () => {
-    throw new Error("no database");
-  },
-  getCorpusDBFromContext: async () => {
-    throw new Error("no database");
-  },
+  getCloudflareContext: () => ({ env: {} }),
+  getDBFromContext: async () => current,
+  getCorpusDBFromContext: async () => current,
 }));
 
-async function repository() {
-  vi.resetModules();
-  return import("../author-repository");
-}
-
-describe("authors snapshot in production builds", () => {
+describe("authors seed", () => {
   beforeEach(() => {
-    vi.stubEnv("PROD", true);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    assets = undefined;
-  });
 
-  it("reads the snapshot from the static assets", async () => {
-    const fetch = vi.fn(async (request: Request) => {
-      expect(new URL(request.url).pathname).toBe("/_data/authors-snapshot.json");
-      return Response.json(snapshot);
-    });
-    assets = { fetch };
-    const { listAuthors, getAuthorSitemapEntries } = await repository();
-    expect((await listAuthors({ q: "pinker" })).authors.map((a) => a.slug)).toContain("steven-pinker");
-    expect(await getAuthorSitemapEntries()).toHaveLength(snapshot.authors.length);
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("reads as an empty index when the asset is missing, and retries on the next read", async () => {
-    assets = { fetch: async () => new Response("nope", { status: 404 }) };
-    const { listAuthors, loadAuthorsSnapshot } = await repository();
-    const page = await listAuthors();
-    expect(page.authors).toEqual([]);
-    expect(page.total).toBe(0);
-
-    assets = { fetch: async () => Response.json(snapshot) };
-    expect((await loadAuthorsSnapshot()).authors.length).toBe(snapshot.authors.length);
-  });
-
-  it("refuses to seed the tables from a snapshot it could not load", async () => {
-    assets = undefined;
-    vi.resetModules();
+  it("rebuilds the tables from the docs MDX", async () => {
+    current = await freshSchemaDb();
+    const { resetEnsuredAuthorTables } = await import("../ensure-tables");
+    resetEnsuredAuthorTables();
     const { seedAuthorsIntoDb } = await import("../seed-authors-to-db");
-    const db = { batch: vi.fn(), run: vi.fn() };
-    await expect(seedAuthorsIntoDb(db)).rejects.toThrow(/could not be loaded/);
-    expect(db.batch).not.toHaveBeenCalled();
+    const result = await seedAuthorsIntoDb(current);
+    expect(result.authors).toBe(dataset.authors.length);
+    expect(result.citations).toBe(dataset.citations.length);
+  });
+
+  it("refuses to seed empty tables when the docs cannot be read and SQL is empty", async () => {
+    current = await freshSchemaDb();
+    vi.resetModules();
+    vi.doMock("@debate-ai/help-docs/lib/authors/collect-authors", () => ({
+      buildAuthorsDataset: () => {
+        throw new Error("no fs");
+      },
+    }));
+    const { resetEnsuredAuthorTables } = await import("../ensure-tables");
+    resetEnsuredAuthorTables();
+    const { seedAuthorsIntoDb } = await import("../seed-authors-to-db");
+    await expect(seedAuthorsIntoDb(current)).rejects.toThrow(/empty|could not be read|docs/i);
+  });
+
+  it("round-trips the docs dataset through SQL", async () => {
+    const db = await freshSchemaDb();
+    await db.batch(buildAuthorSeedStatements(dataset).map((statement) => db.run(sql.raw(statement))) as never);
+    const { resetEnsuredAuthorTables } = await import("../ensure-tables");
+    resetEnsuredAuthorTables();
+    const { loadAuthorsDatasetFromDb } = await import("../load-authors-dataset");
+    const loaded = await loadAuthorsDatasetFromDb(db);
+    expect(loaded.authors).toHaveLength(dataset.authors.length);
+    expect(loaded.citations).toHaveLength(dataset.citations.length);
+    expect(loaded.authors.find((author) => author.slug === "steven-pinker")?.name).toBe(
+      dataset.authors.find((author) => author.slug === "steven-pinker")?.name,
+    );
   });
 });

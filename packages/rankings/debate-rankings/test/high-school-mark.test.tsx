@@ -6,14 +6,13 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
-import bundled from "../data/npdl-rankings.json"
+import { sampleNpdlSeasons } from "./fixtures/npdl/sample-seasons"
 import { setSchoolArtSetting } from "../src/leaderboard/lib/school-art-settings"
 import { HighSchoolMark } from "../src/leaderboard/profile/HighSchoolMark"
 import { HsEliteSchoolsSection } from "../src/leaderboard/profile/NdtEliteSchoolsChart"
 import { ParliEliteSchoolsSection } from "../src/leaderboard/profile/ParliEliteSchoolsChart"
 import { buildHsEliteSchools } from "../src/school-elite"
 import { buildNpdlEliteSchools } from "../src/sync/npdl-elite"
-import type { NpdlSeasonRankings } from "../src/sync/sync-npdl-rankings"
 import { flush, mount, type Mounted } from "./helpers/mount"
 
 const m = vi.hoisted(() => ({ wordmark: undefined as unknown }))
@@ -106,7 +105,7 @@ describe("the Top 20 sections", () => {
   })
 
   it("Parli: the bump chart over the published NPDL seasons", async () => {
-    const built = buildNpdlEliteSchools(bundled as Record<string, NpdlSeasonRankings>, { lastYear: 2026 })
+    const built = buildNpdlEliteSchools(sampleNpdlSeasons(), { lastYear: 2026 })
     vi.spyOn(globalThis, "fetch").mockImplementation(
       async () => new Response(JSON.stringify({ ...built, source: "database" })),
     )

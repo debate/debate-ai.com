@@ -4,9 +4,9 @@
  * result at a tournament is one line: prelim record, elim finish and any
  * speaker award ("5-1 · Quarterfinalist · 3rd speaker (John Shen)").
  *
- * Data comes from `/api/rankings/hs-archive` (D1, seeded from
- * `data/hs-tournament-archive.json`; see `history/hs-tournament-archive.ts`
- * for how the raw file is cleaned and how team `@handle`s are built).
+ * Data comes from `/api/rankings/hs-archive` (D1; see
+ * `history/hs-tournament-archive.ts` for how the raw list is cleaned and how
+ * team `@handle`s are built).
  * @module leaderboard/profile/HsTournamentArchive
  */
 

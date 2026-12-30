@@ -3,24 +3,20 @@
  *
  * Serves the `/authors` pages from the `authors`, `citations` and
  * `citation_authors` SQL tables (Cloudflare D1 in production, local SQLite via
- * libSQL in development), and falls back to the committed JSON snapshot
- * (`authors-snapshot.json`, written by `.github/scripts/sync-authors.ts`)
- * whenever the tables are missing, unreachable or not yet seeded. Both paths
- * return the same shapes in the same order, so the pages never care which one
- * answered. Seeding moves the reads into SQL: `POST /api/admin/authors/sync`.
+ * libSQL in development). Seed with `bun run db:sync:authors` (rebuilds the
+ * dataset from the docs MDX) or `POST /api/admin/authors/sync`. Empty tables
+ * read as an empty index.
  *
  * @module lib/authors/author-repository
  */
 import { and, asc, count, desc, eq, like, ne, or, sql, type SQL } from "drizzle-orm";
-import type { AuthorRecord, AuthorsDataset, CitationRecord } from "@debate-ai/help-docs/lib/authors/types";
-import { getCloudflareContext, getCorpusDBFromContext } from "@/lib/database/context";
+import type { AuthorRecord, CitationRecord } from "@debate-ai/help-docs/lib/authors/types";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { authors, citationAuthors, citations } from "@/lib/database/schema";
 import {
   compareCards,
-  listAuthorsFromDataset,
   normalizePage,
   normalizePageSize,
-  profileFromDataset,
   searchWords,
   toAuthorCard,
   type AuthorListPage,
@@ -31,65 +27,7 @@ import {
 } from "./author-queries";
 import { ensureAuthorTables } from "./ensure-tables";
 
-/**
- * Where the build publishes the snapshot among the static assets (`ROOT_ASSETS`
- * in vite.config.ts). The 2.4 MB JSON used to be compiled into a Worker module,
- * and Cloudflare counts every module against the 64 MiB upload cap, so the
- * production Worker reads it through the `ASSETS` binding instead.
- */
-export const AUTHORS_SNAPSHOT_ASSET_PATH = "/_data/authors-snapshot.json";
-
-const EMPTY_DATASET: AuthorsDataset = {
-  version: 1,
-  collections: [],
-  stats: {
-    authors: 0,
-    persons: 0,
-    institutions: 0,
-    citations: 0,
-    unauthoredCitations: 0,
-    citationsWithQuotes: 0,
-    etAlCitations: 0,
-    mergedVariants: 0,
-  },
-  warnings: [],
-  authors: [],
-  citations: [],
-};
-
-interface AssetsFetcher {
-  fetch(request: Request): Promise<Response>;
-}
-
-async function fetchSnapshotAsset(): Promise<AuthorsDataset> {
-  const assets = getCloudflareContext()?.env?.ASSETS as AssetsFetcher | undefined;
-  if (!assets) throw new Error("no ASSETS binding in this context");
-  const response = await assets.fetch(new Request(new URL(AUTHORS_SNAPSHOT_ASSET_PATH, "https://assets.invalid")));
-  if (!response.ok) throw new Error(`${AUTHORS_SNAPSHOT_ASSET_PATH} answered ${response.status}`);
-  return (await response.json()) as AuthorsDataset;
-}
-
-let snapshot: Promise<AuthorsDataset> | undefined;
-
-/**
- * The committed snapshot, loaded once per isolate and only when a read needs it.
- * Production builds fetch it from the static assets (the `import.meta.env.PROD`
- * branch drops the JSON import from the bundle); dev and tests import the file.
- * A snapshot that cannot be loaded reads as an empty index rather than an error,
- * and the next read tries again.
- */
-export function loadAuthorsSnapshot(): Promise<AuthorsDataset> {
-  snapshot ??= (
-    import.meta.env.PROD
-      ? fetchSnapshotAsset()
-      : import("./authors-snapshot.json").then((module) => (module.default ?? module) as unknown as AuthorsDataset)
-  ).catch((error) => {
-    console.error("authors: could not load the JSON snapshot", error);
-    snapshot = undefined;
-    return EMPTY_DATASET;
-  });
-  return snapshot;
-}
+const EMPTY_OVERVIEW: AuthorsOverview = { authors: 0, citations: 0, citationsWithQuotes: 0 };
 
 function parseJson<T>(text: string | null | undefined, fallback: T): T {
   try {
@@ -162,14 +100,25 @@ async function overviewFromDb(db: any): Promise<AuthorsOverview> {
   return { authors: authorTotal?.n ?? 0, citations: citationTotal?.n ?? 0, citationsWithQuotes: quoted?.n ?? 0 };
 }
 
-async function listFromDb(db: any, params: AuthorListParams): Promise<AuthorListPage | null> {
+async function listFromDb(db: any, params: AuthorListParams): Promise<AuthorListPage> {
   const overview = await overviewFromDb(db);
-  if (overview.authors === 0) return null;
+  const pageSize = normalizePageSize(params.pageSize);
+  if (overview.authors === 0) {
+    return {
+      authors: [],
+      total: 0,
+      page: 1,
+      pageSize,
+      totalPages: 1,
+      query: (params.q ?? "").trim(),
+      overview,
+      source: "sql",
+    };
+  }
 
   const filter = matchFilter(searchWords(params.q));
   const [matched] = await db.select({ n: count() }).from(authors).where(filter);
   const total: number = matched?.n ?? 0;
-  const pageSize = normalizePageSize(params.pageSize);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(normalizePage(params.page), totalPages);
 
@@ -224,36 +173,45 @@ async function profileFromDb(db: any, slug: string): Promise<AuthorProfile | nul
   return { author: toAuthor(row), cards, source: "sql" };
 }
 
-/** Reads from SQL; `undefined` when the tables are unavailable, `null` when SQL answered "no such author". */
-async function fromSql<T>(read: (db: any) => Promise<T>): Promise<T | undefined> {
+async function withDb<T>(read: (db: any) => Promise<T>, fallback: T): Promise<T> {
   try {
     const db = await getCorpusDBFromContext();
     await ensureAuthorTables(db);
     return await read(db);
   } catch (error) {
-    console.error("authors: SQL read failed, using the JSON snapshot", error);
-    return undefined;
+    console.error("authors: SQL read failed", error);
+    return fallback;
   }
+}
+
+function emptyList(params: AuthorListParams): AuthorListPage {
+  const pageSize = normalizePageSize(params.pageSize);
+  return {
+    authors: [],
+    total: 0,
+    page: 1,
+    pageSize,
+    totalPages: 1,
+    query: (params.q ?? "").trim(),
+    overview: EMPTY_OVERVIEW,
+    source: "sql",
+  };
 }
 
 /** A page of the author index, top authors first, optionally narrowed by a name search. */
 export async function listAuthors(params: AuthorListParams = {}): Promise<AuthorListPage> {
-  const fromDb = await fromSql((db) => listFromDb(db, params));
-  return fromDb ?? listAuthorsFromDataset(await loadAuthorsSnapshot(), params);
+  return withDb((db) => listFromDb(db, params), emptyList(params));
 }
 
 /** One author with every card they are credited on; `null` when there is no such author. */
 export async function getAuthorProfile(slug: string): Promise<AuthorProfile | null> {
-  const fromDb = await fromSql(async (db) => {
-    if ((await overviewFromDb(db)).authors === 0) return undefined;
-    return profileFromDb(db, slug);
-  });
-  if (fromDb !== undefined) return fromDb;
-  return profileFromDataset(await loadAuthorsSnapshot(), slug);
+  return withDb((db) => profileFromDb(db, slug), null);
 }
 
-/** Authors for the sitemap, from the snapshot so the sitemap never waits on SQL. */
+/** Authors for the sitemap: one slug column, no citation join. */
 export async function getAuthorSitemapEntries(): Promise<{ path: string }[]> {
-  const dataset = await loadAuthorsSnapshot();
-  return dataset.authors.map((author) => ({ path: `/authors/${author.slug}` }));
+  return withDb(async (db) => {
+    const rows: { slug: string }[] = await db.select({ slug: authors.slug }).from(authors).orderBy(asc(authors.slug));
+    return rows.map((row) => ({ path: `/authors/${row.slug}` }));
+  }, []);
 }

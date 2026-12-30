@@ -3,14 +3,12 @@
  * @description The shapes of the authors dataset: every author credited on a
  * References page card, and every card (citation) with its quoted text.
  *
- * The dataset is built from the docs MDX by `extract-authors.ts`, written to
- * `apps/debate-web/lib/authors/authors-snapshot.json` by
+ * The dataset is built from the docs MDX by `extract-authors.ts` and
  * `.github/scripts/sync-authors.ts`, loaded into the `authors`, `citations`
  * and `citation_authors` SQL tables for `/authors`, and into Shared Cites
  * (`debate_cards` with `authors-ref:…` source files) for `/research/cards`
  * search. It is a plain JSON value (no dates, no class instances) and is built
- * deterministically, so re-running the sync on unchanged docs leaves the
- * snapshot byte-for-byte identical.
+ * deterministically.
  */
 import type { SourceKind } from '../reference-display';
 import type { ReferenceQuoteStatus } from '../reference-quote-status';

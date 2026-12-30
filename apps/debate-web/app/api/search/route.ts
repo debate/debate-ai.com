@@ -294,7 +294,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(body);
     }
 
-    // Journal References from authors-snapshot live in debate_cards once seeded.
+    // Journal References from the authors SQL tables live in debate_cards once seeded.
     await ensureAuthorsRefsInSharedCites(db);
 
     // Only order by indexes that exist: without them the sort runs over the

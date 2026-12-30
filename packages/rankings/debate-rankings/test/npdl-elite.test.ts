@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from "vite-plus/test";
-import bundled from "../data/npdl-rankings.json";
+import { sampleNpdlSeasons } from "./fixtures/npdl/sample-seasons";
 import { schoolRankingPoints } from "../src/school-seasons";
 import { buildNpdlAllTime } from "../src/sync/npdl-all-time";
 import { buildNpdlEliteSchools, NPDL_ELITE_COUNT } from "../src/sync/npdl-elite";
@@ -100,8 +100,8 @@ describe("buildNpdlEliteSchools", () => {
   });
 });
 
-describe("the bundled NPDL snapshot", () => {
-  const snapshot = bundled as Record<string, NpdlSeasonRankings>;
+describe("a multi-season NPDL sample", () => {
+  const snapshot = sampleNpdlSeasons();
 
   it("charts twenty schools over the last ten seasons that are finished", () => {
     const chart = buildNpdlEliteSchools(snapshot, { lastYear: 2026 });

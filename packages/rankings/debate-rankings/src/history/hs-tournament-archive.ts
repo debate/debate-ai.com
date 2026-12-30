@@ -1,6 +1,6 @@
 /**
  * @fileoverview High school policy tournament archive (the3nr, 1982-83 to
- * 2014-15): turns the raw tournament file (`data/hs-tournament-archive.json`)
+ * 2014-15): turns the raw tournament list (seeded into D1)
  * into one row per team per tournament — prelim record, elim finish and
  * speaker awards — so the rows can be stored in D1 and shown as one line
  * per tournament on team pages and the rankings explorer.
@@ -298,7 +298,7 @@ function elimFinishes(rows: readonly unknown[][]): Map<string, string> {
 /**
  * Cleans the raw archive into tournaments and per-team lines.
  *
- * @param raw - The parsed `data/hs-tournament-archive.json`.
+ * @param raw - The parsed raw tournament list.
  */
 export function normalizeHsArchive(raw: readonly RawHsArchiveTournament[]): HsArchive {
   const tournaments: HsArchiveTournament[] = []

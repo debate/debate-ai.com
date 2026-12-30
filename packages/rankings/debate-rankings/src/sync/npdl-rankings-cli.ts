@@ -1,5 +1,5 @@
 /**
- * @fileoverview CLI: refresh the one-shot seed input
+ * @fileoverview CLI: refresh the local (gitignored) seed input
  * `data/npdl-rankings.json` from parliamentarydebate.org. Day-to-day NPDL
  * updates go scrape → D1 via `/api/rankings/npdl` and the daily cron; this
  * file is only for `bun run db:seed:rankings` / `db:seed:rankings:d1`.
