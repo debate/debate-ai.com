@@ -27,11 +27,12 @@
  * browser's own local history) still lands in its correct chronological
  * position instead of showing as the newest.
  *
- * A removed entry's id waits in `pendingDeletes` (persisted in `localStorage`)
+ * A removed entry's id waits in `accountDeletes` (persisted in `localStorage`)
  * until the account confirms its `DELETE`. The merge never adopts a pending id
  * and sends its delete again, so a removal made while the merge is in flight,
- * or one whose request failed, isn't undone by this or a later page load. A
- * browser known to be signed out records nothing: it has no account copy.
+ * or one whose request failed, isn't undone by this or a later page load. Each
+ * waits for the account it was made on, not whoever signs in next. A browser
+ * known to be signed out records nothing: it has no account copy.
  *
  * An entry removed on another device is dropped here rather than pushed back
  * up: the ids the account held at this browser's last merge are remembered per
@@ -39,17 +40,21 @@
  * the account then and is gone now was removed elsewhere. Entries never change
  * once sent, so dropping one can't lose an edit.
  *
- * A `DELETE` that fails is also reported: its id joins `failedDeleteIds`
- * (`failedDeleteCount` in the result) until a retry succeeds or the user
- * dismisses the notice. Dismissing only hides it; the id is still pending.
+ * A removal the account hasn't taken is also reported (`deleteFailures`),
+ * whether its `DELETE` failed or the account couldn't be loaded at all.
+ * Retrying the second kind loads and merges the account again.
  *
  * @module lib/hooks/useSpeechSendLogSync
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { speechSendLogStore, type SpeechSendLogEntry } from "@debate-ai/editor/engine"
-import { createPendingAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/pending-account-deletes"
 import {
+  createAccountDeleteQueue,
+  type AccountDeleteFailures,
+} from "@debate-ai/research-evidence/src/account-sync/account-delete-queue"
+import {
+  lastSyncedAccountId,
   readSyncedIdBaseline,
   SYNCED_ID_BASELINE_KEY,
   writeSyncedIdBaseline,
@@ -70,12 +75,18 @@ let remoteAvailable = false
 let remoteMergePromise: Promise<void> | null = null
 /** True once `remoteMergePromise` has resolved, so a later mount starts out settled. */
 let remoteMergeSettled = false
-/** True once the account answered that nobody is signed in. */
-let signedOut = false
 /** The account this page load merged with, or null when the answer didn't name one. */
 let mergedAccountId: string | null = null
 const knownSyncedIds = new Set<string>()
-const pendingDeletes = createPendingAccountDeletes(PENDING_SPEECH_SEND_LOG_DELETES_KEY)
+const accountDeletes = createAccountDeleteQueue(
+  PENDING_SPEECH_SEND_LOG_DELETES_KEY,
+  (id) => deleteSavedSpeechSendLogEntryFromAccount(id),
+  lastSyncedAccountId,
+)
+// Retrying removals after a failed account load loads it again.
+accountDeletes.onReload(() => {
+  remoteMergePromise = null
+})
 
 /** This log's entry in the shared per-account baseline of ids the account holds. */
 const BASELINE_COLLECTION = "speechSendLog"
@@ -97,29 +108,9 @@ function rememberSynced(accountId: string | null, id: string): void {
   if (held) writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.add(id))
 }
 
-/**
- * Removed entries whose latest account `DELETE` failed. Module-level, so
- * leaving the page and coming back in one page load still shows them: the merge
- * that would send them again only runs once.
- */
-let failedDeleteIds: readonly string[] = []
-const failedDeleteListeners = new Set<() => void>()
-
-function setFailedDeleteIds(next: readonly string[]): void {
-  failedDeleteIds = next
-  for (const listener of failedDeleteListeners) listener()
-}
-
-function subscribeToFailedDeletes(listener: () => void): () => void {
-  failedDeleteListeners.add(listener)
-  return () => failedDeleteListeners.delete(listener)
-}
-
-const getFailedDeleteCount = (): number => failedDeleteIds.length
-
 /** Best-effort pushes `entry` unless it is already synced (or on its way), or waiting to be deleted. */
 function pushEntry(entry: SpeechSendLogEntry): void {
-  if (knownSyncedIds.has(entry.id) || pendingDeletes.has(entry.id)) return
+  if (knownSyncedIds.has(entry.id) || accountDeletes.has(entry.id)) return
   knownSyncedIds.add(entry.id)
   const accountId = mergedAccountId
   saveSpeechSendLogEntryToAccount(entry).then(
@@ -132,31 +123,11 @@ function pushEntry(entry: SpeechSendLogEntry): void {
   )
 }
 
-/** Deletes `ids` from the account; one that fails is reported, and stays pending for a retry or the next page load's merge. */
-function sendDeletes(ids: readonly string[]): void {
-  for (const id of ids) {
-    deleteSavedSpeechSendLogEntryFromAccount(id)
-      .then(() => pendingDeletes.delete(id))
-      .catch(() => {
-        // Still pending. The entry is already removed locally either way.
-        if (!failedDeleteIds.includes(id)) setFailedDeleteIds([...failedDeleteIds, id])
-      })
-  }
-}
-
-/** Records removed `ids`, and sends their deletes unless the merge that will do so hasn't finished. */
-function deleteFromAccount(ids: readonly string[]): void {
-  for (const id of ids) knownSyncedIds.delete(id)
-  if (signedOut) return
-  pendingDeletes.add(ids)
-  if (remoteAvailable) sendDeletes(ids)
-}
-
-/** Drops local entries another device removed. Marked as known first, so a store change on the way can't push them. */
-async function dropRemovedElsewhere(removed: readonly SpeechSendLogEntry[], localCount: number): Promise<void> {
+/** Drops local entries that were already removed. Marked as known first, so a store change on the way can't push them. */
+async function dropRemoved(removed: readonly SpeechSendLogEntry[], localCount: number): Promise<void> {
   if (removed.length === 0) return
   for (const entry of removed) knownSyncedIds.add(entry.id)
-  // A history cleared elsewhere: one write rather than one per entry.
+  // The whole history: one write rather than one per entry.
   if (removed.length === localCount) await speechSendLogStore.clear()
   else for (const entry of removed) await speechSendLogStore.remove(entry.id)
 }
@@ -170,7 +141,7 @@ function ensureRemoteMerged(): Promise<void> {
     remoteMergePromise = listSavedSpeechSendLog()
       .then(async (answer) => {
         if (answer === null) {
-          signedOut = true
+          accountDeletes.markSignedOut()
           return
         }
         const { entries: remoteEntries, accountId } = answer
@@ -181,52 +152,50 @@ function ensureRemoteMerged(): Promise<void> {
         remoteAvailable = true
         mergedAccountId = accountId
 
-        const deleting = pendingDeletes.values()
-        const keptEntries = remoteEntries.filter((entry) => !deleting.includes(entry.id))
-        for (const entry of keptEntries) knownSyncedIds.add(entry.id)
+        // One removed here is never adopted back; it is deleted from the account instead.
+        const keptEntries = accountDeletes.applyToMerge(remoteEntries, (entry) => entry.id, { accountId })
+        const keptIds = new Set(keptEntries.map((entry) => entry.id))
+        for (const id of keptIds) knownSyncedIds.add(id)
 
         const localEntries = speechSendLogStore.list()
         const localIds = new Set(localEntries.map((e) => e.id))
 
+        // Removed here, but the store's write didn't persist. Read before any
+        // await: once its delete goes through nothing marks the entry as
+        // removed, and it would be pushed back up.
+        const removed = localEntries.filter((entry) => accountDeletes.has(entry.id) && !keptIds.has(entry.id))
+
         if (accountId) {
           const remoteIds = new Set(remoteEntries.map((entry) => entry.id))
           const heldBefore = readSyncedIdBaseline(accountId, BASELINE_COLLECTION, { getItem: () => baselineBefore })
-          const removedElsewhere = localEntries.filter((entry) => heldBefore?.has(entry.id) && !remoteIds.has(entry.id))
+          const removedElsewhere = localEntries.filter(
+            (entry) => heldBefore?.has(entry.id) && !remoteIds.has(entry.id) && !removed.includes(entry),
+          )
+          removed.push(...removedElsewhere)
           // The dropped ids stay in until the next merge: the store doesn't wait
           // for its write, and an entry whose drop didn't persist must be
           // dropped again, not pushed.
-          writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, [...remoteIds, ...removedElsewhere.map((entry) => entry.id)])
-          await dropRemovedElsewhere(removedElsewhere, localEntries.length)
+          writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, [...remoteIds, ...removed.map((entry) => entry.id)])
         }
+        await dropRemoved(removed, localEntries.length)
 
         const missingLocally = keptEntries.filter((entry) => !localIds.has(entry.id))
         if (missingLocally.length > 0) {
           await speechSendLogStore.mergeRemote(missingLocally)
         }
-        for (const entry of localEntries) pushEntry(entry)
-        sendDeletes(deleting)
+        // The log as it is now: one removed during the waits above must not be pushed.
+        for (const entry of speechSendLogStore.list()) pushEntry(entry)
       })
       .catch(() => {
-        // Signed in but the load failed (network/server error), or signed
-        // out — either way this browser falls back to local-only history.
+        // The load failed (network/server error): local-only history until a
+        // retried removal or the next page load asks again.
+        accountDeletes.markLoadFailed()
       })
       .finally(() => {
         remoteMergeSettled = true
       })
   }
   return remoteMergePromise
-}
-
-/** Sends the failed deletes again. The notice clears meanwhile; any that fail again bring it back. */
-function retryFailedDeletes(): void {
-  // Another tab may have got one through since, so only ids still pending are sent.
-  const retry = failedDeleteIds.filter((id) => pendingDeletes.has(id))
-  setFailedDeleteIds([])
-  sendDeletes(retry)
-}
-
-function dismissFailedDeletes(): void {
-  setFailedDeleteIds([])
 }
 
 export type UseSpeechSendLogSyncResult = {
@@ -242,12 +211,8 @@ export type UseSpeechSendLogSyncResult = {
   removeEntry: (id: string) => void
   /** Clears every entry both locally and (best-effort) from the account. */
   clearAll: () => void
-  /** How many removed entries the account failed to delete; `0` when there is nothing to report. */
-  failedDeleteCount: number
-  /** Sends the failed account deletes again. */
-  retryFailedDeletes: () => void
-  /** Hides the failure. The deletes are still sent again on the next page load. */
-  dismissFailedDeletes: () => void
+  /** Removals the account hasn't taken, for `AccountDeleteFailuresNotice`. */
+  deleteFailures: AccountDeleteFailures
 }
 
 /**
@@ -260,15 +225,18 @@ export type UseSpeechSendLogSyncResult = {
 export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
   const [synced, setSynced] = useState(remoteAvailable)
   const [settled, setSettled] = useState(remoteMergeSettled)
-  const failedDeleteCount = useSyncExternalStore(subscribeToFailedDeletes, getFailedDeleteCount, () => 0)
 
   useEffect(() => {
     let cancelled = false
-    ensureRemoteMerged().then(() => {
-      if (cancelled) return
-      setSynced(remoteAvailable)
-      setSettled(true)
-    })
+    const mergeAccount = () => {
+      ensureRemoteMerged().then(() => {
+        if (cancelled) return
+        setSynced(remoteAvailable)
+        setSettled(true)
+      })
+    }
+    mergeAccount()
+    const stopReloading = accountDeletes.onReload(mergeAccount)
 
     const unsubscribe = speechSendLogStore.subscribe((entries: SpeechSendLogEntry[]) => {
       if (!remoteAvailable) return
@@ -277,19 +245,22 @@ export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
 
     return () => {
       cancelled = true
+      stopReloading()
       unsubscribe()
     }
   }, [])
 
   const removeEntry = useCallback((id: string) => {
     void speechSendLogStore.remove(id)
-    deleteFromAccount([id])
+    knownSyncedIds.delete(id)
+    accountDeletes.request([id])
   }, [])
 
   const clearAll = useCallback(() => {
     const ids = speechSendLogStore.list().map((e) => e.id)
     void speechSendLogStore.clear()
-    deleteFromAccount(ids)
+    for (const id of ids) knownSyncedIds.delete(id)
+    accountDeletes.request(ids)
   }, [])
 
   return {
@@ -297,8 +268,6 @@ export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
     settled,
     removeEntry,
     clearAll,
-    failedDeleteCount,
-    retryFailedDeletes,
-    dismissFailedDeletes,
+    deleteFailures: accountDeletes.failures,
   }
 }
