@@ -1,6 +1,6 @@
 /**
  * @fileoverview Discord-style secondary column for Practice (`/practice/debates`):
- * channel-like groups under Practice and Practice Debates, beside the app icon
+ * channel-like groups under Practice Debates and Practice (after Topics), beside the app icon
  * rail — the page's section nav (Teamwork / Videos-style: no in-page tab strip
  * on desktop).
  *
