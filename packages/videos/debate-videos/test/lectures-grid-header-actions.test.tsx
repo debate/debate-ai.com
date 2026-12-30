@@ -160,5 +160,8 @@ describe("LecturesVideoGridView sticky search row", () => {
     expect(html.indexOf('data-testid="playlists-toolbar-select"')).toBeLessThan(
       html.indexOf('data-testid="library-results-controls"'),
     );
+    // Grid/row switching lives in the results controls menu, not the search bar.
+    expect(html).not.toContain("lucide-layout-grid");
+    expect(html).not.toContain("lucide-rows-3");
   });
 });

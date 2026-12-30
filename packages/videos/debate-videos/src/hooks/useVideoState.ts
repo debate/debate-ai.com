@@ -44,8 +44,8 @@ export function useVideoState(initialCategory: CategoryType = "rounds") {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [showThumbnails, setShowThumbnails] = useState(true);
   // Rows by default: the dense list fits roughly four times as many results
-  // on a screen, and the thumbnail grid is one toggle away in the search
-  // panel for anyone who wants it.
+  // on a screen, and the thumbnail grid is one switch away in Results
+  // controls for anyone who wants it.
   const [viewMode, setViewMode] = useState<VideoViewMode>("list");
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   // Stacked playlists on by default: a round and the analysis made from it are

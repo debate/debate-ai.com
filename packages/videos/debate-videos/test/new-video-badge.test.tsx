@@ -147,6 +147,7 @@ describe("LibraryResultsControls", () => {
       "Add to the library",
     ]);
     expect(menu.textContent).not.toContain("Reset all hidden");
+    expect(view.container.querySelector('[data-testid="switch-view-mode"]')).toBeNull();
 
     await click(view.container.querySelector('[data-testid="sort-by-date"]')!);
     expect(onSortChange).toHaveBeenCalledWith("Views");
@@ -184,6 +185,36 @@ describe("LibraryResultsControls", () => {
     await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
     expect(view.container.querySelector('[data-testid="top-channels-stats"]')).toBeNull();
     expect(view.container.querySelector('[data-testid="sort-by-date"]')).toBeNull();
+    expect(view.container.querySelector('[data-testid="switch-view-mode"]')).toBeNull();
     expect(view.container.querySelector('[data-testid="add-to-library"]')).toBeTruthy();
+  });
+
+  it("switches grid and row layout from the results controls menu", async () => {
+    const onViewModeChange = vi.fn();
+    view = await mount(
+      <TooltipProvider>
+        <LibraryResultsControls viewMode="list" onViewModeChange={onViewModeChange} />
+      </TooltipProvider>,
+    );
+
+    await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
+    expect(view.container.querySelector('[role="menu"]')?.textContent).not.toContain("Reset all hidden");
+    const item = view.container.querySelector('[data-testid="switch-view-mode"]');
+    expect(item?.textContent).toBe("Switch to grid view");
+    await click(item!);
+    expect(onViewModeChange).toHaveBeenCalledWith("grid");
+    expect(view.container.querySelector('[role="menu"]')).toBeNull();
+
+    await view.rerender(
+      <TooltipProvider>
+        <LibraryResultsControls viewMode="grid" onViewModeChange={onViewModeChange} />
+      </TooltipProvider>,
+    );
+    await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
+    expect(view.container.querySelector('[data-testid="switch-view-mode"]')?.textContent).toBe(
+      "Switch to row view",
+    );
+    await click(view.container.querySelector('[data-testid="switch-view-mode"]')!);
+    expect(onViewModeChange).toHaveBeenCalledWith("list");
   });
 });
