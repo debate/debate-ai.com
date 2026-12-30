@@ -34,7 +34,7 @@ const SIDEBAR_HREFS = new Set([
   // debates row, reached from that page's header link.
   "/practice/versus-ai",
   ...APP_DOCK_LINKS.map((link) => link.href),
-  // The Debates tree's own rows, Flow2 among them.
+  // The Debates tree's own rows.
   ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => link.href),
   // The Learning section's pinned rows, plus `/docs`. The sidebar no longer
   // lists an Introduction row, but that page is still where the toolbar's
@@ -61,6 +61,9 @@ const SIDEBAR_HREFS = new Set([
   // open their saved records.
   "/coaching/progress",
   "/coaching/leaderboard",
+  // Flow2, likewise: out of the Debates tree but still routed, reached from
+  // the flow page's ebb Flow tools menu, and its saved rounds open there.
+  "/flow2",
   // Settings itself (reached from the command palette and the account menu,
   // not a Tools row): the sound-effect level (`soundEffectLevel`) is a
   // setting, not a tool, and its picker lives on that page.
