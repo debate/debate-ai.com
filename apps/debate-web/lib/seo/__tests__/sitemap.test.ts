@@ -273,3 +273,10 @@ describe("profileSitemapEntries", () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 });
+
+describe("profile sitemap priorities", () => {
+  it("gives every page one, schools above teams", () => {
+    const entries = buildProfileSitemap({ schools: ["college-prep"], teams: ["harker-lin-lee"] });
+    expect(entries.map((entry) => entry.priority)).toEqual([0.6, 0.5]);
+  });
+});
