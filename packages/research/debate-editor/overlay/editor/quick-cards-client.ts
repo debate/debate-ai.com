@@ -19,6 +19,7 @@
  * @module editor/quick-cards-client
  */
 
+import { readAccountRecords, type AccountRecords } from '@debate-ai/research-evidence/src/account-sync/synced-record-baseline';
 import type { QuickCard } from './quick-cards-store.js';
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -30,16 +31,16 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every quick card synced to the current user's account. Returns `null` when signed out (a `401` response). */
+/** Lists every quick card synced to the current user's account, and whose account it is. Returns `null` when signed out (a `401` response). */
 export async function listSavedQuickCards(
   endpoint = '/api/quick-cards',
-): Promise<QuickCard[] | null> {
+): Promise<AccountRecords<QuickCard> | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, 'Failed to load your synced quick cards.'));
   }
-  return (await res.json()) as QuickCard[];
+  return readAccountRecords<QuickCard>(res);
 }
 
 /** Result of a `saveQuickCardToAccount` call: either it saved, or the account already had a newer edit of this card (see `hasQuickCardSaveConflict`). */

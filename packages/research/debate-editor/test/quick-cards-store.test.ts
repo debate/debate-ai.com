@@ -40,7 +40,7 @@ function stubFetch(opts: {
       if (opts.get === 'signed-out' || opts.get === undefined) {
         return { ok: false, status: 401 };
       }
-      return { ok: true, status: 200, json: async () => opts.get };
+      return Response.json(opts.get);
     }
     if (method === 'PUT') {
       const id = decodeURIComponent(url.split('/').pop()!);
@@ -233,7 +233,7 @@ describe('QuickCardsStore account sync', () => {
   it('applies the local change even when the account push rejects', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      if (method === 'GET') return { ok: true, status: 200, json: async () => [] };
+      if (method === 'GET') return Response.json([]);
       return { ok: false, status: 500, json: async () => ({ error: 'down' }) };
     }) as unknown as typeof fetch;
     vi.stubGlobal('fetch', fetchMock);

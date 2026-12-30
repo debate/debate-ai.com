@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseSavedRows } from "@/lib/api/saved-rows"
+import { savedRecordsResponse } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedQuickCards } from "@/lib/database/schema"
@@ -20,7 +20,9 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  *   (`QuickCard[]`). A card's payload (a serialized ProseMirror slice) can
  *   be sizable, but `quickCardsStore`'s merge-on-init still uses this one
  *   call directly without a per-card follow-up fetch, mirroring
- *   `/api/coach-materials`'s and `/api/speech-send-log`'s same shape.
+ *   `/api/coach-materials`'s and `/api/speech-send-log`'s same shape. The
+ *   `X-Account-Id` header names the account the list belongs to, and is left
+ *   out when a stored row couldn't be read (see `savedRecordsResponse`).
  *
  * DELETE — removes every one of the current user's synced quick cards in
  *   one call, mirroring `/api/tool-records/[collection]`'s bulk-clear route;
@@ -42,7 +44,7 @@ export const GET = withRouteErrors(
       .where(eq(savedQuickCards.userId, userId))
       .orderBy(asc(savedQuickCards.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    return savedRecordsResponse(rows, userId)
   },
 )
 

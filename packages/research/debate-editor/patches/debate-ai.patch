@@ -3248,25 +3248,29 @@ index cb01e89..f24b5b4 100644
      const view = this.view;
      if (!view || !view.editable) {
 diff --git a/src/editor/quick-cards-store.ts b/src/editor/quick-cards-store.ts
-index 6395747..4b2ee1f 100644
+index 6395747..1481689 100644
 --- a/src/editor/quick-cards-store.ts
 +++ b/src/editor/quick-cards-store.ts
-@@ -19,10 +19,35 @@
+@@ -19,10 +19,43 @@
   * scheduling/retrieval state isn't part of a quick card. Content is a
   * serialized ProseMirror `Slice` (`Slice.toJSON()`), stored opaquely —
   * only the insert path parses it.
 + *
-+ * Account sync (web only, closes the same standing "docs" gap
-+ * `speech-send-log.ts` closed): on `init()`, a best-effort merge against
-+ * `/api/quick-cards` (`saved_quick_cards` in `apps/debate-ai.com`'s D1
-+ * schema) adopts any remote card missing locally and best-effort pushes any
-+ * local-only card up — mirrors `useCoachMaterialsSync`'s "fills gaps, never
-+ * resolves conflicts" merge rule. Every subsequent web-branch mutation
-+ * (`upsert`/`importMany`/`remove`/`clear`) mirrors itself to the account
-+ * when signed in (`remoteAvailable`); a failed remote call never blocks or
-+ * rolls back the local change, which is already the source of truth for
-+ * this browser. Electron keeps its existing main-process-file backend
-+ * untouched — this sync layer only runs in the web branch.
++ * Account sync (web only): on `init()`, the library is merged with
++ * `/api/quick-cards` (`saved_quick_cards` in the web app's D1 schema). The
++ * copy edited last wins, a card only one side holds is copied to the other,
++ * and a card deleted on either side stays deleted (`quick-cards-merge.ts`).
++ * Every later web-branch mutation (`upsert`/`importMany`/`remove`/`clear`)
++ * mirrors itself to the account when signed in (`remoteAvailable`). A failed
++ * remote call never blocks or rolls back the local change, which is already
++ * the source of truth for this browser; the next page load's merge sends it
++ * again. Electron keeps its existing main-process-file backend untouched —
++ * this sync layer only runs in the web branch.
++ *
++ * Two records make deletes stick, both kept per account in `localStorage`:
++ *   - `pendingDeletes`: cards deleted here that the account hasn't confirmed.
++ *   - `accountBaseline`: which version of each card the account last held, so
++ *     a card another device deleted isn't taken for one never uploaded.
 + *
 + * A per-record push (`pushToAccount`, below) can also hit a stale-write
 + * conflict (`hasQuickCardSaveConflict`) when another device already saved a
@@ -3276,6 +3280,9 @@ index 6395747..4b2ee1f 100644
 + * of sync.
   */
  
++import { createPendingAccountDeletes } from '@debate-ai/research-evidence/src/account-sync/pending-account-deletes';
++import { lastSyncedAccountId } from '@debate-ai/research-evidence/src/account-sync/synced-id-baseline';
++import { createSyncedRecordBaseline } from '@debate-ai/research-evidence/src/account-sync/synced-record-baseline';
  import { getElectronHost } from './host/index.js';
  import { WebSharedStore } from './web-shared-store.js';
 +import {
@@ -3284,10 +3291,25 @@ index 6395747..4b2ee1f 100644
 +  listSavedQuickCards,
 +  saveQuickCardToAccount,
 +} from './quick-cards-client.js';
++import { planQuickCardMerge, type QuickCardMergePlan } from './quick-cards-merge.js';
  
  export interface QuickCard {
    /** UUID minted at creation — stable identity. */
-@@ -187,16 +212,34 @@ export function buildQuickCard(input: {
+@@ -92,6 +125,13 @@ type Listener = (cards: QuickCard[]) => void;
+ 
+ const STORAGE_KEY = 'pmd-quick-cards';
+ 
++/** Cards deleted here that the account hasn't confirmed removing yet. */
++const pendingDeletes = createPendingAccountDeletes('quickCards:pendingAccountDeletes');
++/** Which version of each card the account held at the last merge. */
++const accountBaseline = createSyncedRecordBaseline('quickCards');
++/** Stands for the whole library in {@link QuickCardsStore}'s account write order. */
++const EVERY_CARD = Symbol('every quick card');
++
+ /** Canonical tag form for matching / equality (display keeps original
+  *  casing). */
+ export function normalizeTag(tag: string): string {
+@@ -187,16 +227,40 @@ export function buildQuickCard(input: {
    };
  }
  
@@ -3299,6 +3321,12 @@ index 6395747..4b2ee1f 100644
    private hostUnsubscribe: (() => void) | null = null;
    private initialized = false;
 +  private remoteAvailable = false;
++  /** The account answered that nobody is signed in. */
++  private signedOut = false;
++  /** The account the merge ran against, when its answer said. */
++  private accountId: string | null = null;
++  /** Account writes still under way, by card, so two for one card can't land out of order. */
++  private accountWrites = new Map<string | typeof EVERY_CARD, Promise<void>>();
 +
 +  /** The first `init()`'s promise, which `ready()` hands to later callers. */
 +  private initPromise: Promise<void> | null = null;
@@ -3324,7 +3352,7 @@ index 6395747..4b2ee1f 100644
      if (this.initialized) return;
      this.initialized = true;
      const electron = getElectronHost();
-@@ -216,10 +259,58 @@ class QuickCardsStore {
+@@ -216,10 +280,121 @@ class QuickCardsStore {
          this.cards = sanitizeCards(await webLibrary.load());
          this.fire();
        });
@@ -3337,42 +3365,105 @@ index 6395747..4b2ee1f 100644
 +   *  the module doc's "Account sync" section. No-op (`remoteAvailable`
 +   *  stays `false`) when signed out or the request fails. */
 +  private async mergeRemote(): Promise<void> {
-+    const remote = await listSavedQuickCards().catch(() => null);
-+    if (!remote) return;
++    const merge = accountBaseline.startMerge();
++    const heldAtStart = new Set(this.cards.map((c) => c.id));
++    const answer = await listSavedQuickCards().catch(() => undefined);
++    if (!answer) {
++      this.signedOut = answer === null;
++      return;
++    }
++    const { records: remote, accountId } = answer;
 +    this.remoteAvailable = true;
++    this.accountId = accountId;
 +
-+    const localIds = new Set(this.cards.map((c) => c.id));
-+    const missingLocally = remote.filter((c) => !localIds.has(c.id));
-+    if (missingLocally.length > 0) {
-+      this.cards = [...this.cards, ...missingLocally];
-+      void webLibrary.save(this.cards);
-+    }
++    let plan: QuickCardMergePlan | undefined;
++    await this.webMutate((local) => {
++      const owner = this.deleteOwner();
++      const mine = pendingDeletes.entries().filter((entry) => entry.accountId === owner);
++      plan = planQuickCardMerge({
++        local,
++        remote,
++        heldAtStart,
++        pendingDeletes: new Map(mine.map(({ id, deletedAt }) => [id, deletedAt])),
++        deletedElsewhere: merge.settle(accountId, local, remote),
++      });
++      return plan.cards;
++    });
++    if (!plan) return;
 +
-+    const remoteIds = new Set(remote.map((c) => c.id));
-+    for (const local of this.cards) {
-+      if (!remoteIds.has(local.id)) {
-+        void this.pushToAccount(local).catch(() => {
-+          // Best-effort — this card stays local-only until a later
-+          // successful sync (e.g. the next mutation or app load).
-+        });
-+      }
-+    }
++    for (const card of plan.push) this.pushInBackground(card);
++    // An answer that doesn't name its account may be incomplete or someone
++    // else's, so its deletes wait for one that does.
++    if (!accountId) return;
++    for (const id of plan.settledDeletes) pendingDeletes.delete(id, accountId);
++    for (const id of plan.resendDeletes) this.deleteInBackground(id);
++  }
++
++  /** Whose account a delete made now is for: the one merged with, else the one this browser last synced with. */
++  private deleteOwner(): string | null {
++    return this.accountId ?? lastSyncedAccountId();
++  }
++
++  /** Remembers deletes until the account confirms them, and drops the cards from the baseline so
++   *  one added back under the same id isn't taken for deleted elsewhere. */
++  private noteDeletes(ids: readonly string[]): void {
++    const owner = this.deleteOwner();
++    if (this.signedOut || !owner) return;
++    pendingDeletes.add(ids, Date.now(), owner);
++    accountBaseline.forget(ids);
++  }
++
++  /** Sends an account write once earlier ones for the same card, or the whole library, are done. */
++  private inOrder<T>(key: string | typeof EVERY_CARD, send: () => Promise<T>): Promise<T> {
++    const earlier =
++      key === EVERY_CARD
++        ? [...this.accountWrites.values()]
++        : [this.accountWrites.get(key), this.accountWrites.get(EVERY_CARD)].filter((w) => w !== undefined);
++    const sent = earlier.length > 0 ? Promise.all(earlier).then(send) : send();
++    const finish = (): void => {
++      if (this.accountWrites.get(key) === settled) this.accountWrites.delete(key);
++    };
++    const settled: Promise<void> = sent.then(finish, finish);
++    this.accountWrites.set(key, settled);
++    return sent;
++  }
++
++  /** Pushes a card without waiting. Best-effort: it is saved locally either
++   *  way, and the next page load's merge pushes it again. */
++  private pushInBackground(card: QuickCard): void {
++    void this.inOrder(card.id, () => this.pushToAccount(card)).catch(() => {});
++  }
++
++  /** Deletes a card from the account without waiting. A failed delete stays
++   *  in `pendingDeletes`, and the next page load's merge sends it again. */
++  private deleteInBackground(id: string): void {
++    const owner = this.deleteOwner();
++    void this.inOrder(id, () => deleteSavedQuickCardFromAccount(id))
++      .then(() => {
++        pendingDeletes.delete(id, owner);
++        // Again: a save still under way when the card was deleted has listed it since.
++        accountBaseline.forget([id]);
++      })
++      .catch(() => {});
 +  }
 +
 +  /** Pushes a card to the account; on a stale-write conflict (409 — the
 +   *  account already has a newer edit of this card from another device),
 +   *  adopts that newer version into the local store instead of silently
-+   *  losing it, extending `mergeRemote`'s "remote can fill gaps" rule to
-+   *  "remote wins when it's genuinely newer." Otherwise best-effort: a
-+   *  failed push (network error, any other failure) never blocks or rolls
-+   *  back the local change the caller already applied. */
++   *  losing it. A card deleted or edited again here meanwhile is left alone. */
 +  private async pushToAccount(card: QuickCard): Promise<void> {
++    const confirm = accountBaseline.trackSave(card);
 +    const result = await saveQuickCardToAccount(card);
-+    if (result.conflict) {
-+      this.cards = [...this.cards.filter((c) => c.id !== result.current.id), result.current];
-+      void webLibrary.save(this.cards);
-+      this.fire();
++    if (!result.conflict) {
++      confirm();
++      return;
 +    }
++    const { current } = result;
++    accountBaseline.trackSave(current)();
++    await this.webMutate((cards) =>
++      cards.map((c) => (c.id === current.id && current.updatedAt > c.updatedAt ? current : c)),
++    );
++    this.fire();
 +  }
 +
 +  /** Whether this browser is signed in and syncing the quick-card library to the account (web only — always `false` under Electron). */
@@ -3383,57 +3474,84 @@ index 6395747..4b2ee1f 100644
    /** Snapshot of the full library (unfiltered, unsorted — insertion
     *  order on web; main's order on Electron). Consumers sort/scope. */
    list(): QuickCard[] {
-@@ -239,6 +330,11 @@ class QuickCardsStore {
+@@ -239,6 +414,9 @@ class QuickCardsStore {
        await electron.quickCardsUpsert(card);
      } else {
        await this.webMutate((cur) => [...cur.filter((c) => c.id !== card.id), card]);
 +      if (this.remoteAvailable) {
-+        void this.pushToAccount(card).catch(() => {
-+          // Best-effort — already saved locally above.
-+        });
++        this.pushInBackground(card);
 +      }
      }
      this.fire();
    }
-@@ -269,6 +365,13 @@ class QuickCardsStore {
+@@ -246,12 +424,15 @@ class QuickCardsStore {
+   /** Web write: read-apply-write under a Web Lock, so two tabs mutating
+    *  back to back can't clobber each other's whole-library writes (the
+    *  BroadcastChannel resync alone left a millisecond race, audit 15).
+-   *  The in-memory list adopts the merged result. */
++   *  The in-memory list adopts the merged result. With no stored library to
++   *  read (IndexedDB unavailable), the one in memory stands in for it. An
++   *  `apply` that returns its input writes nothing. */
+   private async webMutate(apply: (current: QuickCard[]) => QuickCard[]): Promise<void> {
+     const run = async (): Promise<void> => {
+-      const current = sanitizeCards(await webLibrary.load());
++      const stored = await webLibrary.load();
++      const current = stored === null ? this.cards : sanitizeCards(stored);
+       this.cards = apply(current);
+-      await webLibrary.save(this.cards);
++      if (this.cards !== current) await webLibrary.save(this.cards);
+     };
+     if (typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function') {
+       await navigator.locks.request('pmd-quick-cards', run);
+@@ -269,6 +450,11 @@ class QuickCardsStore {
        await electron.quickCardsBulkUpsert(cards);
      } else {
        await this.webMutate((cur) => [...cur.filter((c) => !incoming.has(c.id)), ...cards]);
 +      if (this.remoteAvailable) {
 +        for (const card of cards) {
-+          void this.pushToAccount(card).catch(() => {
-+            // Best-effort, same as upsert above.
-+          });
++          this.pushInBackground(card);
 +        }
 +      }
      }
      this.fire();
    }
-@@ -280,6 +383,11 @@ class QuickCardsStore {
+@@ -279,18 +465,35 @@ class QuickCardsStore {
+     if (electron) {
        await electron.quickCardsRemove(id);
      } else {
++      this.noteDeletes([id]);
        await this.webMutate((cur) => cur.filter((c) => c.id !== id));
 +      if (this.remoteAvailable) {
-+        void deleteSavedQuickCardFromAccount(id).catch(() => {
-+          // Best-effort — the card is already gone locally either way.
-+        });
++        this.deleteInBackground(id);
 +      }
      }
      this.fire();
    }
-@@ -291,6 +399,11 @@ class QuickCardsStore {
+ 
+   async clear(): Promise<void> {
++    const ids = this.cards.map((c) => c.id);
+     this.cards = [];
+     const electron = getElectronHost();
+     if (electron) {
        await electron.quickCardsClear();
      } else {
++      this.noteDeletes(ids);
        await this.webMutate(() => []);
 +      if (this.remoteAvailable) {
-+        void clearSavedQuickCardsFromAccount().catch(() => {
-+          // Best-effort, same as remove above.
-+        });
++        const owner = this.deleteOwner();
++        void this.inOrder(EVERY_CARD, () => clearSavedQuickCardsFromAccount())
++          .then(() => {
++            for (const id of ids) pendingDeletes.delete(id, owner);
++            accountBaseline.forget(ids);
++          })
++          .catch(() => {
++            // Kept in `pendingDeletes`, same as remove above.
++          });
 +      }
      }
      this.fire();
    }
-@@ -312,8 +425,12 @@ const webLibrary = new WebSharedStore<QuickCard[]>(
+@@ -312,8 +515,12 @@ const webLibrary = new WebSharedStore<QuickCard[]>(
    'quick-cards library',
  );
  
@@ -3447,7 +3565,7 @@ index 6395747..4b2ee1f 100644
  }
  
  /** Web load: IndexedDB, migrating once from the old localStorage backend while
-@@ -348,14 +465,33 @@ function readLegacyLocalCards(): QuickCard[] {
+@@ -348,14 +555,33 @@ function readLegacyLocalCards(): QuickCard[] {
      const raw = localStorage.getItem(STORAGE_KEY);
      if (!raw) return [];
      const parsed = JSON.parse(raw);

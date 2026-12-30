@@ -11,7 +11,12 @@
  * @module account-sync/synced-record-baseline
  */
 
-import { readSyncedIdBaseline, SYNCED_ID_BASELINE_KEY, writeSyncedIdBaseline } from "./synced-id-baseline";
+import {
+  lastSyncedAccountId,
+  readSyncedIdBaseline,
+  SYNCED_ID_BASELINE_KEY,
+  writeSyncedIdBaseline,
+} from "./synced-id-baseline";
 
 /** One saved copy of a record: its id, and the `updatedAt` stamped by that save (absent on very old records). */
 export interface RecordVersion {
@@ -49,11 +54,22 @@ export interface SyncedRecordBaseline {
   startMerge(): SyncedRecordMerge;
   /** Call before saving `record` to the account; call the returned function once that save has gone through. */
   trackSave(record: RecordVersion): () => void;
+  /**
+   * Call when records are deleted here. Without it, one added back with the
+   * same id and `updatedAt` (from a backup file) whose save then failed would
+   * look deleted on another device, and be dropped.
+   */
+  forget(ids: readonly string[]): void;
 }
 
 /** What the baseline stores for one copy, or `null` for a copy with no version, which is never taken for deleted. */
 function tokenOf({ id, updatedAt }: RecordVersion): string | null {
   return updatedAt === undefined ? null : `${updatedAt}:${id}`;
+}
+
+/** The record id in a stored token. */
+function idOf(token: string): string {
+  return token.slice(token.indexOf(":") + 1);
 }
 
 function tokensOf(records: readonly RecordVersion[]): string[] {
@@ -99,9 +115,17 @@ export function createSyncedRecordBaseline(collectionKey: string): SyncedRecordB
         const held = readSyncedIdBaseline(accountId, collectionKey);
         if (!held) return;
         // The account keeps one copy per id, so this one replaces any older version.
-        const others = [...held].filter((entry) => entry.slice(entry.indexOf(":") + 1) !== record.id);
+        const others = [...held].filter((entry) => idOf(entry) !== record.id);
         writeSyncedIdBaseline(accountId, collectionKey, [...others, token]);
       };
+    },
+    forget: (ids) => {
+      const accountId = lastSyncedAccountId();
+      const held = accountId && readSyncedIdBaseline(accountId, collectionKey);
+      if (!accountId || !held) return;
+      const gone = new Set(ids);
+      const kept = [...held].filter((entry) => !gone.has(idOf(entry)));
+      if (kept.length < held.size) writeSyncedIdBaseline(accountId, collectionKey, kept);
     },
   };
 }

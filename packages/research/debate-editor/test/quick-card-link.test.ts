@@ -328,7 +328,7 @@ describe('QuickCardsStore.ready', () => {
       'fetch',
       vi.fn(async () => {
         await gate;
-        return { ok: true, status: 200, json: async () => [card('remote-1')] };
+        return Response.json([card('remote-1')]);
       }),
     );
     const store = new QuickCardsStore();

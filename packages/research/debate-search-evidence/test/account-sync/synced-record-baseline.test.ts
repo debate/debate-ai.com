@@ -95,6 +95,20 @@ describe("trackSave", () => {
   });
 });
 
+describe("forget", () => {
+  it("keeps a record added back with the same version from looking deleted elsewhere", () => {
+    const { baseline } = merge("alex", [], [v("a", 1), v("b:1", 1), v("c", 1)]);
+    baseline.forget(["a", "b:1", "never-held"]);
+    expect(readSyncedIdBaseline("alex", KEY)).toEqual(new Set(["1:c"]));
+    expect(merge("alex", [v("a", 1), v("c", 1)], []).deleted).toEqual(["c"]);
+  });
+
+  it("does nothing without a baseline", () => {
+    createSyncedRecordBaseline(KEY).forget(["a"]);
+    expect(readSyncedIdBaseline("alex", KEY)).toBeNull();
+  });
+});
+
 describe("readAccountRecords", () => {
   it.each([
     [{ "X-Account-Id": "alex" }, "alex"],
