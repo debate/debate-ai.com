@@ -163,7 +163,6 @@ describe("tooltip command map", () => {
       "comments-add-btn": "addCommentToSelection",
       "add-note-btn": "addNoteToSelection",
       "ask-ai-btn": "aiAskAboutSelection",
-      "reference-btn": "openShortcutsReference",
       "settings-btn": "openSettings",
     };
     for (const [id, command] of Object.entries(expected)) {

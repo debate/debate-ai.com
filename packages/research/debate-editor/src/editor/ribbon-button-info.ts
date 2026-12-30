@@ -75,10 +75,10 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "bold-btn": { label: "Bold", description: "Make the selected text bold.", command: "toggleBold" },
   "italic-btn": { label: "Italic", description: "Make the selected text italic.", command: "toggleItalic" },
   "cite-btn": { label: "Cite", description: "Style the selection as the card's citation.", command: "applyCite" },
-  "underline-btn": { label: "Underline", description: "Underline the parts of the card you plan to read.", command: "applyUnderline" },
+  "underline-btn": { label: "Underline", description: "Underline the parts of the card you plan to read. Right-click for more options.", command: "applyUnderline" },
   "standard-underline-btn": { label: "Underline", description: "Underline the parts of the card you plan to read.", command: "applyUnderline" },
   "formatting-highlight-btn": { label: "Highlight", description: "Highlight the selection in the current color.", command: "applyHighlight" },
-  "normal-btn": { label: "Normal", description: "Remove all card formatting from the selection.", command: "clearToNormal" },
+  "normal-btn": { label: "Normal", description: "Remove all card formatting from the selection. Right-click for more options.", command: "clearToNormal" },
 
   "highlight-btn": { label: "Highlight", description: "Highlight the selection in the current color.", command: "applyHighlight" },
   "highlight-picker-btn": {
@@ -143,7 +143,7 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   },
   "plain-paste-toggle-btn": {
     label: "Paste as text",
-    description: "Paste the clipboard as plain text with no source formatting.",
+    description: "Paste the clipboard as plain text with no source formatting. Right-click for more options.",
     command: "pasteAsText",
   },
 
@@ -179,11 +179,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     command: "aiAskAboutSelection",
   },
 
-  "reference-btn": {
-    label: "Keyboard shortcuts",
-    description: "See every shortcut and command in one searchable list.",
-    command: "openShortcutsReference",
-  },
   "settings-btn": { label: "Settings", description: "Change how the editor looks and behaves.", command: "openSettings" },
 
   "windows-btn": { label: "Windows", description: "Open reading, layout, and document-switching commands." },
@@ -197,7 +192,7 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "paste-menu-btn": { label: "Paste options", description: "Choose how to paste the clipboard into the document." },
   "underline-menu-btn": { label: "Underline options", description: "Underline the selection or shrink the unmarked text around it." },
   "normal-menu-btn": { label: "Normal options", description: "Clear formatting or select text that matches this formatting." },
-  "heading-btn": { label: "Heading", description: "Make this line a Block, a group of cards on one argument.", command: "setBlock" },
+  "heading-btn": { label: "Heading", description: "Make this line a Block, a group of cards on one argument. Right-click for more options.", command: "setBlock" },
   "heading-menu-btn": { label: "Heading options", description: "Apply a Block or Hat heading to the current line." },
   "format-fixes-btn": { label: "Format Fixes", description: "Clean links, gaps, cites, and document styles." },
   "format-fixes-menu-btn": { label: "Format Fixes menu", description: "Clean links, gaps, cites, and document styles." },

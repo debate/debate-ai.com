@@ -94,6 +94,22 @@ describe("installRibbonMenus", () => {
     stop();
   });
 
+  it("opens a split button's menu on right-click (Main hides the chevrons)", () => {
+    const host = mount();
+    const stop = installRibbonMenus(host);
+    const heading = host.querySelector<HTMLButtonElement>("#heading-btn")!;
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    heading.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    const menu = host.querySelector<HTMLElement>("#heading-flyout")!;
+    expect(menu.hidden).toBe(false);
+    expect(host.querySelector("#heading-menu-btn")!.getAttribute("aria-expanded")).toBe("true");
+    expect(engine.runRibbon).not.toHaveBeenCalled();
+    heading.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(menu.hidden).toBe(true);
+    stop();
+  });
+
   it("runs Heading as the existing Block style command", async () => {
     const host = mount();
     const stop = installRibbonMenus(host);

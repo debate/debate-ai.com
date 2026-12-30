@@ -387,15 +387,11 @@ const VIEW_GROUPS = [
       `</div>`,
     ].join(""),
   ),
-  group(
-    "Chrome",
-    [
-      `<div class="ribbon-right"><div class="ribbon-right-grid ribbon-button-stack-labeled">`,
-      cmd("reference-btn", "shortcuts", "Shortcuts", 'title="Keyboard shortcuts" aria-label="Keyboard shortcuts"'),
-      cmd("settings-btn", "settings", "Settings", 'title="Settings" aria-label="Settings" hidden'),
-      `</div></div>`,
-    ].join(""),
-  ),
+  // The Chrome group (Round Mode + Keyboard shortcuts) left the strip: both
+  // stay on the View menu and the command bar. `settings-btn` is required
+  // at engine load, so it stays in the DOM, never shown. With no
+  // `.ribbon-right-grid`, the engine's Round Mode button is never injected.
+  `<div class="ribbon-hidden-controls" hidden>${cmd("settings-btn", "settings", "Settings", 'title="Settings" aria-label="Settings" hidden')}</div>`,
 ];
 
 const CLIPBOARD_GROUP = group(
@@ -410,7 +406,7 @@ const CLIPBOARD_GROUP = group(
 
 /**
  * Groups whose buttons exist nowhere else (Clipboard, adding comments
- * and notes, size and shading, document tools, numbering, reading, chrome,
+ * and notes, size and shading, document tools, numbering, reading,
  * Custom) sit on the Debate tab after Main. More keeps only the one-click
  * versions of commands Debate / Standard already reach from a menu: the
  * Speech and Dropzone sends, the comments toggle and Ask AI, and the six
