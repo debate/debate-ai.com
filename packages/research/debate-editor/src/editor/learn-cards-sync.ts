@@ -20,41 +20,47 @@
  * public surface (`listCards`, `upsertCard`, `subscribe`).
  *
  * `init()` — call once after `loadLearnStore()` resolves:
- *   1. Best-effort merge against `/api/learn-cards`: adopts any remote
- *      card missing locally (by id, so an adopted card keeps its identity
- *      rather than duplicating — `upsertCard` fits perfectly here since it
- *      sets-if-absent by id and only mints a schedule when none exists)
- *      and pushes any local-only card up. No-op (stays unsynced) when
- *      signed out or the request fails.
+ *   1. Subscribes to the store's generic `subscribe()` (fires on *any*
+ *      mutation — grading, notes, decks, ... — not just card edits) and, on
+ *      each notification, compares the cards' content with what was last
+ *      seen: a new or changed card is pushed, a card no longer present is
+ *      deleted from the account — but only after an edit in this tab
+ *      (`LearnStoreChange`). The canonical copy replaces this tab's after
+ *      every operation, and a card missing from it may just not have been
+ *      stored (full storage, a refused operation), so that never deletes the
+ *      account's. Another tab's delete is sent by that tab. This catches
+ *      every card-mutating path without `LearnStore` naming them. Until the
+ *      account has answered, changes are only noted: the merge sends them.
+ *   2. Merges with `/api/learn-cards` by `account-record-merge.ts`'s rules:
+ *      the copy edited last wins, a card only one side holds is copied to
+ *      the other, and a card deleted on either side stays deleted. Stays
+ *      unsynced when signed out or the request fails.
  *
- *      A push (here or from `handleStoreChange`, below) can hit a
- *      stale-write conflict (`hasLearnCardSaveConflict`) when another
- *      device already saved a newer edit of the same card: the account
- *      rejects the write (409) instead of silently losing that newer edit,
- *      and this browser adopts the returned newer version into its own
- *      `LearnStore` instead of leaving the two out of sync — mirroring
- *      `quick-cards-store.ts#pushToAccount`.
- *   2. Subscribes to the store's generic `subscribe()` (fires on *any*
- *      mutation — grading, notes, decks, ... — not just card edits) and,
- *      on each notification, diffs the current card list's content against
- *      the last-synced snapshot: a new or content-changed card is pushed,
- *      a card no longer present is removed from the account — but only
- *      after an edit in this tab (`LearnStoreChange`). The canonical copy
- *      replaces this tab's after every operation, and a card missing from it
- *      may just not have been stored (full storage, a refused operation), so
- *      that never deletes the account's. Another tab's delete is sent by
- *      that tab. This catches
- *      every card-mutating path (`upsertCard`, `importCards`, `deleteCard`,
- *      and `forgetDoc`'s bulk prune) without `LearnStore` having to name
- *      them individually — cheap even on an unrelated change, since the
- *      diff is a same-content check that costs nothing when no card's
- *      `{type, front, back}` moved.
+ * Nothing sent to the account blocks or rolls back the local change. What
+ * fails is sent again by the next page load's merge, which relies on two
+ * records kept per account in `localStorage`:
+ *   - `pendingDeletes`: cards deleted here that the account hasn't confirmed.
+ *   - `accountBaseline`: the content the account last held for each card, so
+ *     a card another device deleted isn't taken for one never uploaded.
+ *
+ * A push can hit a stale-write conflict (`hasLearnCardSaveConflict`) when
+ * another device already saved a newer edit of the same card: the account
+ * answers 409 with that edit, and this browser adopts it.
  *
  * The class (not just the `learnCardsSync` singleton below) is exported so
  * tests can construct isolated instances against a fresh `LearnStore`,
  * mirroring `quick-cards-store.ts`'s `QuickCardsStore` convention.
  */
 
+import { createPendingAccountDeletes } from '@debate-ai/research-evidence/src/account-sync/pending-account-deletes';
+import { lastSyncedAccountId } from '@debate-ai/research-evidence/src/account-sync/synced-id-baseline';
+import {
+  createSyncedRecordBaseline,
+  type AccountRecords,
+  type RecordVersion,
+  type SyncedRecordMerge,
+} from '@debate-ai/research-evidence/src/account-sync/synced-record-baseline';
+import { planAccountRecordMerge } from './account-record-merge.js';
 import type { CardDef, LearnStore, LearnStoreChange } from './learn-store.js';
 import { learnStore, localToday } from './learn-store-host.js';
 import { getElectronHost } from './host/index.js';
@@ -64,14 +70,49 @@ import {
   saveLearnCardToAccount,
 } from './learn-cards-client.js';
 
+/** Cards deleted here that the account hasn't confirmed removing yet. */
+const pendingDeletes = createPendingAccountDeletes('learnCards:pendingAccountDeletes');
+
 function contentKey(card: CardDef): string {
-  return JSON.stringify({ type: card.type, front: card.front, back: card.back });
+  return JSON.stringify([card.type, card.front, card.back]);
+}
+
+/** A 53-bit hash of `text` (cyrb53). */
+function hash(text: string): number {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 2654435761);
+    h2 = Math.imul(h2 ^ code, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+/**
+ * Which version of a card the account baseline remembers: its content, not its
+ * `updatedAt`. An edit is stamped twice, by this tab's copy (the one pushed)
+ * and then by the canonical copy that replaces it, so the stored time rarely
+ * equals the account's.
+ */
+function versionOf(card: CardDef): RecordVersion {
+  return { id: card.id, updatedAt: hash(contentKey(card)) };
 }
 
 export class LearnCardsSync {
   private remoteAvailable = false;
-  /** cardId → serialized `{type, front, back}` as last pushed/adopted. */
-  private baseline = new Map<string, string>();
+  /** The account answered that nobody is signed in. */
+  private signedOut = false;
+  /** The account the merge ran against, when its answer said. */
+  private accountId: string | null = null;
+  /** cardId → its content when last seen, for diffing the next change. */
+  private known = new Map<string, string>();
+  /** Which content the account held for each card at the last merge or save. */
+  private readonly accountBaseline = createSyncedRecordBaseline('learnCards');
+  /** The last account write per card, so two for one card can't land out of order. */
+  private accountWrites = new Map<string, Promise<void>>();
   private initPromise: Promise<void> | null = null;
   private resolveReady!: () => void;
   private readonly readyPromise = new Promise<void>((resolve) => {
@@ -115,69 +156,138 @@ export class LearnCardsSync {
   private async runInit(): Promise<void> {
     if (getElectronHost()) return;
 
-    const remote = await listSavedLearnCards().catch(() => null);
-    if (!remote) return;
-    this.remoteAvailable = true;
-
-    const today = this.today();
-    const localIds = new Set(this.store.listCards().map((c) => c.id));
-    for (const card of remote) {
-      if (!localIds.has(card.id)) this.store.upsertCard(card, today);
-    }
-
-    const remoteIds = new Set(remote.map((c) => c.id));
-    for (const card of this.store.listCards()) {
-      if (!remoteIds.has(card.id)) {
-        void this.pushToAccount(card).catch(() => {
-          // Best-effort — see handleStoreChange.
-        });
-      }
-    }
-
-    for (const card of this.store.listCards()) this.baseline.set(card.id, contentKey(card));
+    // Before asking the account, so a delete made while it answers is noted.
+    for (const card of this.store.listCards()) this.known.set(card.id, contentKey(card));
+    const heldAtStart = new Set(this.known.keys());
     this.store.subscribe((change) => this.handleStoreChange(change));
+
+    const merge = this.accountBaseline.startMerge();
+    const answer = await listSavedLearnCards().catch(() => undefined);
+    if (!answer) {
+      this.signedOut = answer === null;
+      return;
+    }
+    this.remoteAvailable = true;
+    this.accountId = answer.accountId;
+    this.mergeAccount(answer, merge, heldAtStart);
+  }
+
+  private mergeAccount(
+    { records: remote, accountId }: AccountRecords<CardDef>,
+    merge: SyncedRecordMerge,
+    heldAtStart: ReadonlySet<string>,
+  ): void {
+    const local = this.store.listCards();
+    const owner = this.deleteOwner();
+    const mine = pendingDeletes.entries().filter((entry) => entry.accountId === owner);
+    const plan = planAccountRecordMerge({
+      local,
+      remote,
+      heldAtStart,
+      pendingDeletes: new Map(mine.map(({ id, deletedAt }) => [id, deletedAt])),
+      deletedElsewhere: merge.settle(accountId, local.map(versionOf), remote.map(versionOf)),
+      sameContent: (a, b) => contentKey(a) === contentKey(b),
+    });
+
+    const held = new Set(local);
+    const kept = new Set(plan.cards.map((card) => card.id));
+    for (const card of plan.cards) if (!held.has(card)) this.adopt(card);
+    for (const { id } of local) {
+      if (kept.has(id)) continue;
+      // Forgotten first, so `handleStoreChange` doesn't take this for the user's delete.
+      this.known.delete(id);
+      this.store.deleteCard(id);
+    }
+
+    for (const card of plan.push) this.pushInBackground(card);
+    // An answer that doesn't name its account may be incomplete or someone
+    // else's, so its deletes wait for one that does.
+    if (!accountId) return;
+    for (const id of plan.settledDeletes) pendingDeletes.delete(id, accountId);
+    for (const id of plan.resendDeletes) this.deleteInBackground(id);
+  }
+
+  /** Takes the account's copy of a card. Noted as known first, so `handleStoreChange` doesn't push it back. */
+  private adopt(card: CardDef): void {
+    this.known.set(card.id, contentKey(card));
+    // A card saved before `updatedAt` existed stays oldest: stamped now, it would beat a real edit made elsewhere.
+    this.store.upsertCard({ ...card, updatedAt: card.updatedAt ?? 0 }, this.today());
+  }
+
+  /** Whose account a delete made now is for: the one merged with, else the one this browser last synced with. */
+  private deleteOwner(): string | null {
+    return this.accountId ?? lastSyncedAccountId();
+  }
+
+  /** Remembers deletes until the account confirms them. */
+  private noteDeletes(ids: readonly string[]): void {
+    const owner = this.deleteOwner();
+    if (ids.length === 0 || this.signedOut || !owner) return;
+    pendingDeletes.add(ids, Date.now(), owner);
+    this.accountBaseline.forget(ids);
+  }
+
+  /** Sends an account write once the earlier one for the same card is done. */
+  private inOrder(id: string, send: () => Promise<void>): Promise<void> {
+    const earlier = this.accountWrites.get(id);
+    const sent = earlier ? earlier.then(send) : send();
+    const finish = (): void => {
+      if (this.accountWrites.get(id) === settled) this.accountWrites.delete(id);
+    };
+    const settled: Promise<void> = sent.then(finish, finish);
+    this.accountWrites.set(id, settled);
+    return sent;
+  }
+
+  /** Pushes a card without waiting. A failed push is sent again by the next page load's merge. */
+  private pushInBackground(card: CardDef): void {
+    void this.inOrder(card.id, () => this.pushToAccount(card)).catch(() => {});
+  }
+
+  /** Deletes a card from the account without waiting. A failed delete stays
+   *  in `pendingDeletes`, and the next page load's merge sends it again. */
+  private deleteInBackground(id: string): void {
+    const owner = this.deleteOwner();
+    void this.inOrder(id, () => deleteSavedLearnCardFromAccount(id))
+      .then(() => {
+        pendingDeletes.delete(id, owner);
+        // Again: a save still under way when the card was deleted has listed it since.
+        this.accountBaseline.forget([id]);
+      })
+      .catch(() => {});
   }
 
   /** Pushes a card to the account; on a stale-write conflict (409 — the
    *  account already has a newer edit of this card from another device),
-   *  adopts that newer version into the local store instead of silently
-   *  losing it. The baseline is updated *before* adopting so the resulting
-   *  `store.upsertCard` notification (which re-enters `handleStoreChange`
-   *  synchronously) sees content that already matches its baseline and
-   *  doesn't push the just-adopted card straight back. Otherwise best-effort:
-   *  a failed push (network error, any other failure) never blocks or rolls
-   *  back the local change the caller already applied. */
+   *  adopts that newer version. A card deleted or edited again here
+   *  meanwhile is left alone. */
   private async pushToAccount(card: CardDef): Promise<void> {
+    const confirm = this.accountBaseline.trackSave(versionOf(card));
     const result = await saveLearnCardToAccount(card);
-    if (result.conflict) {
-      this.baseline.set(result.current.id, contentKey(result.current));
-      this.store.upsertCard(result.current, this.today());
+    if (!result.conflict) {
+      confirm();
+      return;
     }
+    const { current } = result;
+    this.accountBaseline.trackSave(versionOf(current))();
+    const held = this.store.getCard(current.id);
+    if (held && (current.updatedAt ?? 0) > (held.updatedAt ?? 0)) this.adopt(current);
   }
 
   private handleStoreChange(change: LearnStoreChange): void {
-    if (!this.remoteAvailable) return;
     const seen = new Set<string>();
     for (const card of this.store.listCards()) {
       seen.add(card.id);
       const key = contentKey(card);
-      if (this.baseline.get(card.id) !== key) {
-        this.baseline.set(card.id, key);
-        void this.pushToAccount(card).catch(() => {
-          // Best-effort — already saved locally; this card resyncs the
-          // next time it (or anything else) changes.
-        });
-      }
+      if (this.known.get(card.id) === key) continue;
+      this.known.set(card.id, key);
+      if (this.remoteAvailable) this.pushInBackground(card);
     }
-    for (const id of [...this.baseline.keys()]) {
-      if (!seen.has(id)) {
-        this.baseline.delete(id);
-        if (change === 'replaced') continue;
-        void deleteSavedLearnCardFromAccount(id).catch(() => {
-          // Best-effort — see above.
-        });
-      }
-    }
+    const gone = [...this.known.keys()].filter((id) => !seen.has(id));
+    for (const id of gone) this.known.delete(id);
+    if (change === 'replaced') return;
+    this.noteDeletes(gone);
+    if (this.remoteAvailable) for (const id of gone) this.deleteInBackground(id);
   }
 }
 

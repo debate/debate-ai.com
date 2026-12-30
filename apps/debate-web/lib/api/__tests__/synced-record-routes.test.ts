@@ -272,6 +272,7 @@ describe("/api/coach-materials/[materialId]", () => {
 describe.each([
   { path: "/api/coach-materials", table: schema.savedCoachMaterials },
   { path: "/api/quick-cards", table: schema.savedQuickCards },
+  { path: "/api/learn-cards", table: schema.savedLearnCards },
 ] as const)("GET $path names its account", ({ path, table }) => {
   const list = () =>
     (listRoutes[path].GET as (req: NextRequest) => Promise<Response>)(
