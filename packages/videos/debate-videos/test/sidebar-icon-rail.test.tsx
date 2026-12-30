@@ -177,7 +177,10 @@ describe("SidebarIconRail", () => {
     expect(stack.className).toContain("overflow-y-auto");
     expect(stack.className).toContain("overflow-x-hidden");
     expect(stack.className).toContain("overscroll-y-contain");
-    expect(stack.className.split(/\s+/)).toContain("gap-px");
+    const centered = rail.querySelector("[data-sidebar-rail-center]")!;
+    expect(centered.className.split(/\s+/)).toContain("my-auto");
+    expect(centered.className.split(/\s+/)).toContain("gap-px");
+    expect(centered.className.split(/\s+/)).toContain("pt-2");
     expect(debate.className.split(/\s+/)).toContain("gap-px");
   });
 

@@ -268,7 +268,8 @@ describe("VideoWatchPage round badge", () => {
     const column = top!.closest("div.flex-col")!
     expect(column.className).toContain("gap-0")
     expect(column.firstElementChild?.tagName).toBe("BUTTON")
-    expect(column.children).toHaveLength(2)
+    expect(column.children).toHaveLength(3)
+    expect(column.lastElementChild?.getAttribute("data-testid")).toBe("watch-format-stack")
     unmount()
   })
 
@@ -497,7 +498,7 @@ describe("VideoWatchPage reveal decision", () => {
 });
 
 describe("VideoWatchPage header stacks", () => {
-  it("puts the format badge under the top-pick column and views under the season/month column", () => {
+  it("puts the format badge under the round level and views under the season/month column", () => {
     // A known Top Pick id from TOP_PICK_BADGES so the header renders the medal.
     const topPickId = "V9MaoDDhLjs"
     const video = [
@@ -519,6 +520,14 @@ describe("VideoWatchPage header stacks", () => {
     expect(formatStack).toBeTruthy()
     expect(formatStack!.querySelector('[data-testid="format-badge"]')?.textContent).toMatch(/Policy/i)
     expect(formatStack!.lastElementChild?.getAttribute("data-testid")).toBe("format-badge")
+    // The format badge sits under the round level in the tournament/round
+    // column, not in the Top Pick column.
+    const roundName = [...container.querySelectorAll("span")].find((el) => el.textContent === "Doubles" && el.children.length === 0)
+    expect(roundName).toBeTruthy()
+    const roundColumn = roundName!.closest("div.flex-col")!
+    expect(roundColumn.contains(formatStack!)).toBe(true)
+    expect(roundColumn.querySelector('[data-testid="format-badge"]')?.textContent).toMatch(/Policy/i)
+    expect(formatStack!.previousElementSibling?.contains(roundName!)).toBe(true)
 
     const seasonStack = container.querySelector('[data-testid="watch-season-views-stack"]')
     expect(seasonStack).toBeTruthy()

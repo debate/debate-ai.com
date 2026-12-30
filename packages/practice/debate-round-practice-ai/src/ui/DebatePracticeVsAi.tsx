@@ -73,6 +73,12 @@ export function DebatePracticeVsAi({
     onStartDebate?.(started)
   }
 
+  // The room keeps showing the result; only the way back in goes. A verdict can
+  // arrive after the user left and started another round, which must stay.
+  const handleFinished = () => {
+    if (readActiveRound(userId)?.debateId === debate?.debateId) clearActiveRound(userId)
+  }
+
   const handleExit = () => {
     clearActiveRound(userId)
     setDebate(null)
@@ -125,6 +131,7 @@ export function DebatePracticeVsAi({
         apiBaseUrl={apiBaseUrl}
         coachSkills={coachSkills}
         plan={debate.plan}
+        onFinished={handleFinished}
         onExit={handleExit}
       />
     </>
