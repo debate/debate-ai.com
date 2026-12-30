@@ -11,13 +11,13 @@ export const PRACTICE_DEBATES_HREF = "/practice/debates"
 
 /** One section per tool group. Also the `?section=` values. */
 export type PracticeDebatesSectionId =
-  | "practice"
   | "challenges"
   | "drills"
   | "partners"
   | "topics"
   | "judges"
   | "statistics"
+  | "practice"
 
 /**
  * The Practice URL for one section. Always carries `?section=<id>` so
