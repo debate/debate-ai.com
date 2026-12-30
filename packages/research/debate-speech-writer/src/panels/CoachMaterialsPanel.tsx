@@ -132,6 +132,7 @@ import {
 import { extractMaterialTextFromDocument } from "../coach/document-material-extraction"
 import { appendDictatedSegment } from "../coach/microphone-transcription"
 import { useMicrophoneTranscription } from "../hooks/useMicrophoneTranscription"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import { useCoachMaterialsSync } from "../hooks/useCoachMaterialsSync"
 import {
   buildCoachMaterialLibraryFromStore,
@@ -248,11 +249,10 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
   const {
     synced,
     ready: syncReady,
+    mergeCount,
     saveMaterial,
     deleteMaterial,
-    failedDeleteCount,
-    retryFailedDeletes,
-    dismissFailedDeletes,
+    deleteFailures,
     reviewMaterial,
   } = useCoachMaterialsSync()
 
@@ -340,15 +340,15 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
     node.scrollIntoView?.({ block: "center" })
   }, [linkedShown, linkedId])
 
-  // Refreshes the rendered view once the mount-time cross-device merge
-  // settles, in case it adopted materials or versions this browser didn't
-  // have yet.
+  // Refreshes the rendered view each time an account merge settles (the
+  // mount-time one, or a delete retry's), in case it adopted materials or
+  // versions this browser didn't have yet.
   useEffect(() => {
-    if (!syncReady) return
+    if (mergeCount === 0) return
     refresh()
     if (historyOpenId) setVersions(listVersionsForMaterial(historyOpenId))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [syncReady])
+  }, [mergeCount])
 
   /**
    * Live-update this panel when another browser tab saves, edits, deletes,
@@ -764,27 +764,11 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
         </p>
       )}
 
-      {failedDeleteCount > 0 && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-        >
-          <span>
-            {failedDeleteCount === 1
-              ? "1 deleted material couldn't be removed from your account."
-              : `${failedDeleteCount} deleted materials couldn't be removed from your account.`}{" "}
-            We&apos;ll try again the next time you open this page.
-          </span>
-          <span className="flex gap-1">
-            <Button type="button" variant="outline" size="sm" onClick={retryFailedDeletes}>
-              Try again
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={dismissFailedDeletes}>
-              Dismiss
-            </Button>
-          </span>
-        </div>
-      )}
+      <AccountDeleteFailuresNotice
+        failures={deleteFailures}
+        singular="deleted material"
+        plural="deleted materials"
+      />
 
       {library.totalMaterials === 0 ? (
         totalUnfiltered === 0 ? (

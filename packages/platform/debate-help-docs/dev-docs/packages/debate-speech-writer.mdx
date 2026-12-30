@@ -65,8 +65,8 @@ review" cases in `test/CoachMaterialsPanel.deep-link.test.tsx`.
 
 `useCoachMaterialsSync` keeps a deleted material's id in `localStorage`
 (`coachMaterials:pendingAccountDeletes`, through `debate-search-evidence`'s
-`account-sync/pending-account-deletes.ts`) until the account confirms its
-`DELETE`. The account merge reads that list first: it adopts neither a pending
+`account-sync/account-delete-queue.ts`, which the practice histories and round
+pairings also use) until the account confirms its `DELETE`. The account merge reads that list first: it adopts neither a pending
 material nor its versions, then sends the delete again. That covers a delete
 made while the merge is in flight, a failed request (a 5xx or an expired login)
 and a page whose merge itself failed. Only the material's id is stored, because
@@ -74,13 +74,23 @@ and a page whose merge itself failed. Only the material's id is stored, because
 again drops it from the list; once the account has answered that the browser is
 signed out, deletes record nothing.
 
+Each pending id is stored with the account it was deleted from. Another account
+signing in on the same browser neither sends nor forgets it. If that account's
+merge puts its own copy of the material on the device, the first account's next
+merge drops the copy instead of pushing it back up.
+
 A material `DELETE` that fails, from a click or from the merge, also counts in
-the hook's `failedDeleteCount` (`account-sync/failed-account-deletes.ts`), and
-`CoachMaterialsPanel` shows an alert with **Try again** (`retryFailedDeletes`,
-which sends only ids still pending) and **Dismiss** (`dismissFailedDeletes`,
-which hides the alert but leaves the ids pending). The list is module-level, so
-it survives leaving the page and coming back; saving the material again takes
-it off.
+the hook's `deleteFailures`, and `CoachMaterialsPanel` passes it to
+`AccountDeleteFailuresNotice`: an alert with **Try again**, which sends only ids
+still pending, and **Dismiss**, which hides the alert but leaves the ids pending.
+The list is module-level, so it survives leaving the page and coming back; saving
+the material again takes it off.
+
+When the account couldn't be loaded, deletes made on that page, earlier or later,
+are reported the same way. They were never sent, so **Try again** loads and
+merges the account again, and that merge sends them. The hook's `mergeCount` goes
+up each time a merge settles, which is when the panel re-reads its lists. If the
+load fails again, or finds the login expired, the alert comes back.
 
 A material deleted on another device is dropped here, with its versions, instead
 of being pushed back up. `GET /api/coach-materials` names its account in
@@ -102,12 +112,14 @@ Tests: `useCoachMaterialsSync keeps deleted materials deleted` and
 `useCoachMaterialsSync drops materials deleted on another device` in
 `test/useCoachMaterialsSync.test.tsx`, the sync cases in
 `test/CoachMaterialsPanel.test.tsx`, and `debate-search-evidence`'s
-`test/account-sync/failed-account-deletes.test.ts`.
+`test/account-sync/account-delete-queue.test.ts`.
 
 Known gaps:
 
-- A material deleted after the page's account merge itself failed isn't sent
-  until the next page load, and the panel doesn't say so.
+- A delete made after a failed account load isn't reported in a browser that has
+  never synced with an account, only sent on the next page load.
+- If someone other than the last synced account was signed in when the load
+  failed, **Try again** brings the material back, and it has to be deleted again.
 - A delete from another device shows here on the next page load, not live. One
   made before this browser's first merge with a baseline is still pushed back up.
 - A material whose copy here differs from the account's when the baseline starts

@@ -164,7 +164,6 @@ describe("SiteFooter", () => {
     expect(DEBATE_FOOTER_LINKS.map((tool) => tool.title)).toEqual([
       "Watch",
       "Live Round",
-      "Flow2",
       "Practice",
       "Tournaments",
       "Rankings",
