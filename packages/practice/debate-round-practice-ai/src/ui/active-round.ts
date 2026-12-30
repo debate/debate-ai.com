@@ -3,7 +3,8 @@
  *
  * `DebateRoom` already keeps its own transcript in a
  * `debate_${userId}_${topic}_${debateId}` localStorage key, restored
- * whenever it mounts with matching props. But `DebatePracticeVsAi` only ever
+ * whenever it mounts with matching props and dropped once the round has a
+ * result. But `DebatePracticeVsAi` only ever
  * learned which round to mount from its own React state, which a hard
  * reload discards — so the round screen always fell back to the picker,
  * even though the transcript itself was still sitting in localStorage. This
