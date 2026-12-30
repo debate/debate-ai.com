@@ -17,6 +17,10 @@
  * on this browser (or a copy saved elsewhere since) never matches, so a stale
  * entry can only fail to restore, never claim "saved" wrongly.
  *
+ * The one other version it can vouch for is a save of its own whose answer was
+ * lost (`state/unansweredSaves.ts`): `adoptUnansweredFlowSave` takes the
+ * account's copy as the baseline when its content is exactly what was sent.
+ *
  * Ids removed from the account are stored too, and need no such proof: they
  * hold from the first render after a reload. Auto-save in mode "all" uploads
  * `"unknown"` flows, so forgetting a removal would put the flow back.
@@ -30,6 +34,7 @@
 
 import type { Flow, Round } from "../types/flow";
 import { hashFlowContent, hashRoundContent } from "./bulkRoundSave";
+import { forgetUnansweredSaves, getUnansweredSaves, resetUnansweredSaves, type AccountItemKind } from "./unansweredSaves";
 
 /**
  * `"saved"`: matches the last account save. `"unsaved"`: edited since.
@@ -273,6 +278,7 @@ export function recordFlowSavedToAccount(flow: Flow, updatedAt?: string): void {
   const hash = hashFlowContent(flow);
   savedHashes.set(flow.id, hash);
   setRemoved("flows", flow.id, false);
+  forgetUnansweredSaves("flows", flow.id);
   if (updatedAt) persistBaseline("flows", flow.id, { hash, updatedAt });
   notify();
 }
@@ -293,12 +299,14 @@ export function recordFlowRemovedFromAccount(flow: Pick<Flow, "id">): void {
   persistBaseline("flows", flow.id, null);
   savedHashes.delete(flow.id);
   setRemoved("flows", flow.id, true);
+  forgetUnansweredSaves("flows", flow.id);
   notify();
 }
 
 /** Forgets every baseline and removal, in memory and persisted — what a sign-out leaves behind. */
 export function resetFlowAccountStatus(): void {
   writePersisted(emptyPersisted());
+  resetUnansweredSaves();
   currentAccountId = null;
   const { unowned, byAccount } = readRemovals();
   const anyRemoved = [unowned, ...byAccount.values()].some(hasIds);
@@ -314,6 +322,7 @@ export function recordRoundSavedToAccount(round: Round, updatedAt?: string): voi
   const hash = hashRoundContent(round);
   savedRoundHashes.set(round.id, hash);
   setRemoved("rounds", round.id, false);
+  forgetUnansweredSaves("rounds", round.id);
   if (updatedAt) persistBaseline("rounds", round.id, { hash, updatedAt });
   notify();
 }
@@ -340,6 +349,7 @@ export function recordRoundRemovedFromAccount(round: Pick<Round, "id">): void {
   persistBaseline("rounds", round.id, null);
   savedRoundHashes.delete(round.id);
   setRemoved("rounds", round.id, true);
+  forgetUnansweredSaves("rounds", round.id);
   notify();
 }
 
@@ -390,6 +400,42 @@ export function restoreFlowAccountBaselines(
   notify();
 }
 
+/**
+ * The listed items that may hold a save of this browser's whose answer was
+ * lost: one is on record, and no baseline has been confirmed this session.
+ */
+export function findUnansweredSaves(
+  kind: AccountItemKind,
+  summaries: readonly AccountSaveSummary[],
+): AccountSaveSummary[] {
+  const confirmed = kind === "flows" ? savedHashes : savedRoundHashes;
+  return summaries.filter(
+    ({ clientId }) => !confirmed.has(clientId) && getUnansweredSaves(kind, clientId).length > 0,
+  );
+}
+
+/**
+ * Takes the account's copy of a flow as the baseline if it is exactly what an
+ * unanswered save from this browser sent. Returns whether it was. A copy from
+ * anywhere else is left alone, as is a flow whose baseline is known by now.
+ */
+export function adoptUnansweredFlowSave(accountCopy: Flow, updatedAt: string): boolean {
+  if (savedHashes.has(accountCopy.id)) return false;
+  if (!getUnansweredSaves("flows", accountCopy.id).includes(hashFlowContent(accountCopy))) return false;
+  restoreVersion += 1;
+  recordFlowSavedToAccount(accountCopy, updatedAt);
+  return true;
+}
+
+/** The same for a round. See {@link adoptUnansweredFlowSave}. */
+export function adoptUnansweredRoundSave(accountCopy: Round, updatedAt: string): boolean {
+  if (savedRoundHashes.has(accountCopy.id)) return false;
+  if (!getUnansweredSaves("rounds", accountCopy.id).includes(hashRoundContent(accountCopy))) return false;
+  restoreVersion += 1;
+  recordRoundSavedToAccount(accountCopy, updatedAt);
+  return true;
+}
+
 /** Whether `round`'s current content has reached the account. */
 export function getRoundAccountStatus(round: Round): FlowAccountStatus {
   if (isRemoved("rounds", round.id)) return "removed";
@@ -420,7 +466,7 @@ export function getFlowAccountStatusVersion(): number {
 }
 
 /**
- * A number that changes only when `restoreFlowAccountBaselines` learned something, not on every save. Auto-save
+ * A number that changes only when the account's lists or an adopted unanswered save taught this browser something, not on every save. Auto-save
  * watches it: an item that was `"unknown"` until now may hold edits that were never sent.
  */
 export function getAccountBaselineRestoreVersion(): number {

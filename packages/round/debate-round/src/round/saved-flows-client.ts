@@ -19,6 +19,7 @@
 import type { Flow } from "../types/flow";
 import type { SavedFlowSummary } from "../state/savedFlows";
 import { noteFlowAccount } from "../state/flowAccountStatus";
+import { putJson } from "./keepalive-put";
 
 /** Result of a `saveFlowToAccount` call: either it saved, or it hit a conflict (see `hasFlowSaveConflict`). */
 export type SaveFlowResult =
@@ -76,24 +77,25 @@ export async function fetchSavedFlow(clientId: number, endpoint = "/api/flows"):
  * mismatch against what's actually saved resolves to `{ conflict: true }`
  * rather than overwriting it, unless `force` is set. With `requireExisting` a
  * flow no longer in the account is refused (status 410) rather than put back.
+ * `keepalive` lets the request finish after the page closes (`putJson`).
  * Throws on any other
  * failure, `401` included (a `SavedFlowRequestError` when the server answered).
  */
 export async function saveFlowToAccount(
   flow: Flow,
-  opts: { baseUpdatedAt?: string | null; force?: boolean; requireExisting?: boolean } = {},
+  opts: { baseUpdatedAt?: string | null; force?: boolean; requireExisting?: boolean; keepalive?: boolean } = {},
   endpoint = "/api/flows",
 ): Promise<SaveFlowResult> {
-  const res = await fetch(`${endpoint}/${flow.id}`, {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
+  const res = await putJson(
+    `${endpoint}/${flow.id}`,
+    {
       flow,
       baseUpdatedAt: opts.baseUpdatedAt ?? null,
       force: opts.force ?? false,
       ...(opts.requireExisting ? { requireExisting: true } : {}),
-    }),
-  });
+    },
+    opts.keepalive,
+  );
   if (res.status === 409) {
     const payload = (await res.json()) as { current: SavedFlowSummary };
     return { conflict: true, current: payload.current };
