@@ -17,6 +17,7 @@ import {
   docsSitemapEntries,
   lectureCategorySitemapEntries,
   organizationSitemapEntries,
+  profileSitemapEntries,
   staticSitemapEntries,
   videoSitemapEntries,
 } from "../sitemap";
@@ -233,5 +234,40 @@ describe("organizationSitemapEntries", () => {
     const urls = buildSitemap({ ...VIDEO_INPUT, organizations: [{ path: "/org/lincoln" }] }).map((e) => e.url);
     expect(urls).toContain(absoluteUrl("/org/lincoln"));
     expect(buildSitemap(VIDEO_INPUT).map((e) => e.url)).not.toContain(absoluteUrl("/org/lincoln"));
+  });
+});
+
+describe("profileSitemapEntries", () => {
+  it("lists each team and school profile handle once, at its absolute URL", () => {
+    const entries = profileSitemapEntries([
+      { path: "/@college-prep" },
+      { path: "/@college-prep" },
+      { path: "/@harker-lin-lee" },
+      { path: "/@michigan" },
+    ]);
+    expect(entries.map((entry) => entry.url)).toEqual([
+      absoluteUrl("/@college-prep"),
+      absoluteUrl("/@harker-lin-lee"),
+      absoluteUrl("/@michigan"),
+    ]);
+  });
+
+  it("ignores anything that is not an @handle profile path", () => {
+    expect(profileSitemapEntries([{ path: "" }, { path: "/videos" }, { path: "/teams/college-prep" }, { path: "/@ok" }])).toHaveLength(1);
+  });
+
+  it("flows into the whole sitemap", () => {
+    const urls = buildSitemap({ ...VIDEO_INPUT, profiles: [{ path: "/@college-prep" }] }).map((e) => e.url);
+    expect(urls).toContain(absoluteUrl("/@college-prep"));
+    expect(buildSitemap(VIDEO_INPUT).map((e) => e.url)).not.toContain(absoluteUrl("/@college-prep"));
+  });
+
+  it("does not name any URL twice across the whole file", () => {
+    const entries = buildSitemap({
+      ...VIDEO_INPUT,
+      profiles: [{ path: "/@college-prep" }, { path: "/@harker-lin-lee" }],
+    });
+    const urls = entries.map((entry) => entry.url);
+    expect(new Set(urls).size).toBe(urls.length);
   });
 });
