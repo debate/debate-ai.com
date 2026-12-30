@@ -65,11 +65,19 @@ export function addFlowHistoryEntry(history: FlowHistoryEntry[], flow: Flow, now
   return [entry, ...history].slice(0, MAX_HISTORY_ENTRIES)
 }
 
+/**
+ * The saved history, newest first. Sorted because the account merge adds other
+ * devices' entries at the end, and saving trims the end: unsorted, a full
+ * history here would push out newer work from another device.
+ */
 export function readFlowHistory(storage: Pick<Storage, "getItem"> = bulkStorage): FlowHistoryEntry[] {
   try {
     const raw = storage.getItem(FLOW_HISTORY_KEY)
     const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.filter((e) => e && typeof e.id === "string" && e.flow) : []
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter((e) => e && typeof e.id === "string" && e.flow)
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
   } catch {
     return []
   }
