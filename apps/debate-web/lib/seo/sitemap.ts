@@ -107,6 +107,8 @@ const PRIORITY = {
   docs: 0.7,
   author: 0.5,
   organization: 0.5,
+  school: 0.6,
+  team: 0.5,
   teamProfile: 0.5,
   schoolProfile: 0.5,
 } as const;

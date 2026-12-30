@@ -32,6 +32,8 @@ vi.mock("@debate-ai/research-evidence/src/account-sync/tool-record-mirror", () =
 
 type Flushed = { collection: string; pushed: number; error?: string }
 const autoSync = vi.hoisted(() => ({
+  listToolRecordChangesOnClose: vi.fn<() => () => void>(),
+  rememberMergedToolRecords: vi.fn(),
   markToolRecordsSynced: vi.fn(),
   notePendingToolRecordChanges: vi.fn(),
   rememberOpenedToolRecords: vi.fn(),
@@ -60,6 +62,7 @@ import {
 let rendered: RenderedHook<ReturnType<typeof useToolRecordSync>, undefined> | null = null
 let onFlush: ((results: Flushed[]) => void) | null = null
 const stopWatcher = vi.fn()
+const stopListing = vi.fn()
 
 beforeEach(() => {
   sessionStorage.clear()
@@ -71,6 +74,7 @@ beforeEach(() => {
     pushed: 0,
     synced: true,
   }))
+  autoSync.listToolRecordChangesOnClose.mockReturnValue(stopListing)
   autoSync.startToolRecordAutoSync.mockImplementation((callback) => {
     onFlush = callback
     return stopWatcher
@@ -158,8 +162,8 @@ describe("useToolRecordSync", () => {
     session.current = { isAuthenticated: true, isLoading: false, user: { id: "user-1" } }
     await render()
     expect(mirror.hydrateToolRecords.mock.calls).toEqual([
-      ["drillSets", { accountId: "user-1" }],
-      ["judgeDecisions", { accountId: "user-1" }],
+      ["drillSets", { accountId: "user-1", onMerged: expect.any(Function) }],
+      ["judgeDecisions", { accountId: "user-1", onMerged: expect.any(Function) }],
     ])
 
     await rendered?.unmount()
@@ -169,9 +173,42 @@ describe("useToolRecordSync", () => {
     session.current = { isAuthenticated: true, isLoading: false, user: null }
     await render()
     expect(mirror.hydrateToolRecords.mock.calls.map(([, options]) => options)).toEqual([
-      { accountId: null },
-      { accountId: null },
+      { accountId: null, onMerged: expect.any(Function) },
+      { accountId: null, onMerged: expect.any(Function) },
     ])
+  })
+
+  it("lists edits on close from page open until the watcher starts", async () => {
+    session.current = { isAuthenticated: false, isLoading: true }
+    const hook = await render()
+    expect(autoSync.listToolRecordChangesOnClose).toHaveBeenCalledTimes(1)
+    expect(stopListing).not.toHaveBeenCalled()
+
+    const merged = new Map([["set-1", "{}"]])
+    let finish = () => {}
+    mirror.hydrateToolRecords.mockImplementation(async (collection: string, options) => {
+      options.onMerged(merged)
+      await new Promise<void>((resolve) => (finish = resolve))
+      return { collection, adopted: 0, pushed: 0, synced: true }
+    })
+    session.current = { isAuthenticated: true, isLoading: false, user: { id: "user-1" } }
+    await hook.rerender(undefined)
+    await flush()
+    expect(autoSync.rememberMergedToolRecords.mock.calls).toEqual([["drillSets", merged]])
+    expect(stopListing).not.toHaveBeenCalled()
+
+    finish()
+    await flush()
+    finish()
+    await flush()
+    expect(hook.result.current.reconciled).toBe(true)
+    expect(stopListing).toHaveBeenCalledTimes(1)
+    expect(autoSync.startToolRecordAutoSync).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't list edits on close while signed out", async () => {
+    await render()
+    expect(autoSync.listToolRecordChangesOnClose).not.toHaveBeenCalled()
   })
 
   it("leaves what a merge failed to push out of the watcher's baseline", async () => {

@@ -173,6 +173,10 @@ records saved or deleted here that the account hasn't confirmed in `localStorage
   as `before` (`toolRecordsBeforeMerge`) and compares it with the store once the account answers, or
   fails to. A record that already equals the account's copy isn't listed, because another frame's
   merge may have just adopted it. Edits made while the merge is sending are listed the same way.
+- A page hidden or closed before its merge finishes lists its edits too (`listToolRecordChangesOnClose`,
+  attached until the watcher starts). It can't compare with the account's copy yet, so it leaves out
+  what the browser's `storage` events say another document wrote. Once a merge has written a store,
+  `onMerged` makes that copy the one to compare with, so adopted records aren't listed as edits.
 - A 401 mid-visit (an expired login) switches sending off but leaves the watcher attached, so each
   tick still lists what changed. When the session then ends, `useToolRecordSync` lists the last edits
   before it forgets the account. While sending is off, a write from another document
@@ -192,8 +196,10 @@ Known gaps:
 - After a 401 this page doesn't send again until it reloads or its session changes, even if the user
   signs in from another tab. What it lists goes up then, or at its next merge.
 - Edits made once the app shows the user as signed out aren't listed.
-- An edit made while the account is loading is listed only once the account answers, so it is lost
-  if the tab closes before then.
+- A tab closed before the session check answers loses the edits made until then: there is no known
+  account to list them under.
+- `flowHistory` (bulk store) sends no `storage` event, so with a server that lacks the bulk read, a tab
+  closed mid-merge can list another tab's new history entries as its own.
 - The ten-minute window that should let a page load skip the merge never applies to one: every load
   starts with no session, which `useToolRecordSync` treats as signed out and clears the marker. So
   every page and dock frame loads the whole catalog. Before fixing that, keep the watcher's baseline

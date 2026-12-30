@@ -100,6 +100,14 @@ const rawSnapshots = new Map<string, string>();
  */
 const opened = new Map<string, Map<string, string>>();
 
+/**
+ * What other documents wrote to each store while this page was still merging:
+ * the record's JSON by id, or `null` for one they removed. The shell and its
+ * dock frames share the stores, so these are often records another merge just
+ * took from the account, and must not be listed as edits made here.
+ */
+const writtenElsewhere = new Map<string, Map<string, string | null>>();
+
 /** Teardown for everything {@link startToolRecordAutoSync} attached. */
 let stop: (() => void) | null = null;
 
@@ -125,16 +133,43 @@ function notePendingChanges(collection: ToolRecordCollection): void {
   noteDifference(collection, before, snapshotLocalToolRecords(collection));
 }
 
-/** Lists what differs between two copies of a store as changed or deleted here. */
+/**
+ * Lists what differs between two copies of a store as changed or deleted here,
+ * except what {@link writtenElsewhere} says another document did.
+ */
 function noteDifference(
   collection: ToolRecordCollection,
   before: ReadonlyMap<string, string>,
   after: ReadonlyMap<string, string>,
 ): void {
+  const elsewhere = writtenElsewhere.get(collection.key);
   updatePendingToolRecordChanges(collection.key, {
-    saved: [...after].filter(([id, data]) => before.get(id) !== data).map(([id]) => id),
-    deleted: [...before.keys()].filter((id) => !after.has(id)),
+    saved: [...after]
+      .filter(([id, data]) => before.get(id) !== data && elsewhere?.get(id) !== data)
+      .map(([id]) => id),
+    deleted: [...before.keys()].filter((id) => !after.has(id) && elsewhere?.get(id) !== null),
   });
+}
+
+/** Remembers what another document's write changed in a store (see {@link writtenElsewhere}). */
+function noteOtherDocumentsWrite(collection: ToolRecordCollection, event: StorageEvent): void {
+  // A bulk store's records aren't in localStorage, so the event says nothing about them.
+  if (isBulkStorageKey(collection.storageKey)) return;
+  // A cleared browser (`key` is null) carries no old value; what this page knew of is gone.
+  const from =
+    event.key === null
+      ? (toolRecordsBeforeMerge(collection.key) ?? new Map<string, string>())
+      : snapshotStoredToolRecords(collection, event.oldValue);
+  const to = snapshotStoredToolRecords(collection, event.newValue);
+  const changes = writtenElsewhere.get(collection.key) ?? new Map<string, string | null>();
+  for (const [id, data] of to) if (from.get(id) !== data) changes.set(id, data);
+  for (const id of from.keys()) if (!to.has(id)) changes.set(id, null);
+  writtenElsewhere.set(collection.key, changes);
+}
+
+/** The collections a `storage` event is about: all of them when the browser was cleared (`key` is null). */
+function collectionsWritten(event: StorageEvent): ToolRecordCollection[] {
+  return TOOL_RECORD_COLLECTIONS.filter((c) => event.key === null || c.storageKey === event.key);
 }
 
 /**
@@ -197,6 +232,55 @@ export function toolRecordsBeforeMerge(collectionKey: string): ReadonlyMap<strin
 }
 
 /**
+ * Takes what a merge just wrote to a store as the copy to compare it with from
+ * here, so that closing the page while the merge is still sending doesn't list
+ * the account's own records as edits. Edits made before this point are already
+ * on the pending list. Passed to `hydrateToolRecords` as `onMerged`.
+ *
+ * @param collectionKey - A key from `TOOL_RECORD_COLLECTIONS`.
+ * @param records - The store's records as the merge left them, by id.
+ */
+export function rememberMergedToolRecords(
+  collectionKey: string,
+  records: ReadonlyMap<string, string>,
+): void {
+  opened.set(collectionKey, new Map(records));
+  rawSnapshots.delete(collectionKey);
+  writtenElsewhere.delete(collectionKey);
+}
+
+/**
+ * Lists this page's edits if it is hidden or closed before the account merge
+ * has finished, which is when the watcher takes over. Sends nothing.
+ *
+ * Without it, an edit made while the account loads is only listed once the
+ * account answers, so the next page load would replace it with the account's
+ * older copy if the tab closed first. Before the session is known there is no
+ * account to list it under; it only tracks other documents' writes then.
+ *
+ * @returns A function that stops it.
+ */
+export function listToolRecordChangesOnClose(): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    // Panels dispatch this event by hand after their own writes.
+    if (!event.isTrusted) return;
+    for (const collection of collectionsWritten(event)) noteOtherDocumentsWrite(collection, event);
+  };
+  const onHide = () => {
+    if (document.visibilityState === "hidden") notePendingToolRecordChanges();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("pagehide", notePendingToolRecordChanges);
+  document.addEventListener("visibilitychange", onHide);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener("pagehide", notePendingToolRecordChanges);
+    document.removeEventListener("visibilitychange", onHide);
+  };
+}
+
+/**
  * Records a collection's current local store as already matching the account,
  * so the next flush sends only what changes after this point.
  *
@@ -236,6 +320,7 @@ export function markToolRecordsSynced(collectionKey: string, unsent: readonly st
 export function resetToolRecordAutoSync(): void {
   snapshots.clear();
   opened.clear();
+  writtenElsewhere.clear();
   rawSnapshots.clear();
   generation += 1;
 }
@@ -540,6 +625,8 @@ export function startToolRecordAutoSync(
   // Already loaded after a merge; a page that skipped it still has to load it.
   void loadBulkStorage();
   rememberOpenedToolRecords();
+  // Only for the time before this watcher, which handles those writes itself.
+  writtenElsewhere.clear();
 
   const tick = () => {
     void flushToolRecords().then((results) => {
@@ -552,7 +639,7 @@ export function startToolRecordAutoSync(
     // `null` is `localStorage.clear()` per the StorageEvent spec, which can
     // have emptied any store; anything else only matters if it is a store the
     // catalog names.
-    const written = TOOL_RECORD_COLLECTIONS.filter((c) => event.key === null || c.storageKey === event.key);
+    const written = collectionsWritten(event);
     if (written.length === 0) return;
     // Panels dispatch this event by hand after their own writes; only the
     // browser's own events come from another document.
