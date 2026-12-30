@@ -11,12 +11,13 @@
  * library tree (`PracticeSidebarNav` in `AppSidebarShell`), not an in-page
  * tab strip:
  *
- * - **Practice** — Practice (`PracticePanels.tsx`: Group Lessons, Practice
- *   Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches,
- *   AI Judge Decision, Forums), moved here from Teamwork's sidebar.
  * - **Practice Debates** — Online Challenges, Practice Drills, Practice
  *   Partners, Topic Sign-ups (`?section=topics&topic=…`), Judge Sign-ups, and
  *   Topics (`?section=statistics`, also standalone at `/topics`).
+ * - **Practice** — Practice (`PracticePanels.tsx`: Group Lessons, Practice
+ *   Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches,
+ *   AI Judge Decision, Forums), moved here from Teamwork's sidebar and listed
+ *   immediately after Topics.
  *
  * Below `md` the shell column is gone (drawer only), so this page also mounts
  * `PracticeSidebarNav` in a `md:hidden` block — same pattern as `ResearchHub`.
@@ -53,7 +54,6 @@ const SECTION_KEY = "practiceDebatesSection"
 
 /** The page's sections, in sidebar order. Also the `?section=` values. */
 export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSectionId>[] = [
-  ...PRACTICE_SECTIONS,
   {
     id: "challenges",
     group: GROUP_PRACTICE_DEBATES,
@@ -114,6 +114,7 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
     guide: "practice-tools",
     panels: [panel("Topics", "/topics")],
   },
+  ...PRACTICE_SECTIONS,
 ]
 
 /** Props for {@link PracticeDebates}. */
@@ -123,10 +124,10 @@ export interface PracticeDebatesProps {
 }
 
 /**
- * Sectioned page over Practice (Group Lessons, Practice Partners, Practice
- * Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision,
- * Forums) and Practice Debates (Online Challenges, Practice Drills, Practice
- * Partners, Topic Sign-ups, Judge Sign-ups and Topics).
+ * Sectioned page over Practice Debates (Online Challenges, Practice Drills,
+ * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics) and Practice
+ * (Group Lessons, Practice Partners, Practice Round Simulator, Practice vs AI,
+ * Word-Count Speeches, AI Judge Decision, Forums), listed after Topics.
  *
  * @param props - See {@link PracticeDebatesProps}.
  */

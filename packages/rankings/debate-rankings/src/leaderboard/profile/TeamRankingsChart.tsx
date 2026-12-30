@@ -69,8 +69,18 @@ export function teamRankingsChartPoints(
   return points
 }
 
+/**
+ * Chart box height. A single live point stays a short strip so the team
+ * header is not a large empty plot; a week-by-week line is still compact.
+ */
+export function teamRankingsChartHeightClass(pointCount: number, compact: boolean): string {
+  if (pointCount <= 1) return compact ? "h-[40px]" : "h-[56px]"
+  return compact ? "h-[72px]" : "h-[112px]"
+}
+
 const chartConfig = {
   rating: { label: "Score", color: "var(--primary)" },
+  rank: { label: "Rank", color: "var(--muted-foreground)" },
 } satisfies ChartConfig
 
 function PointTooltip({ point }: { point: TeamRankingsChartPoint }) {
@@ -91,6 +101,50 @@ function tooltipStyle(x: number, y: number, width: number) {
     top: y,
     transform: left ? "translate(-100%, -50%)" : "translate(0, -50%)",
   }
+}
+
+function RankDot({
+  cx,
+  cy,
+  index,
+  payload,
+  hovered,
+  compact,
+  onHover,
+}: {
+  cx?: number
+  cy?: number
+  index?: number
+  payload?: TeamRankingsChartPoint
+  hovered: { period: string; x: number; y: number } | null
+  compact: boolean
+  onHover: (next: { period: string; x: number; y: number }) => void
+}) {
+  if (cx === undefined || cy === undefined || !payload) return <g key={`empty-rank-${index}`} />
+  const active = hovered?.period === payload.period || payload.current
+  return (
+    <g key={`rank-${payload.period}`}>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={active ? (compact ? 3 : 4) : compact ? 2 : 2.5}
+        fill={payload.current ? "var(--color-rank)" : "var(--background)"}
+        stroke="var(--color-rank)"
+        strokeWidth={1.25}
+      />
+      <circle
+        cx={cx}
+        cy={cy}
+        r={8}
+        fill="transparent"
+        className="cursor-pointer"
+        data-testid="team-rankings-rank-point"
+        data-period={payload.period}
+        onMouseEnter={() => onHover({ period: payload.period, x: cx, y: cy })}
+        onClick={() => onHover({ period: payload.period, x: cx, y: cy })}
+      />
+    </g>
+  )
 }
 
 /**
@@ -117,14 +171,20 @@ export function TeamRankingsChart({
 
   const hoveredPoint = hovered ? (points.find((point) => point.period === hovered.period) ?? null) : null
   const ratings = points.map((point) => point.rating)
+  const ranks = points.map((point) => point.rank)
   const min = Math.min(...ratings)
   const max = Math.max(...ratings)
+  const minRank = Math.min(...ranks)
+  const maxRank = Math.max(...ranks)
   // Site scores show one decimal (rating / 10). A tight domain repeats those
   // labels on a single-point or nearly flat line, so keep at least 8 rating
   // points of padding (0.8 on the displayed score).
   const pad = Math.max(8, (max - min) * 0.2)
+  const rankPad = Math.max(1, Math.round((maxRank - minRank) * 0.2) || 1)
   const savedPoints = points.filter((point) => !point.current)
   const saved = savedPoints.length
+  const single = points.length === 1
+  const showRankSeries = points.length > 1
   const savedLabel =
     saved === 0
       ? "Current ranking"
@@ -139,14 +199,41 @@ export function TeamRankingsChart({
           : saved === 1
             ? "1 saved period"
             : `${saved} saved periods`
+  const latest = points[points.length - 1]!
+  const heightClass = teamRankingsChartHeightClass(points.length, compact)
+
+  // One live point is a strip, not a plot. A chart beside the radar leaves a
+  // tall empty column under a single dot.
+  if (single) {
+    return (
+      <section
+        aria-label="Ranking progress"
+        className={compact ? "min-w-0 px-3 py-1.5" : "border-t px-4 py-2"}
+        data-testid="team-rankings-chart"
+        data-chart-size="single"
+        data-point-count={1}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Ranking progress
+          </h3>
+          <span className="text-xs tabular-nums text-muted-foreground">
+            Current ranking · {formatSiteRating(latest.rating)} · #{latest.rank}
+          </span>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section
       aria-label="Ranking progress"
-      className={compact ? "min-w-0 px-3 py-1.5" : "border-t px-4 py-3"}
+      className={compact ? "min-w-0 px-3 py-1" : "border-t px-4 py-2"}
       data-testid="team-rankings-chart"
+      data-chart-size="history"
+      data-point-count={points.length}
     >
-      <div className={`${compact ? "mb-0.5" : "mb-2"} flex flex-wrap items-baseline justify-between gap-2`}>
+      <div className={`${compact ? "mb-0" : "mb-1"} flex flex-wrap items-baseline justify-between gap-2`}>
         <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Ranking progress
         </h3>
@@ -154,6 +241,18 @@ export function TeamRankingsChart({
           {savedLabel}
         </span>
       </div>
+      {showRankSeries && (
+        <p className="mb-0.5 flex flex-wrap gap-x-3 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" />
+            Score
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+            Rank
+          </span>
+        </p>
+      )}
       <div
         ref={wrapRef}
         className="relative"
@@ -163,30 +262,57 @@ export function TeamRankingsChart({
           if (!(event.target as Element).classList?.contains("cursor-pointer")) setHovered(null)
         }}
       >
-        <ChartContainer config={chartConfig} className={`aspect-auto w-full ${compact ? "h-[150px]" : "h-[220px]"}`}>
-          <LineChart data={points} margin={{ top: compact ? 4 : 8, right: 12, left: 0, bottom: compact ? 0 : 4 }}>
-            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <ChartContainer config={chartConfig} className={`aspect-auto w-full ${heightClass}`}>
+          <LineChart
+            data={points}
+            margin={{
+              top: compact ? 2 : 4,
+              right: showRankSeries ? (compact ? 22 : 28) : 8,
+              left: 0,
+              bottom: single ? 0 : compact ? 0 : 2,
+            }}
+          >
+            {!single && <CartesianGrid vertical={false} strokeDasharray="3 3" />}
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10 }}
+              tick={single ? false : { fontSize: compact ? 9 : 10 }}
               tickLine={false}
               minTickGap={20}
               interval="preserveStartEnd"
+              hide={single}
             />
             <YAxis
+              yAxisId="rating"
               domain={[Math.max(0, min - pad), Math.min(RATING_MAX, max + pad)]}
-              tick={{ fontSize: 10 }}
-              tickCount={4}
+              tick={single ? false : { fontSize: compact ? 9 : 10 }}
+              tickCount={single ? 2 : 3}
               tickFormatter={(value: number) => formatSiteRating(value)}
-              width={36}
+              width={single ? 0 : 32}
               tickLine={false}
               axisLine={false}
+              hide={single}
             />
+            {showRankSeries && (
+              <YAxis
+                yAxisId="rank"
+                orientation="right"
+                reversed
+                domain={[Math.max(1, minRank - rankPad), maxRank + rankPad]}
+                tick={{ fontSize: compact ? 9 : 10 }}
+                tickCount={3}
+                tickFormatter={(value: number) => `#${Math.round(value)}`}
+                width={compact ? 28 : 32}
+                tickLine={false}
+                axisLine={false}
+                allowDecimals={false}
+              />
+            )}
             <Line
+              yAxisId="rating"
               type="monotone"
               dataKey="rating"
               stroke="var(--color-rating)"
-              strokeWidth={2}
+              strokeWidth={compact ? 1.5 : 2}
               isAnimationActive={false}
               activeDot={false}
               dot={(props: { cx?: number; cy?: number; index?: number; payload?: TeamRankingsChartPoint }) => {
@@ -198,7 +324,7 @@ export function TeamRankingsChart({
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={active ? 5 : 3.5}
+                      r={active ? (compact ? 3.5 : 4.5) : compact ? 2.5 : 3}
                       fill={payload.current ? "var(--color-rating)" : "var(--background)"}
                       stroke="var(--color-rating)"
                       strokeWidth={1.5}
@@ -206,7 +332,7 @@ export function TeamRankingsChart({
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={10}
+                      r={8}
                       fill="transparent"
                       className="cursor-pointer"
                       data-testid="team-rankings-point"
@@ -218,6 +344,26 @@ export function TeamRankingsChart({
                 )
               }}
             />
+            {showRankSeries && (
+              <Line
+                yAxisId="rank"
+                type="monotone"
+                dataKey="rank"
+                stroke="var(--color-rank)"
+                strokeWidth={compact ? 1.25 : 1.5}
+                strokeDasharray="4 3"
+                isAnimationActive={false}
+                activeDot={false}
+                dot={(props: { cx?: number; cy?: number; index?: number; payload?: TeamRankingsChartPoint }) => (
+                  <RankDot
+                    {...props}
+                    hovered={hovered}
+                    compact={compact}
+                    onHover={setHovered}
+                  />
+                )}
+              />
+            )}
           </LineChart>
         </ChartContainer>
         {hovered && hoveredPoint && (
