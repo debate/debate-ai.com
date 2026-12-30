@@ -6,7 +6,9 @@
  * `elo_monthly_snapshots` holds one row per period and dataset. New saves
  * use an ISO week key (`2026-W51`); older `YYYY-MM` rows still read. The
  * daily rankings cron calls {@link runWeeklyEloSnapshot}; its first run of a
- * new ISO week scrapes the live ratings and saves them. The insert is
+ * new ISO week scrapes the live ratings and saves them. A history request
+ * also saves the current week for that dataset when the cron has not yet
+ * run ({@link ensureCurrentWeekDatasetSnapshot}). The insert is
  * `INSERT OR IGNORE` on the period's primary key, so a week already saved —
  * every past week — is never overwritten, even by a re-run or a second
  * isolate. The table name is unchanged so the existing D1 table keeps
@@ -148,6 +150,57 @@ export async function runWeeklyEloSnapshot(
   return { month, saved, failed };
 }
 
+/** In-flight lazy saves, so two team-page loads of the same week share one scrape. */
+const inflightWeekSaves = new Map<string, Promise<void>>();
+
+/**
+ * Saves this ISO week's rating and rank for one dataset when that week is
+ * still missing. Team and school pages call this through
+ * `/api/rankings/elo-history`, so a week is recorded even when the daily
+ * cron has not run. A week already saved is left alone.
+ */
+export async function ensureCurrentWeekDatasetSnapshot(
+  db: Database,
+  dataset: RankingDatasetId,
+  source: EloSnapshotSource = defaultEloSnapshotSource,
+  now: number = nowSeconds(),
+): Promise<void> {
+  await ensureTables(db);
+  const month = eloSnapshotWeek(now);
+  const key = `${month}:${dataset}`;
+  const pending = inflightWeekSaves.get(key);
+  if (pending) {
+    await pending;
+    return;
+  }
+  const work = (async () => {
+    const [row] = (await db.all(
+      sql`SELECT dataset FROM elo_monthly_snapshots WHERE month = ${month} AND dataset = ${dataset} LIMIT 1`,
+    )) as { dataset: string }[];
+    if (row) return;
+    const teams = buildEloSnapshot(await source(dataset));
+    const count = Object.keys(teams).length;
+    if (count === 0) return;
+    await db.run(
+      sql`INSERT OR IGNORE INTO elo_monthly_snapshots (month, dataset, captured_at, teams, body)
+          VALUES (${month}, ${dataset}, ${now}, ${count}, ${JSON.stringify(teams)})`,
+    );
+    await db.run(
+      sql`INSERT INTO scraper_log (job, ran_at, detail) VALUES (${ELO_SNAPSHOT_JOB}, ${now}, ${JSON.stringify({
+        month,
+        saved: [{ dataset, teams: count }],
+        failed: [],
+        via: "history",
+      })})`,
+    );
+    monthsCache.delete(dataset);
+  })().finally(() => {
+    inflightWeekSaves.delete(key);
+  });
+  inflightWeekSaves.set(key, work);
+  await work;
+}
+
 /** Saved periods per dataset, kept per isolate: a week never changes once saved. */
 const monthsCache = new Map<RankingDatasetId, { at: number; months: Promise<{ month: string; teams: EloSnapshotTeams }[]> }>();
 
@@ -190,4 +243,5 @@ export async function readEloHistory(
 /** Drops the per-isolate cache (tests). */
 export function clearEloHistoryMonthsCache(): void {
   monthsCache.clear();
+  inflightWeekSaves.clear();
 }

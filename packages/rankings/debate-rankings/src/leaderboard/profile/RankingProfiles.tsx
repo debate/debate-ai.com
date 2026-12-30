@@ -395,7 +395,7 @@ function TeamRecordCard({
       </div>
       {/* The rating model's per-argument splits (aff vs CP/DA, K, T; neg CP/DA, K, T)
           have no data source yet, so the band stays hidden until they do. */}
-      <div className="grid border-t md:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid items-start border-t md:grid-cols-[minmax(0,1fr)_auto]">
         {/* Saved weekly snapshots plus the live ranking; hover a point for week, score and rank. */}
         <TeamRankingsChart
           compact

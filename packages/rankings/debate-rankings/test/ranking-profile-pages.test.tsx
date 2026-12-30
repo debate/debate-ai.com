@@ -396,6 +396,7 @@ describe("TeamProfilePage", () => {
     const emptyHistory = view.container.querySelector('[data-testid="team-rankings-chart"]');
     expect(emptyHistory).not.toBeNull();
     expect(emptyHistory?.textContent).toContain("Current ranking");
+    expect(emptyHistory?.getAttribute("data-chart-size")).toBe("single");
     expect(view.container.querySelector('[data-testid="elo-sparkline"]')).toBeNull();
     await view.unmount();
 
@@ -416,6 +417,7 @@ describe("TeamProfilePage", () => {
     expect(eloMock.mock.calls.at(-1)?.[0]).toBe("/api/rankings/elo-history?dataset=hspf&teams=harker-kim-lee");
     const chart = view.container.querySelector('[data-testid="team-rankings-chart"]');
     expect(chart?.textContent).toContain("2 saved weeks");
+    expect(chart?.getAttribute("data-chart-size")).toBe("history");
   });
 
   it("keeps the team page up when the rankings history request fails", async () => {
