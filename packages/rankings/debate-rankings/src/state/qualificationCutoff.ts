@@ -3,7 +3,8 @@
  * tab — advances idea #1's ("CX NDCA Standings") remaining follow-up in
  * `TODO.md`'s Product Feature Ideas list: a "who's currently qualified"
  * view using the already-existing `ndca-standings.ts#getQualifiedTeams`
- * helper, which previously had no UI ever calling it. Mirrors
+ * helper, shown by `QualificationCutoffForm` and the standings table on
+ * Coaching → Tournament results. Mirrors
  * `qualificationPointsTable.ts`'s get/save/reset shape exactly, kept as
  * its own storage key/module since a cutoff is a separate concern from the
  * point weights (a team can want one without the other).
@@ -11,7 +12,7 @@
  * @module state/qualificationCutoff
  */
 
-import type { QualificationOptions } from "../sync/ndca-standings";
+import { getQualifiedTeams, type QualificationOptions, type RankedTeamStanding } from "../sync/ndca-standings";
 
 const STORAGE_KEY = "qualificationCutoff";
 
@@ -77,12 +78,58 @@ export function toQualificationOptions(cutoff: QualificationCutoffSettings): Qua
   return options;
 }
 
+/**
+ * Where a team stands against the cutoff. `tied`: outside the field, but level
+ * on points with the last team in it, so only the cap decides. `unscored`: no
+ * result of theirs has points yet.
+ */
+export type QualificationStatus = "qualified" | "tied" | "out" | "unscored";
+
+/**
+ * Each team's {@link QualificationStatus}, by team id. Teams with nothing
+ * scored are left out of the field first, so they can't fill a place in it.
+ */
+export function getQualificationStatuses(
+  standings: RankedTeamStanding[],
+  cutoff: QualificationCutoffSettings,
+): Map<string, QualificationStatus> {
+  const scored = standings.filter((standing) => standing.tournamentsCounted > 0);
+  const qualified = getQualifiedTeams(scored, toQualificationOptions(cutoff));
+  const qualifiedIds = new Set(qualified.map((standing) => standing.teamId));
+  const lastPoints = qualified.at(-1)?.totalPoints;
+  return new Map(
+    standings.map((standing): [string, QualificationStatus] => {
+      if (standing.tournamentsCounted === 0) return [standing.teamId, "unscored"];
+      if (qualifiedIds.has(standing.teamId)) return [standing.teamId, "qualified"];
+      return [standing.teamId, standing.totalPoints === lastPoints ? "tied" : "out"];
+    }),
+  );
+}
+
+/**
+ * Reads the cutoff form's two fields; a blank one leaves that half unset.
+ * Returns an `error` to show when a field can't be used.
+ */
+export function parseQualificationCutoffInput(
+  minPoints: string,
+  maxQualifiers: string,
+): { cutoff: QualificationCutoffSettings } | { error: string } {
+  const min = minPoints.trim() === "" ? null : Number(minPoints);
+  const max = maxQualifiers.trim() === "" ? null : Number(maxQualifiers);
+  if (min !== null && !(Number.isFinite(min) && min >= 0)) return { error: "Minimum points must be 0 or more." };
+  if (max !== null && !(Number.isSafeInteger(max) && max >= 1)) {
+    return { error: "Number of teams must be a whole number, 1 or more." };
+  }
+  if (min === null && max === null) return { error: "Enter minimum points, a number of teams, or both." };
+  return { cutoff: { minPoints: min, maxQualifiers: max } };
+}
+
 // --- Account sync (packages/platform/debate-help-docs/content/docs/features/team-collaboration#team-rankings.mdx's "Standings data...
 // is stored in localStorage only" Known gap) ------------------------------
 //
 // Pure validation/serialization helpers shared by the `/api/settings`
 // D1-backed route (`apps/debate-ai.com`) and
-// `hooks/useStandingsAccountSync.ts`, mirroring
+// `state/qualificationCutoffAccount.ts`, mirroring
 // `qualificationPointsTable.ts`'s sync helpers exactly. `null` means "no
 // cutoff saved to the account", the same "not configured" semantics
 // `DEFAULT_QUALIFICATION_CUTOFF` already uses for a signed-out browser.

@@ -112,7 +112,7 @@ describe("while the account is loading", () => {
       await type(field.querySelector("input")!, value);
     }
     await act(async () => {
-      c.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      c.querySelector('form[aria-label="Log a result"]')!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     const [logged] = localIds();
     expect(logged).toContain("Greenhill");

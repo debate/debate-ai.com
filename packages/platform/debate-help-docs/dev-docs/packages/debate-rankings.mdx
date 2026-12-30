@@ -131,7 +131,20 @@ championship archives do not carry entries, school counts or prelim wins, so app
 there would invent scores. Season aggregation is unchanged (every scored result, or an explicit
 best-N cap). The older illustrative `QualificationPointsTable` is used only when a caller passes
 `pointsTable`.
-Known gaps: DTM and PWM intermediate tiers are unpublished; doubles and triples have no published
+
+The team table's **Qualifies** column comes from `getQualificationStatuses`
+(`state/qualificationCutoff.ts`), shown once a cutoff is set in `QualificationCutoffForm`.
+`state/qualificationCutoffAccount.ts` keeps the cutoff in `user_settings.qualification_cutoff` through
+`GET` / `PUT /api/settings`, by the rules of `myRankedTeamsAccount.ts`: a change the account hasn't
+confirmed waits in `qualificationCutoff:pendingAccountChange`, filed by account, with the values it
+replaces (`replaces`). The next load sends it only if the account still holds one of those; anything else
+was saved on another device and stands. One set while signed out is sent only to an account without a
+cutoff. Until December 30, 2026 the column, the API field and the client existed, but no page used them.
+Tests: `test/standings/qualification-cutoff.test.tsx`. The matching `qualification_points_table` column
+still has no page: the published formula replaced that table.
+
+Known gaps: one cutoff covers high school and college teams together, and a cutoff changed in another tab
+or device shows on the next page load, not live. DTM and PWM intermediate tiers are unpublished; doubles and triples have no published
 ESM; team ids are free text, not linked to ranked teams; `/rank` school strength still uses
 championship finish weights. For account sync: a result removed while signed out comes back if the
 account has it; one removed elsewhere goes away on the next page load, not live; results left in a
