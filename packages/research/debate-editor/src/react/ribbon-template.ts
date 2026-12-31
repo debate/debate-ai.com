@@ -404,8 +404,8 @@ const CLIPBOARD_GROUP = group(
  * / Save / Save as / Autosave) left the strip too; those commands
  * stay on the File menu and keyboard shortcuts.
  */
-const [COMMENTS_GROUP, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
-const [STYLES_GROUP, DOCUMENT_GROUP] = FORMAT_GROUPS;
+const [, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
+const [, DOCUMENT_GROUP] = FORMAT_GROUPS;
 const HOME_EXTRA_GROUPS = [
   CLIPBOARD_GROUP,
   DOCUMENT_GROUP,
