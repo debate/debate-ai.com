@@ -220,6 +220,24 @@ const INSERT_GROUPS = [
         "ribbon-doc-ops-btn ribbon-cmd-btn",
       ),
       `</div>`,
+      // Show/hide comments and Ask AI used to sit on More. They stay
+      // in the same Comments group now that the ribbon has no More tab.
+      `<div id="comments-view-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comment view">`,
+      cmd(
+        "comments-toggle-btn",
+        "comments",
+        "Comments",
+        'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "ask-ai-btn",
+        "ai",
+        "Ask AI",
+        'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
     ].join(""),
   ),
   group(
@@ -294,29 +312,6 @@ const FORMAT_GROUPS = [
     ].join(""),
   ),
 ];
-
-/** Comment controls Debate already reaches from its Windows / Warrants menus. */
-const COMMENTS_MORE_GROUP = group(
-  "Comments",
-  [
-    `<div id="comments-view-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comment view">`,
-    cmd(
-      "comments-toggle-btn",
-      "comments",
-      "Comments",
-      'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
-      "ribbon-doc-ops-btn ribbon-cmd-btn",
-    ),
-    cmd(
-      "ask-ai-btn",
-      "ai",
-      "Ask AI",
-      'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
-      "ribbon-doc-ops-btn ribbon-cmd-btn",
-    ),
-    `</div>`,
-  ].join(""),
-);
 
 const SPEECH_GROUPS = [
   group(
@@ -416,6 +411,7 @@ const HOME_EXTRA_GROUPS = [
   COMMENTS_GROUP,
   DOCUMENT_GROUP,
   NUMBERING_GROUP,
+  STYLES_GROUP,
   ...VIEW_GROUPS,
   COMMENTS_MORE_GROUP,
   STYLES_GROUP,
@@ -537,8 +533,8 @@ const HOME_PANEL = tabPanel(
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
   <div id="ribbon-tabbar" class="ribbon-tabbar">
-    <div id="ribbon-command-menus" class="ribbon-command-menus"></div>
     <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon">${tabButtons()}</div>
+    <div id="ribbon-command-menus" class="ribbon-command-menus"></div>
     <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
   <div id="ribbon-strip" class="ribbon-strip">

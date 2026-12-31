@@ -46,15 +46,18 @@ doesn't have: the React shell, menu bar, sync clients). See the README's
   new element in upstream's `index.html` must be copied into
   `react/ribbon-template.ts`; `test/engine-boot.test.ts` catches it and also
   checks every toolbar button is wired.
-- The toolbar is a Word-style ribbon (tabs Debate / Standard / More).
-  Debate is one row of groups: Paperless, then one Main group that holds
-  Paste, Formatting, Advanced, and File Search. Standard is its own tab
-  and starts on Georgia and 11. Glyphs come from `@debate-ai/icons/editor`;
-  flyouts call existing `runRibbon` commands. Undo / Redo sit on Debate
-  after Main. The File strip group (Open, New, Save, Save as, Autosave)
-  left the ribbon; those commands stay on the File menu. Quick Cards
-  left the More strip. Commands without a ribbon button belong in the
-  dropdown `MenuBar` above it. Send / Receive stay just under the Tools menu.
+- The toolbar is a Word-style ribbon (tabs Debate / Standard) that
+  sits before the File menu. Debate is one row of groups: Paperless,
+  then one Main group that holds Paste, Formatting, Advanced, and File
+  Search. Standard is its own tab and starts on Georgia and 11. Glyphs
+  come from `@debate-ai/icons/editor`; flyouts call existing `runRibbon`
+  commands. Undo / Redo sit on Debate after Main. Speech (New speech
+  document, Speech document, Send to speech at cursor, Send to speech
+  at end, Dropzone) sits at the end of Debate after Reading. The File
+  strip group (Open, New, Save, Save as, Autosave) left the ribbon;
+  those commands stay on the File menu. Quick Cards left the strip.
+  Commands without a ribbon button belong in the dropdown `MenuBar`.
+  Send / Receive stay just under the Tools menu.
 
 ## What must not regress
 

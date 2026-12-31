@@ -63,6 +63,18 @@ describe("Word-style ribbon tabs", () => {
     expect([...(header?.children ?? [])].map((el) => el.id)).toEqual(["ribbon-tabbar", "ribbon-strip"]);
   });
 
+  it("puts Debate and Standard before the File menu dropdown", () => {
+    const tabbar = ribbon().querySelector("#ribbon-tabbar")!;
+    expect([...tabbar.children].map((el) => el.id)).toEqual([
+      "ribbon-tabs",
+      "ribbon-command-menus",
+      "ribbon-pairing-dock",
+    ]);
+    const tabs = tabbar.querySelector("#ribbon-tabs")!;
+    const menus = tabbar.querySelector("#ribbon-command-menus")!;
+    expect(tabs.compareDocumentPosition(menus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("pages panels into tabpanels that stay in the DOM when hidden", () => {
     const host = ribbon();
     const panels = [...host.querySelectorAll<HTMLElement>("#ribbon-strip [role='tabpanel'][data-ribbon-panel]")];
@@ -78,10 +90,14 @@ describe("Word-style ribbon tabs", () => {
     document.body.appendChild(host);
     initRibbonTabs(host);
     selectRibbonTab("standard", host);
+    const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
     const standard = host.querySelector<HTMLElement>("[data-ribbon-panel='standard']")!;
     const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
     expect(standard.hasAttribute("hidden")).toBe(false);
     expect(home.hasAttribute("hidden")).toBe(true);
+    expect(home.querySelector("#undo-btn")).not.toBeNull();
+    expect(home.querySelector("#style-pocket-btn")).not.toBeNull();
+    expect(home.querySelector("#qc-add-btn")).toBeNull();
     expect(standard.querySelector("#font-family-select")).not.toBeNull();
     expect(home.querySelector("#undo-btn")).not.toBeNull();
     selectRibbonTab("home", host);
@@ -292,6 +308,7 @@ describe("icon-only command buttons", () => {
       "Comments",
       "Document",
       "Numbering",
+      "Styles",
       "Reading",
       "Comments",
       "Styles",
@@ -483,6 +500,8 @@ describe("Word-style ribbon stylesheet", () => {
     expect(css).not.toMatch(/\.dec-menubar-file[^{]*\{[^}]*background:\s*var\(--primary\)/);
     expect(css).not.toMatch(/border-bottom-color:\s*var\(--primary\)/);
     expect(css).toMatch(/\.ribbon-tabs\s*\{[^}]*background:\s*var\(--muted\)/);
+    expect(css).toMatch(/\.ribbon-tabs\s*\{[^}]*flex:\s*0 0 auto/);
+    expect(css).toMatch(/\.ribbon-tabs\s*\{[^}]*min-width:\s*max-content/);
     expect(css).toMatch(/\.ribbon-cmd-btn[^{]*:hover[^{]*\{[^}]*background:\s*var\(--accent\)/);
     expect(css).not.toMatch(/#2b579a/);
     expect(css).not.toMatch(/#f3f3f3/);
