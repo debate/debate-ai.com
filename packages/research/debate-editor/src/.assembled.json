@@ -345,7 +345,6 @@
     "editor/ribbon-groups.ts": "da2d732a50728cbe60dc4a814d361fd0ece3d8b9917f27be8fabc0bb286831d7",
     "editor/ribbon-lucide-icons.ts": "9dbd2fc53626425ddc273e20f630499bbb7032c5ff8c0033f9600d6c401f85f6",
     "editor/ribbon-menus.ts": "c98e67b1f62840109a874b758e4305bde44ef7fd842d4e735b9c0c843d31a4c6",
-    "editor/ribbon-pairing-dock.ts": "ec12df107c9f74446211034db23af16439923c8abe3a0333b72a3694104ca067",
     "editor/ribbon-shadcn.css": "a080db8c8bf6e5cfa8f9f26c4b488d3902c6b0044bf384d343897d724c003c64",
     "editor/ribbon-tabs.ts": "0ed218b28c86f216995c173b1bd1e5bf953b771105f25bb40d9e385875d66214",
     "editor/ribbon-tooltips.ts": "3860e6e95a080dad9717d2a95ff49c8039cc474f678f9c82411fea44431e0e4c",

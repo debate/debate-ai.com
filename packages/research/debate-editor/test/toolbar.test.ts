@@ -65,7 +65,6 @@ describe("Word-style ribbon tabs", () => {
     expect([...tabbar.children].map((el) => el.id)).toEqual([
       "ribbon-tabs",
       "ribbon-command-menus",
-      "ribbon-pairing-dock",
     ]);
     const tabs = tabbar.querySelector("#ribbon-tabs")!;
     const menus = tabbar.querySelector("#ribbon-command-menus")!;
@@ -124,15 +123,6 @@ describe("toolbar strip", () => {
     ]) {
       expect(strip.querySelector(`#${id}`), `#${id} is missing from the strip`).not.toBeNull();
     }
-  });
-
-  it("docks Send/Receive on the ribbon tab bar, just under the Tools menu", () => {
-    const host = ribbon();
-    const dock = host.querySelector("#ribbon-pairing-dock");
-    expect(dock?.closest("#ribbon-tabbar")).not.toBeNull();
-    expect(dock?.closest("#ribbon-strip")).toBeNull();
-    expect(dock?.closest("[data-ribbon-panel]")).toBeNull();
-    expect(host.querySelector("#ribbon-strip #ribbon-pairing-dock")).toBeNull();
   });
 
   it("leaves the File group and its five buttons off the ribbon", () => {
@@ -374,7 +364,6 @@ describe("Word-style ribbon stylesheet", () => {
     expect(css).toMatch(/\.ribbon-file-search-btn\[[^{]*\{[^}]*border:\s*0/);
     expect(css).not.toMatch(/\.ribbon-file-search \.ribbon-cmd-btn\[[^{]*\{[^}]*min-width:\s*7\.25rem/);
     expect(css).toMatch(/\.ribbon-split-stack\s*\{[^}]*flex-direction:\s*column/);
-    expect(css).toMatch(/\.ribbon-pairing-dock\s*\{/);
     expect(css).toMatch(/\.ribbon-flyout\s*\{/);
     expect(css).toMatch(/\.ribbon-verbatim-icon\s*\{/);
     expect(css).toMatch(/\.ribbon-command-menus button\s*\{[^}]*width:\s*auto/);

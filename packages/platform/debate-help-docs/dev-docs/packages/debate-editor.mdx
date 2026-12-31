@@ -262,15 +262,14 @@ The product embed is one toolbar when `showToolbar` is on:
    shortcuts. Quick Cards left the strip; those commands stay on
    the Card menu.
    flyouts (`overlay/editor/ribbon-menus.ts`) call existing `runRibbon`
-   commands. Send / Receive sit on the tab bar (`#ribbon-pairing-dock`), just
-   under the Tools menu. The strip omits Debate Timer and flashcard buttons;
-   those commands stay on the menu bar (`timerToggleVisible`,
-   `createFlashcard`, `manageFlashcards`). `#timer-panel` remains in the
-   strip so the timer UI can still open. Tab panels stay in the DOM (`hidden`
-   only) so engine `getElementById` wiring is unchanged. Source: `overlay/react/ribbon-template.ts`,
-   `overlay/editor/ribbon-tabs.ts`, `overlay/editor/ribbon-lucide-icons.ts`,
-   `overlay/editor/ribbon-shadcn.css`, `overlay/editor/ribbon-pairing-dock.ts`,
-   `overlay/editor/ribbon-menus.ts`, `overlay/editor/ribbon-verbatim-icons.ts`.
+    commands. The strip omits Debate Timer and flashcard buttons;
+    those commands stay on the menu bar (`timerToggleVisible`,
+    `createFlashcard`, `manageFlashcards`). `#timer-panel` remains in the
+    strip so the timer UI can still open. Tab panels stay in the DOM (`hidden`
+    only) so engine `getElementById` wiring is unchanged. Source: `overlay/react/ribbon-template.ts`,
+    `overlay/editor/ribbon-tabs.ts`, `overlay/editor/ribbon-lucide-icons.ts`,
+    `overlay/editor/ribbon-shadcn.css`,
+    `overlay/editor/ribbon-menus.ts`, `overlay/editor/ribbon-verbatim-icons.ts`.
    Ribbon chrome, including the File menu, uses the host shadcn theme tokens
    (`--muted`, `--border`, `--primary`, `--background`) so a preset or custom
    appearance theme paints the editor the same way it paints the rest of the

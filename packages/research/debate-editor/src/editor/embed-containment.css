@@ -93,27 +93,3 @@ html:not(:has(.dec-cardmirror-embed)) body > [class^="pmd-"],
 html:not(:has(.dec-cardmirror-embed)) body > [class*=" pmd-"] {
   display: none !important;
 }
-
-/* Send / Receive pills docked in `#ribbon-pairing-dock` on the ribbon tab
- * bar, just under the Tools menu (moved from the bottom-left `.pmd-pill-tray`
- * by `installRibbonPairingDock`). Sized to the tab row; popups drop down. */
-#ribbon .ribbon-pairing-dock > .pmd-pill {
-  position: relative;
-}
-#ribbon .ribbon-pairing-dock > .pmd-pill > .pmd-pill-bar {
-  height: 26px;
-  padding: 0 0.45rem;
-  font-size: 0.6875rem;
-  box-shadow: none;
-}
-#ribbon .ribbon-pairing-dock > .pmd-pill > .pmd-pill-bar .pmd-pill-icon > .pmd-icon {
-  font-size: 13px;
-}
-#ribbon .ribbon-pairing-dock > .pmd-pill > .pmd-pill-popup {
-  top: calc(100% + var(--pmd-pill-popup-gap, 8px));
-  bottom: auto;
-  left: auto;
-  right: 0;
-  width: min(420px, calc(100vw - 16px));
-  max-width: calc(100vw - 16px);
-}

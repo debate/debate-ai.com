@@ -37,8 +37,7 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * glyphs in `@debate-ai/icons/editor`. Standard is its own tab: family
  * and size, indent, and numbering; Bold / Italic / Underline, highlight,
  * font color, spacing, align, and bullets; then Font / Paragraph / Page /
- * Style as a 2×2 block. Undo / Redo sit on Debate after Main. Send / Receive
- * sit on that tab bar (`#ribbon-pairing-dock`), just under the Tools menu.
+ * Style as a 2×2 block. Undo / Redo sit on Debate after Main.
  * Every control keeps its stable DOM id so
  * the engine's wiring is unchanged; inactive tabpanels stay in the
  * document and are only `hidden`. The React shell (`DebateEditor.tsx`)
@@ -461,7 +460,6 @@ const RIBBON_MARKUP = `
   <div id="ribbon-tabbar" class="ribbon-tabbar">
     <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon">${tabButtons()}</div>
     <div id="ribbon-command-menus" class="ribbon-command-menus"></div>
-    <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
   <div id="ribbon-strip" class="ribbon-strip">
   <div class="ribbon-tab-panels">

@@ -164,8 +164,6 @@ async function boot(): Promise<void> {
   engineModule = await import('../editor/index.js');
   const { installRibbonTooltips } = await import('./RibbonTooltips.js');
   installRibbonTooltips();
-  const { installRibbonPairingDock } = await import('../editor/ribbon-pairing-dock.js');
-  installRibbonPairingDock();
   const { installRibbonMenus } = await import('../editor/ribbon-menus.js');
   installRibbonMenus(el);
   bridgeModule = await import('./html-bridge.js');

@@ -26,9 +26,8 @@
  * hover actions' reader (same voice and speed as a card's Read aloud), and
  * turns into "Stop reading document" while it runs.
  *
- * Send / Receive card-sharing pills live on the ribbon tab bar
- * (`#ribbon-pairing-dock`, wired by `installRibbonPairingDock` in
- * `singleton.ts`) and sit just under the Tools trigger, not in this bar.
+ * The toolbar strip sits below this menu bar, and
+ * Send / Receive card-sharing lives in the dropdown submenus instead.
  *
  * The strip is a Radix/shadcn Menubar rather than a row of independent
  * dropdowns: with one menu open, pointing at another trigger switches to it,
