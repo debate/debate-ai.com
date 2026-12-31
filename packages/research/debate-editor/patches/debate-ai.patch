@@ -7221,7 +7221,7 @@ index cbf4cb0..e4c9c35 100644
      copyBtn.type = 'button';
      copyBtn.className = 'pmd-settings-btn';
 diff --git a/src/editor/style.css b/src/editor/style.css
-index 09c1c07..16201dd 100644
+index 09c1c07..fe67e49 100644
 --- a/src/editor/style.css
 +++ b/src/editor/style.css
 @@ -527,15 +527,68 @@
@@ -7430,6 +7430,12 @@ index 09c1c07..16201dd 100644
 +  --pmd-c-surface-alt: var(--secondary);
    --pmd-c-overlay: rgba(0, 0, 0, 0.55);
 +  --pmd-c-scroll-shadow: rgba(0, 0, 0, 0.5);
++
++  /* Borders & dividers */
++  --pmd-c-border: var(--border);
++  --pmd-c-border-soft: var(--border);
++  --pmd-c-divider: var(--border);
++  --pmd-c-divider-faint: var(--border);
  
 -  /* Borders & dividers — slightly lighter than surface so they
 -     register as edges against the dark backgrounds. */
@@ -7446,12 +7452,6 @@ index 09c1c07..16201dd 100644
 -  --pmd-c-text-muted: #9a9a9a;
 -  --pmd-c-text-faint: #7a7a7a;
 -  --pmd-c-text-on-accent: #fff;
-+  /* Borders & dividers */
-+  --pmd-c-border: var(--border);
-+  --pmd-c-border-soft: var(--border);
-+  --pmd-c-divider: var(--border);
-+  --pmd-c-divider-faint: var(--border);
-+
 +  /* Text */
 +  --pmd-c-text: var(--foreground);
 +  --pmd-c-text-strong: var(--foreground);
@@ -7582,7 +7582,7 @@ index 09c1c07..16201dd 100644
    /* The top padding is the title strip's band; the controls sit below. */
    padding: var(--titlebar-h) 0.5rem 0;
    /* Above editor-surface decorations (.pmd-editor-pickup-highlight z=90
-@@ -1322,10 +1391,82 @@ html:has(body.pmd-speech-banner-visible) {
+@@ -1322,10 +1391,60 @@ html:has(body.pmd-speech-banner-visible) {
    font-size: 0.85rem;
  }
  
@@ -7633,28 +7633,6 @@ index 09c1c07..16201dd 100644
 +.ribbon-strip:not(.pmd-ribbon-scrollable) {
 +  scrollbar-width: none;
 +}
-+/* "There's more this way" — a shadow at each end that the strip can
-+   still scroll toward. The classic four-layer background trick: the two
-+   `local` cover layers are painted in the ribbon's own surface color and
-+   scroll WITH the content, so at scroll-left = 0 the left cover sits over
-+   the left shadow and hides it; scroll right and the cover slides away,
-+   revealing the shadow. The `scroll` shadow layers stay pinned to the
-+   viewport edges. Needed because the 6px scrollbar above is easy to miss
-+   (and is an invisible overlay bar on macOS / touch devices), and a
-+   toolbar that silently hides half its buttons is exactly what this
-+   replaced. */
-+.ribbon-strip.pmd-ribbon-scrollable {
-+  background-image:
-+    linear-gradient(to right, var(--pmd-c-surface), transparent),
-+    linear-gradient(to left, var(--pmd-c-surface), transparent),
-+    linear-gradient(to right, var(--pmd-c-scroll-shadow), transparent),
-+    linear-gradient(to left, var(--pmd-c-scroll-shadow), transparent);
-+  background-position: left center, right center, left center, right center;
-+  background-repeat: no-repeat;
-+  background-size: 2rem 100%, 2rem 100%, 1rem 100%, 1rem 100%;
-+  background-attachment: local, local, scroll, scroll;
-+}
-+
  .ribbon-section {
    display: flex;
    align-items: center;
@@ -7665,7 +7643,7 @@ index 09c1c07..16201dd 100644
  }
  
  /* The app's own title strip, in place of the system title bar
-@@ -1443,7 +1584,11 @@ html:has(body.pmd-speech-banner-visible) {
+@@ -1443,7 +1562,11 @@ html:has(body.pmd-speech-banner-visible) {
  }
  
  .ribbon-left { flex: 0 0 auto; }
@@ -7678,7 +7656,7 @@ index 09c1c07..16201dd 100644
  .ribbon-right { flex: 0 0 auto; }
  
  /* Round Mode toggle: one more button in the right-hand grid, in a column
-@@ -1507,11 +1652,12 @@ html:has(body.pmd-speech-banner-visible) {
+@@ -1507,11 +1630,12 @@ html:has(body.pmd-speech-banner-visible) {
    background: var(--pmd-c-hover);
  }
  
@@ -7696,7 +7674,7 @@ index 09c1c07..16201dd 100644
  .ribbon-right-grid {
    display: grid;
    grid-template-columns: repeat(2, auto);
-@@ -1683,13 +1829,14 @@ body:not(.pmd-multi-doc):not(.pmd-multi-window) #speech-stack { display: none; }
+@@ -1683,13 +1807,14 @@ body:not(.pmd-multi-doc):not(.pmd-multi-window) #speech-stack { display: none; }
    margin-left: 0.2rem;
  }
  
@@ -7718,7 +7696,7 @@ index 09c1c07..16201dd 100644
  .pmd-doc-name-chip {
    display: inline-flex;
    align-items: center;
-@@ -1710,9 +1857,8 @@ body:not(.pmd-multi-doc):not(.pmd-multi-window) #speech-stack { display: none; }
+@@ -1710,9 +1835,8 @@ body:not(.pmd-multi-doc):not(.pmd-multi-window) #speech-stack { display: none; }
  }
  /* Visibility cascade:
     - Off by default — the setting class on <html> is absent, so this
@@ -7730,7 +7708,7 @@ index 09c1c07..16201dd 100644
     - On + no filename (untitled / fresh doc) — JS sets [hidden].
     - On + filename + multi-pane — the body class hides it because
       each per-pane chip already shows the slot's filename.
-@@ -2407,6 +2553,50 @@ html.pmd-numbering-hidden #numbering-panel {
+@@ -2407,6 +2531,50 @@ html.pmd-numbering-hidden #numbering-panel {
    flex-direction: column;
  }
  
@@ -7781,7 +7759,7 @@ index 09c1c07..16201dd 100644
  /* Single-doc layout: `#app` is a bounded scroller pinned to the
     chrome-clipped viewport rectangle, with the editor scrolling
     *inside* it. Scrolling `#app` rather than `body` keeps the
-@@ -2629,7 +2819,9 @@ body:not(.pmd-multi-doc) #app {
+@@ -2629,7 +2797,9 @@ body:not(.pmd-multi-doc) #app {
    zoom: var(--editor-zoom, 1);
  }
  
@@ -7792,7 +7770,7 @@ index 09c1c07..16201dd 100644
    background: var(--pmd-c-surface-alt);
    padding: 0.1rem 0.3rem;
    border-radius: 3px;
-@@ -2657,7 +2849,7 @@ code {
+@@ -2657,7 +2827,7 @@ code {
    /* auto = the font's own underline weight; a pt length when the
       user sets Underline thickness in Appearance. */
    --pmd-underline-size: auto;
@@ -7801,7 +7779,7 @@ index 09c1c07..16201dd 100644
  
    /* Per-paragraph-type line-height multipliers, updated at runtime
       from the Line spacing settings (see index.ts). Body
-@@ -3109,6 +3301,20 @@ code {
+@@ -3109,6 +3279,20 @@ code {
    text-align: var(--pmd-align-cite, start);
  }
  
@@ -7822,7 +7800,7 @@ index 09c1c07..16201dd 100644
  /* Accessibility → Maximum text width: cap + center the content column.
     The var only exists when the setting is on; `none` is the everyday
     value, and `margin-inline: auto` is inert while the column fills
-@@ -3679,7 +3885,7 @@ code {
+@@ -3679,7 +3863,7 @@ code {
     change the glyph. A ligature wholly inside one uniform decoration also
     un-ligates, since CSS targets the whole span, not just its edges.) */
  .pmd-highlight,
@@ -7831,7 +7809,7 @@ index 09c1c07..16201dd 100644
  .pmd-underline,
  .pmd-emphasis {
    font-variant-ligatures: none;
-@@ -5615,22 +5821,36 @@ body.pmd-nav-resize-active {
+@@ -5615,22 +5799,36 @@ body.pmd-nav-resize-active {
  
  .pmd-nav-level-group {
    display: flex;
@@ -7874,7 +7852,7 @@ index 09c1c07..16201dd 100644
  }
  
  .pmd-nav-level-btn:hover {
-@@ -5657,24 +5877,33 @@ body.pmd-nav-resize-active {
+@@ -5657,24 +5855,33 @@ body.pmd-nav-resize-active {
    background: var(--pmd-c-accent-hover);
  }
  
@@ -7914,7 +7892,7 @@ index 09c1c07..16201dd 100644
  }
  .pmd-nav-close:hover {
    background: var(--pmd-c-hover);
-@@ -5686,7 +5915,7 @@ body.pmd-nav-resize-active {
+@@ -5686,7 +5893,7 @@ body.pmd-nav-resize-active {
  .pmd-nav-header-actions {
    flex: 0 0 auto;
    display: flex;
@@ -7923,7 +7901,7 @@ index 09c1c07..16201dd 100644
    gap: 0.25rem;
    margin-left: auto;
  }
-@@ -5802,8 +6031,10 @@ body.pmd-nav-resize-active {
+@@ -5802,8 +6009,10 @@ body.pmd-nav-resize-active {
       boundary, so each scroll surface owns its own pane. */
    overscroll-behavior: contain;
    /* Leave room on the right so the scrollbar doesn't run into the handle. */
@@ -7935,7 +7913,7 @@ index 09c1c07..16201dd 100644
    margin: 0;
    padding-top: 0.5rem;
    padding-bottom: 0.5rem;
-@@ -5826,7 +6057,7 @@ body.pmd-nav-resize-active {
+@@ -5826,7 +6035,7 @@ body.pmd-nav-resize-active {
    display: flex;
    align-items: baseline;
    gap: 0.25rem;
@@ -7944,7 +7922,7 @@ index 09c1c07..16201dd 100644
    cursor: pointer;
    border-left: 3px solid transparent;
    position: relative;
-@@ -6129,6 +6360,57 @@ body.pmd-nav-resize-active {
+@@ -6129,6 +6338,57 @@ body.pmd-nav-resize-active {
    text-overflow: ellipsis;
  }
  
@@ -8002,7 +7980,7 @@ index 09c1c07..16201dd 100644
  /* Long headings (the `navLongHeadings` setting). Pocket, hat and block
     rows only: tags and analytics always cut off at the end. Desktop
     layouts only: the mobile outline clamps to three lines instead.
-@@ -6163,34 +6445,18 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
+@@ -6163,34 +6423,18 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
    text-overflow: clip;
  }
  
@@ -8047,7 +8025,7 @@ index 09c1c07..16201dd 100644
  
  /* Empty headings still occupy a normal line's worth of height. */
  .pmd-nav-label:empty::before {
-@@ -6206,10 +6472,12 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
+@@ -6206,10 +6450,12 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
  }
  
  /* Indent + emphasis per outline level (Word's nav pane convention). */
@@ -8064,7 +8042,7 @@ index 09c1c07..16201dd 100644
  
  /* Type-specific color cues — analytic uses the same settings-driven
     color as in the editor surface so changing it propagates everywhere. */
-@@ -6439,6 +6707,15 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6439,6 +6685,15 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    display: inline;
  }
  
@@ -8080,7 +8058,7 @@ index 09c1c07..16201dd 100644
  /* Hide hard-break / trailing-break elements inside card body and cite
     paragraphs in read mode — ProseMirror adds a trailing <br> to empty
     paragraphs for cursor placement; in read mode we want continuous
-@@ -6614,10 +6891,6 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6614,10 +6869,6 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    border-radius: 8px;
    box-shadow: 0 8px 32px var(--pmd-c-shadow-deep);
    width: 90%;
@@ -8091,7 +8069,7 @@ index 09c1c07..16201dd 100644
    max-width: 720px;
    max-height: 80vh;
    display: flex;
-@@ -6625,18 +6898,37 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6625,18 +6876,37 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    font-family: var(--pmd-ui-font);
  }
  
@@ -8131,7 +8109,7 @@ index 09c1c07..16201dd 100644
    font-weight: 600;
  }
  
-@@ -6706,105 +6998,97 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6706,105 +6976,97 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    color: var(--pmd-c-text-strong);
  }
  
@@ -8295,7 +8273,7 @@ index 09c1c07..16201dd 100644
  /* Section headers inside a settings tab (SettingMeta.section).
   * Sized to match .pmd-install-info-heading ("About this install").
   * All settings dividers — between rows and between sections — use the
-@@ -6823,9 +7107,11 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6823,9 +7085,11 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    text-transform: uppercase;
    color: var(--pmd-c-text-muted);
  }
@@ -8310,7 +8288,7 @@ index 09c1c07..16201dd 100644
  .pmd-settings-search-category + .pmd-settings-section-title {
    margin-top: 0.3rem;
    padding-top: 0;
-@@ -7820,10 +8106,111 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -7820,10 +8084,111 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    cursor: pointer;
  }
  
@@ -8423,7 +8401,7 @@ index 09c1c07..16201dd 100644
  /* Word Count modal */
  .pmd-wc-scope {
    margin: 0 0 0.75rem 0;
-@@ -11363,6 +11750,7 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11363,6 +11728,7 @@ body.pmd-recovery-active.pmd-multi-doc #app {
     Diverge by pulling a selector out, not by re-copying. */
  .pmd-qcs-badge-settings,
  .pmd-qcs-badge-file,
@@ -8431,7 +8409,7 @@ index 09c1c07..16201dd 100644
  .pmd-learn-session-remembered:hover,
  .pmd-learn-session-context:hover,
  .pmd-learn-manage-link:hover,
-@@ -11803,6 +12191,8 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11803,6 +12169,8 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    display: flex;
    align-items: center;
    justify-content: space-between;
@@ -8440,7 +8418,7 @@ index 09c1c07..16201dd 100644
    padding: 1rem 1.25rem;
    border-bottom: 1px solid var(--pmd-c-divider);
    flex: 0 0 auto;
-@@ -11814,7 +12204,26 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11814,7 +12182,26 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    font-weight: 600;
  }
  
@@ -8467,7 +8445,7 @@ index 09c1c07..16201dd 100644
  
  .pmd-reference-close:hover {
    color: var(--pmd-c-text);
-@@ -11889,6 +12298,68 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11889,6 +12276,68 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    color: var(--pmd-c-text);
  }
  
@@ -8536,7 +8514,7 @@ index 09c1c07..16201dd 100644
  /* ---------------------------------------------- Tables */
  
  /* columnResizing()'s TableView nodeView replaces our schema toDOM at
-@@ -13438,6 +13909,10 @@ textarea.pmd-text-prompt-input {
+@@ -13438,6 +13887,10 @@ textarea.pmd-text-prompt-input {
    font-size: 0.8rem;
    color: var(--pmd-c-text-muted);
  }
@@ -8547,7 +8525,7 @@ index 09c1c07..16201dd 100644
  .pmd-learn-manage-new {
    margin-left: auto;
    background: transparent;
-@@ -13627,6 +14102,257 @@ textarea.pmd-text-prompt-input {
+@@ -13627,6 +14080,257 @@ textarea.pmd-text-prompt-input {
    border-color: var(--pmd-c-error);
  }
  
@@ -8805,7 +8783,7 @@ index 09c1c07..16201dd 100644
  /* ---- Multi-pane: typography parity ----
   *
   * The single-doc editor scopes typography-flag rules to `#editor.X`.
-@@ -14261,9 +14987,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
+@@ -14261,9 +14965,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
   * skip animation events entirely. Properties listed cover all the
   * motion the editor ships: CSS `transition` / `animation`, plus
   * `scroll-behavior` (so smooth scroll snaps instead of animating). */
@@ -8819,7 +8797,7 @@ index 09c1c07..16201dd 100644
    animation-duration: 0.01ms !important;
    animation-iteration-count: 1 !important;
    transition-duration: 0.01ms !important;
-@@ -14271,9 +14998,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
+@@ -14271,9 +14976,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
  }
  
  @media (prefers-reduced-motion: reduce) {
@@ -8833,7 +8811,7 @@ index 09c1c07..16201dd 100644
      animation-duration: 0.01ms !important;
      animation-iteration-count: 1 !important;
      transition-duration: 0.01ms !important;
-@@ -14642,6 +15370,10 @@ body.pmd-mobile:not(.pmd-multi-doc) #app {
+@@ -14642,6 +15348,10 @@ body.pmd-mobile:not(.pmd-multi-doc) #app {
    font-size: 1.15rem;
    cursor: pointer;
    border-radius: 6px;
@@ -8844,7 +8822,7 @@ index 09c1c07..16201dd 100644
  }
  .pmd-mappbar-btn:active {
    background: var(--pmd-c-hover);
-@@ -16103,6 +16835,17 @@ body.pmd-mobile-tablet.pmd-mobile-rail-collapsed .pmd-mobile-movesheet {
+@@ -16103,6 +16813,17 @@ body.pmd-mobile-tablet.pmd-mobile-rail-collapsed .pmd-mobile-movesheet {
    user-select: none;
  }
  
@@ -8862,7 +8840,7 @@ index 09c1c07..16201dd 100644
  /* Small corner chip shown while the benchmark drives the (visible) editor. */
  .pmd-bench-chip {
    position: fixed;
-@@ -18590,3 +19333,72 @@ html.pmd-downfile #ribbon #home-btn { display: none !important; }
+@@ -18590,3 +19311,72 @@ html.pmd-downfile #ribbon #home-btn { display: none !important; }
    color: var(--pmd-c-text-faint);
    border-color: var(--pmd-c-divider);
  }

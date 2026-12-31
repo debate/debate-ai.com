@@ -56,15 +56,6 @@ export function ViewerDebateFlowPage(props: Omit<DebateFlowPageProps, "viewerEma
       personalFileView={
         personalFileOpen ? (
           <div className="flex h-full min-h-0 flex-col">
-            <div className="flex shrink-0 items-center justify-end border-b px-2 py-1">
-              <button
-                type="button"
-                className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-                onClick={() => setPersonalFileOpen(false)}
-              >
-                Back to round
-              </button>
-            </div>
             <div className="min-h-0 flex-1">
               <ReasonEditorScreen embedded />
             </div>

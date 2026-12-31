@@ -1438,28 +1438,6 @@ html:not(:has(.dec-cardmirror-embed)):has(body.pmd-speech-banner-visible) {
 .ribbon-strip:not(.pmd-ribbon-scrollable) {
   scrollbar-width: none;
 }
-/* "There's more this way" — a shadow at each end that the strip can
-   still scroll toward. The classic four-layer background trick: the two
-   `local` cover layers are painted in the ribbon's own surface color and
-   scroll WITH the content, so at scroll-left = 0 the left cover sits over
-   the left shadow and hides it; scroll right and the cover slides away,
-   revealing the shadow. The `scroll` shadow layers stay pinned to the
-   viewport edges. Needed because the 6px scrollbar above is easy to miss
-   (and is an invisible overlay bar on macOS / touch devices), and a
-   toolbar that silently hides half its buttons is exactly what this
-   replaced. */
-.ribbon-strip.pmd-ribbon-scrollable {
-  background-image:
-    linear-gradient(to right, var(--pmd-c-surface), transparent),
-    linear-gradient(to left, var(--pmd-c-surface), transparent),
-    linear-gradient(to right, var(--pmd-c-scroll-shadow), transparent),
-    linear-gradient(to left, var(--pmd-c-scroll-shadow), transparent);
-  background-position: left center, right center, left center, right center;
-  background-repeat: no-repeat;
-  background-size: 2rem 100%, 2rem 100%, 1rem 100%, 1rem 100%;
-  background-attachment: local, local, scroll, scroll;
-}
-
 .ribbon-section {
   display: flex;
   align-items: center;

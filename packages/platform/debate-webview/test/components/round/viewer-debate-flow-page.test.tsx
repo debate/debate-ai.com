@@ -77,7 +77,7 @@ describe("ViewerDebateFlowPage", () => {
     const panel = flow.props?.personalFilesPanel as { props: { onOpenedInPlace?: () => void } }
     act(() => panel.props.onOpenedInPlace?.())
     const view = renderToStaticMarkup(flow.props?.personalFileView as never)
-    expect(view).toContain("Back to round")
+    expect(view).not.toContain("Back to round")
     expect(view).toContain('data-reason-editor="embedded"')
     act(() => (flow.props?.onPersonalFileClose as () => void)())
     expect(flow.props?.personalFileView).toBeUndefined()

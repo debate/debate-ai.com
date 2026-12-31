@@ -1,5 +1,5 @@
 {
-  "inputs": "1340fad249ab9514f6d5efe5f0c9e722030f4739bcfd07cf6112ff281dcfc3ab",
+  "inputs": "7af3dc39e5f7d780d8d6c983c105c70f81eb0e342077d0911d9e0e4ab6f40601",
   "commit": "9b1b73866335de8f19399d864cb475565bd569ed",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -384,7 +384,7 @@
     "editor/speech-send-log.ts": "bc6d4e665b22f33c8403a502847c83408c4e1c2b9fc54e7faf1cfec77f52f659",
     "editor/status-notices.ts": "c5fe5b6daf06601ada04a5521c82eac8c42832c406526b88ce6b7fe9e3f40321",
     "editor/structural-move.ts": "a106eef7626f1954e7b99b15dfb748b9f3360a9ce676df1dc4c23be6603028e1",
-    "editor/style.css": "1c372998e9eaa5c6c6444be867de07321cdb04050cad3e1ab80f9c554333b175",
+    "editor/style.css": "40b8460c2b4d15ecb566cb7ae85e8fcd10e029d7bd63bb19af55dd485d3cd93b",
     "editor/sync-origin.ts": "401ebab34aeaab5dbb368e13375831453e66b69880fa8400bd1aada274ae4ee6",
     "editor/table-guard.ts": "3d7f2215841579f4c9dfddd5bc0d0cbc5e9a4e1a9e30399e89fdaa1569d27d5b",
     "editor/table-plugins.ts": "51c9195b859f785fd45c02464776fc9b7721043ba7a938abef19c664734d9fd8",
