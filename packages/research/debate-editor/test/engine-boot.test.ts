@@ -96,18 +96,6 @@ describe("engine boot inside the embed markup", () => {
       .filter((b) => !isWired(b))
       .map((b) => b.id || b.getAttribute("aria-label") || b.textContent?.trim());
     expect(unwired).toEqual([]);
-    // applyFormattingPanel writes the visible names at boot. Two-letter
-    // chips (Pk / Tg / …) would mean the Styles grid lost its labels.
-    for (const [id, label] of [
-      ["style-pocket-btn", "Pocket"],
-      ["style-hat-btn", "Hat"],
-      ["style-analytic-btn", "Analytic"],
-      ["style-tag-btn", "Tag"],
-      ["style-block-btn", "Block"],
-      ["style-undertag-btn", "Undertag"],
-    ] as const) {
-      expect(root.querySelector(`#${id}`)?.textContent?.trim(), id).toBe(label);
-    }
     // The marks are icon-only: writing their names at boot would delete the icons.
     for (const id of ["cite-btn", "underline-btn", "normal-btn"]) {
       const btn = root.querySelector(`#${id}`)!;

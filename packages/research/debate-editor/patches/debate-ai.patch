@@ -2807,7 +2807,7 @@ index 7470422..a80410b 100644
      // Off by default, but a file the user previously turned autosave
      // ON for restores that choice across close + reopen (keyed by path).
 diff --git a/src/editor/nav-panel.ts b/src/editor/nav-panel.ts
-index 837a3fa..ecc435c 100644
+index 837a3fa..b83461b 100644
 --- a/src/editor/nav-panel.ts
 +++ b/src/editor/nav-panel.ts
 @@ -34,6 +34,24 @@ import { isTransclusionNode, zoneIdentity } from './transclusion.js';
@@ -2835,7 +2835,7 @@ index 837a3fa..ecc435c 100644
  /** Outline entries including the content projected by intra-doc live windows
   *  (`self_ref`). A window is an atom with no doc children, so `collectHeadings`
   *  alone misses it; here each window's source projection is resolved and its
-@@ -87,13 +105,29 @@ import { isMobileShellActive } from './mobile-plugin.js';
+@@ -87,11 +105,15 @@ import { isMobileShellActive } from './mobile-plugin.js';
  import { createNumberGlyph, numberingDisplaySig } from './numbering-plugin.js';
  import { computeNumbering, type NumberLabel } from './numbering.js';
  import { isRightClickContextMenu } from './context-menu-gate.js';
@@ -2850,27 +2850,13 @@ index 837a3fa..ecc435c 100644
 +  NAV_SECTION_COPY_LABELS,
 +} from './nav-section-copy.js';
 +
-+/** Minimum nav-pane width — must fit the 4 labeled level buttons + the
-+ *  labeled search and close buttons + row padding; anything narrower clips
-+ *  Close. */
++/** Minimum nav-pane width — must fit the 4 level buttons + the search and
++ *  close buttons on one row; anything narrower clips Close. */
 +const NAV_WIDTH_MIN = 280;
  const NAV_WIDTH_MAX = 800;
  
-+/** One-word captions under the outline header controls. Level names match
-+ *  the search-level picker (Pocket / Hat / Block / Tag). */
-+const NAV_LEVEL_LABELS = ['Pocket', 'Hat', 'Block', 'Tag'] as const;
-+
-+function appendNavHeaderCaption(btn: HTMLButtonElement, text: string): void {
-+  const label = document.createElement('span');
-+  label.className = 'pmd-nav-header-label';
-+  label.textContent = text;
-+  btn.appendChild(label);
-+}
-+
  /** Max gap between two plain clicks on the same nav entry to count as a
-  *  double-click (collapse toggle). Approximates the OS double-click
-  *  window; see `handlePlainClickDouble`. */
-@@ -450,8 +484,13 @@ export class NavigationPanel {
+@@ -450,8 +472,12 @@ export class NavigationPanel {
        btn.type = 'button';
        btn.className = 'pmd-nav-level-btn';
        btn.dataset['level'] = String(lvl);
@@ -2879,29 +2865,12 @@ index 837a3fa..ecc435c 100644
 +      glyph.className = 'pmd-nav-header-glyph';
 +      glyph.textContent = String(lvl);
 +      btn.appendChild(glyph);
-+      appendNavHeaderCaption(btn, NAV_LEVEL_LABELS[lvl - 1]!);
        btn.title = `Show heading 1${lvl > 1 ? `–${lvl}` : ''}`;
 +      btn.setAttribute('aria-label', btn.title);
        btn.addEventListener('click', () => this.setMaxLevel(lvl));
        this.levelButtons.push(btn);
        levelGroup.appendChild(btn);
-@@ -466,6 +505,7 @@ export class NavigationPanel {
-     this.searchBtn.type = 'button';
-     this.searchBtn.className = 'pmd-nav-close pmd-nav-search-btn';
-     setIcon(this.searchBtn, 'search');
-+    appendNavHeaderCaption(this.searchBtn, 'Search');
-     this.searchBtn.title = 'Search headings';
-     this.searchBtn.setAttribute('aria-label', 'Search headings');
-     this.searchBtn.setAttribute('aria-pressed', 'false');
-@@ -479,6 +519,7 @@ export class NavigationPanel {
-     closeBtn.type = 'button';
-     closeBtn.className = 'pmd-nav-close';
-     setIcon(closeBtn, 'close');
-+    appendNavHeaderCaption(closeBtn, 'Close');
-     // In multi-pane mode the × closes just this document's outline
-     // section (via `onClose`); in single-doc it hides the whole pane.
-     // While the Search tab is open the × closes the search instead.
-@@ -887,7 +928,9 @@ export class NavigationPanel {
+@@ -887,7 +913,9 @@ export class NavigationPanel {
    }
  
    /** Sync the collapsed set to a maxLevel: every parent at level ≥ N
@@ -2912,7 +2881,7 @@ index 837a3fa..ecc435c 100644
     *
     *  When called with no argument, uses the current setting. When called
     *  with an explicit level, uses that — needed by `setMaxLevel`, which
-@@ -902,12 +945,7 @@ export class NavigationPanel {
+@@ -902,12 +930,7 @@ export class NavigationPanel {
      for (let i = 0; i < entries.length; i++) {
        const entry = entries[i]!;
        if (entry.id == null) continue;
@@ -2926,7 +2895,7 @@ index 837a3fa..ecc435c 100644
      }
    }
  
-@@ -974,12 +1012,7 @@ export class NavigationPanel {
+@@ -974,12 +997,7 @@ export class NavigationPanel {
        if (entry.id == null) continue;
        if (this.lastSeenIds.has(entry.id)) continue; // not new
        if (opts.only && !opts.only.has(entry.id)) continue;
@@ -2940,7 +2909,7 @@ index 837a3fa..ecc435c 100644
      }
      if (opts.render === false) {
        // Mark them seen now, as the skipped render would have, so a second
-@@ -1298,14 +1331,41 @@ export class NavigationPanel {
+@@ -1298,14 +1316,41 @@ export class NavigationPanel {
          }
        }
        fillNavLabel(label, labelText, labelRange, splitTail && NAV_LONG_HEADING_TYPES.has(entry.type));
@@ -2990,7 +2959,7 @@ index 837a3fa..ecc435c 100644
        }
  
        if (entry.windowed) {
-@@ -2799,18 +2859,31 @@ export class NavigationPanel {
+@@ -2799,18 +2844,31 @@ export class NavigationPanel {
  
    // ---------------------------------------------- Context menu ----
  
@@ -3025,7 +2994,7 @@ index 837a3fa..ecc435c 100644
        ? [
            {
              kind: 'item',
-@@ -2839,6 +2912,7 @@ export class NavigationPanel {
+@@ -2839,6 +2897,7 @@ export class NavigationPanel {
          label: `Copy ${what} and contents`,
          action: () => { void this.copyHeadingAndContents(entry); },
        },
@@ -7252,7 +7221,7 @@ index cbf4cb0..e4c9c35 100644
      copyBtn.type = 'button';
      copyBtn.className = 'pmd-settings-btn';
 diff --git a/src/editor/style.css b/src/editor/style.css
-index 09c1c07..c00824d 100644
+index 09c1c07..16201dd 100644
 --- a/src/editor/style.css
 +++ b/src/editor/style.css
 @@ -527,15 +527,68 @@
@@ -7862,7 +7831,7 @@ index 09c1c07..c00824d 100644
  .pmd-underline,
  .pmd-emphasis {
    font-variant-ligatures: none;
-@@ -5615,22 +5821,45 @@ body.pmd-nav-resize-active {
+@@ -5615,22 +5821,36 @@ body.pmd-nav-resize-active {
  
  .pmd-nav-level-group {
    display: flex;
@@ -7881,10 +7850,10 @@ index 09c1c07..c00824d 100644
 +  font-size: 0.95rem;
 +  font-weight: 600;
 +  width: auto;
-+  min-width: 2.45rem;
++  min-width: 2.1rem;
 +  height: auto;
-+  min-height: 2.45rem;
-+  padding: 0.22rem 0.28rem 0.16rem;
++  min-height: 2.1rem;
++  padding: 0.22rem 0.28rem;
    border: 1px solid var(--pmd-c-border);
    background: var(--pmd-c-bg);
    color: var(--pmd-c-text-secondary);
@@ -7902,19 +7871,10 @@ index 09c1c07..c00824d 100644
 +  font-size: 1.1rem;
 +  font-weight: 600;
 +  line-height: 1;
-+}
-+
-+/* Small one-word caption under each outline header control. */
-+.pmd-nav-header-label {
-+  font-size: 0.55rem;
-+  font-weight: 500;
-+  line-height: 1.1;
-+  letter-spacing: 0.01em;
-+  white-space: nowrap;
  }
  
  .pmd-nav-level-btn:hover {
-@@ -5657,24 +5886,33 @@ body.pmd-nav-resize-active {
+@@ -5657,24 +5877,33 @@ body.pmd-nav-resize-active {
    background: var(--pmd-c-accent-hover);
  }
  
@@ -7929,10 +7889,10 @@ index 09c1c07..c00824d 100644
 -  height: 1.4rem;
 -  padding: 0;
 +  width: auto;
-+  min-width: 2.35rem;
++  min-width: 2.1rem;
 +  height: auto;
-+  min-height: 2.45rem;
-+  padding: 0.22rem 0.28rem 0.16rem;
++  min-height: 2.1rem;
++  padding: 0.22rem 0.28rem;
    background: transparent;
    border: 1px solid transparent;
    border-radius: 3px;
@@ -7954,7 +7914,7 @@ index 09c1c07..c00824d 100644
  }
  .pmd-nav-close:hover {
    background: var(--pmd-c-hover);
-@@ -5686,7 +5924,7 @@ body.pmd-nav-resize-active {
+@@ -5686,7 +5915,7 @@ body.pmd-nav-resize-active {
  .pmd-nav-header-actions {
    flex: 0 0 auto;
    display: flex;
@@ -7963,7 +7923,7 @@ index 09c1c07..c00824d 100644
    gap: 0.25rem;
    margin-left: auto;
  }
-@@ -5802,8 +6040,10 @@ body.pmd-nav-resize-active {
+@@ -5802,8 +6031,10 @@ body.pmd-nav-resize-active {
       boundary, so each scroll surface owns its own pane. */
    overscroll-behavior: contain;
    /* Leave room on the right so the scrollbar doesn't run into the handle. */
@@ -7975,7 +7935,7 @@ index 09c1c07..c00824d 100644
    margin: 0;
    padding-top: 0.5rem;
    padding-bottom: 0.5rem;
-@@ -5826,7 +6066,7 @@ body.pmd-nav-resize-active {
+@@ -5826,7 +6057,7 @@ body.pmd-nav-resize-active {
    display: flex;
    align-items: baseline;
    gap: 0.25rem;
@@ -7984,7 +7944,7 @@ index 09c1c07..c00824d 100644
    cursor: pointer;
    border-left: 3px solid transparent;
    position: relative;
-@@ -6129,6 +6369,57 @@ body.pmd-nav-resize-active {
+@@ -6129,6 +6360,57 @@ body.pmd-nav-resize-active {
    text-overflow: ellipsis;
  }
  
@@ -8042,7 +8002,7 @@ index 09c1c07..c00824d 100644
  /* Long headings (the `navLongHeadings` setting). Pocket, hat and block
     rows only: tags and analytics always cut off at the end. Desktop
     layouts only: the mobile outline clamps to three lines instead.
-@@ -6163,34 +6454,18 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
+@@ -6163,34 +6445,18 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
    text-overflow: clip;
  }
  
@@ -8087,7 +8047,7 @@ index 09c1c07..c00824d 100644
  
  /* Empty headings still occupy a normal line's worth of height. */
  .pmd-nav-label:empty::before {
-@@ -6206,10 +6481,12 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
+@@ -6206,10 +6472,12 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
  }
  
  /* Indent + emphasis per outline level (Word's nav pane convention). */
@@ -8104,7 +8064,7 @@ index 09c1c07..c00824d 100644
  
  /* Type-specific color cues — analytic uses the same settings-driven
     color as in the editor surface so changing it propagates everywhere. */
-@@ -6439,6 +6716,15 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6439,6 +6707,15 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    display: inline;
  }
  
@@ -8120,7 +8080,7 @@ index 09c1c07..c00824d 100644
  /* Hide hard-break / trailing-break elements inside card body and cite
     paragraphs in read mode — ProseMirror adds a trailing <br> to empty
     paragraphs for cursor placement; in read mode we want continuous
-@@ -6614,10 +6900,6 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6614,10 +6891,6 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    border-radius: 8px;
    box-shadow: 0 8px 32px var(--pmd-c-shadow-deep);
    width: 90%;
@@ -8131,7 +8091,7 @@ index 09c1c07..c00824d 100644
    max-width: 720px;
    max-height: 80vh;
    display: flex;
-@@ -6625,18 +6907,37 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6625,18 +6898,37 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    font-family: var(--pmd-ui-font);
  }
  
@@ -8171,7 +8131,7 @@ index 09c1c07..c00824d 100644
    font-weight: 600;
  }
  
-@@ -6706,105 +7007,97 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6706,105 +6998,97 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    color: var(--pmd-c-text-strong);
  }
  
@@ -8335,7 +8295,7 @@ index 09c1c07..c00824d 100644
  /* Section headers inside a settings tab (SettingMeta.section).
   * Sized to match .pmd-install-info-heading ("About this install").
   * All settings dividers — between rows and between sections — use the
-@@ -6823,9 +7116,11 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6823,9 +7107,11 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    text-transform: uppercase;
    color: var(--pmd-c-text-muted);
  }
@@ -8350,7 +8310,7 @@ index 09c1c07..c00824d 100644
  .pmd-settings-search-category + .pmd-settings-section-title {
    margin-top: 0.3rem;
    padding-top: 0;
-@@ -7820,10 +8115,111 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -7820,10 +8106,111 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    cursor: pointer;
  }
  
@@ -8463,7 +8423,7 @@ index 09c1c07..c00824d 100644
  /* Word Count modal */
  .pmd-wc-scope {
    margin: 0 0 0.75rem 0;
-@@ -11363,6 +11759,7 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11363,6 +11750,7 @@ body.pmd-recovery-active.pmd-multi-doc #app {
     Diverge by pulling a selector out, not by re-copying. */
  .pmd-qcs-badge-settings,
  .pmd-qcs-badge-file,
@@ -8471,7 +8431,7 @@ index 09c1c07..c00824d 100644
  .pmd-learn-session-remembered:hover,
  .pmd-learn-session-context:hover,
  .pmd-learn-manage-link:hover,
-@@ -11803,6 +12200,8 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11803,6 +12191,8 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    display: flex;
    align-items: center;
    justify-content: space-between;
@@ -8480,7 +8440,7 @@ index 09c1c07..c00824d 100644
    padding: 1rem 1.25rem;
    border-bottom: 1px solid var(--pmd-c-divider);
    flex: 0 0 auto;
-@@ -11814,7 +12213,26 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11814,7 +12204,26 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    font-weight: 600;
  }
  
@@ -8507,7 +8467,7 @@ index 09c1c07..c00824d 100644
  
  .pmd-reference-close:hover {
    color: var(--pmd-c-text);
-@@ -11889,6 +12307,68 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11889,6 +12298,68 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    color: var(--pmd-c-text);
  }
  
@@ -8576,7 +8536,7 @@ index 09c1c07..c00824d 100644
  /* ---------------------------------------------- Tables */
  
  /* columnResizing()'s TableView nodeView replaces our schema toDOM at
-@@ -13438,6 +13918,10 @@ textarea.pmd-text-prompt-input {
+@@ -13438,6 +13909,10 @@ textarea.pmd-text-prompt-input {
    font-size: 0.8rem;
    color: var(--pmd-c-text-muted);
  }
@@ -8587,7 +8547,7 @@ index 09c1c07..c00824d 100644
  .pmd-learn-manage-new {
    margin-left: auto;
    background: transparent;
-@@ -13627,6 +14111,257 @@ textarea.pmd-text-prompt-input {
+@@ -13627,6 +14102,257 @@ textarea.pmd-text-prompt-input {
    border-color: var(--pmd-c-error);
  }
  
@@ -8845,7 +8805,7 @@ index 09c1c07..c00824d 100644
  /* ---- Multi-pane: typography parity ----
   *
   * The single-doc editor scopes typography-flag rules to `#editor.X`.
-@@ -14261,9 +14996,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
+@@ -14261,9 +14987,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
   * skip animation events entirely. Properties listed cover all the
   * motion the editor ships: CSS `transition` / `animation`, plus
   * `scroll-behavior` (so smooth scroll snaps instead of animating). */
@@ -8859,7 +8819,7 @@ index 09c1c07..c00824d 100644
    animation-duration: 0.01ms !important;
    animation-iteration-count: 1 !important;
    transition-duration: 0.01ms !important;
-@@ -14271,9 +15007,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
+@@ -14271,9 +14998,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
  }
  
  @media (prefers-reduced-motion: reduce) {
@@ -8873,7 +8833,7 @@ index 09c1c07..c00824d 100644
      animation-duration: 0.01ms !important;
      animation-iteration-count: 1 !important;
      transition-duration: 0.01ms !important;
-@@ -14642,6 +15379,10 @@ body.pmd-mobile:not(.pmd-multi-doc) #app {
+@@ -14642,6 +15370,10 @@ body.pmd-mobile:not(.pmd-multi-doc) #app {
    font-size: 1.15rem;
    cursor: pointer;
    border-radius: 6px;
@@ -8884,7 +8844,7 @@ index 09c1c07..c00824d 100644
  }
  .pmd-mappbar-btn:active {
    background: var(--pmd-c-hover);
-@@ -16103,6 +16844,17 @@ body.pmd-mobile-tablet.pmd-mobile-rail-collapsed .pmd-mobile-movesheet {
+@@ -16103,6 +16835,17 @@ body.pmd-mobile-tablet.pmd-mobile-rail-collapsed .pmd-mobile-movesheet {
    user-select: none;
  }
  
@@ -8902,7 +8862,7 @@ index 09c1c07..c00824d 100644
  /* Small corner chip shown while the benchmark drives the (visible) editor. */
  .pmd-bench-chip {
    position: fixed;
-@@ -18590,3 +19342,72 @@ html.pmd-downfile #ribbon #home-btn { display: none !important; }
+@@ -18590,3 +19333,72 @@ html.pmd-downfile #ribbon #home-btn { display: none !important; }
    color: var(--pmd-c-text-faint);
    border-color: var(--pmd-c-divider);
  }

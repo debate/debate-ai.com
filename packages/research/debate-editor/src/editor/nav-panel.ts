@@ -111,22 +111,10 @@ import {
   NAV_SECTION_COPY_LABELS,
 } from './nav-section-copy.js';
 
-/** Minimum nav-pane width — must fit the 4 labeled level buttons + the
- *  labeled search and close buttons + row padding; anything narrower clips
- *  Close. */
+/** Minimum nav-pane width — must fit the 4 level buttons + the search and
+ *  close buttons on one row; anything narrower clips Close. */
 const NAV_WIDTH_MIN = 280;
 const NAV_WIDTH_MAX = 800;
-
-/** One-word captions under the outline header controls. Level names match
- *  the search-level picker (Pocket / Hat / Block / Tag). */
-const NAV_LEVEL_LABELS = ['Pocket', 'Hat', 'Block', 'Tag'] as const;
-
-function appendNavHeaderCaption(btn: HTMLButtonElement, text: string): void {
-  const label = document.createElement('span');
-  label.className = 'pmd-nav-header-label';
-  label.textContent = text;
-  btn.appendChild(label);
-}
 
 /** Max gap between two plain clicks on the same nav entry to count as a
  *  double-click (collapse toggle). Approximates the OS double-click
@@ -488,7 +476,6 @@ export class NavigationPanel {
       glyph.className = 'pmd-nav-header-glyph';
       glyph.textContent = String(lvl);
       btn.appendChild(glyph);
-      appendNavHeaderCaption(btn, NAV_LEVEL_LABELS[lvl - 1]!);
       btn.title = `Show heading 1${lvl > 1 ? `–${lvl}` : ''}`;
       btn.setAttribute('aria-label', btn.title);
       btn.addEventListener('click', () => this.setMaxLevel(lvl));
@@ -505,7 +492,6 @@ export class NavigationPanel {
     this.searchBtn.type = 'button';
     this.searchBtn.className = 'pmd-nav-close pmd-nav-search-btn';
     setIcon(this.searchBtn, 'search');
-    appendNavHeaderCaption(this.searchBtn, 'Search');
     this.searchBtn.title = 'Search headings';
     this.searchBtn.setAttribute('aria-label', 'Search headings');
     this.searchBtn.setAttribute('aria-pressed', 'false');
@@ -519,7 +505,6 @@ export class NavigationPanel {
     closeBtn.type = 'button';
     closeBtn.className = 'pmd-nav-close';
     setIcon(closeBtn, 'close');
-    appendNavHeaderCaption(closeBtn, 'Close');
     // In multi-pane mode the × closes just this document's outline
     // section (via `onClose`); in single-doc it hides the whole pane.
     // While the Search tab is open the × closes the search instead.

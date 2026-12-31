@@ -36,11 +36,8 @@ describe("Word-style ribbon tabs", () => {
   it("keeps the old More groups on Debate, with Speech last", () => {
     const home = ribbon().querySelector("[data-ribbon-panel='home']")!;
     const labels = [...home.querySelectorAll(":scope > .ribbon-group > .ribbon-group-label")].map((el) => el.textContent);
-    expect(labels.slice(-3)).toEqual(["Styles", "Custom", "Speech"]);
-    expect([...home.querySelectorAll("#comments-view-panel button")].map((b) => b.id)).toEqual([
-      "comments-toggle-btn",
-      "ask-ai-btn",
-    ]);
+    expect(labels.slice(-2)).toEqual(["Custom", "Speech"]);
+    expect([...home.querySelectorAll("#comments-view-panel button")]).toEqual([]);
     expect(home.querySelector("#speech-stack")).not.toBeNull();
     expect(ribbon().querySelector("[data-ribbon-panel='more']")).toBeNull();
     expect(home.querySelector(".ribbon-tools-hint")).toBeNull();
@@ -92,11 +89,10 @@ describe("Word-style ribbon tabs", () => {
     selectRibbonTab("standard", host);
     const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
     const standard = host.querySelector<HTMLElement>("[data-ribbon-panel='standard']")!;
-    const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
     expect(standard.hasAttribute("hidden")).toBe(false);
     expect(home.hasAttribute("hidden")).toBe(true);
     expect(home.querySelector("#undo-btn")).not.toBeNull();
-    expect(home.querySelector("#style-pocket-btn")).not.toBeNull();
+    expect(home.querySelector("#style-pocket-btn")).toBeNull();
     expect(home.querySelector("#qc-add-btn")).toBeNull();
     expect(standard.querySelector("#font-family-select")).not.toBeNull();
     expect(home.querySelector("#undo-btn")).not.toBeNull();
@@ -104,7 +100,7 @@ describe("Word-style ribbon tabs", () => {
     expect(standard.hasAttribute("hidden")).toBe(true);
     expect(home.hasAttribute("hidden")).toBe(false);
     expect(home.querySelector("#windows-btn")).not.toBeNull();
-    expect(home.querySelector("#style-pocket-btn")).not.toBeNull();
+    expect(home.querySelector("#style-pocket-btn")).toBeNull();
     expect(home.querySelector("#speech-stack")).not.toBeNull();
     expect(home.querySelector("#qc-add-btn")).toBeNull();
     expect(home.querySelector("#font-family-select")).toBeNull();
@@ -119,7 +115,6 @@ describe("toolbar strip", () => {
       "undo-redo-stack",
       "edit-stack",
       "speech-stack",
-      "formatting-panel",
       "cite-panel",
       "color-panel",
       "doc-menu-panel",
@@ -274,25 +269,6 @@ describe("icon-only command buttons", () => {
     }
   });
 
-  it("labels structural styles as CardMirror-style name buttons, not two-letter codes", () => {
-    const host = ribbon();
-    for (const [id, label] of [
-      ["style-pocket-btn", "Pocket"],
-      ["style-hat-btn", "Hat"],
-      ["style-analytic-btn", "Analytic"],
-      ["style-tag-btn", "Tag"],
-      ["style-block-btn", "Block"],
-      ["style-undertag-btn", "Undertag"],
-    ] as const) {
-      const btn = host.querySelector(`#${id}`)!;
-      expect(btn.textContent?.trim(), id).toBe(label);
-      expect(btn.querySelector(".pmd-icon"), id).toBeNull();
-      expect(btn.classList.contains("ribbon-cmd-btn"), id).toBe(false);
-    }
-    expect(accessibleName(host.querySelector("#cite-btn")!)).toBe("Create Cite");
-    expect(accessibleName(host.querySelector("#normal-btn")!)).toBe("Normal");
-  });
-
   it("places each major panel on the expected tab", () => {
     const host = ribbon();
     const panelOf = (id: string) => host.querySelector(`#${id}`)?.closest<HTMLElement>("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel");
@@ -305,18 +281,14 @@ describe("icon-only command buttons", () => {
       "Paperless",
       "Main",
       "Clipboard",
-      "Comments",
       "Document",
       "Numbering",
-      "Styles",
       "Reading",
-      "Comments",
-      "Styles",
       "Custom",
       "Speech",
     ]);
-    expect([...host.querySelectorAll("#comments-ops-panel button")].map((b) => b.id)).toEqual(["comments-add-btn", "add-note-btn"]);
-    expect(panelOf("comments-ops-panel")).toBe("home");
+    expect([...host.querySelectorAll("#comments-ops-panel button")]).toEqual([]);
+    expect(panelOf("comments-ops-panel")).toBeUndefined();
     expect(host.querySelector("[data-ribbon-panel='home'] .ribbon-group-standard")).toBeNull();
     expect(host.querySelector("[data-ribbon-panel='standard'] .ribbon-group-standard")).not.toBeNull();
     expect(host.querySelector('[data-ribbon-tab="home"]')?.textContent).toBe("Debate");
@@ -354,13 +326,13 @@ describe("icon-only command buttons", () => {
     expect(host.querySelector("#warrants-btn")?.closest(".ribbon-home-cluster")?.getAttribute("aria-label")).toBe("Advanced");
     expect(panelOf("color-panel")).toBe("standard");
     expect(panelOf("numbering-panel")).toBe("home");
-    expect(panelOf("formatting-panel")).toBe("home");
+    expect(panelOf("formatting-panel")).toBeUndefined();
     expect(panelOf("cite-panel")).toBe("home");
     expect(panelOf("speech-stack")).toBe("home");
     expect(panelOf("view-ops-panel")).toBe("home");
     expect(panelOf("doc-menu-panel")).toBe("home");
     expect(panelOf("custom-ribbon-panel")).toBe("home");
-    expect(panelOf("comments-view-panel")).toBe("home");
+    expect(panelOf("comments-view-panel")).toBeUndefined();
     expect(panelOf("highlight-btn")).toBe("standard");
     expect(panelOf("find-btn")).toBe("home");
     expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group-standard")).not.toBeNull();
@@ -374,54 +346,9 @@ describe("style section", () => {
   const ids = (panel: string) =>
     [...ribbon().querySelectorAll(`#${panel} button`)].map((b) => `${b.id}:${b.querySelector(".ribbon-btn-label")?.textContent}`);
 
-  it("keeps structural styles in document order for the engine", () => {
-    expect(styleIds()).toEqual([
-      "style-pocket-btn:Pocket",
-      "style-tag-btn:Tag",
-      "style-hat-btn:Hat",
-      "style-block-btn:Block",
-      "style-analytic-btn:Analytic",
-      "style-undertag-btn:Undertag",
-    ]);
-  });
-
-  it("keeps inline marks in document order for the engine", () => {
-    expect(
-      [...ribbon().querySelectorAll("#cite-panel .formatting-panel-btn")].map(
-        (b) => `${b.id}:${accessibleName(b)}`,
-      ),
-    ).toEqual(["normal-btn:Normal"]);
-    expect(ribbon().querySelector("#emphasis-btn")).toBeNull();
-    expect(
-      [...ribbon().querySelectorAll("#heading-flyout .ribbon-flyout-item")].map(
-        (b) => b.getAttribute("data-ribbon-command"),
-      ),
-    ).toEqual(["setPocket", "setHat", "setBlock", "setTag", "setAnalytic", "setUndertag", "applyEmphasis"]);
-    expect(ribbon().querySelector("#cite-btn")?.closest("[data-ribbon-panel='home']")).not.toBeNull();
-    expect(ribbon().querySelector("#underline-btn")?.closest(".ribbon-group-marks")).not.toBeNull();
-  });
-
-  it("promotes frequent menu actions onto the ribbon as named icons", () => {
-    const host = ribbon();
-    for (const [id, label] of [
-      ["find-btn", "File Search"],
-      ["condense-btn", "Remove Returns"],
-      ["send-dropzone-btn", "Send to dropzone"],
-    ] as const) {
-      const btn = host.querySelector(`#${id}`)!;
-      expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
-      expect(accessibleName(btn), id).toBe(label);
-    }
-    for (const id of ["bold-btn", "italic-btn"]) {
-      const btn = host.querySelector(`#${id}`)!;
-      expect(btn.querySelector(".pmd-icon"), id).not.toBeNull();
-      expect(btn.closest(".ribbon-group-standard"), id).not.toBeNull();
-    }
-  });
-
   it("keeps the engine's per-style classes the previews hang off", () => {
     const host = ribbon();
-    for (const style of ["pocket", "tag", "hat", "block", "analytic", "undertag", "cite", "underline", "normal"]) {
+    for (const style of ["cite", "underline", "normal"]) {
       expect(host.querySelector(`.formatting-panel-btn.formatting-panel-${style}`), style).not.toBeNull();
     }
   });

@@ -327,19 +327,15 @@ const CLIPBOARD_GROUP = group(
 );
 
 /**
- * Groups whose buttons exist nowhere else (Clipboard, adding comments
- * and notes, document tools, numbering, reading, Custom) sit on the
- * Debate tab after Main. The one-click versions of commands also reachable
- * from a menu — the Speech and Dropzone sends, the comments toggle and Ask
- * AI, and the six structural styles — moved there too when the More tab was
- * removed, with Speech last. Custom trails the built-ins. Quick Cards left
- * the strip; those commands stay on the
- * Card menu and keyboard shortcuts. The File strip group (Open / New
- * / Save / Save as / Autosave) left the strip too; those commands
- * stay on the File menu and keyboard shortcuts.
+ * Groups whose buttons exist nowhere else (Clipboard, notes, number,
+ * reading, Custom) sit on the Debate tab after Main. Custom trails the
+ * built-ins. Quick Cards left the strip; those commands stay on the Card
+ * menu and keyboard shortcuts. The File strip group (Open / New / Save /
+ * Save as / Autosave) left the strip too; those commands stay on the File
+ * menu and keyboard shortcuts.
  */
-const [, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
-const [, DOCUMENT_GROUP] = FORMAT_GROUPS;
+const [NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
+const [DOCUMENT_GROUP] = FORMAT_GROUPS;
 const HOME_EXTRA_GROUPS = [
   CLIPBOARD_GROUP,
   DOCUMENT_GROUP,

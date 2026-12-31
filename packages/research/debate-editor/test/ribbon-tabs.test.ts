@@ -63,7 +63,7 @@ describe("initRibbonTabs", () => {
     host.querySelector<HTMLElement>('[data-ribbon-tab="standard"]')!.click();
     expect(host.querySelector('[data-ribbon-panel="standard"]')?.hasAttribute("hidden")).toBe(false);
     expect(host.querySelector("#font-family-select")).not.toBeNull();
-    expect(host.querySelector("#style-pocket-btn")).not.toBeNull();
+    expect(host.querySelector("#style-pocket-btn")).toBeNull();
     expect(host.querySelector("#undo-btn")).not.toBeNull();
     expect(localStorage.getItem("dec-ribbon-tab")).toBe("standard");
   });

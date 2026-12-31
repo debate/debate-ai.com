@@ -50,7 +50,7 @@ describe("nav pane level buttons", () => {
     expect(levels()).toEqual([1]);
   });
 
-  it("labels each header control with a one-word caption", () => {
+  it("shows level glyphs and icon controls without captions", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const view = new EditorView(document.createElement("div"), {
@@ -59,10 +59,7 @@ describe("nav pane level buttons", () => {
     const panel = new NavigationPanel(host, { readOnly: true });
     panel.attach(view);
 
-    const captions = [...host.querySelectorAll(".pmd-nav-header-label")].map(
-      (el) => el.textContent,
-    );
-    expect(captions).toEqual(["Pocket", "Hat", "Block", "Tag", "Search", "Close"]);
+    expect(host.querySelectorAll(".pmd-nav-header-label")).toHaveLength(0);
 
     const glyphs = [...host.querySelectorAll(".pmd-nav-header-glyph")].map(
       (el) => el.textContent,
