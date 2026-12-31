@@ -59,15 +59,6 @@ function cmd(
   return `<button id="${id}" type="button" class="${extraClass}" ${attrs}><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span></button>`;
 }
 
-function styleCmd(id: string, style: string, icon: string, label: string): string {
-  return `<button id="${id}" class="formatting-panel-btn formatting-panel-${style} ribbon-cmd-btn" type="button" aria-label="${label}"><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span></button>`;
-}
-
-/** CardMirror-style structural style button: the style name is the label. */
-function styleNameCmd(id: string, style: string, label: string): string {
-  return `<button id="${id}" class="formatting-panel-btn formatting-panel-${style}" type="button" aria-label="${label}">${label}</button>`;
-}
-
 function group(label: string, controls: string, extraClass = ""): string {
   return `<div class="ribbon-group${extraClass ? ` ${extraClass}` : ""}" role="group" aria-label="${label}"><div class="ribbon-group-controls">${controls}</div><div class="ribbon-group-label">${label}</div></div>`;
 }
@@ -202,45 +193,6 @@ const STANDARD_PANEL = tabPanel(
 
 const INSERT_GROUPS = [
   group(
-    "Comments",
-    [
-      `<div id="comments-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comments">`,
-      cmd(
-        "comments-add-btn",
-        "plus",
-        "Comment",
-        'title="Add a comment on the selection" aria-label="Add comment"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      cmd(
-        "add-note-btn",
-        "note",
-        "Note",
-        'title="Add a private note on the selection" aria-label="Add note"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      `</div>`,
-      // Show/hide comments and Ask AI used to sit on More. They stay
-      // in the same Comments group now that the ribbon has no More tab.
-      `<div id="comments-view-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comment view">`,
-      cmd(
-        "comments-toggle-btn",
-        "comments",
-        "Comments",
-        'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      cmd(
-        "ask-ai-btn",
-        "ai",
-        "Ask AI",
-        'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
-        "ribbon-doc-ops-btn ribbon-cmd-btn",
-      ),
-      `</div>`,
-    ].join(""),
-  ),
-  group(
     "Numbering",
     [
       `<div id="numbering-panel" class="ribbon-numbering-panel ribbon-numbering-panel-labeled" role="group" aria-label="Card numbering">`,
@@ -271,24 +223,6 @@ const INSERT_GROUPS = [
 ] as const;
 
 const FORMAT_GROUPS = [
-  group(
-    "Styles",
-    [
-      // Column-major order so the 3×2 grid lays out as:
-      //   Pocket   Hat      Analytic
-      //   Tag      Block    Undertag
-      // The engine has six structural styles; Marks stay in the next group.
-      `<div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">`,
-      styleNameCmd("style-pocket-btn", "pocket", "Pocket"),
-      styleNameCmd("style-tag-btn", "tag", "Tag"),
-      styleNameCmd("style-hat-btn", "hat", "Hat"),
-      styleNameCmd("style-block-btn", "block", "Block"),
-      styleNameCmd("style-analytic-btn", "analytic", "Analytic"),
-      styleNameCmd("style-undertag-btn", "undertag", "Undertag"),
-      `</div>`,
-    ].join(""),
-    "ribbon-group-styles",
-  ),
   group(
     "Document",
     [
@@ -393,19 +327,15 @@ const CLIPBOARD_GROUP = group(
 );
 
 /**
- * Groups whose buttons exist nowhere else (Clipboard, adding comments
- * and notes, document tools, numbering, reading, Custom) sit on the
- * Debate tab after Main. The one-click versions of commands also reachable
- * from a menu — the Speech and Dropzone sends, the comments toggle and Ask
- * AI, and the six structural styles — moved there too when the More tab was
- * removed, with Speech last. Custom trails the built-ins. Quick Cards left
- * the strip; those commands stay on the
- * Card menu and keyboard shortcuts. The File strip group (Open / New
- * / Save / Save as / Autosave) left the strip too; those commands
- * stay on the File menu and keyboard shortcuts.
+ * Groups whose buttons exist nowhere else (Clipboard, notes, number,
+ * reading, Custom) sit on the Debate tab after Main. Custom trails the
+ * built-ins. Quick Cards left the strip; those commands stay on the Card
+ * menu and keyboard shortcuts. The File strip group (Open / New / Save /
+ * Save as / Autosave) left the strip too; those commands stay on the File
+ * menu and keyboard shortcuts.
  */
-const [, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
-const [, DOCUMENT_GROUP] = FORMAT_GROUPS;
+const [NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
+const [DOCUMENT_GROUP] = FORMAT_GROUPS;
 const HOME_EXTRA_GROUPS = [
   CLIPBOARD_GROUP,
   DOCUMENT_GROUP,
