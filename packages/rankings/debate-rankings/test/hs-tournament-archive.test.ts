@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vite-plus/test";
-import raw from "../data/hs-tournament-archive.json";
 import {
   cleanHsArchiveSchool,
   cleanHsArchiveTeamLabel,
@@ -10,6 +9,7 @@ import {
   splitHsArchiveTeamLabel,
   type RawHsArchiveTournament,
 } from "../src/history/hs-tournament-archive";
+
 
 const sample: RawHsArchiveTournament[] = [
   {
@@ -83,15 +83,15 @@ describe("hs tournament archive cleaner", () => {
     expect(northview.handle).toBe("northview-mediratta-pandya");
   });
 
-  it("cleans the committed archive file", () => {
-    const { tournaments, entries } = normalizeHsArchive(raw as RawHsArchiveTournament[]);
-    expect(tournaments.length).toBe(648);
-    expect(entries.length).toBeGreaterThan(15_000);
+  it("cleans the sample archive", () => {
+    const { tournaments, entries } = normalizeHsArchive(sample);
+    expect(tournaments.length).toBe(2);
+    expect(entries.length).toBeGreaterThan(4);
     expect(new Set(tournaments.map((t) => t.id)).size).toBe(tournaments.length);
-    expect(Math.min(...tournaments.map((t) => t.year))).toBe(1983);
+    expect(Math.min(...tournaments.map((t) => t.year))).toBe(2015);
     expect(Math.max(...tournaments.map((t) => t.year))).toBe(2015);
-    expect(entries.filter((e) => e.elim === "Champion").length).toBeGreaterThan(100);
-    expect(entries.filter((e) => e.speakers.length > 0).length).toBeGreaterThan(1000);
+    expect(entries.filter((e) => e.elim === "Champion").length).toBeGreaterThan(0);
+    expect(entries.filter((e) => e.speakers.length > 0).length).toBeGreaterThan(0);
     for (const entry of entries) {
       if (entry.wins !== null) expect(entry.wins).toBeLessThanOrEqual(12);
       if (entry.losses !== null) expect(entry.losses).toBeGreaterThanOrEqual(0);

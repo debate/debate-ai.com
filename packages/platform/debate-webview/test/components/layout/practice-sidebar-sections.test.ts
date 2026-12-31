@@ -14,7 +14,7 @@ import {
 
 describe("PRACTICE_SIDEBAR_SECTIONS", () => {
   it("lists the two Practice groups in hub order", () => {
-    expect([...PRACTICE_SIDEBAR_GROUPS]).toEqual(["Practice", "Practice Debates"])
+    expect([...PRACTICE_SIDEBAR_GROUPS]).toEqual(["Practice Debates", "Practice"])
   })
 
   it("mirrors every Practice hub section (id, label, group, href)", () => {

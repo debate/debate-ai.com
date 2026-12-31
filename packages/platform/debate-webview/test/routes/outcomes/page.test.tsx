@@ -3,9 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server"
 
 vi.mock("@debate-ai/practice-rounds", () => ({
   VulnerabilityChartsPanel: () => <section data-testid="vulnerability-charts-panel" />,
-  RoundToolsCrossLinks: ({ currentHref }: { currentHref: string }) => (
-    <nav data-testid="cross-links" data-current={currentHref} />
-  ),
 }))
 
 import OutcomesPage from "../../../src/routes/outcomes/page"
@@ -32,7 +29,7 @@ describe("/coaching/outcomes", () => {
     expect(html).toContain("AI Response-Outcome Charts")
     expect(html).not.toContain("most exposed")
     expect(html).toContain('href="/debate"')
-    expect(html).toContain('data-current="/coaching/outcomes"')
+    expect(html).not.toContain("Other round tools")
   })
 
   it("stays out of the /tools catalog (header still gets an explicit title prop)", () => {

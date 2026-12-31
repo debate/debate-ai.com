@@ -85,13 +85,9 @@ describe("rankings-seed-sql", () => {
     expect(() => buildNdtSeedStatements([])).toThrow(/empty/);
   });
 
-  it("builds statements for the committed JSON assets", () => {
-    const npdl = JSON.parse(readFileSync(join(DATA, "npdl-rankings.json"), "utf8")) as Record<
-      string,
-      NpdlSeasonRankings
-    >;
+  it("builds statements for sample NPDL and the committed NDT asset", () => {
     const ndt = JSON.parse(readFileSync(join(DATA, "ndt-school-history.json"), "utf8")) as NdtSchoolHistory[];
-    const statements = buildRankingsSeedStatements(npdl, ndt);
+    const statements = buildRankingsSeedStatements(sampleNpdl(), ndt);
     expect(statements.length).toBeGreaterThan(RANKINGS_DDL.length + 10);
     expect(statements.some((s) => s.includes("INSERT INTO \"npdl_rankings\""))).toBe(true);
     expect(statements.some((s) => s.includes("INSERT INTO \"ndt_schools\""))).toBe(true);

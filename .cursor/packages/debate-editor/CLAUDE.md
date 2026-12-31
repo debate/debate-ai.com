@@ -105,5 +105,11 @@ The Settings → Collaboration "Account sync" row (`account-sync-ui.ts`)
 replaced upstream's Debate Decoded membership link. Don't reintroduce the
 connect-code / seat flow, and keep `ACCOUNT_SYNC_TOKEN` equal to the server's
 `ACCOUNT_BEARER`. The settings key `pairingConnectedUntil` stays (stored
-settings) though nothing writes it on web. Internals:
-`debate-help-docs/dev-docs/internals/collab-relay.mdx`.
+settings) though nothing writes it on web. When sharing or co-editing
+starts, `ensureAccountCredentials()` refreshes that session if the cached
+answer is missing; a relay 401 retries after the same refresh and must not
+surface "the relay rejected your credentials". Do not send the
+`account-session` marker as `Authorization` on web: the bearer plugin would
+treat it as a session token and ignore the cookie. Session lookup strips
+that marker. Internals:
+`debate-help-docs/dev-docs/packages/debate-editor.mdx`.

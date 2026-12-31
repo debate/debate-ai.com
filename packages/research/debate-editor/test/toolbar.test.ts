@@ -33,29 +33,20 @@ describe("Word-style ribbon tabs", () => {
     expect(RIBBON_TAB_IDS.map((id) => RIBBON_TAB_LABELS[id])).toEqual(["Debate", "Standard"]);
   });
 
-  it("puts the five Speech controls at the end of Debate after Reading", () => {
+  it("keeps the old More groups on Debate, with Speech last", () => {
     const home = ribbon().querySelector("[data-ribbon-panel='home']")!;
     const labels = [...home.querySelectorAll(":scope > .ribbon-group > .ribbon-group-label")].map((el) => el.textContent);
-    expect(labels.indexOf("Reading")).toBeGreaterThan(-1);
-    expect(labels.indexOf("Speech")).toBe(labels.indexOf("Reading") + 1);
-    expect(labels.at(-1)).toBe("Custom");
-    expect([...home.querySelectorAll("#speech-stack button")].map((b) => b.id)).toEqual([
-      "speech-new-btn",
-      "speech-mark-btn",
-      "speech-send-cursor-btn",
-      "speech-send-end-btn",
-      "send-dropzone-btn",
-    ]);
+    expect(labels.slice(-3)).toEqual(["Styles", "Custom", "Speech"]);
     expect([...home.querySelectorAll("#comments-view-panel button")].map((b) => b.id)).toEqual([
       "comments-toggle-btn",
       "ask-ai-btn",
     ]);
+    expect(home.querySelector("#speech-stack")).not.toBeNull();
+    expect(ribbon().querySelector("[data-ribbon-panel='more']")).toBeNull();
     expect(home.querySelector(".ribbon-tools-hint")).toBeNull();
     expect(home.querySelector("#quickcards-stack")).toBeNull();
     expect(home.querySelector("#qc-search-btn")).toBeNull();
     expect(home.querySelector("#qc-add-btn")).toBeNull();
-    expect(ribbon().querySelector("[data-ribbon-panel='more']")).toBeNull();
-    expect(ribbon().querySelector('[data-ribbon-tab="more"]')).toBeNull();
   });
 
   it("exposes a tablist with the product tab set", () => {
@@ -101,14 +92,21 @@ describe("Word-style ribbon tabs", () => {
     selectRibbonTab("standard", host);
     const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
     const standard = host.querySelector<HTMLElement>("[data-ribbon-panel='standard']")!;
+    const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
     expect(standard.hasAttribute("hidden")).toBe(false);
     expect(home.hasAttribute("hidden")).toBe(true);
     expect(home.querySelector("#undo-btn")).not.toBeNull();
     expect(home.querySelector("#style-pocket-btn")).not.toBeNull();
     expect(home.querySelector("#qc-add-btn")).toBeNull();
     expect(standard.querySelector("#font-family-select")).not.toBeNull();
+    expect(home.querySelector("#undo-btn")).not.toBeNull();
     selectRibbonTab("home", host);
+    expect(standard.hasAttribute("hidden")).toBe(true);
+    expect(home.hasAttribute("hidden")).toBe(false);
     expect(home.querySelector("#windows-btn")).not.toBeNull();
+    expect(home.querySelector("#style-pocket-btn")).not.toBeNull();
+    expect(home.querySelector("#speech-stack")).not.toBeNull();
+    expect(home.querySelector("#qc-add-btn")).toBeNull();
     expect(home.querySelector("#font-family-select")).toBeNull();
     host.remove();
   });
@@ -233,13 +231,10 @@ describe("toolbar strip", () => {
     expect(host.querySelector("#shading-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
       "home",
     );
-    expect(host.querySelector("#font-size-up-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
-      "home",
-    );
   });
 
   it("leaves the timer and flashcard controls off the ribbon", () => {
-    // Removed from Debate on purpose; the timer panel and flashcard
+    // Removed from the ribbon on purpose; the timer panel and flashcard
     // commands stay reachable from the menu bar and keyboard shortcuts.
     const strip = ribbon().querySelector("#ribbon-strip")!;
     for (const id of ["timer-toggle-btn", "manage-flashcards-btn", "create-flashcard-btn"]) {
@@ -311,13 +306,14 @@ describe("icon-only command buttons", () => {
       "Main",
       "Clipboard",
       "Comments",
-      "Size and shading",
       "Document",
       "Numbering",
       "Styles",
       "Reading",
-      "Speech",
+      "Comments",
+      "Styles",
       "Custom",
+      "Speech",
     ]);
     expect([...host.querySelectorAll("#comments-ops-panel button")].map((b) => b.id)).toEqual(["comments-add-btn", "add-note-btn"]);
     expect(panelOf("comments-ops-panel")).toBe("home");

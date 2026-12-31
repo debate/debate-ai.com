@@ -1015,7 +1015,7 @@ _Drizzle export `userSettings`, `schema.ts:311`._
 | `research_progress_goal` | text | yes |  | JSON-serialized `{ targetCompletedTaskCount, topic?, targetDate? }` personal research-progress goal (see packages/debate-card-search/src/lib/research-progress-goal-sync.ts and TODO.md's "📈 Research Progress Tracking" bullet's "account-syncing the goal across devices" follow-up). |
 | `quest_streak_sync` | text | yes |  | JSON-serialized `{ lapseReminderEnabled, freezeDayKeys }` personal quest-streak preferences (see packages/community/debate-contributor-progress/src/lib/quest-streak-sync.ts and TODO.md's "🎮 Gamified Quests" bullet's "account-syncing reminder opt-ins/streak freezes across devices" follow-up). |
 | `qualification_points_table` | text | yes |  | JSON-serialized `QualificationPointsTable` override (see packages/rankings/debate-rankings/src/state/qualificationPointsTable.ts and packages/platform/debate-help-docs/content/docs/features/team-collaboration#team-rankings.mdx's "Standings data... |
-| `qualification_cutoff` | text | yes |  | Qualification cutoff override for team standings. |
+| `qualification_cutoff` | text | yes |  | JSON-serialized `{ minPoints, maxQualifiers }` (either may be null) set on Coaching → Tournament results; see packages/rankings/debate-rankings/src/state/qualificationCutoffAccount.ts. |
 | `brainstorm_session_timer` | text | yes |  | JSON-serialized `BrainstormSessionTimerState` (see packages/community/debate-team-collaboration/src/lib/brainstorm-session-timer.ts and packages/platform/debate-help-docs/content/docs/features/research#brainstorm-board.mdx's "The session timer is localStorage-only, not account-synced" Known gap). |
 | `practice_vs_ai_score` | integer | yes |  | Practice vs AI's gamification score and JSON-serialized array of earned badge ids (see packages/practice/debate-round-practice-ai/src/backend/gamification.ts and packages/platform/debate-help-docs/content/docs/internals/practice-vs-ai.mdx). |
 | `practice_vs_ai_badges` | text | yes |  | Earned Practice vs AI badge ids, JSON array. |
@@ -1152,7 +1152,7 @@ Answers to the docs' suggested questions ("Ask about this page" on the Synergy S
 
 ### synergy_slayer_mdx
 
-Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,intrinsicness,activism,collective-consciousness}`). Loaded at request time with `@fumadocs/mdx-remote` and a Fumadocs `loader()` source built from these rows; managed in **Admin → Synergy MDX** (`/api/admin/synergy-slayer-mdx`). Seeded from `packages/platform/debate-help-docs/journal-mdx/seed.json` (published as ASSETS `/_data/synergy-slayer-mdx-seed.json`) for any slug the table does not already have, without overwriting existing rows. Full MDX sources live under `journal-mdx/`; `content/docs/journal/{paper}` holds frontmatter stubs only so they stay out of the Worker bundle. Migration `0011_synergy_slayer_mdx.sql`; also created on first use by `lib/synergy-slayer-mdx/store.ts`. Extracted References from those papers are audited in **Admin → Authors URL audit** (`/api/admin/authors/short-url-audit`) against the authors snapshot — short URLs, validity, books vs has-URL vs no-URL, and Open Library / Crossref lookups for missing links.
+Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,intrinsicness,activism,collective-consciousness}`). Loaded at request time with `@fumadocs/mdx-remote` and a Fumadocs `loader()` source built from these rows; managed in **Admin → Synergy MDX** (`/api/admin/synergy-slayer-mdx`). Seeded from `packages/platform/debate-help-docs/journal-mdx/seed.json` (published as ASSETS `/_data/synergy-slayer-mdx-seed.json`) for any slug the table does not already have, without overwriting existing rows. Full MDX sources live under `journal-mdx/`; `content/docs/journal/{paper}` holds frontmatter stubs only so they stay out of the Worker bundle. Migration `0011_synergy_slayer_mdx.sql`; also created on first use by `lib/synergy-slayer-mdx/store.ts`. Extracted References from those papers are audited in **Admin → Authors URL audit** (`/api/admin/authors/short-url-audit`) against the authors SQL tables — short URLs, validity, books vs has-URL vs no-URL, and Open Library / Crossref lookups for missing links.
 
 | Column | Type | Null | Default | Purpose |
 | --- | --- | --- | --- | --- |
@@ -1850,7 +1850,7 @@ _Drizzle export `detectedUrls`, `schema.ts:1225`._
 
 ### debate_cards
 
-The searchable card corpus behind `/cards` (Shared Cites), imported from Parquet shards through `/api/admin/debate-cards`, from caselist docs (`source_file` like `caselist-team:…`), and from the journal authors snapshot (`source_file` like `authors-ref:journal/critiques`, hashed ids in the same high band as caselist). Dump ids stay small sequential integers; re-importing upserts by `id`. Indexed for full text by `debate_cards_fts` (see below). Seed authors-ref rows with `POST /api/admin/authors/shared-cites` (or authors sync); `/api/search` also auto-seeds when none exist yet.
+The searchable card corpus behind `/cards` (Shared Cites), imported from Parquet shards through `/api/admin/debate-cards`, from caselist docs (`source_file` like `caselist-team:…`), and from the journal authors SQL tables (`source_file` like `authors-ref:journal/critiques`, hashed ids in the same high band as caselist). Dump ids stay small sequential integers; re-importing upserts by `id`. Indexed for full text by `debate_cards_fts` (see below). Seed authors-ref rows with `POST /api/admin/authors/shared-cites` (or authors sync); `/api/search` also auto-seeds when none exist yet.
 
 _Drizzle export `debateCards`, `schema.ts:1846`._
 
@@ -2382,12 +2382,17 @@ One-row table (`id = 1`) with `complete` (whether the index covers the whole cor
 
 ### Rankings (`debate-rankings` migration)
 
-Applied by `packages/rankings/debate-rankings/migrations/0001_rankings_json.sql` through
-`bun run db:migrate:d1`, and created on first use by the NPDL / NDT stores. Runtime is
-D1-only. One-shot seed from the JSON under `packages/rankings/debate-rankings/data` with
-`bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote). Refresh that
-JSON with `bun run sync-npdl` / `bun run build-ndt-history` in `packages/rankings/debate-rankings`,
-then re-seed — those files are not a production read path.
+Applied by `packages/rankings/debate-rankings/migrations/0001_rankings_json.sql`,
+`0002_rankings_catalog.sql`, and `0003_hs_archive_and_college_parli_h2h.sql`
+through `bun run db:migrate:d1`, and created on first use by the NPDL / NDT /
+HS archive stores. Runtime is D1-only. One-shot seed with
+`bun run db:seed:rankings` (local) or `bun run db:seed:rankings:d1` (remote).
+NPDL, HS archive, and College Parli h2h read gitignored local JSON
+(`NPDL_RANKINGS_JSON`, `HS_ARCHIVE_JSON`, `COLLEGE_PARLI_H2H_JSON`). Other
+catalog JSON under `packages/rankings/debate-rankings/data` stays committed
+seed input. Refresh with `bun run sync-npdl` / `bun run build-ndt-history` /
+`bun run sync-college-parli`, then re-seed — those files are not a production
+read path.
 
 #### npdl_rankings_seasons / npdl_rankings
 
@@ -2397,10 +2402,11 @@ seasons into these tables; never-saved seasons scrape on demand.
 
 #### rankings_data_files kind `college-parli`
 
-College Parli season tables derived from `data/college-parli-h2h.json`. Keys are
+College Parli season tables derived from the `college_parli_h2h` matchup rows
+(or from `data/college-parli-rankings.json` when h2h is not seeded). Keys are
 `index` and each source season (`2024-2025`). Served by
 `GET /api/rankings/college-parli` and `/all-time`. Empty D1 one-shot seeds from
-`/_data/college-parli-rankings.json`.
+SQL h2h when present, otherwise `/_data/college-parli-rankings.json`.
 
 #### ndt_schools / ndt_school_years / ndt_team_results / ndt_speaker_awards / ndt_coaching_awards
 
@@ -2412,17 +2418,24 @@ and the GOAT legends ticker have no college teams and fall through to HS
 lists. The client `loadNdtHistory` reads that route only (no client-side JSON
 fallback). Empty after a failed seed is `200` with `schools: []`, not `503`.
 
+#### college_parli_h2h
+
+One row per NPTE College Parli matchup (`position` is the source order).
+Seeded by `bun run db:seed:rankings` from a local gitignored
+`college-parli-h2h.json`. Empty College Parli catalog rows rebuild from this
+table when it has matchups; otherwise the derived
+`/_data/college-parli-rankings.json` ASSETS snapshot fills the catalog.
+Runtime rankings still read `rankings_data_files` kind `college-parli`.
+
 #### hs_archive_tournaments / hs_archive_entries
 
 High school policy tournament archive (the3nr, 1982-83 to 2014-15): one row per tournament
 division (season = ending year, division, estimated prelim rounds, team count) and one row per
 team per tournament (school, `school_key` = `schoolHandle`, code, debaters, team `handle`,
-wins/losses, seed, elim finish, speaker awards as JSON). Seeded from
-`packages/rankings/debate-rankings/data/hs-tournament-archive.json` (cleaned by
-`normalizeHsArchive`) on the first `GET /api/rankings/hs-archive`, through the
-`/_data/hs-tournament-archive.json` ASSETS snapshot in production. Bump
-`HS_ARCHIVE_SEED_VERSION` (`lib/rankings/hs-archive-store.ts`) after changing the cleaner to
-re-seed once.
+wins/losses, seed, elim finish, speaker awards as JSON). Seeded by
+`bun run db:seed:rankings` from a local gitignored
+`hs-tournament-archive.json` (cleaned by `normalizeHsArchive`). Runtime reads
+D1 only. Bump `HS_ARCHIVE_SEED_VERSION` after changing the cleaner, then re-seed.
 
 #### rankings_json_seeds
 

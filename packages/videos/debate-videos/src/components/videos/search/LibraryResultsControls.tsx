@@ -1,8 +1,8 @@
 /**
- * @fileoverview Results listing controls: sort by date/views, clear New badges,
- * hide debate-style and lecture categories (with Reset all hidden in that
- * dialog), Top Channels Stats, and add-to-library. Icon-only trigger matching
- * the sticky toolbar's other buttons.
+ * @fileoverview Results listing controls: sort by date/views, grid/row layout,
+ * clear New badges, hide debate-style and lecture categories (with Reset all
+ * hidden in that dialog), Top Channels Stats, and add-to-library. Icon-only
+ * trigger matching the sticky toolbar's other buttons.
  *
  * @module components/videos/search/LibraryResultsControls
  */
@@ -45,6 +45,7 @@ import { cn } from "../../../ui/lib/utils"
 import { SubmitToLibraryDialog } from "./SubmitToLibraryDialog"
 import { YouTubeStatsModal } from "../youtube-stats/YouTubeStatsModal"
 import type { YouTubeStats } from "../youtube-stats/YouTubeStatsCharts"
+import type { VideoViewMode } from "../../../hooks/useVideoState"
 
 /** Props for {@link LibraryResultsControls}. */
 export interface LibraryResultsControlsProps {
@@ -62,6 +63,13 @@ export interface LibraryResultsControlsProps {
   sortOrder?: string
   /** Toggles between date and views sort when the menu item is chosen. */
   onSortChange?: (value: string) => void
+  /** Current results layout. Shown with {@link onViewModeChange}. */
+  viewMode?: VideoViewMode
+  /**
+   * Switches grid vs row layout. When omitted the menu item is hidden —
+   * rankings and glossary toolbars have no results grid to switch.
+   */
+  onViewModeChange?: (mode: VideoViewMode) => void
 }
 
 /**
@@ -80,8 +88,9 @@ export function collectClearableNewVideoIds(
 }
 
 /**
- * SlidersHorizontal menu for sort order, clearing New badges, hiding style
- * and lecture categories, channel stats, and submitting to the library.
+ * SlidersHorizontal menu for sort order, grid/row layout, clearing New
+ * badges, hiding style and lecture categories, channel stats, and
+ * submitting to the library.
  * Reset all hidden lives in the Hide categories dialog, not the menu.
  */
 export function LibraryResultsControls({
@@ -89,6 +98,8 @@ export function LibraryResultsControls({
   youtubeStats = null,
   sortOrder = "Recency",
   onSortChange,
+  viewMode = "list",
+  onViewModeChange,
 }: LibraryResultsControlsProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
@@ -141,7 +152,13 @@ export function LibraryResultsControls({
     setMenuOpen(false)
   }
 
+  function toggleViewMode() {
+    onViewModeChange?.(viewMode === "list" ? "grid" : "list")
+    setMenuOpen(false)
+  }
+
   const sortedByDate = sortOrder === "Recency"
+  const inListView = viewMode === "list"
 
   return (
     <div ref={rootRef} className="relative shrink-0">
@@ -178,6 +195,17 @@ export function LibraryResultsControls({
               onClick={toggleSort}
             >
               {sortedByDate ? "Sort by views" : "Sort by date"}
+            </button>
+          ) : null}
+          {onViewModeChange ? (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="switch-view-mode"
+              className="flex w-full items-center rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+              onClick={toggleViewMode}
+            >
+              {inListView ? "Switch to grid view" : "Switch to row view"}
             </button>
           ) : null}
           <button

@@ -240,7 +240,8 @@ The rankings UI lives here too, under its own entry point `@debate-ai/rankings/l
 profile pages, the matchup simulator, team labels and school logos, follows, "my ranked
 teams" and the Tournament results page (`TournamentResultsPanel`, mounted at `/coaching/standings`;
 high school and college results score with Entries × DTM × PWM × ESM, unpublished multiplier
-tiers stay unscored, and tournaments rank by the sum of those scored team performances). Profile pages get their Videos section from the host through `ProfileVideosProvider`
+tiers stay unscored, tournaments rank by the sum of those scored team performances, and a cutoff saved to the
+account marks which teams qualify). Profile pages get their Videos section from the host through `ProfileVideosProvider`
 (the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package). Also owns
 what used to be `debate-data-sync`'s rankings half: the ranking/results sync scripts
 (`src/sync/`, including `OpponentTeamProfile`), the qualification and tournament-results
@@ -252,8 +253,8 @@ Also holds the school-claim rules and owner UI (`src/schools/`) that used to sit
 codes, member and logo validation, "My school" settings and the owner panel. The school profile page that
 embeds videos stays in `debate-webview`. The `/rank` panel's high-school parliamentary tab is HS Parli
 (`/rank/PARLI`, NPDL published ranks). College Parli is a separate tab (`/rank/COLLEGE-PARLI`) whose
-season and all-time team and school lists are counted NPTE head-to-head records from
-`data/college-parli-h2h.json`.
+season and all-time team and school lists are counted NPTE head-to-head records
+stored in D1 (`college_parli_h2h` and `rankings_data_files`).
 
 ## debate-reading-mode
 

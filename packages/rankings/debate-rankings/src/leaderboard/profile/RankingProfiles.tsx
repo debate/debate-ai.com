@@ -395,14 +395,17 @@ function TeamRecordCard({
       </div>
       {/* The rating model's per-argument splits (aff vs CP/DA, K, T; neg CP/DA, K, T)
           have no data source yet, so the band stays hidden until they do. */}
-      <div className="grid border-t md:grid-cols-[minmax(0,1fr)_auto]">
-        {/* Saved weekly snapshots plus the live ranking; hover a point for week, score and rank. */}
+      {/* Ranking progress is full width so a one-entry strip, or a short history
+          chart, is not a tall empty column beside the radar. */}
+      <div className="border-t">
         <TeamRankingsChart
           compact
           history={monthly}
           current={{ rating: entry.adjustedRating, rank: entry.rank }}
         />
-        <TeamDivisionRadar key={selected.datasetId} item={selected} datasets={datasets} />
+        <div className="flex justify-center border-t">
+          <TeamDivisionRadar key={selected.datasetId} item={selected} datasets={datasets} />
+        </div>
       </div>
     </div>
   )
@@ -422,7 +425,7 @@ function TeamDivisionRadar({ item, datasets }: { item: ProfileEntry; datasets: R
   const schoolData = hasSchoolPeers && showSchool ? schoolDivisionRadarData(schoolItems) : null
   return (
     <div
-      className="border-t px-2 py-1.5 md:w-[240px] md:border-l md:border-t-0"
+      className="w-full px-2 py-1.5 md:w-[240px]"
       title="Edge = best; ranking is a field percentile, matches are relative to the most-played entry"
     >
       <TeamRadarChart

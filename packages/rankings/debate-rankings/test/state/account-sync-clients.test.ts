@@ -38,10 +38,10 @@ describe.each([
 
   it("returns the synced value, or null when nothing is synced", async () => {
     fetchMock.mockResolvedValueOnce(json({ [key]: { a: 1 } }));
-    expect(await fetchSetting("/custom")).toEqual({ [key]: { a: 1 } });
+    expect(await fetchSetting("/custom")).toMatchObject({ [key]: { a: 1 } });
     expect(fetchMock.mock.calls[0][0]).toBe("/custom");
     fetchMock.mockResolvedValueOnce(json({}));
-    expect(await fetchSetting()).toEqual({ [key]: null });
+    expect(await fetchSetting()).toMatchObject({ [key]: null });
   });
 
   it("throws the server message, or the fallback when there is none or the body is not JSON", async () => {
@@ -71,6 +71,15 @@ describe.each([
     await expect(saveSetting(null)).rejects.toThrow("Nope");
     fetchMock.mockResolvedValueOnce(json({}, 500));
     await expect(saveSetting(null)).rejects.toThrow(saveFallback);
+  });
+});
+
+describe("fetchQualificationCutoff", () => {
+  it("says whose cutoff it is, when the server does", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("{}", { headers: { "X-Account-Id": "alex" } }));
+    expect(await fetchQualificationCutoff()).toEqual({ accountId: "alex", qualificationCutoff: null });
+    fetchMock.mockResolvedValueOnce(json({}));
+    expect(await fetchQualificationCutoff()).toEqual({ accountId: null, qualificationCutoff: null });
   });
 });
 

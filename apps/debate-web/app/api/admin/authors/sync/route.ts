@@ -7,19 +7,19 @@ import { ensureAuthorTables } from "@/lib/authors/ensure-tables";
 import { seedAuthorsIntoDb } from "@/lib/authors/seed-authors-to-db";
 import {
   countAuthorsSharedCiteCards,
-  seedAuthorsSharedCitesFromBundle,
+  seedAuthorsSharedCitesFromSql,
 } from "@/lib/authors/ingest-authors-shared-cites";
 import type { CardTextBucket } from "@/lib/search/card-text-store";
 
 /**
- * Loads the committed authors snapshot into the `/authors` SQL tables and
- * into Shared Cites (`debate_cards`) so the same References cards are
- * searchable at `/research/cards`.
+ * Loads the authors dataset into the `/authors` SQL tables and into Shared
+ * Cites (`debate_cards`) so the same References cards are searchable at
+ * `/research/cards`.
  *
- * The CLI equivalent (`bun run db:sync:authors`) rebuilds the snapshot from the
- * docs first; this applies the snapshot already in the deployed bundle to the
- * deployment's own D1 binding. Re-running is safe: the authors tables are
- * replaced in one atomic batch, and Shared Cites rows upsert by stable id.
+ * The CLI equivalent (`bun run db:sync:authors`) rebuilds the dataset from the
+ * docs first. This rebuilds from the docs when the process can read them, or
+ * re-applies the rows already in D1. Re-running is safe: the authors tables
+ * are replaced in one atomic batch, and Shared Cites rows upsert by stable id.
  */
 export async function POST() {
   const { isAdmin, email } = await getAdminAccess();
@@ -31,7 +31,7 @@ export async function POST() {
     const db = await getDBFromContext();
     const result = await seedAuthorsIntoDb(db);
     const textBucket = (getCloudflareContext()?.env?.CARD_TEXT as CardTextBucket | undefined) ?? null;
-    const sharedCites = await seedAuthorsSharedCitesFromBundle(db, {
+    const sharedCites = await seedAuthorsSharedCitesFromSql(db, {
       actor: email ?? "admin",
       textBucket,
     });
@@ -70,7 +70,7 @@ export async function GET() {
       authors: authorRow?.rows ?? 0,
       citations: citationRow?.rows ?? 0,
       sharedCiteCards,
-      servingFrom: (authorRow?.rows ?? 0) > 0 ? "sql" : "json",
+      servingFrom: (authorRow?.rows ?? 0) > 0 ? "sql" : "unseeded",
       sharedCitesFrom: sharedCiteCards > 0 ? "sql" : "unseeded",
     });
   } catch (error) {
@@ -79,7 +79,7 @@ export async function GET() {
       authors: 0,
       citations: 0,
       sharedCiteCards: 0,
-      servingFrom: "json",
+      servingFrom: "unseeded",
       sharedCitesFrom: "unseeded",
     });
   }

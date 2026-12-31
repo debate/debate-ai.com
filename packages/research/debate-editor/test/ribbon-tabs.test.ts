@@ -47,15 +47,14 @@ describe("initRibbonTabs", () => {
     expect(host.querySelector('[data-ribbon-tab="standard"]')?.getAttribute("aria-selected")).toBe("true");
   });
 
-  it("opens Debate for a tab id saved by the old six-tab ribbon or the removed More tab", () => {
-    localStorage.setItem("dec-ribbon-tab", "speech");
-    const host = mountRibbon();
-    initRibbonTabs(host);
-    expect(host.querySelector('[data-ribbon-tab="home"]')?.getAttribute("aria-selected")).toBe("true");
-    localStorage.setItem("dec-ribbon-tab", "more");
-    const again = mountRibbon();
-    initRibbonTabs(again);
-    expect(again.querySelector('[data-ribbon-tab="home"]')?.getAttribute("aria-selected")).toBe("true");
+  it("opens Debate for a tab id saved by an older ribbon, including the removed More tab", () => {
+    for (const saved of ["more", "speech"]) {
+      localStorage.setItem("dec-ribbon-tab", saved);
+      const host = mountRibbon();
+      initRibbonTabs(host);
+      expect(host.querySelector('[data-ribbon-tab="home"]')?.getAttribute("aria-selected")).toBe("true");
+      host.remove();
+    }
   });
 
   it("switches tabs on click and keeps every control mounted", () => {
@@ -63,6 +62,7 @@ describe("initRibbonTabs", () => {
     initRibbonTabs(host);
     host.querySelector<HTMLElement>('[data-ribbon-tab="standard"]')!.click();
     expect(host.querySelector('[data-ribbon-panel="standard"]')?.hasAttribute("hidden")).toBe(false);
+    expect(host.querySelector("#font-family-select")).not.toBeNull();
     expect(host.querySelector("#style-pocket-btn")).not.toBeNull();
     expect(host.querySelector("#undo-btn")).not.toBeNull();
     expect(localStorage.getItem("dec-ribbon-tab")).toBe("standard");

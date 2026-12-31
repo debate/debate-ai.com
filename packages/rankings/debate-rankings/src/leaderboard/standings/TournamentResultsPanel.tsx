@@ -18,6 +18,9 @@
  * that tournament, because the source scores a performance rather than the
  * tournament itself.
  *
+ * With a qualification cutoff set (`QualificationCutoffForm`, kept in the
+ * account's settings), the team table also says who qualifies.
+ *
  * @module leaderboard/standings/TournamentResultsPanel
  */
 
@@ -28,6 +31,7 @@ import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/ac
 import type { OutroundFinish } from "../../sync/ndca-standings"
 import { explainTournamentPoints } from "../../sync/ndca-standings"
 import { isValidTournamentResultRecord } from "../../state/savedTournamentResults"
+import { getQualificationStatuses, type QualificationStatus } from "../../state/qualificationCutoff"
 import { createTournamentResultsAccount } from "../../state/tournamentResultsAccount"
 import {
   buildSchoolStandingsFromStore,
@@ -40,6 +44,8 @@ import {
 } from "../../state/tournamentResults"
 import { Button } from "../ui/primitives/button"
 import { Input } from "../ui/primitives/input"
+import { QualificationCutoffForm } from "./QualificationCutoffForm"
+import { useQualificationCutoff } from "./useQualificationCutoff"
 
 /** Every finish a result can record, best first, with the label the page shows. */
 export const TOURNAMENT_FINISH_LABELS: ReadonlyArray<{ id: OutroundFinish; label: string }> = [
@@ -62,6 +68,13 @@ export const TOURNAMENT_RESULTS_PATH = "/coaching/standings"
 /** Where one synced result opens: this page, with that result highlighted. */
 export function buildTournamentResultOpenHref(id: string): string {
   return `${TOURNAMENT_RESULTS_PATH}?result=${encodeURIComponent(id)}`
+}
+
+const QUALIFICATION_LABEL: Record<QualificationStatus, string> = {
+  qualified: "Qualified",
+  tied: "Tied for the last place",
+  out: "Not yet",
+  unscored: "Unscored",
 }
 
 const CSV_EXAMPLE =
@@ -131,10 +144,17 @@ export interface TournamentResultsPanelProps {
   highlightId?: string | null
   /** The sync routes' base path, read once on mount; tests point it elsewhere. */
   endpoint?: string
+  /** The settings route the qualification cutoff is saved to, read once on mount. */
+  settingsEndpoint?: string
 }
 
 /** The tournament-results log, its import, and the standings it ranks. */
-export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/tournament-results" }: TournamentResultsPanelProps) {
+export function TournamentResultsPanel({
+  highlightId = null,
+  endpoint = "/api/tournament-results",
+  settingsEndpoint = "/api/settings",
+}: TournamentResultsPanelProps) {
+  const qualification = useQualificationCutoff(settingsEndpoint)
   const [sync] = useState(() => createTournamentResultsAccount(endpoint))
   const [records, setRecords] = useState<TournamentResultRecord[]>([])
   const [account, setAccount] = useState<AccountState>("loading")
@@ -217,6 +237,8 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
 
   // `records` mirrors the store, so re-rank whenever it changes.
   const standings = useMemo(() => (records.length > 0 ? buildStandingsFromStore() : []), [records])
+  const { cutoff } = qualification
+  const qualifies = useMemo(() => (cutoff ? getQualificationStatuses(standings, cutoff) : null), [standings, cutoff])
   const schoolStandings = useMemo(() => (records.length > 0 ? buildSchoolStandingsFromStore() : []), [records])
   const tournamentStandings = useMemo(() => (records.length > 0 ? buildTournamentStandingsFromStore() : []), [records])
   const sorted = useMemo(() => [...records].sort((a, b) => b.date.localeCompare(a.date)), [records])
@@ -252,37 +274,46 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
         {standings.length === 0 ? (
           <p className="text-muted-foreground">Log a result to rank your teams.</p>
         ) : (
-          <table className="w-full text-left" aria-label="Standings">
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                <th className="py-1 pr-2">#</th>
-                <th className="py-1 pr-2">Team</th>
-                <th className="py-1 pr-2">School</th>
-                <th className="py-1 pr-2">Points</th>
-                <th className="py-1 pr-2">Tournaments</th>
-                <th className="py-1">Prelims</th>
-              </tr>
-            </thead>
-            <tbody>
-              {standings.map((s) => (
-                <tr key={s.teamId} className="border-t border-border">
-                  <td className="py-1 pr-2 tabular-nums">{s.rank}</td>
-                  <td className="py-1 pr-2 font-medium">{s.teamId}</td>
-                  <td className="py-1 pr-2">{s.school ?? "—"}</td>
-                  <td className="py-1 pr-2 tabular-nums">{s.tournamentsCounted === 0 ? "—" : s.totalPoints}</td>
-                  <td className="py-1 pr-2 tabular-nums">
-                    {s.tournamentsUnscored > 0
-                      ? `${s.tournamentsCounted} scored, ${s.tournamentsUnscored} unscored`
-                      : s.tournamentsCounted}
-                  </td>
-                  <td className="py-1 tabular-nums">
-                    {s.record.wins}–{s.record.losses}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left" aria-label="Standings">
+              <thead className="text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-1 pr-2">#</th>
+                  <th className="py-1 pr-2">Team</th>
+                  <th className="py-1 pr-2">School</th>
+                  <th className="py-1 pr-2">Points</th>
+                  <th className="py-1 pr-2">Tournaments</th>
+                  <th className="py-1 pr-2">Prelims</th>
+                  {qualifies && <th className="py-1">Qualifies</th>}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {standings.map((s) => (
+                  <tr key={s.teamId} className="border-t border-border">
+                    <td className="py-1 pr-2 tabular-nums">{s.rank}</td>
+                    <td className="py-1 pr-2 font-medium">{s.teamId}</td>
+                    <td className="py-1 pr-2">{s.school ?? "—"}</td>
+                    <td className="py-1 pr-2 tabular-nums">{s.tournamentsCounted === 0 ? "—" : s.totalPoints}</td>
+                    <td className="py-1 pr-2 tabular-nums">
+                      {s.tournamentsUnscored > 0
+                        ? `${s.tournamentsCounted} scored, ${s.tournamentsUnscored} unscored`
+                        : s.tournamentsCounted}
+                    </td>
+                    <td className="py-1 pr-2 tabular-nums">
+                      {s.record.wins}–{s.record.losses}
+                    </td>
+                    {qualifies && (
+                      <td className={`py-1 ${qualifies.get(s.teamId) === "qualified" ? "font-medium" : "text-muted-foreground"}`}>
+                        {QUALIFICATION_LABEL[qualifies.get(s.teamId) ?? "out"]}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
+        <QualificationCutoffForm qualification={qualification} statuses={qualifies} />
       </section>
 
       <section aria-labelledby="school-standings-heading" className="space-y-2">

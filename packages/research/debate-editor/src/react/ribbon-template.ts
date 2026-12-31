@@ -27,19 +27,17 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * "Debate Editor on GitHub") are dropped: they're optional and don't belong in
  * an embedded product surface.
  *
- * The product toolbar is one Microsoft Word-style ribbon: a tablist
- * (`#ribbon-tabs`: Debate / Standard) first on the header row, then the
- * File / Speech / Card command menus, then one row of labeled groups
- * whose buttons sit on two compact rows. Menus and tabs share this
- * header so they stay readable. Debate (the former Home tab) leads with
- * Paperless, then one Main group that holds Paste, Formatting, Advanced,
- * and File Search, and reuses the Verbatim glyphs in
- * `@debate-ai/icons/editor`. Standard is its own tab: family and size,
- * indent, and numbering; Bold / Italic / Underline, highlight, font
- * color, spacing, align, and bullets; then Font / Paragraph / Page /
- * Style as a 2×2 block. Undo / Redo sit on Debate after Main. The
- * Speech group (New speech, Speech document, Send here, Send end,
- * Dropzone) sits at the end of Debate after Reading. Send / Receive
+ * The product toolbar is one Microsoft Word-style ribbon: command menus on
+ * the first row, a tablist (`#ribbon-tabs`: Debate / Standard) on
+ * the next, and one row of labeled groups whose buttons sit on two compact
+ * rows. Debate absorbs every group that used to live on More, ending with
+ * Speech. Menus and tabs share this header so they stay readable. Debate (the
+ * former Home tab) leads with Paperless, then one Main group that holds
+ * Paste, Formatting, Advanced, and File Search, and reuses the Verbatim
+ * glyphs in `@debate-ai/icons/editor`. Standard is its own tab: family
+ * and size, indent, and numbering; Bold / Italic / Underline, highlight,
+ * font color, spacing, align, and bullets; then Font / Paragraph / Page /
+ * Style as a 2×2 block. Undo / Redo sit on Debate after Main. Send / Receive
  * sit on that tab bar (`#ribbon-pairing-dock`), just under the Tools menu.
  * Every control keeps its stable DOM id so
  * the engine's wiring is unchanged; inactive tabpanels stay in the
@@ -292,17 +290,6 @@ const FORMAT_GROUPS = [
     "ribbon-group-styles",
   ),
   group(
-    "Size and shading",
-    [
-      `<div class="ribbon-color-control" data-control="shading">`,
-      `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
-      `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `</div>`,
-      `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span></button>`,
-      `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-    ].join(""),
-  ),
-  group(
     "Document",
     [
       `<div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">`,
@@ -317,6 +304,10 @@ const FORMAT_GROUPS = [
         'aria-pressed="true" title="Paragraph Integrity"',
         "ribbon-doc-ops-btn ribbon-cmd-btn",
       ),
+      `</div>`,
+      `<div class="ribbon-color-control" data-control="shading">`,
+      `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
+      `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
       `</div>`,
     ].join(""),
   ),
@@ -402,28 +393,30 @@ const CLIPBOARD_GROUP = group(
 );
 
 /**
- * Groups whose buttons exist nowhere else (Clipboard, comments and notes,
- * size and shading, document tools, numbering, styles, reading, Speech,
- * Custom) sit on the Debate tab after Main. Speech (New speech, Speech
- * document, Send here, Send end, Dropzone) follows Reading so those
- * one-click sends stay on the ribbon after More left. Custom stays last
- * so user buttons trail the built-ins. Quick Cards left the strip; those
- * commands stay on the Card menu and keyboard shortcuts. The File strip
- * group (Open / New / Save / Save as / Autosave) left the strip too;
- * those commands stay on the File menu and keyboard shortcuts.
+ * Groups whose buttons exist nowhere else (Clipboard, adding comments
+ * and notes, document tools, numbering, reading, Custom) sit on the
+ * Debate tab after Main. The one-click versions of commands also reachable
+ * from a menu — the Speech and Dropzone sends, the comments toggle and Ask
+ * AI, and the six structural styles — moved there too when the More tab was
+ * removed, with Speech last. Custom trails the built-ins. Quick Cards left
+ * the strip; those commands stay on the
+ * Card menu and keyboard shortcuts. The File strip group (Open / New
+ * / Save / Save as / Autosave) left the strip too; those commands
+ * stay on the File menu and keyboard shortcuts.
  */
 const [COMMENTS_GROUP, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
-const [STYLES_GROUP, SIZE_SHADING_GROUP, DOCUMENT_GROUP] = FORMAT_GROUPS;
+const [STYLES_GROUP, DOCUMENT_GROUP] = FORMAT_GROUPS;
 const HOME_EXTRA_GROUPS = [
   CLIPBOARD_GROUP,
   COMMENTS_GROUP,
-  SIZE_SHADING_GROUP,
   DOCUMENT_GROUP,
   NUMBERING_GROUP,
   STYLES_GROUP,
   ...VIEW_GROUPS,
-  ...SPEECH_GROUPS,
+  COMMENTS_MORE_GROUP,
+  STYLES_GROUP,
   CUSTOM_GROUP,
+  ...SPEECH_GROUPS,
 ].join("");
 const HOME_PANEL = tabPanel(
   "home",

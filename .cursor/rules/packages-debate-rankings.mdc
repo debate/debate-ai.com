@@ -85,19 +85,24 @@ submodule. Two entry points with different rules:
   is one `db.batch()` of drizzle query builders: D1's driver can't batch a
   raw `db.run(sql…)` that binds values (libsql can, so the store tests run on
   both drivers). There is **no JSON production fallback**.
-  Every JSON under `data/` (NPDL, NDT, topics, champions, tournaments, side
+  Committed JSON under `data/` (NDT, topics, champions, tournaments, side
   bias, college participants, head-to-head, season-side-win-rates, Parli
-  Tabroom rounds, College Parli h2h/rankings, legacy topics) is a one-shot seed input. Refresh with the
-  matching `bun run sync-*` / `build-ndt-history` script, then
-  `bun run db:seed:rankings` / `db:seed:rankings:d1` (from `apps/debate-web`)
-  via `migrations/0001_rankings_json.sql` + `0002_rankings_catalog.sql` +
+  Tabroom rounds, College Parli derived rankings, legacy topics) is a one-shot
+  seed input. NPDL, HS tournament archive, and College Parli h2h snapshots
+  are gitignored local files (`NPDL_RANKINGS_JSON`, `HS_ARCHIVE_JSON`,
+  `COLLEGE_PARLI_H2H_JSON`). Refresh with the matching `bun run sync-*` /
+  `build-ndt-history` script, then `bun run db:seed:rankings` /
+  `db:seed:rankings:d1` (from `apps/debate-web`) via
+  `migrations/0001_rankings_json.sql` + `0002_rankings_catalog.sql` +
+  `0003_hs_archive_and_college_parli_h2h.sql` +
   `.github/scripts/seed-rankings.ts`. Runtime readers use D1 only
   (`rankings-catalog-store.ts`, `npdl-rankings-store.ts`,
-  `ndt-school-history-store.ts`) through `/api/rankings/*`, `/api/history`,
-  `/api/videos/meta`, `/api/tournaments`.   Empty NDT D1 is one-shot seeded from
-  the `/_data/ndt-school-history.json` ASSETS snapshot
-  (`ndt-school-history-seed.ts`). Empty College Parli D1 is one-shot seeded
-  from `/_data/college-parli-rankings.json` (`college-parli-seed.ts`).
+  `ndt-school-history-store.ts`, `hs-archive-store.ts`) through
+  `/api/rankings/*`, `/api/history`, `/api/videos/meta`, `/api/tournaments`.
+  Empty NDT D1 is one-shot seeded from the `/_data/ndt-school-history.json`
+  ASSETS snapshot (`ndt-school-history-seed.ts`). Empty College Parli D1
+  rebuilds from `college_parli_h2h` when that table has rows, otherwise from
+  `/_data/college-parli-rankings.json` (`college-parli-seed.ts`).
   Refresh College Parli with `bun run sync-college-parli`. `loadNdtHistory`, `loadHeadToHeadSeason`,
   `loadParliRounds`, `loadSeasonSideWinRates*`, and `loadSideBiasDataset` read
   those routes — **no JSON production fallback**. Sync client catalogs that
@@ -108,6 +113,7 @@ submodule. Two entry points with different rules:
   contact). Tests use `test/fixtures/npdl/`.
 - `src/state/` holds the qualification points table/cutoff and tournament-results
   stores the app's `/api/settings` and `/api/tournament-results` read.
+  `qualificationCutoffAccount.ts` keeps the cutoff in step with the account.
   `tournamentResultsAccount.ts` keeps the results in step with the account, on
   `@debate-ai/research-evidence`'s account-sync helpers. Import those only from
   UI files: the root entry must stay free of that package.

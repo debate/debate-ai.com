@@ -1,12 +1,13 @@
 /**
  * @fileoverview Compact icon-button toolbar for the video search bar.
- * Contains layout, favorites, top-picks, and rankings toggles. Sort order
- * lives in {@link LibraryResultsControls}, not here.
+ * Contains stacked-playlist, top-picks, and rankings toggles. Sort order
+ * and the grid/row layout switch live in {@link LibraryResultsControls},
+ * not here.
  * @module components/video-search/SearchBarIconButtons
  */
 
 import Image from "next/image"
-import { Trophy, LayoutGrid, Rows3, Layers } from "lucide-react"
+import { Trophy, Layers } from "lucide-react"
 import { IconTopRounds } from "@debate-ai/icons/app-icons"
 import { Button } from "../../../ui/primitives/button"
 import {
@@ -14,14 +15,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "../../../ui/primitives/tooltip"
-import type { VideoViewMode } from "../../../hooks/useVideoState"
 
 /** Props for the {@link SearchBarIconButtons} component. */
 interface SearchBarIconButtonsProps {
-  /** Current results layout. When omitted, the grid/list toggle button is hidden. */
-  viewMode?: VideoViewMode
-  /** Callback invoked with the new layout when the grid/list toggle is clicked. */
-  onViewModeChange?: (mode: VideoViewMode) => void
   /** Whether the favorites-only filter is currently active. */
   showFavoritesOnly: boolean
   /** Callback invoked to toggle the favorites filter. */
@@ -53,15 +49,14 @@ interface SearchBarIconButtonsProps {
 
 /**
  * Renders the compact icon-button row shown in the video search bar toolbar.
- * Buttons: layout, favorites, top picks (optional), rankings (optional),
- * and any additional {@link SearchBarIconButtonsProps.extraButtons}.
- * Sort-by-date / sort-by-views is in the results controls menu.
+ * Buttons: stacked playlists (optional), top picks (optional), rankings
+ * (optional), and any additional {@link SearchBarIconButtonsProps.extraButtons}.
+ * Sort-by-date / sort-by-views and the grid/row layout switch are in the
+ * results controls menu.
  *
  * @param props - See {@link SearchBarIconButtonsProps}.
  */
 export function SearchBarIconButtons({
-  viewMode,
-  onViewModeChange,
   showFavoritesOnly,
   onToggleFavoritesOnly,
   stackedPlaylists,
@@ -74,33 +69,6 @@ export function SearchBarIconButtons({
 }: SearchBarIconButtonsProps) {
   return (
     <div className="flex items-center gap-1 shrink-0">
-      {/* Grid/list layout toggle (rendered only when onViewModeChange is provided) */}
-      {onViewModeChange && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              className="shrink-0"
-              variant="outline"
-              size="icon"
-              onClick={() =>
-                onViewModeChange(viewMode === "list" ? "grid" : "list")
-              }
-            >
-              {viewMode === "list" ? (
-                <LayoutGrid className="h-4 w-4" />
-              ) : (
-                <Rows3 className="h-4 w-4" />
-              )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            {viewMode === "list"
-              ? "Switch to grid view"
-              : "Switch to row view"}
-          </TooltipContent>
-        </Tooltip>
-      )}
-
       {/* Stacked playlists toggle: one card per group of related videos
           (a round and the analysis of it) instead of one card per video. */}
       {onToggleStackedPlaylists && (

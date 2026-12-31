@@ -1,13 +1,12 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview The Practice Drills tab of `/practice/debates` shows the
- * **Other round tools** row without its own entry, and every link in that row
- * opens a real page rather than a redirect-only address.
+ * @fileoverview The Practice Drills tab of `/practice/debates` keeps Rebuttal
+ * Redos, Rebuttal Playlists, and Practice Drills, without an "Other round
+ * tools" cross-link row.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
-import { FLOW_TOOL_LINKS } from "@debate-ai/round/src/round/flow-tool-links"
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("section=drills") }))
 vi.mock("next/link", () => ({
@@ -17,21 +16,19 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }))
-vi.mock("@debate-ai/practice-rounds", async () => {
-  const { RoundToolsCrossLinks } = await import("@debate-ai/practice-rounds/src/layout/RoundToolsCrossLinks")
+vi.mock("@debate-ai/practice-rounds", () => {
   const stub = () => null
   return {
     AiVersusRoundPanel: stub,
     JudgeDecisionPanel: stub,
     PracticeRoundSimulatorPanel: stub,
     WordCountRoundsPanel: stub,
-    RoundToolsCrossLinks,
     ChallengesPanel: stub,
-    DrillSetsPanel: stub,
+    DrillSetsPanel: () => <section data-testid="practice-drills-panel" />,
     JudgePoolPanel: stub,
     PracticePartnersPanel: stub,
-    RebuttalPlaylistsPanel: stub,
-    RebuttalRedosPanel: stub,
+    RebuttalPlaylistsPanel: () => <section data-testid="rebuttal-playlists-panel" />,
+    RebuttalRedosPanel: () => <section data-testid="rebuttal-redos-panel" />,
     TopicSignupsPanel: stub,
   }
 })
@@ -58,22 +55,20 @@ async function renderDrillsTab(): Promise<HTMLElement> {
   document.body.appendChild(host)
   root = createRoot(host)
   await act(async () => root!.render(<PracticeDebates initialSection="drills" />))
-  return host.querySelector('nav[aria-label="Other round tools"]') as HTMLElement
+  return host
 }
 
-describe("Practice Drills tab — Other round tools", () => {
-  it("hides Practice Drills' own entry and lists the other round tools", async () => {
-    const nav = await renderDrillsTab()
-    expect(nav).not.toBeNull()
-    const labels = Array.from(nav.querySelectorAll("a")).map((a) => a.textContent)
-    expect(labels).not.toContain("Practice Drills")
-    expect(labels).toEqual(FLOW_TOOL_LINKS.filter((l) => l.label !== "Practice Drills").map((l) => l.label))
+describe("Practice Drills tab", () => {
+  it("does not show the Other round tools row", async () => {
+    const el = await renderDrillsTab()
+    expect(el.querySelector('nav[aria-label="Other round tools"]')).toBeNull()
+    expect(el.textContent).not.toContain("Other round tools")
   })
 
-  it("never links to the /practice/drills redirect", async () => {
-    const nav = await renderDrillsTab()
-    const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href") ?? "")
-    expect(hrefs.length).toBeGreaterThan(0)
-    expect(hrefs.some((href) => href.split(/[?#]/)[0] === "/practice/drills")).toBe(false)
+  it("still mounts Rebuttal Redos, Rebuttal Playlists, and Practice Drills", async () => {
+    const el = await renderDrillsTab()
+    expect(el.querySelector('[data-testid="rebuttal-redos-panel"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="rebuttal-playlists-panel"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="practice-drills-panel"]')).not.toBeNull()
   })
 })

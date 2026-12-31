@@ -19,7 +19,6 @@ import { isLiteBuild } from '../lite.js';
 import { settings } from '../settings.js';
 import { appVersion, CARD_COMPAT_MIN_VERSION } from '../install-info.js';
 import { showToast } from '../toast.js';
-import { RELAY_FIX_PATH } from '../relay-decline.js';
 import { postNotice } from '../status-notices.js';
 import { inboxStore } from './inbox-store.js';
 import { pairingMirrorEndedText } from './mirror-text.js';
@@ -70,9 +69,17 @@ function applyConfig(): void {
   // Web (Phase 4): the renderer mailbox is the poller/sender, gated on
   // the collab gate so plain web visits stay inert as before.
   if (!electron && collabEnabled()) {
-    void import('./web-mailbox.js').then((m) =>
-      m.webPairingConfigure(cfg).then(mirrorOwnCode).catch(() => {}),
-    );
+    void (async () => {
+      // Card sharing starts as soon as collaboration is on. Wait for the
+      // signed-in account check so the mailbox does not poll with an empty
+      // bearer while GET /account is still in flight.
+      if (cfg.enabled) {
+        const { ensureAccountCredentials } = await import('../collab/account-sync.js');
+        await ensureAccountCredentials();
+      }
+      const m = await import('./web-mailbox.js');
+      await m.webPairingConfigure(cfg).then(mirrorOwnCode);
+    })().catch(() => {});
   }
 }
 
@@ -94,19 +101,14 @@ export async function regenerateOwnCode(): Promise<void> {
 
 let lastMismatchToast = 0;
 
-/** Background relay auth failure (401/403 from the poller/sender). These
- *  surface from the first poll after the editor mounts, so a toast would pop
- *  up on every file open for anyone not signed in. File it under the status
- *  bar chip instead (still readable and dismissible, but nothing floats over
- *  the page). Deliberate card-sharing actions report their own failures. */
-export function postRelayRejectedNotice(): void {
-  postNotice({
-    severity: 'error',
-    title: 'Card sharing needs credentials',
-    body: 'Card sharing: the relay rejected your credentials. ' + RELAY_FIX_PATH,
-    key: 'pairing-401',
-    toast: false,
-  });
+/** Relay 401/403: refresh the signed-in account and retry. Never surface
+ *  the old "relay rejected your credentials" notice — a signed-in user
+ *  should not have to paste a token, and a signed-out user already sees
+ *  the receive-needs-sign-in warning. */
+export function recoverRelayCredentials(): void {
+  void import('../collab/account-sync.js')
+    .then((sync) => sync.refreshAccountSync())
+    .catch(() => {});
 }
 
 /** Wire config sync + incoming-event handling. Idempotent-ish; call once
@@ -182,7 +184,7 @@ export function initPairingWiring(): void {
   // (a wrong custom-relay token or a stale build is the likely cause).
   if (electron?.onPairingUnauthorized) {
     electron.onPairingUnauthorized(() => {
-      postRelayRejectedNotice();
+      recoverRelayCredentials();
     });
   }
 
@@ -213,7 +215,7 @@ export function initPairingWiring(): void {
         });
       });
       m.onWebPairingUnauthorized(() => {
-        postRelayRejectedNotice();
+        recoverRelayCredentials();
       });
     });
   }

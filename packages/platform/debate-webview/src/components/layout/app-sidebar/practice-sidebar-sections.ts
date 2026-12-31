@@ -25,8 +25,8 @@ export interface PracticeSidebarSection {
   description: string
 }
 
-/** Group headings, in sidebar order. */
-export const PRACTICE_SIDEBAR_GROUPS = ["Practice", "Practice Debates"] as const
+/** Group headings, in sidebar order. Practice sits after Topics. */
+export const PRACTICE_SIDEBAR_GROUPS = ["Practice Debates", "Practice"] as const
 
 export type PracticeSidebarGroup = (typeof PRACTICE_SIDEBAR_GROUPS)[number]
 
@@ -35,15 +35,6 @@ export type PracticeSidebarGroup = (typeof PRACTICE_SIDEBAR_GROUPS)[number]
  * Keep in lockstep with `PRACTICE_DEBATES_SECTIONS` in `PracticeDebates.tsx`.
  */
 export const PRACTICE_SIDEBAR_SECTIONS: readonly PracticeSidebarSection[] = [
-  {
-    id: "practice",
-    group: "Practice",
-    label: "Practice",
-    icon: PlayCircle,
-    href: practiceDebatesHref("practice"),
-    description:
-      "Run practice rounds between tournaments: group lessons, challenge other debaters or volunteer to judge, simulated rounds, rounds against the AI, and word-count speeches.",
-  },
   {
     id: "challenges",
     group: "Practice Debates",
@@ -97,6 +88,15 @@ export const PRACTICE_SIDEBAR_SECTIONS: readonly PracticeSidebarSection[] = [
     href: practiceDebatesHref("statistics"),
     description:
       "Every season's debate resolutions and research areas, plus the topic poll. Click a resolution to sign up to debate it.",
+  },
+  {
+    id: "practice",
+    group: "Practice",
+    label: "Practice",
+    icon: PlayCircle,
+    href: practiceDebatesHref("practice"),
+    description:
+      "Run practice rounds between tournaments: group lessons, challenge other debaters or volunteer to judge, simulated rounds, rounds against the AI, and word-count speeches.",
   },
 ]
 

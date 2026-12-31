@@ -1,9 +1,9 @@
 /**
  * Word-style ribbon tabs: the strip's panels are paged into two tabs —
- * Debate (the former Home ribbon, minus Standard, plus Speech after
- * Reading) and Standard (font, paragraph, and dialogs). The Debate tab
- * keeps the `home` id so a stored selection of Home still opens it.
- * Every control stays in the DOM so the engine's `getElementById` wiring
+ * Debate (the former Home ribbon, minus Standard, plus every group that
+ * used to live on More) and Standard (font, paragraph, and dialogs). The
+ * Debate tab keeps the `home` id so a stored selection of Home still opens
+ * it. Every control stays in the DOM so the engine's `getElementById` wiring
  * and settings that toggle `hidden` on a panel keep working — inactive
  * tabpanels are only `hidden`.
  */
@@ -17,8 +17,8 @@ export const RIBBON_TAB_LABELS: Record<RibbonTabId, string> = {
   standard: 'Standard',
 };
 
-/** Tabs from the old six-tab ribbon, and the removed More tab; a stored one now opens Debate. */
-const LEGACY_TAB_IDS = ['insert', 'format', 'speech', 'view', 'tools', 'more'];
+/** Tabs from older ribbons (including the removed More tab); they now open Debate. */
+const LEGACY_TAB_IDS = ['more', 'insert', 'format', 'speech', 'view', 'tools'];
 
 const STORAGE_KEY = 'dec-ribbon-tab';
 

@@ -6,13 +6,12 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
-import bundled from "../data/npdl-rankings.json"
+import { sampleNpdlSeasons } from "./fixtures/npdl/sample-seasons"
 import { ParliEliteSchoolsSection, parliEliteCopy } from "../src/leaderboard/profile/ParliEliteSchoolsChart"
 import { buildNpdlEliteSchools, NPDL_ELITE_PATH, type NpdlEliteResponse } from "../src/sync/npdl-elite"
-import type { NpdlSeasonRankings } from "../src/sync/sync-npdl-rankings"
 import { flush, mount, type Mounted } from "./helpers/mount"
 
-const built = buildNpdlEliteSchools(bundled as Record<string, NpdlSeasonRankings>, { lastYear: 2026 })
+const built = buildNpdlEliteSchools(sampleNpdlSeasons(), { lastYear: 2026 })
 const body: NpdlEliteResponse = { ...built, source: "database" }
 
 async function settle(root: HTMLElement, selector: string) {
