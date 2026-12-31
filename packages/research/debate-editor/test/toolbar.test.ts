@@ -1,6 +1,6 @@
 /**
  * The editor's command chrome: a Microsoft Word-style ribbon — tablist
- * (Debate / Standard / More) above labeled two-row
+ * (Debate / Standard) above labeled two-row
  * groups — with the dropdown menu bar's categories covering every
  * command group.
  *
@@ -28,23 +28,25 @@ function ribbon(): HTMLElement {
 }
 
 describe("Word-style ribbon tabs", () => {
-  it("has three tabs: Debate, Standard, and More", () => {
-    expect([...RIBBON_TAB_IDS]).toEqual(["home", "standard", "more"]);
-    expect(RIBBON_TAB_IDS.map((id) => RIBBON_TAB_LABELS[id])).toEqual(["Debate", "Standard", "More"]);
+  it("has two tabs: Debate and Standard", () => {
+    expect([...RIBBON_TAB_IDS]).toEqual(["home", "standard"]);
+    expect(RIBBON_TAB_IDS.map((id) => RIBBON_TAB_LABELS[id])).toEqual(["Debate", "Standard"]);
   });
 
-  it("keeps only the one-click versions of Debate / Standard menu commands on More", () => {
-    const more = ribbon().querySelector("[data-ribbon-panel='more']")!;
-    const labels = [...more.querySelectorAll(":scope > .ribbon-group > .ribbon-group-label")].map((el) => el.textContent);
-    expect(labels).toEqual(["Speech", "Comments", "Styles"]);
-    expect([...more.querySelectorAll("#comments-view-panel button")].map((b) => b.id)).toEqual([
+  it("keeps the old More groups on Debate, with Speech last", () => {
+    const home = ribbon().querySelector("[data-ribbon-panel='home']")!;
+    const labels = [...home.querySelectorAll(":scope > .ribbon-group > .ribbon-group-label")].map((el) => el.textContent);
+    expect(labels.slice(-3)).toEqual(["Styles", "Custom", "Speech"]);
+    expect([...home.querySelectorAll("#comments-view-panel button")].map((b) => b.id)).toEqual([
       "comments-toggle-btn",
       "ask-ai-btn",
     ]);
-    expect(more.querySelector(".ribbon-tools-hint")).toBeNull();
-    expect(more.querySelector("#quickcards-stack")).toBeNull();
-    expect(more.querySelector("#qc-search-btn")).toBeNull();
-    expect(more.querySelector("#qc-add-btn")).toBeNull();
+    expect(home.querySelector("#speech-stack")).not.toBeNull();
+    expect(ribbon().querySelector("[data-ribbon-panel='more']")).toBeNull();
+    expect(home.querySelector(".ribbon-tools-hint")).toBeNull();
+    expect(home.querySelector("#quickcards-stack")).toBeNull();
+    expect(home.querySelector("#qc-search-btn")).toBeNull();
+    expect(home.querySelector("#qc-add-btn")).toBeNull();
   });
 
   it("exposes a tablist with the product tab set", () => {
@@ -75,21 +77,20 @@ describe("Word-style ribbon tabs", () => {
     const host = ribbon();
     document.body.appendChild(host);
     initRibbonTabs(host);
-    selectRibbonTab("more", host);
-    const more = host.querySelector<HTMLElement>("[data-ribbon-panel='more']")!;
-    const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
-    expect(more.hasAttribute("hidden")).toBe(false);
-    expect(home.hasAttribute("hidden")).toBe(true);
-    expect(more.querySelector("#style-pocket-btn")).not.toBeNull();
-    expect(home.querySelector("#undo-btn")).not.toBeNull();
-    expect(more.querySelector("#qc-add-btn")).toBeNull();
     selectRibbonTab("standard", host);
     const standard = host.querySelector<HTMLElement>("[data-ribbon-panel='standard']")!;
+    const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
     expect(standard.hasAttribute("hidden")).toBe(false);
     expect(home.hasAttribute("hidden")).toBe(true);
     expect(standard.querySelector("#font-family-select")).not.toBeNull();
+    expect(home.querySelector("#undo-btn")).not.toBeNull();
     selectRibbonTab("home", host);
+    expect(standard.hasAttribute("hidden")).toBe(true);
+    expect(home.hasAttribute("hidden")).toBe(false);
     expect(home.querySelector("#windows-btn")).not.toBeNull();
+    expect(home.querySelector("#style-pocket-btn")).not.toBeNull();
+    expect(home.querySelector("#speech-stack")).not.toBeNull();
+    expect(home.querySelector("#qc-add-btn")).toBeNull();
     expect(home.querySelector("#font-family-select")).toBeNull();
     host.remove();
   });
@@ -217,7 +218,7 @@ describe("toolbar strip", () => {
   });
 
   it("leaves the timer and flashcard controls off the ribbon", () => {
-    // Removed from Debate / More on purpose; the timer panel and flashcard
+    // Removed from the ribbon on purpose; the timer panel and flashcard
     // commands stay reachable from the menu bar and keyboard shortcuts.
     const strip = ribbon().querySelector("#ribbon-strip")!;
     for (const id of ["timer-toggle-btn", "manage-flashcards-btn", "create-flashcard-btn"]) {
@@ -292,7 +293,10 @@ describe("icon-only command buttons", () => {
       "Document",
       "Numbering",
       "Reading",
+      "Comments",
+      "Styles",
       "Custom",
+      "Speech",
     ]);
     expect([...host.querySelectorAll("#comments-ops-panel button")].map((b) => b.id)).toEqual(["comments-add-btn", "add-note-btn"]);
     expect(panelOf("comments-ops-panel")).toBe("home");
@@ -333,13 +337,13 @@ describe("icon-only command buttons", () => {
     expect(host.querySelector("#warrants-btn")?.closest(".ribbon-home-cluster")?.getAttribute("aria-label")).toBe("Advanced");
     expect(panelOf("color-panel")).toBe("standard");
     expect(panelOf("numbering-panel")).toBe("home");
-    expect(panelOf("formatting-panel")).toBe("more");
+    expect(panelOf("formatting-panel")).toBe("home");
     expect(panelOf("cite-panel")).toBe("home");
-    expect(panelOf("speech-stack")).toBe("more");
+    expect(panelOf("speech-stack")).toBe("home");
     expect(panelOf("view-ops-panel")).toBe("home");
     expect(panelOf("doc-menu-panel")).toBe("home");
     expect(panelOf("custom-ribbon-panel")).toBe("home");
-    expect(panelOf("comments-view-panel")).toBe("more");
+    expect(panelOf("comments-view-panel")).toBe("home");
     expect(panelOf("highlight-btn")).toBe("standard");
     expect(panelOf("find-btn")).toBe("home");
     expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group-standard")).not.toBeNull();

@@ -231,10 +231,10 @@ The product embed is one toolbar when `showToolbar` is on:
 1. **`MenuBar`** — File / Speech / Card / Edit / … dropdowns over every
    `RIBBON_GROUPS` command (including ones with no strip button), portaled
    into `#ribbon-command-menus` on the ribbon header.
-2. **Word-style ribbon** — `#ribbon-tabs` (Debate / Standard / More)
+2. **Word-style ribbon** — `#ribbon-tabs` (Debate / Standard)
    under those menus, then one row of labeled groups in `#ribbon-strip`.
-   More merges the old Insert / Format / Debate / View / Tools tabs (a
-   stored old tab id opens More). Every group lays its buttons on two
+   The old More groups (Speech, Comments, Styles) merged into Debate, with
+   Speech last (a stored old tab id opens Debate). Every group lays its buttons on two
    compact rows (icon only, caret beside dropdowns); wrapper panels use
    `display: contents` so their buttons join the group's two-row grid.
    Debate (the former Home tab, still id `home`) leads with

@@ -28,10 +28,10 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * an embedded product surface.
  *
  * The product toolbar is one Microsoft Word-style ribbon: command menus on
- * the first row, a tablist (`#ribbon-tabs`: Debate / Standard / More) on
+ * the first row, a tablist (`#ribbon-tabs`: Debate / Standard) on
  * the next, and one row of labeled groups whose buttons sit on two compact
- * rows. More merges the old Insert / Format / Debate / View / Tools tabs.
- * Menus and tabs share this header so they stay readable. Debate (the
+ * rows. Debate absorbs every group that used to live on More, ending with
+ * Speech. Menus and tabs share this header so they stay readable. Debate (the
  * former Home tab) leads with Paperless, then one Main group that holds
  * Paste, Formatting, Advanced, and File Search, and reuses the Verbatim
  * glyphs in `@debate-ai/icons/editor`. Standard is its own tab: family
@@ -400,11 +400,11 @@ const CLIPBOARD_GROUP = group(
 /**
  * Groups whose buttons exist nowhere else (Clipboard, adding comments
  * and notes, document tools, numbering, reading, Custom) sit on the
- * Debate tab after Main. More keeps only the one-click versions of
- * commands Debate / Standard already reach from a menu: the Speech and
- * Dropzone sends, the comments toggle and Ask AI, and the six
- * structural styles. Custom stays last so user buttons trail the
- * built-ins. Quick Cards left the strip; those commands stay on the
+ * Debate tab after Main. The one-click versions of commands also reachable
+ * from a menu — the Speech and Dropzone sends, the comments toggle and Ask
+ * AI, and the six structural styles — moved there too when the More tab was
+ * removed, with Speech last. Custom trails the built-ins. Quick Cards left
+ * the strip; those commands stay on the
  * Card menu and keyboard shortcuts. The File strip group (Open / New
  * / Save / Save as / Autosave) left the strip too; those commands
  * stay on the File menu and keyboard shortcuts.
@@ -417,7 +417,10 @@ const HOME_EXTRA_GROUPS = [
   DOCUMENT_GROUP,
   NUMBERING_GROUP,
   ...VIEW_GROUPS,
+  COMMENTS_MORE_GROUP,
+  STYLES_GROUP,
   CUSTOM_GROUP,
+  ...SPEECH_GROUPS,
 ].join("");
 const HOME_PANEL = tabPanel(
   "home",
@@ -531,12 +534,6 @@ const HOME_PANEL = tabPanel(
   false,
 );
 
-const MORE_PANEL = tabPanel(
-  "more",
-  [...SPEECH_GROUPS, COMMENTS_MORE_GROUP, STYLES_GROUP].join(""),
-  true,
-);
-
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
   <div id="ribbon-tabbar" class="ribbon-tabbar">
@@ -548,7 +545,6 @@ const RIBBON_MARKUP = `
   <div class="ribbon-tab-panels">
   ${HOME_PANEL}
   ${STANDARD_PANEL}
-  ${MORE_PANEL}
   </div>
   <div class="ribbon-section ribbon-center">
     <div id="doc-name-chip" class="pmd-doc-name-chip" title="" hidden>
