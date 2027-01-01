@@ -168,12 +168,6 @@ describe("LiveRoundGroup speeches", () => {
     expect(m.container.textContent).toContain("stats 2AC")
   })
 
-  it("renders the view controls above the speech list", async () => {
-    const m = await mount(
-      createElement(LiveRoundGroup, props({ viewControls: createElement("div", { "data-testid": "vc" }, "view") })),
-    )
-    expect(m.container.querySelector('[data-testid="vc"]')).not.toBeNull()
-  })
 })
 
 describe("LiveRoundGroup viewer highlighting", () => {

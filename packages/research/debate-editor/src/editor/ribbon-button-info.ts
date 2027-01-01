@@ -61,17 +61,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     command: "sendToDropzone",
   },
 
-  "style-pocket-btn": { label: "Pocket", description: "Make this line a Pocket, the top-level heading.", command: "setPocket" },
-  "style-hat-btn": { label: "Hat", description: "Make this line a Hat, the heading under a Pocket.", command: "setHat" },
-  "style-block-btn": { label: "Block", description: "Make this line a Block, a group of cards on one argument.", command: "setBlock" },
-  "style-tag-btn": { label: "Tag", description: "Make this line a Tag, the claim a card is read for.", command: "setTag" },
-  "style-analytic-btn": {
-    label: "Analytic",
-    description: "Style this paragraph as an analytic, an argument you wrote yourself.",
-    command: "setAnalytic",
-  },
-  "style-undertag-btn": { label: "Undertag", description: "Add a note line directly under a tag.", command: "setUndertag" },
-
   "bold-btn": { label: "Bold", description: "Make the selected text bold.", command: "toggleBold" },
   "italic-btn": { label: "Italic", description: "Make the selected text italic.", command: "toggleItalic" },
   "cite-btn": { label: "Cite", description: "Style the selection as the card's citation.", command: "applyCite" },
@@ -156,29 +145,11 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     command: "toggleReaderView",
   },
 
-  "comments-toggle-btn": {
-    label: "Show comments",
-    description: "Show or hide the comments column beside the document.",
-    command: "toggleCommentsVisible",
-  },
-  "comments-add-btn": {
-    label: "Add comment",
-    description: "Start a comment thread on the selected text.",
-    command: "addCommentToSelection",
-  },
-  "add-note-btn": {
-    label: "Add note",
-    description: "Attach a private note to the selected text.",
-    command: "addNoteToSelection",
-  },
-  "ask-ai-btn": {
-    label: "Ask AI",
-    description: "Ask the AI assistant about the selected text.",
-    command: "aiAskAboutSelection",
-  },
-
   "settings-btn": { label: "Settings", description: "Change how the editor looks and behaves.", command: "openSettings" },
 
+  "zoom-out-btn": { label: "Zoom out", description: "Zoom out by 10%.", command: "zoomOut" },
+  "zoom-in-btn": { label: "Zoom in", description: "Zoom in by 10%.", command: "zoomIn" },
+  "zoom-reset-btn": { label: "Reset zoom", description: "Reset zoom to 100%.", command: "zoomReset" },
   "windows-btn": { label: "Windows", description: "Open reading, layout, and document-switching commands." },
   "windows-menu-btn": { label: "Windows menu", description: "Open reading, layout, and document-switching commands." },
   "speech-home-btn": { label: "Speech", description: "Create a speech document or send the selection to it." },

@@ -48,14 +48,14 @@ describe("toolbar buttons use the shadcn Button", () => {
 
   it("keeps ids and the engine's own classes on the buttons", () => {
     const host = ribbon();
-    expect(host.querySelector("#style-pocket-btn")?.classList.contains("formatting-panel-btn")).toBe(true);
+    expect(host.querySelector("#normal-btn")?.classList.contains("formatting-panel-btn")).toBe(true);
     expect(host.querySelector("#highlight-btn")?.classList.contains("ribbon-color-main")).toBe(true);
     expect(host.querySelector("#undo-btn")).not.toBeNull();
     expect(host.querySelector("#export-btn")).toBeNull();
   });
 
   it("styles pressed toggles from aria-pressed", () => {
-    const comments = ribbon().querySelector("#comments-toggle-btn")!;
+    const comments = ribbon().querySelector("#plain-paste-toggle-btn")!;
     expect(comments.className).toContain("aria-pressed:bg-accent");
   });
 
@@ -167,9 +167,6 @@ describe("Lucide icon sheet", () => {
       "dropzone",
       "read-mode",
       "book",
-      "comments",
-      "note",
-      "ai",
       "emphasis",
       "doc-menu",
       "card-menu",

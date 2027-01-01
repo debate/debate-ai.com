@@ -46,7 +46,7 @@ export function sendOutcomeToast(label: string, res: SendResult): string {
   if (res.fail === 0) return `Sent to ${label} ✓`;
   if (res.authFail > 0) {
     const scope = res.ok === 0 && res.authFail === res.fail ? '' : ` for ${res.authFail} recipient(s)`;
-    return `Sign in to send cards${scope}. ${RELAY_FIX_PATH}`;
+    return `The relay declined your credentials${scope}. ${RELAY_FIX_PATH}`;
   }
   if (res.ok === 0) return `Couldn't reach ${label}`;
   return `Sent to ${label} (${res.fail} failed)`;

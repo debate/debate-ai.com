@@ -326,6 +326,16 @@ const CLIPBOARD_GROUP = group(
   ].join(""),
 );
 
+const SHARE_GROUP = group(
+  "Share",
+  cmd(
+    "share-btn",
+    "share",
+    "Share",
+    'title="Share this document" aria-label="Share"',
+  ),
+);
+
 /**
  * Groups whose buttons exist nowhere else (Clipboard, notes, number,
  * reading, Custom) sit on the Debate tab after Main. Custom trails the
@@ -341,6 +351,7 @@ const HOME_EXTRA_GROUPS = [
   DOCUMENT_GROUP,
   NUMBERING_GROUP,
   ...VIEW_GROUPS,
+  SHARE_GROUP,
   CUSTOM_GROUP,
   ...SPEECH_GROUPS,
 ].join("");

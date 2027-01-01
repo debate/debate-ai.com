@@ -199,10 +199,21 @@ export interface ShareWithContactsProps {
    * those 24px glyph buttons; `"button"` is the labelled control.
    */
   variant?: "button" | "icon"
+  /** Controlled open state — supplied by hosts that trigger the dialog from
+   *  elsewhere (the Debate Editor ribbon's Share button). When set, the
+   *  built-in trigger is not rendered. */
+  open?: boolean
+  /** Controlled open-state setter. */
+  onOpenChange?: (open: boolean) => void
 }
 
 /** The "Share with contacts" trigger and its dialog. */
-export function ShareWithContacts({ title, variant = "button" }: ShareWithContactsProps) {
+export function ShareWithContacts({
+  title,
+  variant = "button",
+  open: controlledOpen,
+  onOpenChange,
+}: ShareWithContactsProps) {
   const searchParams = useSearchParams()
   const { isAuthenticated } = useReasonSession()
   const { createDocument, updateTitle, activeId } = useReasonDocs()
@@ -214,7 +225,10 @@ export function ShareWithContacts({ title, variant = "button" }: ShareWithContac
     onOpen: (share) => void joinSharedCard(share, { createDocument, updateTitle }, activeIdRef),
   })
 
-  const [open, setOpen] = useState(false)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const open = controlledOpen ?? internalOpen
+  const setOpen = onOpenChange ?? setInternalOpen
+  const controlled = controlledOpen !== undefined
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
@@ -310,7 +324,7 @@ export function ShareWithContacts({ title, variant = "button" }: ShareWithContac
 
   return (
     <>
-      {variant === "icon" ? (
+      {!controlled && variant === "icon" ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -320,7 +334,7 @@ export function ShareWithContacts({ title, variant = "button" }: ShareWithContac
         >
           <Share2 className="h-3.5 w-3.5" />
         </button>
-      ) : (
+      ) : !controlled ? (
         <Button
           type="button"
           size="sm"
@@ -332,7 +346,7 @@ export function ShareWithContacts({ title, variant = "button" }: ShareWithContac
           <Share2 className="h-4 w-4" />
           <span className="hidden sm:inline">Share with contacts</span>
         </Button>
-      )}
+      ) : null}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">

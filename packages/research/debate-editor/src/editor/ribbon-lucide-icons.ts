@@ -65,6 +65,7 @@ import {
   SaveAll,
   Search,
   Settings,
+  Share2,
   Sparkles,
   Star,
   Tag,
@@ -142,6 +143,7 @@ export const RIBBON_LUCIDE_ICONS: Record<string, LucideIcon> = {
   clear: Eraser,
   'doc-menu': FileText,
   'card-menu': TextQuote,
+  share: Share2,
 };
 
 const STYLE_ID = 'dec-ribbon-lucide-icons';

@@ -79,6 +79,14 @@ describe("DebateEditor", () => {
     expect(onChange).toHaveBeenCalledWith("<p>edited</p>");
   });
 
+  it("invokes onShareClick when the ribbon's Share button requests the dialog", async () => {
+    const onShareClick = vi.fn();
+    mount(<DebateEditor contentKey="share-doc" onShareClick={onShareClick} />);
+    await flush();
+    act(() => void window.dispatchEvent(new CustomEvent("dec-share-requested")));
+    expect(onShareClick).toHaveBeenCalledTimes(1);
+  });
+
   it("falls back to the title, then 'default', for the claim key", async () => {
     mount(<DebateEditor title="My doc" />);
     await flush();

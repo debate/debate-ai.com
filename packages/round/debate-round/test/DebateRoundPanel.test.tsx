@@ -371,20 +371,16 @@ describe("DebateFlowPage — flow view", () => {
   it("moves the view controls into the round sidebar and activates a speech clicked there", async () => {
     seed([makeFlow(1, { roundId: 9 })], [makeRound(9, { flowIds: [1] })])
     await renderPage()
-    expect(P().SpeechControlsTopBar.showViewControls).toBe(false)
-    const controls = () => P().FlowPageSidebar.speechViewControls.props
-    expect(controls()).toMatchObject({ speechName: "1AC", layoutMode: "single", quoteView: false })
-
     await run(() => P().FlowPageSidebar.onSelectSpeech("2ac"))
     expect(P().FlowMainContent.leftSpeech).toBe("2AC")
-    expect(controls().speechName).toBe("2AC")
+    expect(P().SpeechControlsTopBar.speechName).toBe("2AC")
 
     // An unknown speech is ignored.
     await run(() => P().FlowPageSidebar.onSelectSpeech("3AR"))
     expect(P().FlowMainContent.leftSpeech).toBe("2AC")
 
     // With both panes shown, clicking the last speech pairs it on the right and makes it active.
-    await run(() => controls().onToggleLayoutMode())
+    await run(() => P().SpeechControlsTopBar.onToggleLayoutMode())
     expect(P().SpeechControlsTopBar.layoutMode).toBe("split")
     await run(() => P().FlowPageSidebar.onSelectSpeech("2NC"))
     expect([P().FlowMainContent.leftSpeech, P().FlowMainContent.rightSpeech]).toEqual(["2AC", "2NC"])

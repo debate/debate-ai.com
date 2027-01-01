@@ -75,7 +75,6 @@ beforeEach(() => {
   Element.prototype.scrollIntoView ??= function scrollIntoView() {};
   settings.set("navMaxLevel", 3);
   settings.set("navSearchLevel", 0);
-  settings.set("navSearchHideNonMatches", true);
   settings.set("navSearchContent", false);
 });
 afterEach(() => {
@@ -88,8 +87,9 @@ describe("nav pane search", () => {
     open();
     const header = rootOf(panel).querySelector("header")!;
     expect(header.querySelector(".pmd-nav-level-group")).not.toBeNull();
-    expect(header.querySelector(".pmd-nav-search-btn")).not.toBeNull();
-    expect(header.querySelector(".pmd-nav-search-input")).not.toBeNull();
+    expect(header.querySelector(".pmd-nav-search-btn")).toBeNull();
+    const bar = header.querySelector(".pmd-nav-search-bar");
+    expect(bar).not.toBeNull();
     expect(rows(panel)).toEqual([
       "1:1AC",
       "2:Inherency",
@@ -100,28 +100,7 @@ describe("nav pane search", () => {
     ]);
   });
 
-  it("hide non-matches: the outline narrows to matches plus their ancestors", () => {
-    open();
-    search(panel, "warming");
-    expect(rows(panel)).toEqual([
-      "1:1AC",
-      "2:Inherency",
-      "3:Warming Advantage",
-      "4:Warming causes extinction",
-      "2:Solvency",
-      "3:Warming — Extensions",
-    ]);
-    expect(hits(panel)).toEqual([
-      "Warming Advantage",
-      "Warming causes extinction",
-      "Warming — Extensions",
-    ]);
-    expect(rootOf(panel).querySelector(".pmd-nav-search-hit mark")!.textContent).toBe("Warming");
-    expect(rootOf(panel).querySelector(".pmd-nav-search-status")!.textContent).toBe("3 matches");
-  });
-
-  it("with hide non-matches off, the whole outline stays and matches are highlighted", () => {
-    settings.set("navSearchHideNonMatches", false);
+  it("the whole outline stays and matches are highlighted (no 'hide non-matches' checkbox)", () => {
     open();
     search(panel, "economy");
     expect(rows(panel)).toEqual([

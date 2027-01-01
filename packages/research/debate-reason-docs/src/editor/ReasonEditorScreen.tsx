@@ -26,7 +26,7 @@
  * app sidebar; its × or the View menu hides it for the current document.
  */
 
-import { Suspense, useEffect, useMemo } from "react"
+import { Suspense, useEffect, useMemo, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { AnimatedLoader } from "../ui/loaders/AnimatedLoader"
 import { EditorWithToolbar } from "@debate-ai/editor"
@@ -40,7 +40,7 @@ import { describeDocSaveStatus } from "../lib/reason-docs/doc-save-status"
 import { ReasonDocsSidebarPanels } from "../docs/ReasonDocsSidebarPanels"
 import { useReasonDocs } from "../docs/ReasonDocsProvider"
 import { ReasonDocsRouteSync } from "../docs/ReasonDocsRouteSync"
-import { SharedCardOpener } from "./ShareWithContacts"
+import { SharedCardOpener, ShareWithContacts } from "./ShareWithContacts"
 
 export function ReasonEditorScreen({
   embedded = false,
@@ -82,8 +82,11 @@ export function ReasonEditorScreen({
     ensureLoaded()
   }, [ensureLoaded])
 
+  const [shareOpen, setShareOpen] = useState(false)
+
   // `topicDocument` is set instead when the active tab is a Topic Starter's.
   const selected = topicDocument ? null : documents.find((d) => d.id === activeTab) ?? null
+  const activeTitle = topicDocument?.title ?? selected?.title ?? ""
 
   // Read aloud's "Keep reading the next files": when the whole document has
   // been read, open the next file in the tree; the editor reads it from the
@@ -221,6 +224,12 @@ export function ReasonEditorScreen({
                 showToolbar
                 defaultReadMode={topicDocument !== null || selected?.format === STORED_FORMATS.cmir}
                 onChange={topicDocument ? undefined : (html) => updateContent(selected!.id, html)}
+                onShareClick={() => setShareOpen(true)}
+              />
+              <ShareWithContacts
+                title={activeTitle}
+                open={shareOpen}
+                onOpenChange={setShareOpen}
               />
             </div>
           </>

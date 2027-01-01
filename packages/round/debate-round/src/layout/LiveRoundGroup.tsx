@@ -82,8 +82,6 @@ interface LiveRoundGroupProps {
   recordingEnabled?: boolean
   /** Callback when the recording-enabled flag changes. */
   onRecordingEnabledChange?: (enabled: boolean) => void
-  /** The selected speech's view controls, shown above the speech list. */
-  viewControls?: ReactNode
   /** Makes a non-active speech the active one when its row is clicked. */
   onSelectSpeech?: (speechName: string) => void
   /** The viewer's email(s) — speeches they give in this round are highlighted. */
@@ -251,7 +249,6 @@ export function LiveRoundGroup({
   onMicDeviceChange,
   recordingEnabled,
   onRecordingEnabledChange,
-  viewControls,
   onSelectSpeech,
   viewerEmails,
 }: LiveRoundGroupProps) {
@@ -351,8 +348,6 @@ export function LiveRoundGroup({
               </div>
             </TooltipProvider>
           )}
-
-          {viewControls && <div className="pb-1">{viewControls}</div>}
 
           {seat && (
             <p className="px-2 pb-1 text-[11px] text-muted-foreground">

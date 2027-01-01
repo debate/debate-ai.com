@@ -22,7 +22,15 @@ vi.mock("@debate-ai/editor/read-voice", () => ({ READ_NEXT_FILE_EVENT: "pmd-read
 vi.mock("../../src/docs/ReasonDocsProvider", () => ({ useReasonDocs: () => hoisted.docs }));
 vi.mock("../../src/docs/ReasonDocsSidebarPanels", () => ({ ReasonDocsSidebarPanels: () => <div data-sidebar /> }));
 vi.mock("../../src/docs/ReasonDocsRouteSync", () => ({ ReasonDocsRouteSync: () => <div data-route-sync /> }));
-vi.mock("../../src/editor/ShareWithContacts", () => ({ SharedCardOpener: () => <div data-shared-opener /> }));
+vi.mock("../../src/editor/ShareWithContacts", () => ({
+  SharedCardOpener: () => <div data-shared-opener />,
+  ShareWithContacts: (props: { open?: boolean; onOpenChange?: (open: boolean) => void }) =>
+    props.open ? (
+      <div data-share-dialog>
+        <button type="button" data-share-close onClick={() => props.onOpenChange?.(false)} />
+      </div>
+    ) : null,
+}));
 vi.mock("../../src/editor/EditorTabStrip", () => ({
   EditorTabStrip: (props: Record<string, unknown>) => {
     hoisted.tabStripProps.push(props);
@@ -102,6 +110,17 @@ describe("ReasonEditorScreen", () => {
       defaultReadMode: false,
     });
     expect(lastEditor().contentKey).toBe(editorContentKey(1));
+  });
+
+  it("opens the share dialog from the editor's share control", () => {
+    mount(<ReasonEditorScreen />);
+    expect(document.querySelector("[data-share-dialog]")).toBeNull();
+    act(() => (lastEditor().onShareClick as () => void)());
+    expect(document.querySelector("[data-share-dialog]")).not.toBeNull();
+    act(() => {
+      document.querySelector<HTMLButtonElement>("[data-share-close]")!.click();
+    });
+    expect(document.querySelector("[data-share-dialog]")).toBeNull();
   });
 
   it("opens a stored .cmir in read mode and forwards edits to the provider", () => {

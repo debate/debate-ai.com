@@ -372,6 +372,7 @@ import {
 } from './ribbon-tooltips.js';
 import { renderFormattingButtonLabel } from './formatting-panel-label.js';
 import { availableRibbonCommandIds } from './ribbon-availability.js';
+import { requestShare } from './share-request.js';
 import { WINDOW_PLACE_COMMANDS, isWindowPlaceCommandId } from './window-placement-commands.js';
 import { setIcon } from './icons.js';
 import { runSettingCommand, settingCommandLabel } from './setting-commands.js';
@@ -3249,6 +3250,14 @@ if (speechSendCursorBtn) {
 if (speechSendEndBtn) {
   speechSendEndBtn.addEventListener('mousedown', (e) => e.preventDefault());
   speechSendEndBtn.addEventListener('click', () => runRibbon('sendToSpeechAtEnd'));
+}
+
+// Ribbon Share button — asks the React host to open its share dialog
+// (contacts picker + Loro session start).
+const shareBtn = document.getElementById('share-btn') as HTMLButtonElement | null;
+if (shareBtn) {
+  shareBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  shareBtn.addEventListener('click', () => requestShare());
 }
 
 // Quick Cards ribbon cluster: Add, Search, Tag Picker, Manage.

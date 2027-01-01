@@ -29,6 +29,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { ReadOnlyPreview } from "./ReadOnlyPreview.js";
 import { MenuBar } from "./MenuBar.js";
+import { SHARE_REQUEST_EVENT } from "../editor/share-request.js";
 import * as singleton from "./singleton.js";
 // No stylesheet imports here on purpose: the engine's CSS is loaded by
 // `singleton.ensureBooted()` together with the engine itself, so importing
@@ -96,6 +97,7 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
       contentKey,
       onChange,
       title,
+      onShareClick,
       live = true,
       onActivate,
       className,
@@ -106,6 +108,8 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
     ref,
   ) {
     const hostRef = useRef<HTMLDivElement>(null);
+    const onShareClickRef = useRef(onShareClick);
+    onShareClickRef.current = onShareClick;
     const key = contentKey ?? title ?? "default";
     const [claimed, setClaimed] = useState(false);
     const [menuHost, setMenuHost] = useState<HTMLElement | null>(null);
@@ -119,6 +123,12 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
     if (reporterRef.current.key === key) reporterRef.current.onChange = onChange;
     else reporterRef.current = { key, onChange };
     const reporter = reporterRef.current;
+
+    useEffect(() => {
+      const handleShareRequest = () => onShareClickRef.current?.();
+      window.addEventListener(SHARE_REQUEST_EVENT, handleShareRequest);
+      return () => window.removeEventListener(SHARE_REQUEST_EVENT, handleShareRequest);
+    }, []);
 
     useEffect(() => {
       if (!live) return;

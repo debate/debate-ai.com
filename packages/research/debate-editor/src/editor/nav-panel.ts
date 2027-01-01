@@ -371,7 +371,7 @@ export class NavigationPanel {
   // ---- Search tab ----
   /** True while the search bar is open. The outline itself stays — the
    *  query filters/highlights its rows in place. */
-  private searchMode = false;
+  private searchMode = true;
   private searchRenderTimer: ReturnType<typeof setTimeout> | null = null;
   /** Whether the rows now in the DOM are search results (set by render). */
   private renderedSearchResults = false;
@@ -401,7 +401,7 @@ export class NavigationPanel {
     this.lastPointerInPane = false;
   };
   private readonly boundSearchEscape = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || !this.searchMode || !this.lastPointerInPane) return;
+    if (e.key !== 'Escape' || !this.lastPointerInPane) return;
     if (e.defaultPrevented || e.isComposing) return;
     // Anything with its own claim on Escape goes first: a dialog, this
     // pane's context menu, a drag in flight, another text field (the find
@@ -423,16 +423,13 @@ export class NavigationPanel {
     if (active === this.searchInput) return;
     e.preventDefault();
     e.stopPropagation();
-    this.setSearchMode(false);
     this.view?.focus();
   };
-  private searchQuery = '';
-  private searchInput: HTMLInputElement;
-  private searchBtn: HTMLButtonElement;
-  private searchBar: HTMLElement;
-  private searchLevelSelect: HTMLSelectElement;
-  private searchHideBox: HTMLInputElement;
-  private searchContentBox: HTMLInputElement;
+   private searchQuery = '';
+   private searchInput: HTMLInputElement;
+   private searchBar: HTMLElement;
+   private searchLevelSelect: HTMLSelectElement;
+   private searchContentBox: HTMLInputElement;
   private searchStatusEl: HTMLElement;
   private closeBtn: HTMLButtonElement;
   private closeLabel = '';
@@ -488,16 +485,6 @@ export class NavigationPanel {
     actions.className = 'pmd-nav-header-actions';
     header.appendChild(actions);
 
-    this.searchBtn = document.createElement('button');
-    this.searchBtn.type = 'button';
-    this.searchBtn.className = 'pmd-nav-close pmd-nav-search-btn';
-    setIcon(this.searchBtn, 'search');
-    this.searchBtn.title = 'Search headings';
-    this.searchBtn.setAttribute('aria-label', 'Search headings');
-    this.searchBtn.setAttribute('aria-pressed', 'false');
-    this.searchBtn.addEventListener('click', () => this.setSearchMode(!this.searchMode));
-    actions.appendChild(this.searchBtn);
-
     // Close × in the top-right — mirrors the ribbon's nav-pane
     // toggle but lives where the user is already looking when
     // they want to dismiss the outline.
@@ -513,8 +500,7 @@ export class NavigationPanel {
     closeBtn.title = this.closeLabel;
     closeBtn.setAttribute('aria-label', this.closeLabel);
     closeBtn.addEventListener('click', () => {
-      if (this.searchMode) this.setSearchMode(false);
-      else if (this.onClose) this.onClose();
+      if (this.onClose) this.onClose();
       else settings.set('navPaneVisible', false);
     });
     actions.appendChild(closeBtn);
@@ -577,11 +563,6 @@ export class NavigationPanel {
       optionsRow.appendChild(label);
       return box;
     };
-    this.searchHideBox = makeBox(
-      'Hide non-matches',
-      'Hide outline entries that are neither a match nor above one',
-      (on) => settings.set('navSearchHideNonMatches', on),
-    );
     this.searchContentBox = makeBox(
       'Search content',
       'Also match headings whose text underneath contains the search',
@@ -643,7 +624,7 @@ export class NavigationPanel {
       if (searchSig !== lastSearchSig) {
         lastSearchSig = searchSig;
         this.syncSearchControls();
-        if (this.searchMode) this.renderForSearch();
+        this.renderForSearch();
       }
       if (
         this.currentDoc &&
@@ -1134,17 +1115,15 @@ export class NavigationPanel {
     });
 
     // Search: matches (and their ancestors, `keep`) are revealed even under
-    // a collapsed parent or past the level filter; "Hide non-matches"
-    // shows ONLY those rows.
+    // a collapsed parent or past the level filter.
     const search = this.currentSearch(doc, entries);
-    const hideNonMatches = search != null && settings.get('navSearchHideNonMatches');
 
     // Everything the rows below read, minus positions (an edit shifts
     // every later heading's pos without changing any row). Zones are
     // keyed by ordinal for the same reason.
     const showCite = settings.get('showCitePreview');
     const parts: string[] = [
-      `${[...this.collapsed].join(',')}|${this.selectedWindowPos}|${showCite}|${hideNonMatches}|${this.searchActiveIndex}`,
+      `${[...this.collapsed].join(',')}|${this.selectedWindowPos}|${showCite}|${this.searchActiveIndex}`,
     ];
     let zoneOrd = 0;
     for (let i = 0; i < entries.length; i++) {
@@ -1225,7 +1204,7 @@ export class NavigationPanel {
       if (shownByOutline && hasChildren && collapsed) skipBelowLevel = entry.level;
 
       const kept = search != null && search.keep.has(i);
-      if (hideNonMatches ? !kept : !(shownByOutline || kept)) continue;
+      if (!(shownByOutline || kept)) continue;
       const matchAt = search?.matchAt.get(i);
 
       const li = document.createElement('li');
@@ -1471,7 +1450,7 @@ export class NavigationPanel {
    *  so "between these two" is not a place, and a range across them would
    *  take headings the user cannot see. */
   private searchResultsShown(): boolean {
-    return this.searchMode && normalizeForSearch(this.searchQuery.trim()) !== '';
+    return normalizeForSearch(this.searchQuery.trim()) !== '';
   }
 
   /** Re-render for a search change (typing, opening, closing, options) and
@@ -1564,39 +1543,14 @@ export class NavigationPanel {
     this.applySelectionClasses();
   }
 
-  /** Open (true) or close (false) the search bar. Opening focuses and
-   *  selects the field so typing replaces the last query; the query
-   *  survives closing, like Word's pane, but only applies while open. */
-  setSearchMode(on: boolean): void {
-    if (on === this.searchMode) {
-      if (on) this.focusSearchInput();
-      return;
-    }
-    this.searchMode = on;
-    // Pane-wide Escape, only while the search is open. Capture phase: the
-    // editor's own Escape handling must not see a press that closed this.
-    if (on) {
-      this.lastPointerInPane = true; // opened from this pane's button
-      document.addEventListener('pointerdown', this.boundTrackPointer, true);
-      document.addEventListener('keydown', this.boundSearchEscape, true);
-      document.addEventListener('keydown', this.boundReleaseOnKey, true);
-      document.addEventListener('focusin', this.boundReleaseOnFocus, true);
-    } else {
-      this.removeSearchEscapeListeners();
-    }
-    this.root.classList.toggle('pmd-nav-searching', on);
-    this.searchBtn.classList.toggle('pmd-nav-search-btn-active', on);
-    this.searchBtn.setAttribute('aria-pressed', String(on));
-    const label = on ? 'Close search' : this.closeLabel;
-    this.closeBtn.title = label;
-    this.closeBtn.setAttribute('aria-label', label);
-    this.searchActiveIndex = 0;
-    this.flushSearchRender();
-    this.renderForSearch();
-    if (on) this.focusSearchInput();
-    // Closing from the × or the magnifier: typing goes back to the editor.
-    else if (this.root.contains(document.activeElement)) this.view?.focus();
-  }
+   /** Open/close the search tab. The search bar is always visible in the header,
+    *  so this merely mirrors persisted options. */
+   setSearchMode(on: boolean): void {
+     if (on) {
+       this.searchLevelSelect.value = String(settings.get('navSearchLevel'));
+       this.searchContentBox.checked = settings.get('navSearchContent');
+     }
+   }
 
   private removeSearchEscapeListeners(): void {
     document.removeEventListener('pointerdown', this.boundTrackPointer, true);
@@ -1620,7 +1574,6 @@ export class NavigationPanel {
   /** Mirror the persisted search options into the bar's controls. */
   private syncSearchControls(): void {
     this.searchLevelSelect.value = String(settings.get('navSearchLevel'));
-    this.searchHideBox.checked = settings.get('navSearchHideNonMatches');
     this.searchContentBox.checked = settings.get('navSearchContent');
   }
 
@@ -3396,7 +3349,6 @@ const SEARCH_INPUT_DEBOUNCE_MS = 90;
 function searchOptionsSig(): string {
   return [
     settings.get('navSearchLevel'),
-    settings.get('navSearchHideNonMatches'),
     settings.get('navSearchContent'),
   ].join('|');
 }

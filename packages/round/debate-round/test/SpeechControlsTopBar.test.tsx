@@ -43,12 +43,12 @@ describe("SpeechControlsTopBar leadingActions", () => {
   it("renders the host's controls first in the bar", () => {
     const html = render(<span data-testid="sync-badge">Saved to your account</span>);
     expect(html).toContain('data-testid="sync-badge"');
-    expect(html.indexOf("sync-badge")).toBeLessThan(html.indexOf("1AR speech document"));
+    expect(html.indexOf("sync-badge")).toBeLessThan(html.indexOf('aria-label="From date"'));
   });
 
   it("renders the bar unchanged when no controls are supplied", () => {
     const html = render();
-    expect(html).toContain("1AR speech document");
+    expect(html).toContain('aria-label="From date"');
     expect(html).not.toContain("sync-badge");
   });
 });

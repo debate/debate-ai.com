@@ -67,12 +67,6 @@ const TABLE_MENU = [
 ] as const;
 
 const FORMATTING_PANEL_MAP: Record<string, string> = {
-  "style-pocket-btn": "setPocket",
-  "style-hat-btn": "setHat",
-  "style-block-btn": "setBlock",
-  "style-tag-btn": "setTag",
-  "style-analytic-btn": "setAnalytic",
-  "style-undertag-btn": "setUndertag",
   "cite-btn": "applyCite",
   "underline-btn": "applyUnderline",
   "normal-btn": "clearToNormal",
@@ -86,7 +80,6 @@ const TOGGLE_IDS = [
   "num-visibility-btn",
   "paragraph-integrity-btn",
   "plain-paste-toggle-btn",
-  "comments-toggle-btn",
 ] as const;
 
 const SPLIT_CONTROLS = [
@@ -105,7 +98,7 @@ describe("strip control inventory", () => {
 
   it("keeps Ask AI hidden by default and Settings hidden in the embed strip", () => {
     const host = ribbon();
-    expect(host.querySelector<HTMLButtonElement>("#ask-ai-btn")?.hidden).toBe(true);
+    expect(host.querySelector("#ask-ai-btn")).toBeNull();
     expect(host.querySelector<HTMLButtonElement>("#settings-btn")?.hidden).toBe(true);
   });
 
@@ -157,10 +150,6 @@ describe("tooltip command map", () => {
       "plain-paste-toggle-btn": "pasteAsText",
       "read-mode-btn": "toggleReadMode",
       "reader-view-btn": "toggleReaderView",
-      "comments-toggle-btn": "toggleCommentsVisible",
-      "comments-add-btn": "addCommentToSelection",
-      "add-note-btn": "addNoteToSelection",
-      "ask-ai-btn": "aiAskAboutSelection",
       "settings-btn": "openSettings",
     };
     for (const [id, command] of Object.entries(expected)) {

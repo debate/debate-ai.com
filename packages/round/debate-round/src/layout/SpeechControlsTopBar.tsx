@@ -19,12 +19,7 @@
 
 import type { ReactNode } from "react"
 import { useState } from "react"
-import { FileText, Quote, Columns2 } from "lucide-react"
 import type { ViewMode } from "../types/debate-flow"
-import { ViewModeSelector } from "../controls/ViewModeSelector"
-import { Button } from "../ui/primitives/button"
-import { cn } from "../ui/lib/utils"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/primitives/tooltip"
 import { DateRangeSelector, type DateRange } from "./DateRangeSelector"
 import { SpeechRecordingMenu } from "@debate-ai/timer/src/recorder/SpeechRecordingPlayer"
 import { useAiOutcomeResponsesAction } from "../dialogs/AiOutcomeResponsesDialog"
@@ -96,13 +91,6 @@ export interface SpeechControlsTopBarProps {
  */
 export function SpeechControlsTopBar({
   speechName,
-  viewMode,
-  quoteView,
-  onViewModeChange,
-  onQuoteViewToggle,
-  layoutMode,
-  onToggleLayoutMode,
-  onOpenSpeechPanel,
   micDeviceId,
   onMicDeviceChange,
   recordingEnabled,
@@ -138,19 +126,6 @@ export function SpeechControlsTopBar({
         onChange={setDateRange}
       />
 
-      {showViewControls && (
-        <SpeechViewControls
-          speechName={speechName}
-          viewMode={viewMode}
-          quoteView={quoteView}
-          onViewModeChange={onViewModeChange}
-          onQuoteViewToggle={onQuoteViewToggle}
-          layoutMode={layoutMode}
-          onToggleLayoutMode={onToggleLayoutMode}
-          onOpenSpeechPanel={onOpenSpeechPanel}
-        />
-      )}
-
       {showRecordingMenu && (
         <SpeechRecordingMenu
           actions={clarityRequest ? [clarityRequest, outcomeResponses.action] : [outcomeResponses.action]}
@@ -173,90 +148,6 @@ export function SpeechControlsTopBar({
       )}
       {showRecordingMenu && outcomeResponses.dialog}
       {showRecordingMenu && youtubeSpeech.dialog}
-    </div>
-  )
-}
-
-/** Props for {@link SpeechViewControls}. */
-export type SpeechViewControlsProps = Pick<
-  SpeechControlsTopBarProps,
-  | "speechName"
-  | "viewMode"
-  | "quoteView"
-  | "onViewModeChange"
-  | "onQuoteViewToggle"
-  | "layoutMode"
-  | "onToggleLayoutMode"
-  | "onOpenSpeechPanel"
-> & {
-  /** Extra classes for the row — the sidebar left-aligns it above the speech list. */
-  className?: string
-}
-
-/**
- * The selected speech's view controls — quote view, view mode, single/split
- * layout and "open speech document". Shown in the round sidebar above the
- * speech list whenever the sidebar has a round (see `LiveRoundGroup`), and in
- * the topbar otherwise.
- */
-export function SpeechViewControls({
-  speechName,
-  viewMode,
-  quoteView,
-  onViewModeChange,
-  onQuoteViewToggle,
-  layoutMode,
-  onToggleLayoutMode,
-  onOpenSpeechPanel,
-  className,
-}: SpeechViewControlsProps) {
-  return (
-    <div className={cn("flex items-center gap-1", className)}>
-      <TooltipProvider delayDuration={300}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant={quoteView ? "default" : "ghost"}
-              size="icon"
-              onClick={onQuoteViewToggle}
-              className="h-7 w-7"
-            >
-              <Quote className="h-4 w-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{quoteView ? "Disable Quote View" : "Enable Quote View"}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-
-      <ViewModeSelector value={viewMode} onChange={onViewModeChange} size="sm" />
-
-      <TooltipProvider delayDuration={300}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant={layoutMode === "split" ? "default" : "ghost"}
-              size="icon"
-              onClick={onToggleLayoutMode}
-              className="h-7 w-7"
-            >
-              <Columns2 className="h-4 w-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {layoutMode === "split" ? "Show one speech at a time" : "Show both speeches side by side"}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-7 w-7"
-        onClick={() => onOpenSpeechPanel(speechName)}
-        title={`Open ${speechName} speech document`}
-      >
-        <FileText className="h-4 w-4 text-muted-foreground" />
-      </Button>
     </div>
   )
 }

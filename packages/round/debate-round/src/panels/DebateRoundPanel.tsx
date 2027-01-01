@@ -21,7 +21,7 @@ import { Sheet, SheetContent } from "../ui/primitives/sheet"
 import { FlowPageSidebar } from "../layout/FlowPageSidebar"
 import { FlowMainContent } from "../layout/FlowMainContent"
 import { SpeechDocPanel } from "../layout/SpeechDocPanel"
-import { SpeechControlsTopBar, SpeechViewControls } from "../layout/SpeechControlsTopBar"
+import { SpeechControlsTopBar } from "../layout/SpeechControlsTopBar"
 import { DebateStartPanel } from "./DebateStartPanel"
 import { DebatePageLoadingFallback } from "./DebatePageLoadingFallback"
 
@@ -591,19 +591,6 @@ export function DebateFlowPage({
     if (side) setActiveSplitSide(side)
   }
 
-  const speechViewControls = (
-    <SpeechViewControls
-      speechName={selectedSpeech}
-      viewMode={selectedViewMode}
-      quoteView={selectedQuoteView}
-      onViewModeChange={onSelectedViewModeChange}
-      onQuoteViewToggle={onSelectedQuoteViewToggle}
-      layoutMode={state.singlePaneMode ? "single" : "split"}
-      onToggleLayoutMode={handleToggleLayoutMode}
-      onOpenSpeechPanel={handleOpenSpeechPanel}
-    />
-  )
-
   /** Emails the global topbar's recording menu's "Share with Opponents" notifies. */
   const selectedSpeechShareEmails = getRoundRecordingShareEmails(currentRound)
   const roundRecording = useMemo(
@@ -900,7 +887,6 @@ export function DebateFlowPage({
                 onRecordingEnabledChange={setRecordingEnabled}
                 receivedHeadings={receivedHeadings}
                 remoteTimers={remoteTimers}
-                speechViewControls={speechViewControls}
                 onSelectSpeech={handleSelectSpeech}
                 viewerEmails={viewerEmails}
                 viewerName={viewerName}

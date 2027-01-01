@@ -5913,13 +5913,10 @@ body.pmd-nav-resize-active {
   flex-wrap: wrap;
 }
 .pmd-nav-search-bar {
-  display: none;
+  display: flex;
   flex: 1 0 100%;
   flex-direction: column;
   gap: 0.35rem;
-}
-.pmd-nav-searching .pmd-nav-search-bar {
-  display: flex;
 }
 .pmd-nav-search-input {
   width: 100%;
