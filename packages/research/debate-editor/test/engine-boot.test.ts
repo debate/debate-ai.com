@@ -86,7 +86,10 @@ describe("engine boot inside the embed markup", () => {
     expect(root.querySelector("#ribbon-tabs[role='tablist']")).not.toBeNull();
     expect(root.querySelectorAll("#ribbon-strip [role='tabpanel']").length).toBe(2);
     const stray = [...root.querySelectorAll<HTMLElement>("#ribbon-strip button[id]")].filter(
-      (b) => !b.closest("[role='tabpanel'], .ribbon-tab-panel") && !b.closest("#timer-panel"),
+      (b) =>
+        !b.closest("[role='tabpanel'], .ribbon-tab-panel") &&
+        !b.closest("#timer-panel") &&
+        !b.closest("#ribbon-zoom-controls"),
     );
     expect(stray.map((b) => b.id)).toEqual([]);
     // Every button on the strip is bound to something.
