@@ -5364,6 +5364,7 @@ for (const [btn, delta] of [
  *  the pane dispatch re-runs setActiveView per focused-pane
  *  transaction, so the readout tracks the caret there too. */
 function refreshCursorColorDisplay(): void {
+  if (!cursorColorDisplay || !cursorColorText) return;
   const namesOn = settings.get('showCursorColorNames');
   const highlightOn = settings.get('overrideHighlightColor') || namesOn;
   const shadingOn = settings.get('overrideShadingColor') || namesOn;
@@ -5589,6 +5590,7 @@ function refreshWordCount(opts?: { selectionOnly?: boolean }): void {
   // walk entirely — it's pure waste; the result lands in an
   // element that's `display: none`.
   if (multiDocActive) return;
+  if (!wordCountText) return;
   if (!view) {
     wordCountText.textContent = '—';
     return;
