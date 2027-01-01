@@ -14,10 +14,11 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * function: at import time it runs `document.getElementById(...)` (some
  * calls non-null-asserted) and wires listeners synchronously. A handful of
  * ids are load-time REQUIRED (missing one throws and aborts the module):
- * `editor`, `app`, `nav-panel`, `settings-btn`,
- * `read-mode-btn`, `word-count-btn`, `word-count-text`,
- * `cursor-color-display`, `cursor-color-text`, `zoom-out-btn`, `zoom-in-btn`,
- * `zoom-reset-btn`, `zoom-pct`, `file-drag-mark`. `open-btn` and `export-btn`
+ * `editor`, `app`, `nav-panel`, `settings-btn`, `read-mode-btn`,
+ * `zoom-out-btn`, `zoom-in-btn`, `zoom-reset-btn`. The status bar is gone:
+ * its word count, cursor-color readout, collab chip, notice/update chips and
+ * file drag mark are optional and the engine tolerates their absence.
+ * `open-btn` and `export-btn`
  * used to be required too; the File strip group is gone, so the engine
  * treats those buttons as optional. Everything else below is optional (used
  * behind `| null` guards) — kept anyway so the full feature set (quick
@@ -470,6 +471,11 @@ const RIBBON_MARKUP = `
     <div id="doc-name-chip" class="pmd-doc-name-chip" title="" hidden>
       <span class="pmd-doc-name-chip-text" id="doc-name-chip-text"></span>
     </div>
+    <div id="ribbon-zoom-controls" class="ribbon-zoom-controls" title="Zoom" role="group" aria-label="Zoom">
+      <button id="zoom-out-btn" type="button" aria-label="Zoom out"><span class="pmd-icon pmd-icon-minus" aria-hidden="true"></span></button>
+      <button id="zoom-in-btn" type="button" aria-label="Zoom in"><span class="pmd-icon pmd-icon-plus" aria-hidden="true"></span></button>
+      <button id="zoom-reset-btn" type="button" aria-label="Reset zoom to 100%" title="Reset to 100%"><span class="pmd-icon pmd-icon-reset" aria-hidden="true"></span></button>
+    </div>
   </div>
   </div>
 </header>
@@ -488,32 +494,6 @@ const RIBBON_MARKUP = `
 </main>
 <button id="nav-pane-pull-tab" type="button"
         title="Show navigation pane" aria-label="Show navigation pane"><span class="pmd-icon pmd-icon-chevron-right" aria-hidden="true"></span></button>
-<div id="status-bar">
-  <button id="word-count-btn" class="status-bar-btn" type="button"
-          title="Word Count Selection" aria-label="Word count selection summary">Σ</button>
-  <div id="word-count-display" class="status-segment" title="Read-aloud word count and read time">
-    <span id="word-count-text">—</span>
-  </div>
-  <div id="cursor-color-display" class="status-segment" hidden
-       title="Highlight and shading colors stored on the run at the cursor">
-    <span id="cursor-color-text">—</span>
-  </div>
-  <div id="collab-chip" class="status-segment" hidden
-       title="Collaboration session status"></div>
-  <div class="status-spacer"></div>
-  <button id="notice-chip" class="status-segment" type="button" hidden></button>
-  <button id="update-chip" class="status-segment" type="button" hidden></button>
-  <div class="zoom-controls" title="Zoom">
-    <button id="zoom-out-btn" type="button" aria-label="Zoom out"><span class="pmd-icon pmd-icon-minus" aria-hidden="true"></span></button>
-    <span id="zoom-pct">100%</span>
-    <button id="zoom-in-btn" type="button" aria-label="Zoom in"><span class="pmd-icon pmd-icon-plus" aria-hidden="true"></span></button>
-    <button id="zoom-reset-btn" type="button" aria-label="Reset zoom to 100%" title="Reset to 100%"><span class="pmd-icon pmd-icon-reset" aria-hidden="true"></span></button>
-  </div>
-  <!-- Debate Editor mark: drag handle for the focused document's file
-       (file-drag-mark.ts). Hidden until the desktop host wires it, so it
-       never shows in the web embed — but the engine binds it at load. -->
-  <button id="file-drag-mark" type="button" hidden aria-label="Debate Editor"></button>
-</div>
 `;
 
 /** Pressed toggles use the shadcn `Toggle` "on" look (accent fill), the same

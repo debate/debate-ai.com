@@ -1069,7 +1069,7 @@ function joinSpeechDocPath(folder: string, filename: string): string {
 // shell marks a fresh `newSpeech` doc as soon as it lands, or main
 // broadcasts a speech change made in another window).
 getSpeechDocResolver().subscribe(() => refreshSpeechMarkBtn());
-const wordCountBtn = document.getElementById('word-count-btn') as HTMLButtonElement;
+const wordCountBtn = document.getElementById('word-count-btn') as HTMLButtonElement | null;
 const commentsToggleBtn = document.getElementById('comments-toggle-btn') as HTMLButtonElement | null;
 const commentsAddBtn = document.getElementById('comments-add-btn') as HTMLButtonElement | null;
 const addNoteBtn = document.getElementById('add-note-btn') as HTMLButtonElement | null;
@@ -1080,9 +1080,9 @@ const commentsColumnEl = document.getElementById('comments-column') as HTMLEleme
 // body.pmd-comments-open stands in for `body:has(#comments-column:not([hidden]))`,
 // which re-styled the whole document on every `hidden` change anywhere.
 if (commentsColumnEl) mirrorHiddenToBodyClass(commentsColumnEl, 'pmd-comments-open');
-const wordCountText = document.getElementById('word-count-text')!;
-const cursorColorDisplay = document.getElementById('cursor-color-display') as HTMLElement;
-const cursorColorText = document.getElementById('cursor-color-text')!;
+const wordCountText = document.getElementById('word-count-text') as HTMLElement | null;
+const cursorColorDisplay = document.getElementById('cursor-color-display') as HTMLElement | null;
+const cursorColorText = document.getElementById('cursor-color-text') as HTMLElement | null;
 const plainPasteToggleBtn = document.getElementById('plain-paste-toggle-btn') as HTMLButtonElement | null;
 const fontSizeInput = document.getElementById('font-size-input') as HTMLInputElement | null;
 const fontSizePickerBtn = document.getElementById('font-size-picker-btn') as HTMLButtonElement | null;
@@ -1146,14 +1146,13 @@ const zoomResetBtn = document.getElementById('zoom-reset-btn') as HTMLButtonElem
 /** Bottom-right CardMirror mark: drag the focused doc's file into other
  *  apps (desktop). Synced from `updateWindowTitle`, the one path every
  *  doc-identity change already goes through. */
-const syncFileDragMark = installFileDragMark(
-  document.getElementById('file-drag-mark') as HTMLButtonElement,
-  () => getElectronHost(),
-);
+const fileDragMarkEl = document.getElementById('file-drag-mark') as HTMLButtonElement | null;
+const syncFileDragMark: (handle: unknown) => void = fileDragMarkEl
+  ? installFileDragMark(fileDragMarkEl, () => getElectronHost())
+  : () => {};
 /** Provenance stamped into every .docx this app writes (app.xml
  *  Application / AppVersion + the cmirGenerator custom property). */
 const DOCX_GENERATOR = { application: 'CardMirror', version: appVersion } as const;
-const zoomPct = document.getElementById('zoom-pct')!;
 
 // Module-level state. Declared before the settings subscriber registers
 // so that `applyReadMode` can read `view` without a temporal-dead-zone
@@ -3132,7 +3131,7 @@ if (cardMenuBtn) {
   });
 }
 readModeBtn.addEventListener('click', () => runRibbon('toggleReadMode'));
-wordCountBtn.addEventListener('click', () => runRibbon('wordCountSelection'));
+wordCountBtn?.addEventListener('click', () => runRibbon('wordCountSelection'));
 
 /** Push the current `navPaneVisible` setting into a body class so
  *  the CSS rules at the top of style.css can hide/show the nav
@@ -3742,7 +3741,6 @@ function applyZoom(pct: number): void {
 /** Status-bar % label + reset-button state only — shared by the single-pane
  *  applyZoom and the multi-pane per-pane path. */
 function updateZoomStatus(pct: number): void {
-  zoomPct.textContent = `${pct}%`;
   zoomResetBtn.disabled = pct === 100;
 }
 
