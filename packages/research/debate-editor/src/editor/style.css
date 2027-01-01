@@ -652,7 +652,7 @@ body {
      stays what every rule uses it as: where the ribbon ends. */
   --titlebar-h: 0px;
   --ribbon-height: calc(4rem + var(--titlebar-h));
-  --status-bar-height: 1.8rem;
+  --status-bar-height: 0rem;
   /* Per-pane footer (word count + Σ + open button) in multi-doc mode.
      A shared var so the footer's min-height and anything that has to
      clear it (the dropzone pill's fallback) can't drift apart. */

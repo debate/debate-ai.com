@@ -1007,7 +1007,7 @@ index 57c9f08..9b8c747 100644
    return (
      getElectronHost() !== null &&
 diff --git a/src/editor/index.ts b/src/editor/index.ts
-index f8d221f..14add48 100644
+index f8d221f..376ea40 100644
 --- a/src/editor/index.ts
 +++ b/src/editor/index.ts
 @@ -36,6 +36,7 @@ import { nativeBytesToDocx } from './native-to-docx.js';
@@ -1197,7 +1197,48 @@ index f8d221f..14add48 100644
    } catch (err) {
      console.error('Speech-doc serialization failed:', err);
      void alertDialog(
-@@ -1473,7 +1492,8 @@ export function enableMultiDocMode(opts: {
+@@ -1050,7 +1069,7 @@ function joinSpeechDocPath(folder: string, filename: string): string {
+ // shell marks a fresh `newSpeech` doc as soon as it lands, or main
+ // broadcasts a speech change made in another window).
+ getSpeechDocResolver().subscribe(() => refreshSpeechMarkBtn());
+-const wordCountBtn = document.getElementById('word-count-btn') as HTMLButtonElement;
++const wordCountBtn = document.getElementById('word-count-btn') as HTMLButtonElement | null;
+ const commentsToggleBtn = document.getElementById('comments-toggle-btn') as HTMLButtonElement | null;
+ const commentsAddBtn = document.getElementById('comments-add-btn') as HTMLButtonElement | null;
+ const addNoteBtn = document.getElementById('add-note-btn') as HTMLButtonElement | null;
+@@ -1061,9 +1080,9 @@ const commentsColumnEl = document.getElementById('comments-column') as HTMLEleme
+ // body.pmd-comments-open stands in for `body:has(#comments-column:not([hidden]))`,
+ // which re-styled the whole document on every `hidden` change anywhere.
+ if (commentsColumnEl) mirrorHiddenToBodyClass(commentsColumnEl, 'pmd-comments-open');
+-const wordCountText = document.getElementById('word-count-text')!;
+-const cursorColorDisplay = document.getElementById('cursor-color-display') as HTMLElement;
+-const cursorColorText = document.getElementById('cursor-color-text')!;
++const wordCountText = document.getElementById('word-count-text') as HTMLElement | null;
++const cursorColorDisplay = document.getElementById('cursor-color-display') as HTMLElement | null;
++const cursorColorText = document.getElementById('cursor-color-text') as HTMLElement | null;
+ const plainPasteToggleBtn = document.getElementById('plain-paste-toggle-btn') as HTMLButtonElement | null;
+ const fontSizeInput = document.getElementById('font-size-input') as HTMLInputElement | null;
+ const fontSizePickerBtn = document.getElementById('font-size-picker-btn') as HTMLButtonElement | null;
+@@ -1127,14 +1146,13 @@ const zoomResetBtn = document.getElementById('zoom-reset-btn') as HTMLButtonElem
+ /** Bottom-right CardMirror mark: drag the focused doc's file into other
+  *  apps (desktop). Synced from `updateWindowTitle`, the one path every
+  *  doc-identity change already goes through. */
+-const syncFileDragMark = installFileDragMark(
+-  document.getElementById('file-drag-mark') as HTMLButtonElement,
+-  () => getElectronHost(),
+-);
++const fileDragMarkEl = document.getElementById('file-drag-mark') as HTMLButtonElement | null;
++const syncFileDragMark: (handle: unknown) => void = fileDragMarkEl
++  ? installFileDragMark(fileDragMarkEl, () => getElectronHost())
++  : () => {};
+ /** Provenance stamped into every .docx this app writes (app.xml
+  *  Application / AppVersion + the cmirGenerator custom property). */
+ const DOCX_GENERATOR = { application: 'CardMirror', version: appVersion } as const;
+-const zoomPct = document.getElementById('zoom-pct')!;
+ 
+ // Module-level state. Declared before the settings subscriber registers
+ // so that `applyReadMode` can read `view` without a temporal-dead-zone
+@@ -1473,7 +1491,8 @@ export function enableMultiDocMode(opts: {
    document.body.classList.add('pmd-multi-doc');
    // The shared exportBtn is enabled by the multi-pane shell once
    // any pane has a view focused — for safety, enable it here too.
@@ -1207,7 +1248,7 @@ index f8d221f..14add48 100644
  }
  
  /** All mark names any formatting-panel button cares about — the fused
-@@ -1569,6 +1589,44 @@ export function getActiveView(): EditorView | null {
+@@ -1569,6 +1588,44 @@ export function getActiveView(): EditorView | null {
    return view;
  }
  
@@ -1252,7 +1293,7 @@ index f8d221f..14add48 100644
  /** Benchmark lifecycle (Settings → Benchmark). The mutating editing test runs
   *  on the live doc, but `dispatchTransaction` checks `isBenchmarkActive()` and
   *  skips the autosave / dirty / nav-rebuild side effects, so nothing touches
-@@ -1640,9 +1698,9 @@ function loadCollabUi(): Promise<typeof import('./collab/collab-ui.js')> {
+@@ -1640,9 +1697,9 @@ function loadCollabUi(): Promise<typeof import('./collab/collab-ui.js')> {
  // user-picked slot; single-pane joins in place (or spawns a window).
  // The returned promise reports success so the pill only consumes the
  // invite (and its share code) when the join actually landed.
@@ -1264,7 +1305,7 @@ index f8d221f..14add48 100644
    ),
  );
  setCollabInviter((target) => {
-@@ -2041,7 +2099,9 @@ const ribbonContext: RibbonContext = {
+@@ -2041,7 +2098,9 @@ const ribbonContext: RibbonContext = {
    openShortcutsReference: () => openReference(),
    toggleCommentsVisible: () => {
      if (!commentsColumn || !commentsColumnEl) return;
@@ -1275,7 +1316,7 @@ index f8d221f..14add48 100644
      commentsColumn.setVisible(next);
      commentsToggleBtn?.setAttribute('aria-pressed', next ? 'true' : 'false');
      commentsColumn.render();
-@@ -2150,6 +2210,10 @@ const ribbonContext: RibbonContext = {
+@@ -2150,6 +2209,10 @@ const ribbonContext: RibbonContext = {
      if (!view) return;
      runAiCreateCite(view);
    },
@@ -1286,7 +1327,7 @@ index f8d221f..14add48 100644
    reformatAllCites: () => {
      if (!view) return;
      void runReformatAllCites(view);
-@@ -2368,6 +2432,12 @@ const ribbonContext: RibbonContext = {
+@@ -2368,6 +2431,12 @@ const ribbonContext: RibbonContext = {
      void quickCardsManageUI.open();
    },
    openQuickCardSearch: () => openSearchPalette(),
@@ -1299,7 +1340,7 @@ index f8d221f..14add48 100644
    insertLiveZone: () => {
      // Same picker, in transclude mode: pick a file, drill to a header, insert a
      // live zone. Needs the current doc's path to build a portable source ref.
-@@ -2519,16 +2589,6 @@ const ribbonContext: RibbonContext = {
+@@ -2519,16 +2588,6 @@ const ribbonContext: RibbonContext = {
    selectSpeechDoc: () => {
      void openSelectSpeechDocModal();
    },
@@ -1316,7 +1357,7 @@ index f8d221f..14add48 100644
    openHighlightPicker: () => colorPanel?.openPicker('highlight'),
    openShadingPicker: () => colorPanel?.openPicker('shading'),
    openFontColorPicker: () => colorPanel?.openPicker('fontcolor'),
-@@ -2536,31 +2596,45 @@ const ribbonContext: RibbonContext = {
+@@ -2536,31 +2595,45 @@ const ribbonContext: RibbonContext = {
    openDocToolsMenu: () => docMenuBtn?.click(),
    openCardToolsMenu: () => cardMenuBtn?.click(),
    openTableMenu: () => tableMenuBtn?.click(),
@@ -1379,7 +1420,7 @@ index f8d221f..14add48 100644
  
  
  /**
-@@ -2955,6 +3029,38 @@ if (strikethroughBtn) {
+@@ -2955,6 +3028,38 @@ if (strikethroughBtn) {
    strikethroughBtn.addEventListener('mousedown', (e) => e.preventDefault());
    strikethroughBtn.addEventListener('click', () => runRibbon('toggleStrikethrough'));
  }
@@ -1418,7 +1459,16 @@ index f8d221f..14add48 100644
  
  const cardMenuBtn = document.getElementById('card-menu-btn') as HTMLButtonElement | null;
  if (cardMenuBtn) {
-@@ -3050,6 +3156,51 @@ if (navPanePullTab) {
+@@ -3026,7 +3131,7 @@ if (cardMenuBtn) {
+   });
+ }
+ readModeBtn.addEventListener('click', () => runRibbon('toggleReadMode'));
+-wordCountBtn.addEventListener('click', () => runRibbon('wordCountSelection'));
++wordCountBtn?.addEventListener('click', () => runRibbon('wordCountSelection'));
+ 
+ /** Push the current `navPaneVisible` setting into a body class so
+  *  the CSS rules at the top of style.css can hide/show the nav
+@@ -3050,6 +3155,51 @@ if (navPanePullTab) {
      else settings.set('navPaneVisible', true);
    });
  }
@@ -1470,7 +1520,7 @@ index f8d221f..14add48 100644
  applyNavPaneVisible(settings.get('navPaneVisible'));
  
  /** Apply the `formatNavPaneByType` setting. When off, adds the
-@@ -3160,7 +3311,7 @@ export function notifyCommentsForActiveTransaction(
+@@ -3160,7 +3310,7 @@ export function notifyCommentsForActiveTransaction(
  }
  if (commentsToggleBtn && commentsColumn) {
    commentsToggleBtn.addEventListener('click', () => {
@@ -1479,7 +1529,7 @@ index f8d221f..14add48 100644
      commentsColumn.setVisible(next);
      commentsToggleBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
      commentsColumn.render();
-@@ -3401,7 +3552,22 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
+@@ -3401,7 +3551,22 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
    applyEmphasis: 'emphasis-btn',
    clearToNormal: 'normal-btn',
  };
@@ -1502,7 +1552,7 @@ index f8d221f..14add48 100644
    setPocket: 'Pocket',
    setHat: 'Hat',
    setBlock: 'Block',
-@@ -3411,7 +3577,7 @@ const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
+@@ -3411,7 +3576,7 @@ const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
    applyCite: 'Cite',
    applyUnderline: 'Underline',
    applyEmphasis: 'Emphasis',
@@ -1511,7 +1561,7 @@ index f8d221f..14add48 100644
  };
  // Right-clicking a style button selects every instance of that style in
  // the document as a shadow selection (same display + bulk-operation
-@@ -3487,7 +3653,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
+@@ -3487,7 +3652,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
        const ok = selectAllOfStyle(selectAll)(view.state, view.dispatch.bind(view));
        if (!ok) {
          showToast(
@@ -1520,7 +1570,7 @@ index f8d221f..14add48 100644
              scoped ? 'in the selection' : 'in this document'
            }.`,
          );
-@@ -3523,15 +3689,7 @@ function applyFormattingPanel(
+@@ -3523,15 +3688,7 @@ function applyFormattingPanel(
      const keyDisplay = formatKeyForDisplay(
        primaryKeyFor(id, settings.get('ribbonKeyOverrides')),
      );
@@ -1537,7 +1587,7 @@ index f8d221f..14add48 100644
      // Title is managed by the ribbon-tooltip controller (registered
      // for these buttons above) — `reapplyAllRibbonTooltips()` runs
      // from the settings subscriber whenever the relevant inputs
-@@ -3541,8 +3699,10 @@ function applyFormattingPanel(
+@@ -3541,8 +3698,10 @@ function applyFormattingPanel(
  
  // Body-text zoom is PER-EDITOR and transient (not a setting): single-pane keeps
  // the window's live zoom here; multi-pane keeps it per pane on the DocRecord and
@@ -1550,7 +1600,7 @@ index f8d221f..14add48 100644
  let liveZoomPct = 100;
  let multiDocZoomBy: ((deltaPct: number) => void) | null = null;
  let multiDocZoomResetHook: (() => void) | null = null;
-@@ -3558,6 +3718,7 @@ export function clampZoom(pct: number): number {
+@@ -3558,6 +3717,7 @@ export function clampZoom(pct: number): number {
  function setZoom(pct: number): void {
    liveZoomPct = clampZoom(pct);
    applyZoom(liveZoomPct);
@@ -1558,7 +1608,7 @@ index f8d221f..14add48 100644
  }
  
  /** The window's live body zoom (single-pane). Exported for the mobile shell. */
-@@ -3570,6 +3731,7 @@ export function getLiveZoomPct(): number {
+@@ -3570,6 +3730,7 @@ export function getLiveZoomPct(): number {
  export function setLiveZoomPct(pct: number): void {
    liveZoomPct = Math.max(ZOOM_MIN_PCT, Math.min(ZOOM_MAX_PCT, Math.round(pct)));
    applyZoom(liveZoomPct);
@@ -1566,7 +1616,15 @@ index f8d221f..14add48 100644
  }
  
  function applyZoom(pct: number): void {
-@@ -3934,8 +4096,8 @@ systemDarkMedia.addEventListener('change', () => {
+@@ -3580,7 +3741,6 @@ function applyZoom(pct: number): void {
+ /** Status-bar % label + reset-button state only — shared by the single-pane
+  *  applyZoom and the multi-pane per-pane path. */
+ function updateZoomStatus(pct: number): void {
+-  zoomPct.textContent = `${pct}%`;
+   zoomResetBtn.disabled = pct === 100;
+ }
+ 
+@@ -3934,8 +4094,8 @@ systemDarkMedia.addEventListener('change', () => {
  
  /** Apply the `showDocNameChip` setting to `<html>`. The chip's CSS
   *  display is gated on this class — without it, the chip is
@@ -1577,7 +1635,7 @@ index f8d221f..14add48 100644
   *
   *  Deliberately does NOT call `updateWindowTitle`: at boot this
   *  runs before `singleDocHost`'s module-level declaration
-@@ -4371,6 +4533,7 @@ settings.subscribe((s) => {
+@@ -4371,6 +4531,7 @@ settings.subscribe((s) => {
    }
    applyNavPaneVisible(s.navPaneVisible);
    applyFormatNavPaneByType(s.formatNavPaneByType);
@@ -1585,7 +1643,7 @@ index f8d221f..14add48 100644
    applyNavLongHeadings(s.navLongHeadings);
    applyNavFontScale(s.navFontScalePct);
    // Body zoom is NOT re-applied on settings change — it's per-editor and
-@@ -4455,145 +4618,79 @@ settings.subscribe((s) => {
+@@ -4455,145 +4616,79 @@ settings.subscribe((s) => {
    notifyEditorLayoutChanged();
  });
  
@@ -1607,7 +1665,12 @@ index f8d221f..14add48 100644
 + *  unbroken row (see `#ribbon` in style.css) that overflows and
 + *  scrolls left ↔ right: every command stays reachable at every
 + *  width, it is just a scroll away.
-+ *
+  *
+- *  Measured, not media-queried: panels hide only when they
+- *  LITERALLY don't fit, at any chrome scale / OS font size /
+- *  visible-panel-mix combination. */
+-function initRibbonResizer(): void {
+-  const ribbon = document.getElementById('ribbon');
 + *  This wires up the two parts CSS can't do alone:
 + *   - `.pmd-ribbon-scrollable` while the strip actually overflows, so
 + *     the scrollbar gutter (and the 6px it costs the button row) only
@@ -1615,12 +1678,7 @@ index f8d221f..14add48 100644
 + *   - vertical mouse wheel → horizontal scroll, the convention for a
 + *     single-row scrolling toolbar. Trackpads and shift-wheel already
 + *     send horizontal deltas and are left to the browser.
-  *
-- *  Measured, not media-queried: panels hide only when they
-- *  LITERALLY don't fit, at any chrome scale / OS font size /
-- *  visible-panel-mix combination. */
--function initRibbonResizer(): void {
--  const ribbon = document.getElementById('ribbon');
++ *
 + *  Keyboard users need nothing extra beyond the `focusin` handler:
 + *  tabbing to a button that is scrolled out of view brings it back
 + *  into view. */
@@ -1795,7 +1853,7 @@ index f8d221f..14add48 100644
  
  initTitleBar(getElectronHost());
  syncSystemTitleBar(settings.get('systemTitleBar'));
-@@ -4669,8 +4766,8 @@ if (timerToggleBtn) {
+@@ -4669,8 +4764,8 @@ if (timerToggleBtn) {
    };
    button('open-btn', 'openFile');
    button('new-btn', 'newDocument');
@@ -1805,7 +1863,7 @@ index f8d221f..14add48 100644
    button('settings-btn', 'openSettings');
    button('reference-btn', 'openShortcutsReference');
    button('read-mode-btn', 'toggleReadMode');
-@@ -4696,6 +4793,11 @@ if (timerToggleBtn) {
+@@ -4696,6 +4791,11 @@ if (timerToggleBtn) {
    button('superscript-btn', 'toggleSuperscript');
    button('subscript-btn', 'toggleSubscript');
    button('strikethrough-btn', 'toggleStrikethrough');
@@ -1817,7 +1875,7 @@ index f8d221f..14add48 100644
    button('paragraph-integrity-btn', 'toggleParagraphIntegrity');
    button('num-role-btn', 'toggleNumberRole');
    button('num-sub-role-btn', 'toggleSubRole');
-@@ -4724,10 +4826,9 @@ if (timerToggleBtn) {
+@@ -4724,10 +4824,9 @@ if (timerToggleBtn) {
  }
  
  applyReadMode(settings.get('readMode'));
@@ -1831,7 +1889,7 @@ index f8d221f..14add48 100644
  applyZoom(liveZoomPct);
  applyChromeScale(settings.get('chromeScalePct'));
  applyDisplaySizes(settings.get('displaySizes'));
-@@ -4857,17 +4958,23 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
+@@ -4857,17 +4956,23 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
    // Toggling the nav-pane visibility only flips a transient
    // setting + body class; works without an active doc.
    'toggleNavPane',
@@ -1859,7 +1917,7 @@ index f8d221f..14add48 100644
    // Multi-pane workspace commands — fire on the shell, not a
    // doc. View-less so they work even when no slot has a doc.
    'focusSlot1',
-@@ -4916,12 +5023,16 @@ function runViewlessRibbon(id: AnyCommandId): void {
+@@ -4916,12 +5021,16 @@ function runViewlessRibbon(id: AnyCommandId): void {
      case 'zoomReset': ribbonContext.zoomReset(); return;
      case 'resetDefaultColors': ribbonContext.resetDefaultColors(); return;
      case 'toggleNavPane': ribbonContext.toggleNavPane(); return;
@@ -1877,6 +1935,22 @@ index f8d221f..14add48 100644
      case 'toggleVoice': ribbonContext.toggleVoice(); return;
      case 'calibrateVoice': ribbonContext.calibrateVoice(); return;
      case 'startFlowHost': ribbonContext.startFlowHost(); return;
+@@ -5255,6 +5364,7 @@ for (const [btn, delta] of [
+  *  the pane dispatch re-runs setActiveView per focused-pane
+  *  transaction, so the readout tracks the caret there too. */
+ function refreshCursorColorDisplay(): void {
++  if (!cursorColorDisplay || !cursorColorText) return;
+   const namesOn = settings.get('showCursorColorNames');
+   const highlightOn = settings.get('overrideHighlightColor') || namesOn;
+   const shadingOn = settings.get('overrideShadingColor') || namesOn;
+@@ -5480,6 +5590,7 @@ function refreshWordCount(opts?: { selectionOnly?: boolean }): void {
+   // walk entirely — it's pure waste; the result lands in an
+   // element that's `display: none`.
+   if (multiDocActive) return;
++  if (!wordCountText) return;
+   if (!view) {
+     wordCountText.textContent = '—';
+     return;
 @@ -5667,6 +5778,15 @@ export function getNavPanel(): NavigationPanel {
    return navPanel;
  }
@@ -7221,7 +7295,7 @@ index cbf4cb0..e4c9c35 100644
      copyBtn.type = 'button';
      copyBtn.className = 'pmd-settings-btn';
 diff --git a/src/editor/style.css b/src/editor/style.css
-index 09c1c07..fe67e49 100644
+index 09c1c07..b0c1867 100644
 --- a/src/editor/style.css
 +++ b/src/editor/style.css
 @@ -527,15 +527,68 @@
@@ -7327,7 +7401,7 @@ index 09c1c07..fe67e49 100644
    color: inherit;
  }
  
-@@ -585,7 +644,9 @@ button {
+@@ -585,13 +644,15 @@ button {
     the rest of the layout reads from them. */
  :root {
    --nav-width: 300px;
@@ -7338,6 +7412,13 @@ index 09c1c07..fe67e49 100644
       the window has no system title bar. The strip sits above the
       ribbon's controls, inside the ribbon's box, so `--ribbon-height`
       stays what every rule uses it as: where the ribbon ends. */
+   --titlebar-h: 0px;
+   --ribbon-height: calc(4rem + var(--titlebar-h));
+-  --status-bar-height: 1.8rem;
++  --status-bar-height: 0rem;
+   /* Per-pane footer (word count + Σ + open button) in multi-doc mode.
+      A shared var so the footer's min-height and anything that has to
+      clear it (the dropzone pill's fallback) can't drift apart. */
 @@ -625,27 +686,28 @@ button {
       Per-style document colors (analytic, undertag) live on `#editor`,
       not here, because they're settings-driven (per-user display config). */
@@ -8914,10 +8995,25 @@ index 09c1c07..fe67e49 100644
 +  width: min(var(--pmd-recovery-width), 85%);
 +}
 diff --git a/src/editor/ui-tour.ts b/src/editor/ui-tour.ts
-index c3a77f4..5e45e06 100644
+index c3a77f4..a60b1c3 100644
 --- a/src/editor/ui-tour.ts
 +++ b/src/editor/ui-tour.ts
-@@ -197,7 +197,7 @@ function buildSteps(opts: { includeCreateDoc: boolean }): TourStep[] {
+@@ -169,14 +169,6 @@ function buildSteps(opts: { includeCreateDoc: boolean }): TourStep[] {
+         'doc at the podium.',
+       target: el('read-mode-btn'),
+     },
+-    {
+-      id: 'word-count',
+-      title: 'Read time, live',
+-      body:
+-        'The status bar keeps a running read-aloud word count and per-reader read-time ' +
+-        'estimate as you edit — set your readers and their speeds in Settings.',
+-      target: el('word-count-display'),
+-    },
+     {
+       id: 'timer',
+       title: 'Timer',
+@@ -197,7 +189,7 @@ function buildSteps(opts: { includeCreateDoc: boolean }): TourStep[] {
        id: COMMAND_BAR_STEP_ID,
        title: 'One shortcut to rule them all',
        body:
@@ -8926,7 +9022,7 @@ index c3a77f4..5e45e06 100644
          'commands, settings, files, and your quick cards from one box. (Or press Next ' +
          'to move on.)',
        interactive: true,
-@@ -650,6 +650,14 @@ function settingsDialogEl(): HTMLElement | null {
+@@ -650,6 +642,14 @@ function settingsDialogEl(): HTMLElement | null {
  
  let controller: UiTourController | null = null;
  

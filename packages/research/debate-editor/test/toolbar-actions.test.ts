@@ -267,23 +267,23 @@ describe("Doc / Card / Table popup inventories", () => {
   });
 });
 
-describe("status bar companions", () => {
-  it("keeps word-count and zoom controls outside #ribbon", () => {
+describe("ribbon end section", () => {
+  it("hosts the zoom controls in the ribbon and drops the status bar", () => {
     const host = ribbon();
-    const status = host.querySelector("#status-bar")!;
-    expect(status).not.toBeNull();
-    expect(status.closest("#ribbon")).toBeNull();
-    for (const id of ["word-count-btn", "zoom-out-btn", "zoom-in-btn", "zoom-reset-btn"]) {
-      expect(status.querySelector(`#${id}`), id).not.toBeNull();
+    expect(host.querySelector("#status-bar")).toBeNull();
+    const zoom = host.querySelector("#ribbon .ribbon-center #ribbon-zoom-controls");
+    expect(zoom).not.toBeNull();
+    expect(zoom!.querySelector("#zoom-pct")).toBeNull();
+    for (const id of ["zoom-out-btn", "zoom-in-btn", "zoom-reset-btn"]) {
+      expect(zoom!.querySelector(`#${id}`), id).not.toBeNull();
     }
     expect(host.querySelector("#nav-pane-pull-tab")).not.toBeNull();
     expect(host.querySelector("#doc-name-chip")).not.toBeNull();
     expect(host.querySelector("#timer-panel")).toBeNull();
   });
 
-  it("routes word-count and zoom through the engine source", () => {
+  it("routes zoom through the engine source", () => {
     const engineSource = readFileSync(resolve(import.meta.dirname, "../src/editor/index.ts"), "utf8");
-    expect(engineSource).toMatch(/wordCountBtn\.addEventListener\('click',\s*\(\)\s*=>\s*runRibbon\('wordCountSelection'\)/);
     expect(engineSource).toMatch(/zoomOutBtn\.addEventListener\('click',\s*\(\)\s*=>\s*zoomActiveBy\(-10\)/);
     expect(engineSource).toMatch(/zoomInBtn\.addEventListener\('click',\s*\(\)\s*=>\s*zoomActiveBy\(10\)/);
     expect(engineSource).toMatch(/zoomResetBtn\.addEventListener\('click',\s*\(\)\s*=>\s*zoomActiveReset\(\)/);

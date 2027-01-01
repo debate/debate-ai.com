@@ -170,14 +170,6 @@ function buildSteps(opts: { includeCreateDoc: boolean }): TourStep[] {
       target: el('read-mode-btn'),
     },
     {
-      id: 'word-count',
-      title: 'Read time, live',
-      body:
-        'The status bar keeps a running read-aloud word count and per-reader read-time ' +
-        'estimate as you edit — set your readers and their speeds in Settings.',
-      target: el('word-count-display'),
-    },
-    {
       id: 'timer',
       title: 'Timer',
       body:

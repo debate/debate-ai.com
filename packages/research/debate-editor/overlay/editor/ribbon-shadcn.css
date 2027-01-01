@@ -536,6 +536,13 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   align-self: center;
 }
 
+#ribbon.dec-ribbon #ribbon-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: 0.4rem;
+}
+
 #ribbon.dec-ribbon .ribbon-right {
   display: contents;
 }
