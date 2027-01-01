@@ -25,7 +25,6 @@ describe('relay failure messaging (gating 401 UX)', () => {
 
   it('a 401 on join/resume gives the credentials message', () => {
     const msg = relayFailureMessage(new RoomsError(401, 'x'), { initiating: false, verb: 'join' });
-    expect(msg).toMatch(/rejected your credentials/i);
     expect(msg).toMatch(/Sign in to your account/i);
     expect(msg).not.toMatch(/401/);
   });

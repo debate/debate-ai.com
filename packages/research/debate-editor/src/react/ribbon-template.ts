@@ -322,18 +322,9 @@ const CLIPBOARD_GROUP = group(
     `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
     cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
     cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
+    cmd("share-btn", "share", "Share", 'title="Share this document" aria-label="Share"'),
     `</div>`,
   ].join(""),
-);
-
-const SHARE_GROUP = group(
-  "Share",
-  cmd(
-    "share-btn",
-    "share",
-    "Share",
-    'title="Share this document" aria-label="Share"',
-  ),
 );
 
 /**
@@ -351,7 +342,6 @@ const HOME_EXTRA_GROUPS = [
   DOCUMENT_GROUP,
   NUMBERING_GROUP,
   ...VIEW_GROUPS,
-  SHARE_GROUP,
   CUSTOM_GROUP,
   ...SPEECH_GROUPS,
 ].join("");

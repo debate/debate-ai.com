@@ -158,7 +158,7 @@ export class RoomsClient {
     return {
       // Cookie-backed account marker: omit Authorization so the session
       // cookie authorizes. A real token or guest pass still rides here.
-      ...(token && token !== 'account-session' ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token !== 'account-session' ? { Authorization: `Bearer ${token}` } : {}),
       [RELAY_CLIENT_VERSION_HEADER]: appVersion,
       ...(routing ? { [RELAY_CLIENT_ROUTING_HEADER]: routing } : {}),
       ...extra,

@@ -113,6 +113,14 @@ describe("GroupLessonsPanel", () => {
   });
 
   it("opens a planned session from the watch calendar", async () => {
+    // Navigate to the month of the planned session (December 2026) when needed.
+    let guard = 0;
+    while (!text().includes("December 2026") && guard++ < 12) {
+      await click(view.container.querySelector('button[aria-label="Previous month"]')!);
+      await flush(async () => {
+        await Promise.resolve();
+      });
+    }
     const day = [...view.container.querySelectorAll("button")].find((el) => el.textContent?.startsWith("21"));
     // December 2026: the 21st is a Monday. Click the day cell labelled 21 that is in-month.
     const cells = [...view.container.querySelectorAll("button")].filter((el) => el.textContent?.trim() === "21");
