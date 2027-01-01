@@ -150,6 +150,7 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "zoom-out-btn": { label: "Zoom out", description: "Zoom out by 10%.", command: "zoomOut" },
   "zoom-in-btn": { label: "Zoom in", description: "Zoom in by 10%.", command: "zoomIn" },
   "zoom-reset-btn": { label: "Reset zoom", description: "Reset zoom to 100%.", command: "zoomReset" },
+  "share-btn": { label: "Share", description: "Share this document with your team.", command: "share" },
   "windows-btn": { label: "Windows", description: "Open reading, layout, and document-switching commands." },
   "windows-menu-btn": { label: "Windows menu", description: "Open reading, layout, and document-switching commands." },
   "speech-home-btn": { label: "Speech", description: "Create a speech document or send the selection to it." },
