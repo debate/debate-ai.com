@@ -110,6 +110,7 @@ export function isValidStrategyRecommendationRecord(value: unknown): value is St
   if (typeof record.matchupId !== "string" || record.matchupId.trim().length === 0) return false;
   if (!isValidRecommendation(record.recommendation)) return false;
   if (record.aiCaseChoice !== undefined && !isValidAiCaseChoice(record.aiCaseChoice)) return false;
+  if (record.aiCaseChoiceAt !== undefined && typeof record.aiCaseChoiceAt !== "number") return false;
   if (typeof record.generatedAt !== "number") return false;
 
   return true;

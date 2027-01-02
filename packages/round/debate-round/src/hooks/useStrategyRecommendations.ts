@@ -15,6 +15,9 @@
  * remote recommendation with no local counterpart is adopted locally
  * (`adoptStrategyRecommendation`), and a local-only recommendation (saved
  * before this feature existed, or saved offline) is best-effort pushed up.
+ * When both sides hold an `id`, only the AI case choice can differ: a copy here
+ * with no unsent one takes the account's, and otherwise the later one
+ * (`aiCaseChoiceAt`) is kept, and sent again if it is the one here.
  *
  * `appendRecommendation` also enforces `state/strategyRecommendations.ts`'s
  * `MAX_STRATEGY_RECOMMENDATIONS_PER_MATCHUP` cap, best-effort deleting any
@@ -119,6 +122,22 @@ function sameRecommendation(a: StrategyRecommendationRecord, b: StrategyRecommen
 }
 
 /**
+ * Whether this browser's copy replaces the account's when the two differ,
+ * rather than the other way round. A copy with no AI case choice never replaces
+ * one that has it. Of two, the later wins, and the account's on a tie.
+ */
+function keepsLocalCaseChoice(
+  local: StrategyRecommendationRecord,
+  remote: StrategyRecommendationRecord,
+  /** The copy here reached the account unchanged, so a differing account copy was set after it. */
+  localWasHeld: boolean,
+): boolean {
+  if (!local.aiCaseChoice) return false;
+  if (!remote.aiCaseChoice) return true;
+  return !localWasHeld && (local.aiCaseChoiceAt ?? 0) > (remote.aiCaseChoiceAt ?? 0);
+}
+
+/**
  * Saves a recommendation to the account and, once it's there, remembers that
  * the account holds it. Best-effort: on failure the recommendation stays
  * local-only until a later successful sync (e.g. the next page load).
@@ -146,6 +165,7 @@ function ensureRemoteMerged(): Promise<boolean> {
     // is answering is in the later baseline but not in the answer, and would
     // look deleted elsewhere.
     const baselineBefore = snapshotBaseline();
+    const localBefore = new Map(listStrategyRecommendations().map((record) => [record.id, record]));
     remoteMergePromise = loadSavedStrategyRecommendations()
       .then((answer) => {
         if (answer === null) {
@@ -170,24 +190,34 @@ function ensureRemoteMerged(): Promise<boolean> {
         const remoteIds = new Set(remoteRecords.map((record) => record.id));
 
         // In the baseline before the request and still in it: an AI case choice
-        // set while the account was answering takes its id out.
+        // set while the account was answering takes its id out. Another tab may
+        // have saved it and put the id back, so the copy must be unchanged too.
         const heldBefore = accountId
           ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION, { getItem: () => baselineBefore })
           : null;
         const heldNow = accountId ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION) : null;
-        const wasHeld = (id: string) => Boolean(heldBefore?.has(id) && heldNow?.has(id));
+        const wasHeld = (local: StrategyRecommendationRecord) => {
+          const before = localBefore.get(local.id);
+          return Boolean(
+            heldBefore?.has(local.id) && heldNow?.has(local.id) && before && sameRecommendation(before, local),
+          );
+        };
 
         let changed = readopted.length > 0;
+        const unsaved: StrategyRecommendationRecord[] = [];
         for (const remote of remoteRecords) {
-          if (!localById.has(remote.id)) {
+          const local = localById.get(remote.id);
+          if (local && sameRecommendation(local, remote)) continue;
+          if (local && keepsLocalCaseChoice(local, remote, wasHeld(local))) {
+            unsaved.push(local);
+          } else {
             adoptStrategyRecommendation(remote);
             changed = true;
           }
         }
-        const unsaved: StrategyRecommendationRecord[] = [];
         for (const local of localRecords) {
           if (remoteIds.has(local.id)) continue;
-          if (wasHeld(local.id)) {
+          if (wasHeld(local)) {
             deleteStrategyRecommendation(local.id);
             changed = true;
           } else {
@@ -195,12 +225,9 @@ function ensureRemoteMerged(): Promise<boolean> {
           }
         }
         if (accountId) {
-          // Leaves out a recommendation whose copy here differs and wasn't known
-          // to be in the account: its AI case choice may never have got there.
-          const held = remoteRecords.filter((remote) => {
-            const local = localById.get(remote.id);
-            return !local || wasHeld(remote.id) || sameRecommendation(local, remote);
-          });
+          // Leaves out one whose AI case choice is still to be sent: it joins once it gets there.
+          const unsavedIds = new Set(unsaved.map((record) => record.id));
+          const held = remoteRecords.filter((remote) => !unsavedIds.has(remote.id));
           writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.map((record) => record.id));
         }
         // After the baseline is written, which they add to as they land.

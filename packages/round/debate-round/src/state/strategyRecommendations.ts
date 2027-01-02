@@ -29,6 +29,8 @@ export type StrategyRecommendationRecord = {
   recommendation: StrategyRecommendation;
   /** The AI's case-choice evaluation for this recommendation, once requested — see `case-choice-client.ts`. */
   aiCaseChoice?: CaseChoiceAiResult;
+  /** When `aiCaseChoice` was set (epoch ms), so two devices' evaluations can be compared. Absent on ones made before this was added. */
+  aiCaseChoiceAt?: number;
   generatedAt: number;
 };
 
@@ -148,8 +150,8 @@ export function adoptStrategyRecommendation(record: StrategyRecommendationRecord
 }
 
 /**
- * Sets a specific recommendation's `aiCaseChoice`, leaving every other field
- * untouched. Returns the updated record for the caller
+ * Sets a specific recommendation's `aiCaseChoice` and stamps when it was set,
+ * leaving every other field untouched. Returns the updated record for the caller
  * (`hooks/useStrategyRecommendations.ts`) to push to the account, or
  * `undefined` when the `id` isn't stored — an evaluation call is only ever
  * made against an already-built, already-persisted recommendation.
@@ -157,11 +159,12 @@ export function adoptStrategyRecommendation(record: StrategyRecommendationRecord
 export function updateStrategyRecommendationAiCaseChoice(
   id: string,
   aiCaseChoice: CaseChoiceAiResult,
+  now = Date.now(),
 ): StrategyRecommendationRecord | undefined {
   const records = readAll();
   const index = records.findIndex((existing) => existing.id === id);
   if (index === -1) return undefined;
-  const updated: StrategyRecommendationRecord = { ...records[index], aiCaseChoice };
+  const updated: StrategyRecommendationRecord = { ...records[index], aiCaseChoice, aiCaseChoiceAt: now };
   records[index] = updated;
   writeAll(records);
   return updated;

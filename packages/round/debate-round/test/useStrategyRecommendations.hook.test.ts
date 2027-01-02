@@ -442,7 +442,8 @@ describe("useStrategyRecommendations recommendations deleted on another device",
     await page.run(() => page.hook.result.current.setAiCaseChoice("a", choice("K")))
     await page.flush()
 
-    // Still not remembered after a merge that finds the account's older copy.
+    // Still not remembered after a merge that finds the account's older copy and can't send this one.
+    save.mockRejectedValueOnce(new Error("503"))
     await visit()
     account.rows = []
     await visit()
@@ -520,5 +521,124 @@ describe("useStrategyRecommendations recommendations deleted on another device",
     list.mockRejectedValueOnce(new Error("503"))
     await visit()
     expect(storedIds()).toEqual(["a"])
+  })
+})
+
+describe("useStrategyRecommendations AI evaluations made on another device", () => {
+  const store = (...records: StrategyRecommendationRecord[]) => localStorage.setItem(KEY, JSON.stringify(records))
+  const choice = (recommendedCase: string) => ({ recommendedCase, reasoning: "", caseAssessments: [] })
+  /** Recommendation "a", evaluated at `at` (`null`: evaluated before evaluations were stamped). */
+  const evaluated = (recommendedCase: string, at: number | null): StrategyRecommendationRecord => ({
+    ...rec("a", "m1", 1),
+    aiCaseChoice: choice(recommendedCase),
+    ...(at === null ? {} : { aiCaseChoiceAt: at }),
+  })
+
+  /** An in-memory `/api/strategy-recommendations`. */
+  function mockAccount(...initial: StrategyRecommendationRecord[]) {
+    const account = { rows: initial }
+    list.mockImplementation(async () => account.rows)
+    save.mockImplementation(async (record: StrategyRecommendationRecord) => {
+      account.rows = [...account.rows.filter((row) => row.id !== record.id), record]
+    })
+    return account
+  }
+
+  async function open() {
+    const { renderHook, flush, run, useStrategyRecommendations } = await load()
+    const hook = await renderHook(() => useStrategyRecommendations())
+    return { hook, flush, run }
+  }
+
+  async function visit() {
+    const page = await open()
+    await page.flush()
+    return page
+  }
+
+  const shown = (page: Awaited<ReturnType<typeof visit>>) =>
+    page.hook.result.current.groups?.[0].recommendations[0].aiCaseChoice?.recommendedCase
+
+  it("shows an evaluation the account has and this browser doesn't", async () => {
+    mockAccount(evaluated("K", 10))
+    store(rec("a", "m1", 1))
+    const page = await visit()
+    expect(shown(page)).toBe("K")
+    expect(stored()).toEqual([evaluated("K", 10)])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it("replaces a synced evaluation with the account's, even if this device's clock ran ahead", async () => {
+    const account = mockAccount(evaluated("old", 1000))
+    store(evaluated("old", 1000))
+    await visit()
+    account.rows = [evaluated("new", 20)]
+    expect(shown(await visit())).toBe("new")
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it("sends an evaluation whose save failed again on the next page load, once", async () => {
+    const account = mockAccount(rec("a", "m1", 1))
+    store(rec("a", "m1", 1))
+    const page = await visit()
+    save.mockRejectedValueOnce(new Error("503"))
+    await page.run(() => page.hook.result.current.setAiCaseChoice("a", choice("K")))
+    await page.flush()
+    expect(account.rows[0].aiCaseChoice).toBeUndefined()
+
+    save.mockClear()
+    await visit()
+    expect(account.rows[0].aiCaseChoice).toEqual(choice("K"))
+    await visit()
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ["this browser's, and sends it, when it is newer", 20, 10, "here"],
+    ["the account's when that is newer", 10, 20, "account"],
+    ["the account's when neither has a time", null, null, "account"],
+    ["this browser's when only it has a time", 10, null, "here"],
+  ])("with two evaluations not yet synced, keeps %s", async (_which, localAt, accountAt, winner) => {
+    const account = mockAccount(evaluated("account", accountAt))
+    store(evaluated("here", localAt))
+    expect(shown(await visit())).toBe(winner)
+    expect(account.rows[0].aiCaseChoice?.recommendedCase).toBe(winner)
+    expect(save).toHaveBeenCalledTimes(winner === "here" ? 1 : 0)
+  })
+
+  it("keeps an evaluation another tab made and saved while the account was answering", async () => {
+    const account = mockAccount(evaluated("old", 10))
+    store(evaluated("old", 10))
+    await visit()
+
+    let answer!: (records: StrategyRecommendationRecord[]) => void
+    list.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const page = await open()
+    // The other tab's save puts the id back in the baseline, which never left here.
+    store(evaluated("new", 20))
+    account.rows = [evaluated("new", 20)]
+    await page.run(() => answer([evaluated("old", 10)]))
+    await page.flush()
+    expect(stored()).toEqual([evaluated("new", 20)])
+    expect(account.rows).toEqual([evaluated("new", 20)])
+  })
+
+  it("never replaces an evaluation here with a copy that has none", async () => {
+    const account = mockAccount(evaluated("K", 10))
+    store(evaluated("K", 10))
+    await visit()
+    account.rows = [rec("a", "m1", 1)]
+    expect(shown(await visit())).toBe("K")
+    expect(account.rows).toEqual([evaluated("K", 10)])
+  })
+
+  it("drops a recommendation deleted elsewhere after its evaluation was adopted", async () => {
+    const account = mockAccount(evaluated("K", 10))
+    store(rec("a", "m1", 1))
+    await visit()
+    account.rows = []
+    await visit()
+    expect(stored()).toEqual([])
+    expect(save).not.toHaveBeenCalled()
   })
 })
