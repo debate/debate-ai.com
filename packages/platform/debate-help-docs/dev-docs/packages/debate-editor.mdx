@@ -296,12 +296,14 @@ bun run test        # or: npx vitest run
 
 ## Outline pane search
 
-The navigation pane (`src/editor/nav-panel.ts`) builds a magnifier and a
-search bar in `#nav-panel`. Header controls are enlarged, and each carries
-a one-word caption: Pocket / Hat / Block / Tag on the level buttons,
-Search on the magnifier, Close on the ×. The query filters and highlights
-outline rows in place: `navSearchLevel` (Pocket / Hat / Block / Tag / All),
-`navSearchHideNonMatches`, and `navSearchContent`. Matching uses the same
+The navigation pane (`src/editor/nav-panel.ts`) keeps its search bar always
+open in `#nav-panel`. `overlay/editor/ribbon-shadcn.css` lays the header out
+as one row (1–4 level buttons, search box, ×, no captions) and shows the
+options row and match count only while the box has a query (`:has(...
+:placeholder-shown)`). The query filters and highlights outline rows in
+place: `navSearchLevel` (Pocket / Hat / Block / Tag / All) and
+`navSearchContent`. The right-edge resize handle has a visible grip;
+`NAV_WIDTH_MIN` is 180 px (`test/nav-resize-handle.test.ts`). Matching uses the same
 quote / dash / ellipsis folding as the find bar. Tests:
 `test/nav-panel-search.test.ts`, `test/nav-level-filter.test.ts`.
 

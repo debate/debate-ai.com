@@ -113,7 +113,7 @@ import {
 
 /** Minimum nav-pane width — must fit the 4 level buttons + the search and
  *  close buttons on one row; anything narrower clips Close. */
-const NAV_WIDTH_MIN = 280;
+const NAV_WIDTH_MIN = 180;
 const NAV_WIDTH_MAX = 800;
 
 /** Max gap between two plain clicks on the same nav entry to count as a
