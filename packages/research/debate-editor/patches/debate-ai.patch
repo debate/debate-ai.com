@@ -425,7 +425,7 @@ index a2927b0..afc0e42 100644
 + *  membership. */
 +export const WEB_DEFAULT_RELAY_URL = '/api/collab-relay';
 diff --git a/src/editor/collab/room-client.ts b/src/editor/collab/room-client.ts
-index ffe0184..55521f0 100644
+index ffe0184..039a1c4 100644
 --- a/src/editor/collab/room-client.ts
 +++ b/src/editor/collab/room-client.ts
 @@ -156,7 +156,9 @@ export class RoomsClient {
@@ -435,7 +435,7 @@ index ffe0184..55521f0 100644
 -      Authorization: `Bearer ${token}`,
 +      // Cookie-backed account marker: omit Authorization so the session
 +      // cookie authorizes. A real token or guest pass still rides here.
-+      ...(token && token !== 'account-session' ? { Authorization: `Bearer ${token}` } : {}),
++      ...(token !== 'account-session' ? { Authorization: `Bearer ${token}` } : {}),
        [RELAY_CLIENT_VERSION_HEADER]: appVersion,
        ...(routing ? { [RELAY_CLIENT_ROUTING_HEADER]: routing } : {}),
        ...extra,
@@ -2898,7 +2898,7 @@ index 7470422..a80410b 100644
      // Off by default, but a file the user previously turned autosave
      // ON for restores that choice across close + reopen (keyed by path).
 diff --git a/src/editor/nav-panel.ts b/src/editor/nav-panel.ts
-index 837a3fa..c9ec6a7 100644
+index 837a3fa..0aa2162 100644
 --- a/src/editor/nav-panel.ts
 +++ b/src/editor/nav-panel.ts
 @@ -34,6 +34,24 @@ import { isTransclusionNode, zoneIdentity } from './transclusion.js';
@@ -2943,7 +2943,7 @@ index 837a3fa..c9ec6a7 100644
 +
 +/** Minimum nav-pane width — must fit the 4 level buttons + the search and
 + *  close buttons on one row; anything narrower clips Close. */
-+const NAV_WIDTH_MIN = 280;
++const NAV_WIDTH_MIN = 180;
  const NAV_WIDTH_MAX = 800;
  
  /** Max gap between two plain clicks on the same nav entry to count as a

@@ -1370,3 +1370,86 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
+
+/* Outline header: the 1–4 level buttons, the search box and × share one
+   row, with no captions. The search options (level + "Search content")
+   and the match count only show while the box has a query. */
+.pmd-nav-panel header {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.625rem;
+}
+
+.pmd-nav-panel header .pmd-nav-level-group {
+  order: 1;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.pmd-nav-panel header .pmd-nav-search-bar {
+  order: 2;
+  flex: 1 1 0;
+  min-width: 4rem;
+  gap: 0.25rem;
+}
+
+.pmd-nav-panel header .pmd-nav-header-actions {
+  order: 3;
+  margin-left: 0;
+}
+
+.pmd-nav-panel header :is(.pmd-nav-level-btn, .pmd-nav-close) {
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0 0.25rem;
+}
+
+.pmd-nav-panel header .pmd-nav-header-glyph {
+  font-size: 0.95rem;
+}
+
+.pmd-nav-panel header .pmd-nav-close .pmd-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.pmd-nav-panel header .pmd-nav-search-input {
+  height: 1.75rem;
+}
+
+.pmd-nav-panel header .pmd-nav-search-bar:has(.pmd-nav-search-input:placeholder-shown) :is(.pmd-nav-search-options, .pmd-nav-search-status) {
+  display: none;
+}
+
+/* Resize: a visible grip on the outline's right edge (the old 6px strip
+   was invisible until hovered). */
+.pmd-nav-panel > .pmd-nav-resize-handle {
+  width: 8px;
+  right: -4px;
+  z-index: 12;
+}
+
+.pmd-nav-panel > .pmd-nav-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 2.5rem;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: var(--pmd-c-border);
+  transition: background-color 0.1s ease, height 0.1s ease;
+}
+
+.pmd-nav-panel > .pmd-nav-resize-handle:hover,
+.pmd-nav-panel.pmd-nav-resizing > .pmd-nav-resize-handle {
+  background: transparent;
+}
+
+.pmd-nav-panel > .pmd-nav-resize-handle:hover::after,
+.pmd-nav-panel.pmd-nav-resizing > .pmd-nav-resize-handle::after {
+  height: 4rem;
+  background: var(--pmd-c-accent);
+}

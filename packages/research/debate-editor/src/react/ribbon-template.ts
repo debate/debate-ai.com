@@ -342,8 +342,9 @@ const HOME_EXTRA_GROUPS = [
   DOCUMENT_GROUP,
   NUMBERING_GROUP,
   ...VIEW_GROUPS,
-  CUSTOM_GROUP,
+  // Speech (new speech, mark, send here / end, dropzone) right after Reading.
   ...SPEECH_GROUPS,
+  CUSTOM_GROUP,
 ].join("");
 const HOME_PANEL = tabPanel(
   "home",

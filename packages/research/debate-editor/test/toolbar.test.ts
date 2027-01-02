@@ -33,10 +33,10 @@ describe("Word-style ribbon tabs", () => {
     expect(RIBBON_TAB_IDS.map((id) => RIBBON_TAB_LABELS[id])).toEqual(["Debate", "Standard"]);
   });
 
-  it("keeps the old More groups on Debate, with Speech last", () => {
+  it("keeps the old More groups on Debate, with Speech right after Reading", () => {
     const home = ribbon().querySelector("[data-ribbon-panel='home']")!;
     const labels = [...home.querySelectorAll(":scope > .ribbon-group > .ribbon-group-label")].map((el) => el.textContent);
-    expect(labels.slice(-2)).toEqual(["Custom", "Speech"]);
+    expect(labels.slice(-3)).toEqual(["Reading", "Speech", "Custom"]);
     expect([...home.querySelectorAll("#comments-view-panel button")]).toEqual([]);
     expect(home.querySelector("#speech-stack")).not.toBeNull();
     expect(ribbon().querySelector("[data-ribbon-panel='more']")).toBeNull();
@@ -274,8 +274,8 @@ describe("icon-only command buttons", () => {
       "Document",
       "Numbering",
       "Reading",
-      "Custom",
       "Speech",
+      "Custom",
     ]);
     expect([...host.querySelectorAll("#comments-ops-panel button")]).toEqual([]);
     expect(panelOf("comments-ops-panel")).toBeUndefined();
