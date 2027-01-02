@@ -122,11 +122,44 @@ Known gaps:
   failed, **Try again** brings the material back, and it has to be deleted again.
 - A delete from another device shows here on the next page load, not live. One
   made before this browser's first merge with a baseline is still pushed back up.
-- A material whose copy here differs from the account's when the baseline starts
-  isn't remembered, because it may be an unsaved edit, so a delete of it
-  elsewhere is still pushed back up.
 - A material deleted after the login expired and the page was reloaded counts
   as a signed-out delete, so signing back in adopts the account's copy again.
+
+## Changing a coach material on two devices
+
+When this browser and the account hold different copies of a material, the merge
+in `useCoachMaterialsSync` keeps one of them. `pickCoachMaterial`
+(`state/coachMaterialMerge.ts`, pure) decides:
+
+| Copy on this device | Kept |
+| --- | --- |
+| In the baseline: the account held exactly this copy | The account's: the change was made elsewhere |
+| Same content, different review | The later `reviewedAt`; the account's on a tie |
+| Content saved here that hasn't reached the account | This device's, and it is sent again |
+| Anything else | The account's |
+
+The last row covers an unsent review of text that has since changed elsewhere
+(the new text was never reviewed), and a copy from before edits were tracked.
+
+- Unsent edits are ids under `coachMaterials:unsentEdits`, in the same
+  per-account store as the baseline. Saving adds one; it goes when that exact
+  copy reaches the account, or the material is deleted.
+- Text that is replaced, on either side, is first saved as a version unless the
+  history already has it, so **History** can restore it.
+- A copy that changed while the account was answering isn't replaced: the answer
+  may be older.
+- Without `X-Account-Id` the merge only fills gaps.
+
+Tests: `useCoachMaterialsSync settles a material changed on one side` in
+`test/useCoachMaterialsSync.test.tsx`, and `test/coachMaterialMerge.test.ts`.
+
+Known gaps:
+
+- A failed save shows no notice. It is sent again on the next page load.
+- A change from another device shows on the next page load, not live.
+- An edit that failed to save before this shipped has no marker, so the
+  account's copy replaces it and the edit moves to **History**.
+- Versions hold no review, so a review that loses isn't kept.
 
 ## Judge profile deep links
 

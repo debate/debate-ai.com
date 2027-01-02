@@ -691,3 +691,193 @@ describe("useCoachMaterialsSync drops materials deleted on another device", () =
     expect(ids(materials.listCoachMaterials())).toEqual(["shared", "kept"]);
   });
 });
+
+describe("useCoachMaterialsSync settles a material changed on one side", () => {
+  const ID = "shared";
+  const ACCOUNT_KEY = "toolRecordSyncedIds";
+
+  /** In-memory account. `elsewhere` is what another signed-in device saves to it. */
+  function stubAccount() {
+    const account = {
+      id: "alex" as string | null,
+      materials: [material(ID, { status: "pending" })],
+      versions: [] as CoachMaterialVersion[],
+      putStatus: 200,
+      gate: null as Promise<void> | null,
+      elsewhere(change: Partial<CoachMaterial>) {
+        account.materials = account.materials.map((m) => ({ ...m, ...change }));
+      },
+      get copy() {
+        return account.materials[0]!;
+      },
+    };
+    fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const isMaterial = String(input).startsWith("/api/coach-materials");
+      if (init?.method === "PUT") {
+        if (account.putStatus !== 200) return new Response("{}", { status: account.putStatus });
+        const { record } = JSON.parse(String(init.body));
+        if (isMaterial) account.materials = [...account.materials.filter((m) => m.id !== record.id), record];
+        else account.versions = [...account.versions.filter((v) => v.id !== record.id), record];
+        return new Response("{}");
+      }
+      const body = JSON.stringify(
+        isMaterial ? account.materials.map((m) => ({ ...m, updatedAt: "2026-01-01T00:00:00.000Z" })) : account.versions,
+      );
+      const headers: Record<string, string> = account.id ? { "X-Account-Id": account.id } : {};
+      if (account.gate) await account.gate;
+      return new Response(body, { headers });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return account;
+  }
+
+  /** Loads the page afresh: new module state, same `localStorage`. */
+  async function openPage() {
+    await view?.unmount();
+    fetchMock.mockClear();
+    const page = await load();
+    view = await mount(createElement(page.Harness));
+    await flush();
+    await flush();
+    return {
+      copy: () => page.materials.getCoachMaterial(ID)!,
+      history: () => page.versions.listVersionsForMaterial(ID).map((v) => v.text),
+    };
+  }
+
+  /** Makes a change here that the account refuses. */
+  async function changeUnsent(account: ReturnType<typeof stubAccount>, change: () => void) {
+    account.putStatus = 500;
+    await flush(change);
+    await flush();
+    account.putStatus = 200;
+  }
+
+  const edit = (text: string) => latest.saveMaterial(material(ID, { text, status: "pending" }));
+
+  it("takes an approval made on another device", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.elsewhere({ status: "approved", reviewedBy: "Coach", reviewedAt: 5 });
+    const page = await openPage();
+    expect(page.copy()).toMatchObject({ status: "approved", reviewedBy: "Coach" });
+    expect(page.history()).toEqual([]);
+    expect(calls("PUT")).toEqual([]);
+  });
+
+  it("takes an edit made on another device, keeping the old text in history once", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.elsewhere({ text: "Rewritten elsewhere" });
+    let page = await openPage();
+    expect(page.copy().text).toBe("Rewritten elsewhere");
+    expect(page.history()).toEqual([`Text ${ID}`]);
+    expect(account.versions).toHaveLength(1);
+    page = await openPage();
+    expect(page.history()).toHaveLength(1);
+    expect(calls("PUT")).toEqual([]);
+  });
+
+  it("doesn't add a second version when the other device already saved one", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.elsewhere({ text: "Rewritten elsewhere" });
+    account.versions = [{ ...REMOTE_VERSION, id: "other", materialId: ID, title: `Title ${ID}`, text: `Text ${ID}` }];
+    const page = await openPage();
+    expect(page.history()).toEqual([`Text ${ID}`]);
+    expect(account.versions).toHaveLength(1);
+  });
+
+  it("sends an edit again when its save failed", async () => {
+    const account = stubAccount();
+    await openPage();
+    await changeUnsent(account, () => edit("Edited here"));
+    const page = await openPage();
+    expect(page.copy().text).toBe("Edited here");
+    expect(account.copy.text).toBe("Edited here");
+
+    // It got there, so a later change elsewhere is taken again.
+    account.elsewhere({ text: "Then elsewhere" });
+    expect((await openPage()).copy().text).toBe("Then elsewhere");
+  });
+
+  it("keeps the unsent edit when both sides changed, with the account's text in history", async () => {
+    const account = stubAccount();
+    await openPage();
+    await changeUnsent(account, () => edit("Edited here"));
+    account.elsewhere({ text: "Edited elsewhere" });
+    const page = await openPage();
+    expect(page.copy().text).toBe("Edited here");
+    expect(account.copy.text).toBe("Edited here");
+    expect(page.history()).toContain("Edited elsewhere");
+    expect(account.versions.map((v) => v.text)).toContain("Edited elsewhere");
+  });
+
+  it("sends an unsent review again, but not over text changed since", async () => {
+    const account = stubAccount();
+    await openPage();
+    await changeUnsent(account, () => latest.reviewMaterial(ID, "approved", "Coach"));
+    await openPage();
+    expect(account.copy).toMatchObject({ status: "approved", reviewedBy: "Coach" });
+
+    await changeUnsent(account, () => latest.reviewMaterial(ID, "rejected", "Coach"));
+    account.elsewhere({ text: "New text", status: "pending", reviewedBy: undefined, reviewedAt: undefined });
+    const page = await openPage();
+    expect(page.copy()).toMatchObject({ text: "New text", status: "pending" });
+    expect(account.copy).toMatchObject({ text: "New text", status: "pending" });
+  });
+
+  it("keeps an edit made while the first merge is in flight", async () => {
+    const account = stubAccount();
+    (await load()).materials.saveCoachMaterial(account.copy);
+    let open = () => {};
+    account.gate = new Promise((resolve) => (open = resolve));
+    const page = await openPage();
+    edit("Typed while loading");
+    await flush(() => open());
+    await flush();
+    expect(page.copy().text).toBe("Typed while loading");
+    expect(account.copy.text).toBe("Typed while loading");
+  });
+
+  it("leaves a copy another tab saved while the account was answering", async () => {
+    const account = stubAccount();
+    await openPage();
+    let open = () => {};
+    account.gate = new Promise((resolve) => (open = resolve));
+    const page = await openPage();
+    localStorage.setItem("coachMaterials", JSON.stringify([material(ID, { text: "Other tab" })]));
+    await flush(() => open());
+    await flush();
+    expect(page.copy().text).toBe("Other tab");
+    expect(calls("PUT")).toEqual([]);
+  });
+
+  it("prefers the account when it can't tell which copy is newer, keeping the local text in history", async () => {
+    const account = stubAccount();
+    (await load()).materials.saveCoachMaterial(material(ID, { text: "Unknown age" }));
+    const page = await openPage();
+    expect(page.copy().text).toBe(`Text ${ID}`);
+    expect(page.history()).toEqual(["Unknown age"]);
+    expect(account.copy.text).toBe(`Text ${ID}`);
+  });
+
+  it("changes nothing when the answer doesn't name its account", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.id = null;
+    account.elsewhere({ text: "Rewritten elsewhere" });
+    const page = await openPage();
+    expect(page.copy().text).toBe(`Text ${ID}`);
+    expect(calls("PUT")).toEqual([]);
+  });
+
+  it("forgets the unsent edit of a material deleted here", async () => {
+    const account = stubAccount();
+    await openPage();
+    await changeUnsent(account, () => edit("Edited here"));
+    await flush(() => latest.deleteMaterial(ID));
+    const { collections } = JSON.parse(localStorage.getItem(ACCOUNT_KEY)!);
+    expect(collections["coachMaterials:unsentEdits"]).toEqual([]);
+  });
+});
