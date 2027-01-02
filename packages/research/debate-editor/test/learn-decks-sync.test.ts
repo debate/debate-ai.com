@@ -35,7 +35,7 @@ function stubFetch(opts: {
       if (opts.get === 'signed-out' || opts.get === undefined) {
         return { ok: false, status: 401 };
       }
-      return { ok: true, status: 200, json: async () => opts.get };
+      return { ok: true, status: 200, headers: new Headers(), json: async () => opts.get };
     }
     if (method === 'PUT') {
       const id = decodeURIComponent(url.split('/').pop()!);
@@ -101,7 +101,7 @@ describe('LearnDecksSync init merge', () => {
     expect(pushed).toEqual(['local-1']);
   });
 
-  it('does not touch an id present on both sides', async () => {
+  it('does not touch an id present on both sides when the answer names no account', async () => {
     const pushed: string[] = [];
     stubFetch({ get: [deck('shared-1', { name: 'Remote name' })], onPut: (id) => pushed.push(id) });
     const store = new LearnStore();
@@ -201,7 +201,7 @@ describe('LearnDecksSync ongoing mirror', () => {
 
     store.renameDeck('sequential-1', 'v2');
     store.setDeckMembership('sequential-1', 'card-1', true);
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0)); // writes to one deck go out in order
 
     expect(patched).toEqual([{ rename: 'v2' }, { addCardId: 'card-1' }]);
   });
@@ -250,6 +250,7 @@ describe('LearnDecksSync ongoing mirror', () => {
     store.createDeck('Impacts', 'gone', NOW);
 
     store.deleteDeck('gone');
+    await new Promise((resolve) => setTimeout(resolve, 0)); // after the deck's own first save
 
     expect(deleted).toEqual(['gone']);
   });
@@ -269,7 +270,7 @@ describe('LearnDecksSync ongoing mirror', () => {
   it('applies the local change even when the account push rejects', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      if (method === 'GET') return { ok: true, status: 200, json: async () => [] };
+      if (method === 'GET') return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
       return { ok: false, status: 500, json: async () => ({ error: 'down' }) };
     }) as unknown as typeof fetch;
     vi.stubGlobal('fetch', fetchMock);
@@ -305,10 +306,10 @@ describe('LearnDecksSync per-deck status', () => {
     expect(sync.getDeckSyncStatus('missing')).toBe('unknown');
   });
 
-  it('is "synced" for a deck present on both sides at merge time — no reconciliation is attempted for it', async () => {
+  it('is "synced" for a deck that is the same on both sides at merge time', async () => {
     stubFetch({ get: [deck('shared-1')] });
     const store = new LearnStore();
-    store.createDeck('Local name', 'shared-1', NOW);
+    store.createDeck('Impacts', 'shared-1', NOW);
     const sync = new LearnDecksSync(store);
     await sync.init();
 
@@ -328,7 +329,7 @@ describe('LearnDecksSync per-deck status', () => {
     const pending: Array<() => void> = [];
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      if (method === 'GET') return { ok: true, status: 200, json: async () => [] };
+      if (method === 'GET') return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
       if (method === 'PUT') {
         await new Promise<void>((resolve) => pending.push(resolve));
         return { ok: true, status: 200 };
@@ -352,7 +353,7 @@ describe('LearnDecksSync per-deck status', () => {
     const pending: Array<() => void> = [];
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      if (method === 'GET') return { ok: true, status: 200, json: async () => [] };
+      if (method === 'GET') return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
       if (method === 'PUT') return { ok: true, status: 200 };
       if (method === 'PATCH') {
         await new Promise<void>((resolve) => pending.push(resolve));

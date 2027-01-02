@@ -18,6 +18,10 @@
  * @module editor/learn-decks-client
  */
 
+import {
+  readAccountRecords,
+  type AccountRecords,
+} from '@debate-ai/research-evidence/src/account-sync/synced-record-baseline';
 import type { CustomDeck } from './learn-store.js';
 import type { LearnDeckOp } from './learn-deck-op.js';
 
@@ -30,16 +34,16 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every custom deck synced to the current user's account. Returns `null` when signed out (a `401` response). */
+/** Lists every custom deck synced to the current user's account, and names that account. Returns `null` when signed out (a `401` response). */
 export async function listSavedLearnDecks(
   endpoint = '/api/learn-decks',
-): Promise<CustomDeck[] | null> {
+): Promise<AccountRecords<CustomDeck> | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, 'Failed to load your synced decks.'));
   }
-  return (await res.json()) as CustomDeck[];
+  return readAccountRecords<CustomDeck>(res);
 }
 
 /** Saves (upserts, keyed by `deck.deckId`) a custom deck to the current user's account. Throws on failure, `401` included. */
