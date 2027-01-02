@@ -3,8 +3,8 @@
  * personas, Daily Best Card comments, speech-document send log, scheduled
  * sprint sessions), against a real SQLite database: PUT validates the record
  * against the URL and upserts per account, DELETE removes only the caller's
- * copy. Personas, the send log and sprint sessions answer `503 busy` (and write
- * nothing) when the session lookup itself fails. Companion to
+ * copy. Each answers `503 busy` (and writes nothing) when the session lookup
+ * itself fails. Companion to
  * `synced-records-by-id-routes.test.ts`.
  */
 
@@ -46,6 +46,7 @@ const sprints = await import("@/app/api/sprint-sessions/[sessionId]/route");
 const sendLogList = await import("@/app/api/speech-send-log/route");
 const personasList = await import("@/app/api/custom-opponent-personas/route");
 const sprintsList = await import("@/app/api/sprint-sessions/route");
+const commentsList = await import("@/app/api/daily-best-card-comments/route");
 
 /** Expects the `503 busy` answer `withRouteErrors` gives a failed session lookup. */
 async function expectBusy(res: Response) {
@@ -89,6 +90,7 @@ describe.each([
   {
     route: "/api/daily-best-card-comments/[commentId]",
     handlers: comments,
+    busyOnFailedLookup: true,
     key: "commentId",
     bodyKey: "comment",
     table: schema.savedDailyBestCardComments,
@@ -182,6 +184,35 @@ describe.each([
     expect(await (await del("r1")).json()).toEqual({ success: true });
     expect(await rowOf("sam", "r1")).toBeUndefined();
     expect(await rowOf("alex", "r1")).toBeDefined();
+  });
+});
+
+describe("GET /api/daily-best-card-comments", () => {
+  const comment = (id: string) => ({ id, dayKey: "2026-05-01", authorId: "alex", text: "Great card", postedAt: 1 });
+  const list = () => commentsList.GET(new NextRequest("https://debate-ai.com/api/daily-best-card-comments"));
+
+  it("lists the caller's comments, 401 signed out, 503 busy when the lookup fails", async () => {
+    await call(comments.PUT, "commentId", "c1", "PUT", { comment: comment("c1") });
+    expect(await (await list()).json()).toEqual([comment("c1")]);
+    signedInAs = "sam";
+    expect(await (await list()).json()).toEqual([]);
+    signedInAs = null;
+    expect((await list()).status).toBe(401);
+    lookupFails = true;
+    await expectBusy(await list());
+  });
+
+  it("names the account with a complete list, but not when a stored row can't be read", async () => {
+    await call(comments.PUT, "commentId", "c1", "PUT", { comment: comment("c1") });
+    expect((await list()).headers.get("X-Account-Id")).toBe("alex");
+
+    // The gap would otherwise be taken for a comment deleted on another device.
+    await db
+      .insert(schema.savedDailyBestCardComments)
+      .values({ userId: "alex", clientId: "c2", dayKey: "2026-05-01", data: "{nope" });
+    const res = await list();
+    expect(res.headers.get("X-Account-Id")).toBeNull();
+    expect(await res.json()).toEqual([comment("c1")]);
   });
 });
 

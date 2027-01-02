@@ -239,6 +239,7 @@ const DEVICE_LOCAL = new Set([
   // Practice and prep records deleted here that the account hasn't confirmed removing yet (`account-delete-queue.ts`).
   "counselPanelAssessments:pendingAccountDeletes",
   "customOpponentPersonas:pendingAccountDeletes",
+  "dailyBestCardComments:pendingAccountDeletes",
   "drillSets:pendingAccountDeletes",
   "judgeDecisions:pendingAccountDeletes",
   "roundPairings:pendingAccountDeletes",

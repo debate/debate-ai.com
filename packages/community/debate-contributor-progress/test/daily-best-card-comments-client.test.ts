@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   deleteSavedDailyBestCardCommentFromAccount,
-  listSavedDailyBestCardComments,
+  loadSavedDailyBestCardComments,
   saveDailyBestCardCommentToAccount,
 } from "../src/lib/daily-best-card-comments-client";
 import type { DailyBestCardComment } from "../src/state/dailyBestCardComments";
@@ -18,26 +18,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("listSavedDailyBestCardComments", () => {
-  it("GETs the endpoint and returns the parsed comment list", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => [COMMENT],
-    })) as unknown as typeof fetch;
+describe("loadSavedDailyBestCardComments", () => {
+  it("GETs the endpoint and returns the comments with the account they belong to", async () => {
+    const fetchMock = vi.fn(async () => Response.json([COMMENT], { headers: { "X-Account-Id": "alex" } }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await listSavedDailyBestCardComments();
+    const result = await loadSavedDailyBestCardComments();
 
-    expect(result).toEqual([COMMENT]);
+    expect(result).toEqual({ comments: [COMMENT], accountId: "alex" });
     expect(fetchMock).toHaveBeenCalledWith("/api/daily-best-card-comments");
+  });
+
+  it("has no account id when the response doesn't name one", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+    expect(await loadSavedDailyBestCardComments()).toEqual({ comments: [], accountId: null });
   });
 
   it("returns null on a 401 rather than throwing", async () => {
     const fetchMock = vi.fn(async () => ({ ok: false, status: 401 })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await listSavedDailyBestCardComments()).toBeNull();
+    expect(await loadSavedDailyBestCardComments()).toBeNull();
   });
 
   it("throws the server's error message on another failure", async () => {
@@ -48,7 +49,7 @@ describe("listSavedDailyBestCardComments", () => {
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(listSavedDailyBestCardComments()).rejects.toThrow("Something broke.");
+    await expect(loadSavedDailyBestCardComments()).rejects.toThrow("Something broke.");
   });
 });
 
