@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseSavedRows } from "@/lib/api/saved-rows"
+import { savedRecordsResponse } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedLearnDecks } from "@/lib/database/schema"
@@ -17,7 +17,9 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * merged/pushed.
  *
  * GET — every one of the current user's synced decks, in full
- *   (`CustomDeck[]`), for `learn-decks-sync.ts`'s merge-on-init.
+ *   (`CustomDeck[]`), for `learn-decks-sync.ts`'s merge-on-init. The
+ *   `X-Account-Id` header names the account the list belongs to, and is left
+ *   out when a stored row couldn't be read (see `savedRecordsResponse`).
  */
 
 export const GET = withRouteErrors(
@@ -35,6 +37,6 @@ export const GET = withRouteErrors(
       .where(eq(savedLearnDecks.userId, userId))
       .orderBy(asc(savedLearnDecks.createdAt))
 
-    return NextResponse.json(parseSavedRows(rows))
+    return savedRecordsResponse(rows, userId)
   },
 )

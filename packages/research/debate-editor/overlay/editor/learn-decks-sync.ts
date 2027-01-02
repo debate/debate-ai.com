@@ -23,43 +23,55 @@
  * `upsertDeck`, `subscribe`).
  *
  * `init()` — call once after `loadLearnStore()` resolves:
- *   1. Best-effort merge against `/api/learn-decks`: adopts any remote
- *      deck missing locally (by `deckId`, via `upsertDeck` — a plain
- *      create-if-absent here since the merge only calls it for a deck this
- *      device doesn't have) and pushes any local-only deck up. No-op
- *      (stays unsynced) when signed out or the request fails.
- *   2. Subscribes to the store's generic `subscribe()` (fires on *any*
+ *   1. Subscribes to the store's generic `subscribe()` (fires on *any*
  *      mutation — grading, notes, cards, ... — not just deck edits) and, on
- *      each notification, diffs the current deck list against the
- *      last-synced snapshot: a brand-new deck is pushed in full (no
- *      concurrent-edit race for a row that doesn't exist yet), a deck no
- *      longer present is removed from the account (only after an edit in
- *      this tab, as `learn-cards-sync.ts` explains), and a deck that changed
- *      sends one op per actual change (`addCardId`/`removeCardId` per
- *      card, `rename` for a name change) via `pushDeckChange` instead of a
- *      whole-deck snapshot — the fix for the "two devices edit the same
- *      deck at once" lost-update race a whole-deck replace is exposed to
- *      (see `learn-decks-cloud-save.mdx`'s Known gaps). This catches every
- *      deck-mutating path (`createDeck`, `renameDeck`, `setDeckMembership`,
- *      `deleteDeck`) without `LearnStore` having to name them individually.
+ *      each notification, diffs the decks against what was last seen: a new
+ *      deck is saved whole, a changed one sends one op per actual change
+ *      (`addCardId`/`removeCardId`/`rename`, `learn-deck-op.ts`) so two
+ *      devices editing one deck don't overwrite each other, and a deck no
+ *      longer present is deleted from the account. Cards and decks missing
+ *      from a `replaced` copy are never removed from the account: they may
+ *      just not have been stored, and another tab sends its own removals.
+ *      Until the account has answered, changes are only noted: the merge
+ *      sends them.
+ *   2. Merges with `/api/learn-decks` by `learn-decks-merge.ts`'s rules.
+ *      Stays unsynced when signed out or the request fails.
+ *
+ * Nothing sent to the account blocks or rolls back the local change. What
+ * fails is sent again by the next page load's merge, which relies on two
+ * records kept per account in `localStorage`:
+ *   - `pendingDeletes`: decks deleted here that the account hasn't confirmed.
+ *   - `learn-deck-account-copies.ts`: each deck as the account last held it.
+ *     A copy is stored only once this browser has stored the same deck as the
+ *     one on screen (`recordCopies`). Otherwise a card whose local save failed
+ *     (full storage) would look removed here, and the next merge would remove
+ *     it from the account.
  *
  * The class (not just the `learnDecksSync` singleton below) is exported so
  * tests can construct isolated instances against a fresh `LearnStore`,
  * mirroring `LearnCardsSync`'s convention.
  *
- * `getDeckSyncStatus` gives each deck a per-deck "synced"/"pending"/"unknown"
- * status, mirroring `debate-search-evidence`'s `getToolRecordSyncStatus` — a
- * `landed` map tracks each deck's last *confirmed* value (only advanced once
- * a create/op/fallback push has actually resolved), separate from
- * `baseline`, which advances eagerly on every store change purely to compute
+ * `getDeckSyncStatus` gives each deck a "synced"/"pending"/"unknown" status by
+ * comparing it with `landed`, the deck as the account last confirmed it.
+ * `known` is separate: it follows every store change at once, purely to compute
  * the next diff. `onStatusChange` lets a caller (the deck-management UI) know
  * when a fire-and-forget push settles, since nothing else re-renders on that.
  */
 
-import type { CustomDeck, LearnStore, LearnStoreChange } from './learn-store.js';
+import { createPendingAccountDeletes } from '@debate-ai/research-evidence/src/account-sync/pending-account-deletes';
+import type { AccountRecords } from '@debate-ai/research-evidence/src/account-sync/synced-record-baseline';
+import { LearnStore, type CustomDeck, type LearnStoreChange } from './learn-store.js';
 import { learnStore } from './learn-store-host.js';
-import { getElectronHost } from './host/index.js';
-import type { LearnDeckOp } from './learn-deck-op.js';
+import { getElectronHost, getHost } from './host/index.js';
+import {
+  LEARN_DECK_COPIES_KEY,
+  readLearnDeckCopies,
+  updateLearnDeckCopies,
+  writeLearnDeckCopies,
+  type LearnDeckCopies,
+} from './learn-deck-account-copies.js';
+import { applyLearnDeckOp, type LearnDeckOp } from './learn-deck-op.js';
+import { deckOps, planLearnDeckMerge, sameDeck } from './learn-decks-merge.js';
 import {
   applyLearnDeckOpToAccount,
   deleteSavedLearnDeckFromAccount,
@@ -76,12 +88,23 @@ import {
  */
 export type LearnDeckSyncStatus = 'synced' | 'pending' | 'unknown';
 
+/** Decks deleted here that the account hasn't confirmed removing yet. */
+const pendingDeletes = createPendingAccountDeletes('learnDecks:pendingAccountDeletes');
+
 export class LearnDecksSync {
   private remoteAvailable = false;
-  /** deckId → the deck as last pushed/adopted, for diffing the next change. */
-  private baseline = new Map<string, CustomDeck>();
-  /** deckId → the deck as last *confirmed* landed on the account (create/op/fallback push actually resolved), for `getDeckSyncStatus`. */
+  /** The account answered that nobody is signed in. */
+  private signedOut = false;
+  /** The account the merge ran against, when its answer said. */
+  private accountId: string | null = null;
+  /** deckId → the deck when last seen, for diffing the next change. */
+  private known = new Map<string, CustomDeck>();
+  /** deckId → the deck as the account last confirmed holding it. */
   private landed = new Map<string, CustomDeck>();
+  /** Ids whose `landed` copy isn't in `localStorage` yet. */
+  private unrecorded = new Set<string>();
+  /** The last account write per deck, so two for one deck can't land out of order. */
+  private accountWrites = new Map<string, Promise<void>>();
   private initPromise: Promise<void> | null = null;
   private statusListeners = new Set<() => void>();
   private resolveReady!: () => void;
@@ -119,9 +142,7 @@ export class LearnDecksSync {
     if (!current) return 'unknown';
     const landed = this.landed.get(deckId);
     if (!landed) return 'pending';
-    return landed.name === current.name && sameCardIds(landed.cardIds, current.cardIds)
-      ? 'synced'
-      : 'pending';
+    return sameDeck(landed, current) ? 'synced' : 'pending';
   }
 
   /** Notified whenever a deck's landed status changes — e.g. to refresh a per-deck sync badge once a fire-and-forget push settles. Returns an unsubscribe function. */
@@ -130,9 +151,45 @@ export class LearnDecksSync {
     return () => this.statusListeners.delete(listener);
   }
 
-  private markLanded(deck: CustomDeck): void {
-    this.landed.set(deck.deckId, deck);
+  private notifyStatus(): void {
     for (const listener of this.statusListeners) listener();
+  }
+
+  /** Notes the copies of decks the account now holds. */
+  private markLanded(...decks: CustomDeck[]): void {
+    for (const deck of decks) {
+      this.landed.set(deck.deckId, cloneDeck(deck));
+      this.unrecorded.add(deck.deckId);
+    }
+    this.notifyStatus();
+    void this.recordCopies();
+  }
+
+  /**
+   * Stores the `landed` copies whose deck this browser has stored as it is on
+   * screen (see the module doc). The others wait for the next call.
+   */
+  private async recordCopies(): Promise<void> {
+    const { accountId } = this;
+    if (!accountId || this.unrecorded.size === 0) return;
+    const json = await getHost().readLearnStore().catch(() => null);
+    const canonical = new LearnStore();
+    canonical.loadJson(json);
+    const stored = new Map(canonical.listDecks().map((deck) => [deck.deckId, deck]));
+    const shown = new Map(this.store.listDecks().map((deck) => [deck.deckId, deck]));
+    const ready = [...this.unrecorded].filter((id) => {
+      const a = stored.get(id);
+      const b = shown.get(id);
+      return a && b ? sameDeck(a, b) : a === b;
+    });
+    if (ready.length === 0) return;
+    updateLearnDeckCopies(accountId, (copies) => {
+      for (const id of ready) {
+        const deck = this.landed.get(id);
+        if (deck) copies.set(id, deck);
+      }
+    });
+    for (const id of ready) this.unrecorded.delete(id);
   }
 
   /**
@@ -151,125 +208,163 @@ export class LearnDecksSync {
   private async runInit(): Promise<void> {
     if (getElectronHost()) return;
 
-    const remote = await listSavedLearnDecks().catch(() => null);
-    if (!remote) return;
-    this.remoteAvailable = true;
-
-    const localIds = new Set(this.store.listDecks().map((d) => d.deckId));
-    for (const deck of remote) {
-      if (!localIds.has(deck.deckId)) this.store.upsertDeck(deck);
-    }
-
-    const remoteIds = new Set(remote.map((d) => d.deckId));
-    for (const deck of this.store.listDecks()) {
-      if (remoteIds.has(deck.deckId)) {
-        // Present on both sides at merge time (either just adopted above, or
-        // already there before this device ever synced) — no reconciliation
-        // is attempted for this case (see the module doc), so it counts as
-        // already landed.
-        this.markLanded(cloneDeck(deck));
-        continue;
-      }
-      const snapshot = cloneDeck(deck);
-      void saveLearnDeckToAccount(deck)
-        .then(() => this.markLanded(snapshot))
-        .catch(() => {
-          // Best-effort — see handleStoreChange. Stays "pending" until the
-          // next change to this deck resyncs it.
-        });
-    }
-
-    for (const deck of this.store.listDecks()) this.baseline.set(deck.deckId, cloneDeck(deck));
+    // Before asking the account, so a delete made while it answers is noted.
+    for (const deck of this.store.listDecks()) this.known.set(deck.deckId, cloneDeck(deck));
+    const heldAtStart = new Set(this.known.keys());
     this.store.subscribe((change) => this.handleStoreChange(change));
+
+    // Also before: a deck another tab saves meanwhile joins the stored copies
+    // but not the answer, and would look deleted on another device.
+    const copies = readLearnDeckCopies();
+    const answer = await listSavedLearnDecks().catch(() => undefined);
+    if (!answer) {
+      this.signedOut = answer === null;
+      return;
+    }
+    this.remoteAvailable = true;
+    this.accountId = answer.accountId;
+    this.mergeAccount(answer, copies, heldAtStart);
+    this.followOtherTabs();
+  }
+
+  private mergeAccount(
+    { records: remote, accountId }: AccountRecords<CustomDeck>,
+    stored: LearnDeckCopies | null,
+    heldAtStart: ReadonlySet<string>,
+  ): void {
+    const local = this.store.listDecks().map(cloneDeck);
+    const copies = stored?.accountId === accountId ? stored.decks : new Map<string, CustomDeck>();
+    const owner = this.deleteOwner();
+    const mine = pendingDeletes.entries().filter((entry) => entry.accountId === owner);
+    const plan = planLearnDeckMerge({
+      local,
+      remote,
+      copies: accountId ? copies : null,
+      heldAtStart,
+      pendingDeletes: new Set(mine.map(({ id }) => id)),
+    });
+
+    // Known first, so `handleStoreChange` doesn't take the merge for the user's edits.
+    for (const deck of plan.adopt) {
+      this.known.set(deck.deckId, cloneDeck(deck));
+      this.store.upsertDeck(cloneDeck(deck));
+    }
+    for (const id of plan.drop) {
+      this.known.delete(id);
+      this.store.deleteDeck(id);
+    }
+
+    if (accountId) {
+      const present = new Set([...local, ...remote].map((deck) => deck.deckId));
+      writeLearnDeckCopies({ accountId, decks: new Map([...copies].filter(([id]) => present.has(id))) });
+    }
+    this.markLanded(...remote);
+
+    for (const deck of plan.push) this.inBackground(deck.deckId, () => this.saveWhole(deck));
+    for (const { deck, ops } of plan.edits) this.inBackground(deck.deckId, () => this.sendOps(deck, ops));
+    // An answer that doesn't name its account may be incomplete or someone
+    // else's, so its deletes wait for one that does.
+    if (!accountId) return;
+    for (const id of plan.settledDeletes) pendingDeletes.delete(id, accountId);
+    for (const id of plan.resendDeletes) this.deleteInBackground(id);
+  }
+
+  /** Takes over what another tab's saves confirmed, for `getDeckSyncStatus`. */
+  private followOtherTabs(): void {
+    window.addEventListener('storage', (event) => {
+      if (event.key !== LEARN_DECK_COPIES_KEY) return;
+      const copies = readLearnDeckCopies();
+      if (!copies || copies.accountId !== this.accountId) return;
+      for (const [id, deck] of copies.decks) if (!this.unrecorded.has(id)) this.landed.set(id, deck);
+      this.notifyStatus();
+    });
   }
 
   private handleStoreChange(change: LearnStoreChange): void {
-    if (!this.remoteAvailable) return;
     const seen = new Set<string>();
     for (const deck of this.store.listDecks()) {
-      seen.add(deck.deckId);
-      const prev = this.baseline.get(deck.deckId);
+      const id = deck.deckId;
+      seen.add(id);
+      const prev = this.known.get(id);
+      // Cloned: `deck` is the store's own object, which it changes in place.
+      const next = cloneDeck(deck);
+      const ops = prev ? deckOps(prev, next) : [];
+      if (prev && ops.length === 0) continue;
+      this.known.set(id, next);
+      if (!this.remoteAvailable) continue;
       if (!prev) {
-        // Brand-new deck — push it in full; there is no concurrent-edit
-        // race to resolve for a row that doesn't exist yet.
-        const snapshot = cloneDeck(deck);
-        this.baseline.set(deck.deckId, snapshot);
-        void saveLearnDeckToAccount(deck)
-          .then(() => this.markLanded(snapshot))
-          .catch(() => {
-            // Best-effort — already saved locally; this deck resyncs the
-            // next time it (or anything else) changes.
-          });
+        this.inBackground(id, () => this.saveWhole(next));
         continue;
       }
-      if (prev.name === deck.name && sameCardIds(prev.cardIds, deck.cardIds)) continue;
+      const sendable = change === 'replaced' ? ops.filter((op) => op.removeCardId === undefined) : ops;
+      if (sendable.length > 0) this.inBackground(id, () => this.sendOps(next, sendable));
+    }
+    const gone = [...this.known.keys()].filter((id) => !seen.has(id));
+    for (const id of gone) this.known.delete(id);
+    if (change === 'replaced') {
+      void this.recordCopies();
+      return;
+    }
+    this.noteDeletes(gone);
+    if (this.remoteAvailable) for (const id of gone) this.deleteInBackground(id);
+  }
 
-      // `deck` is the store's own live, mutable object (`listDecks()` only
-      // shallow-copies the array), so the baseline snapshot must be an
-      // independent clone — otherwise a later in-place `cardIds` mutation
-      // (`setDeckMembership`'s `push`) would silently corrupt `prev` on the
-      // *next* call too, since it would be the very same object. The same
-      // clone doubles as the landed snapshot on success, since both would
-      // otherwise hold identical content anyway.
-      const snapshot = cloneDeck(deck);
-      this.baseline.set(deck.deckId, snapshot);
-      void this.pushDeckChange(prev, deck)
-        .then(() => this.markLanded(snapshot))
-        .catch(() => {
-          // Best-effort — see above.
-        });
-    }
-    for (const id of [...this.baseline.keys()]) {
-      if (!seen.has(id)) {
-        this.baseline.delete(id);
-        // The deck is already gone from the local store, so `getDeckSyncStatus`
-        // reports "unknown" for it regardless of `landed` — drop it here too
-        // rather than leaving a stale entry around either way.
-        this.landed.delete(id);
-        if (change === 'replaced') continue;
-        void deleteSavedLearnDeckFromAccount(id).catch(() => {
-          // Best-effort — see above.
-        });
-      }
-    }
+  /** Whose account a delete made now is for: the one merged with, else the one this browser last synced decks with. */
+  private deleteOwner(): string | null {
+    return this.accountId ?? readLearnDeckCopies()?.accountId ?? null;
+  }
+
+  /** Remembers deletes until the account confirms them. */
+  private noteDeletes(ids: readonly string[]): void {
+    const owner = this.deleteOwner();
+    if (ids.length === 0 || this.signedOut || !owner) return;
+    pendingDeletes.add(ids, Date.now(), owner);
+  }
+
+  /** Sends an account write, once the earlier one for the same deck is done,
+   *  without waiting. What fails is sent again by the next page load's merge. */
+  private inBackground(id: string, send: () => Promise<void>): void {
+    const earlier = this.accountWrites.get(id);
+    const settled: Promise<void> = (earlier ? earlier.then(send) : send())
+      .catch(() => {})
+      .then(() => {
+        if (this.accountWrites.get(id) === settled) this.accountWrites.delete(id);
+      });
+    this.accountWrites.set(id, settled);
+  }
+
+  private async saveWhole(deck: CustomDeck): Promise<void> {
+    await saveLearnDeckToAccount(deck);
+    this.markLanded(deck);
   }
 
   /**
-   * Resolves a changed deck against the account as one op per actual
-   * change (add/remove a card, rename) instead of the whole-deck snapshot
-   * `saveLearnDeckToAccount` would send — see this module's doc and
-   * `learn-deck-op.ts`. Falls back to a full push if an op 404s: the
-   * account doesn't have this deck yet, most likely because this same
-   * deck's own initial create push (fired the same way, "best-effort",
-   * from a prior `handleStoreChange` tick) hasn't landed.
+   * Sends changes to a deck one op at a time, so what another device changed
+   * in it is left alone. `deck` is the deck with every op applied: it is saved
+   * whole if the account doesn't have the deck (a 404), because its first save
+   * failed or another device deleted it.
    */
-  private async pushDeckChange(prev: CustomDeck, next: CustomDeck): Promise<void> {
-    const prevIds = new Set(prev.cardIds);
-    const nextIds = new Set(next.cardIds);
-    const ops: LearnDeckOp[] = [
-      ...next.cardIds.filter((id) => !prevIds.has(id)).map((cardId) => ({ addCardId: cardId })),
-      ...prev.cardIds.filter((id) => !nextIds.has(id)).map((cardId) => ({ removeCardId: cardId })),
-      ...(prev.name === next.name ? [] : [{ rename: next.name }]),
-    ];
-
+  private async sendOps(deck: CustomDeck, ops: readonly LearnDeckOp[]): Promise<void> {
     for (const op of ops) {
-      const applied = await applyLearnDeckOpToAccount(next.deckId, op);
-      if (!applied) {
-        await saveLearnDeckToAccount(next);
-        return;
-      }
+      if (!(await applyLearnDeckOpToAccount(deck.deckId, op))) return this.saveWhole(deck);
+      this.markLanded(applyLearnDeckOp(this.landed.get(deck.deckId) ?? deck, op));
     }
+  }
+
+  private deleteInBackground(id: string): void {
+    const owner = this.deleteOwner();
+    this.inBackground(id, async () => {
+      await deleteSavedLearnDeckFromAccount(id);
+      pendingDeletes.delete(id, owner);
+      this.landed.delete(id);
+      this.unrecorded.delete(id);
+      if (owner) updateLearnDeckCopies(owner, (copies) => copies.delete(id));
+    });
   }
 }
 
 function cloneDeck(deck: CustomDeck): CustomDeck {
   return { ...deck, cardIds: [...deck.cardIds] };
-}
-
-function sameCardIds(a: string[], b: string[]): boolean {
-  if (a.length !== b.length) return false;
-  const bIds = new Set(b);
-  return a.every((id) => bIds.has(id));
 }
 
 export const learnDecksSync = new LearnDecksSync(learnStore);

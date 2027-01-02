@@ -38,7 +38,7 @@ function stubSignedIn(get: unknown[] = []) {
     'fetch',
     vi.fn(async (_url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      if (method === 'GET') return { ok: true, status: 200, json: async () => get };
+      if (method === 'GET') return { ok: true, status: 200, headers: new Headers(), json: async () => get };
       return { ok: true, status: 200, json: async () => ({}) };
     }) as unknown as typeof fetch,
   );
@@ -246,7 +246,7 @@ describe('buildDeckManageSection sync status', () => {
   });
 
   it("reuses an already-in-flight sync.init() instead of re-fetching", async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => [] })) as unknown as typeof fetch;
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => [] })) as unknown as typeof fetch;
     vi.stubGlobal('fetch', fetchMock);
     const store = new LearnStore();
     const sync = new LearnDecksSync(store);
@@ -293,7 +293,7 @@ describe('buildDeckManageSection per-deck sync badge', () => {
     const pending: Array<() => void> = [];
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      if (method === 'GET') return { ok: true, status: 200, json: async () => [] };
+      if (method === 'GET') return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
       if (method === 'PUT') {
         await new Promise<void>((resolve) => pending.push(resolve));
         return { ok: true, status: 200 };
@@ -319,7 +319,7 @@ describe('buildDeckManageSection per-deck sync badge', () => {
     const pending: Array<() => void> = [];
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      if (method === 'GET') return { ok: true, status: 200, json: async () => [] };
+      if (method === 'GET') return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
       if (method === 'PUT') {
         await new Promise<void>((resolve) => pending.push(resolve));
         return { ok: true, status: 200 };

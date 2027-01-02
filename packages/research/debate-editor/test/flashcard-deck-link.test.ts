@@ -263,6 +263,7 @@ describe('LearnDecksSync.ready', () => {
           return {
             ok: true,
             status: 200,
+            headers: new Headers(),
             json: async () => [{ deckId: 'remote-1', name: 'Topicality', cardIds: [], createdAt: '2026-01-01T00:00:00.000Z' }],
           };
         }

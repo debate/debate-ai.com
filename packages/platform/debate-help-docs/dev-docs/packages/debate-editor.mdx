@@ -132,18 +132,51 @@ stored copy.
 
 Known gaps:
 
-- Decks (`learn-decks-sync.ts`) still use the older merge: a failed delete comes back, one deleted on
-  another device is pushed back up, and a deck changed on both sides isn't compared. A deck has no
-  `updatedAt`, so it can't use the flashcard rules as they are.
 - Two flashcard copies that differ but carry the same `updatedAt`, or none, stay different until one
   is edited.
 - The quick card gaps about live updates, device clocks, the first sync and tab ordering apply to
   flashcards too.
 
-- Decks and history already deleted from an account this way come back only from a browser that still
+### Deck merge
+
+A deck has no `updatedAt`, so `LearnDecksSync` merges three copies instead (`learn-decks-merge.ts`,
+pure): the deck here, the account's, and the copy the account was last known to hold, kept per account
+in `localStorage` under `learnDecks:accountCopies` (`learn-deck-account-copies.ts`).
+
+- **Both sides hold the deck:** what differs between the last-known copy and the deck here was changed
+  here and never confirmed. Those changes are applied to the account's deck, as the same
+  add / remove / rename ops a live edit sends. Everything else comes from the account.
+- **No last-known copy** (the first merge in a browser, or another account merged since): every card of
+  both is kept, with the account's name.
+- **Deleted here, not confirmed:** `learnDecks:pendingAccountDeletes` keeps the id, and the next merge
+  sends it again, unless another device changed the deck since this browser last knew it.
+- **Deleted on another device:** a deck that still equals the last-known copy is dropped here. A changed
+  one is pushed.
+
+`GET /api/learn-decks` names its account in `X-Account-Id`. Without it (a stored row couldn't be read)
+nothing counts as deleted, and decks both sides hold are left alone.
+
+A last-known copy is stored only once the deck in browser storage matches the one on screen. Otherwise a
+card whose local save failed (full storage) would look removed here, and the next merge would remove it
+from the account. For the same reason a card missing after the store was `replaced` is never removed from
+the account. Writes for one deck go out one at a time.
+
+Known gaps:
+
+- A deck renamed on two devices before they synced keeps the name from the one that merges last.
+- After an account switch in a shared browser there is no last-known copy, so a card or deck removed on
+  another device meanwhile comes back once.
+- Changes made elsewhere show on the next page load, not live.
+- A failed delete shows no notice; it is sent again on the next page load.
+
+Tests: `test/learn-decks-account-merge.test.ts` and `test/learn-decks-sync.test.ts`.
+
+### Gaps the syncs share
+
+- Decks and history an account lost before the December 30, 2026 fix come back only from a browser that still
   holds them, the next time the editor opens there.
-- If the tab that deleted a deck or history entry couldn't reach the account, no other tab sends the
-  delete for it, so the record comes back on the next page load.
+- If the tab that deleted a history entry couldn't reach the account, no other tab sends the delete for
+  it, so the entry comes back on the next page load.
 - When storage is full, an edit to a record undone by a replacement is still pushed back as the older
   text or name.
 
