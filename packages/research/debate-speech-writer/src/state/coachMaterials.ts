@@ -95,9 +95,8 @@ export function saveCoachMaterial(material: CoachMaterial): SaveCoachMaterialRes
  * Adopts a coach material as-is — e.g. one fetched from the account during
  * cross-device sync (`hooks/useCoachMaterialsSync.ts`) — upserting by `id`
  * rather than snapshotting a version, so merging in a material a device
- * doesn't yet have never fabricates version history for it. Only ever
- * called for an id the local store doesn't already have (see the hook's own
- * "fill gaps, don't resolve conflicts" merge rule).
+ * doesn't yet have never fabricates version history for it. When it replaces
+ * a copy whose text differs, the hook keeps that text as a version first.
  */
 export function adoptCoachMaterial(material: CoachMaterial): void {
   const materials = readAll();

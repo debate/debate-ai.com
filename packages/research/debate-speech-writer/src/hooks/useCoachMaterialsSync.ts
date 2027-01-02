@@ -18,10 +18,13 @@
  * and remote materials *and* their version history — merged by each
  * record's own id: a remote record with no local counterpart is adopted
  * locally, and a local-only record (saved before this feature existed, or
- * saved offline) is best-effort pushed up. Neither direction overwrites an
- * id both sides already have — this hook doesn't resolve edit conflicts,
- * just fills gaps, mirroring `useRoundPairings`/`useWordCountRounds`'s exact
- * merge rule.
+ * saved offline) is best-effort pushed up.
+ *
+ * A material both sides hold with different contents or reviews is settled by
+ * `state/coachMaterialMerge.ts`: an edit or review made on another device is
+ * taken here, and one made here that never reached the account is sent again.
+ * Text that loses is kept as a version, so History can restore it. This needs
+ * the answer to name its account; without that the merge only fills gaps.
  *
  * A deleted material's id waits in `accountDeletes` (persisted in
  * `localStorage`) until the account confirms its `DELETE`. The merge adopts
@@ -67,7 +70,13 @@ import {
   setCoachMaterialReviewStatus,
 } from "../state/coachMaterials";
 import type { CoachMaterial, CoachMaterialStatus } from "../coach/team-coach-materials";
-import { adoptMaterialVersion, listAllCoachMaterialVersions } from "../state/coachMaterialVersions";
+import { hasSameContent, isSameMaterial, pickCoachMaterial } from "../state/coachMaterialMerge";
+import {
+  adoptMaterialVersion,
+  appendMaterialVersion,
+  listAllCoachMaterialVersions,
+  listVersionsForMaterial,
+} from "../state/coachMaterialVersions";
 import {
   deleteSavedCoachMaterialFromAccount,
   loadSavedCoachMaterials,
@@ -100,6 +109,8 @@ accountDeletes.onReload(() => {
 let mergedAccountId: string | null = null;
 /** This tool's entry in the shared per-account baseline of ids the account holds. */
 const BASELINE_COLLECTION = "coachMaterials";
+/** Kept beside it: the ids whose content was saved here and isn't known to have reached the account. */
+const UNSENT_EDITS_COLLECTION = "coachMaterials:unsentEdits";
 
 /** The stored baseline as it is right now, or null when there is none or storage is out of reach. */
 function snapshotBaseline(): string | null {
@@ -110,10 +121,19 @@ function snapshotBaseline(): string | null {
   }
 }
 
-/** Whether two copies of a material hold the same content. The account mixes its row's `updatedAt` into the ones it lists. */
-function sameMaterial(a: CoachMaterial, b: CoachMaterial): boolean {
-  const content = (material: CoachMaterial) => JSON.stringify({ ...material, updatedAt: undefined });
-  return content(a) === content(b);
+/** Remembers that `id`'s content was just saved here, until the account has it. */
+function markUnsentEdit(id: string): void {
+  const accountId = lastSyncedAccountId();
+  if (!accountId) return; // Never synced: there is no account copy to be ahead of.
+  const edits = readSyncedIdBaseline(accountId, UNSENT_EDITS_COLLECTION) ?? new Set<string>();
+  writeSyncedIdBaseline(accountId, UNSENT_EDITS_COLLECTION, edits.add(id));
+}
+
+/** Keeps the content of a copy about to be replaced as a version, unless the history already has it. */
+function keepInHistory(replaced: CoachMaterial, winner: CoachMaterial): void {
+  if (hasSameContent(replaced, winner)) return;
+  if (listVersionsForMaterial(replaced.id).some((version) => hasSameContent(version, replaced))) return;
+  appendMaterialVersion(replaced);
 }
 
 /** Saves a material to the account and, once it's there, remembers that the account holds it. Best-effort: on failure the material stays local-only. */
@@ -124,7 +144,8 @@ function sendMaterialSave(material: CoachMaterial): void {
       if (!accountId) return;
       // Edited or deleted here since: that change's own request settles it.
       const local = getCoachMaterial(material.id);
-      if (!local || !sameMaterial(local, material)) return;
+      if (!local || !isSameMaterial(local, material)) return;
+      forgetSyncedId(UNSENT_EDITS_COLLECTION, material.id);
       // Null when another tab has since merged a different account: leave that one alone.
       const held = readSyncedIdBaseline(accountId, BASELINE_COLLECTION);
       if (held) writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.add(material.id));
@@ -140,6 +161,8 @@ function ensureRemoteMerged(): Promise<boolean> {
     // answering is in the later baseline but not in the answer, and would look
     // deleted elsewhere.
     const baselineBefore = snapshotBaseline();
+    // Likewise, a copy another tab changes meanwhile is newer than the answer.
+    const localBefore = new Map(listCoachMaterials().map((material) => [material.id, material]));
     remoteMergePromise = Promise.all([loadSavedCoachMaterials(), listSavedCoachMaterialVersions()])
       .then(([answer, remoteVersionsOrNull]) => {
         if (answer === null) {
@@ -187,21 +210,9 @@ function ensureRemoteMerged(): Promise<boolean> {
             unsaved.push(local);
           }
         }
-        if (accountId) {
-          // Leaves out a material whose copy here differs and wasn't known to
-          // be in the account: it may be an edit that never got there.
-          const held = remoteMaterials.filter((remote) => {
-            const local = localById.get(remote.id);
-            return !local || wasHeld(remote.id) || sameMaterial(local, remote);
-          });
-          writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.map((material) => material.id));
-        }
-        // After the baseline is written, which they add to as they land.
-        for (const local of unsaved) sendMaterialSave(local);
 
         const remoteVersions = remoteVersionsOrNull ?? [];
-        const localVersions = listAllCoachMaterialVersions();
-        const localVersionIds = new Set(localVersions.map((version) => version.id));
+        const localVersionIds = new Set(listAllCoachMaterialVersions().map((version) => version.id));
         const remoteVersionIds = new Set(remoteVersions.map((version) => version.id));
         // Not those of a material just deleted, here or on another device.
         const materialIds = new Set(listCoachMaterials().map((material) => material.id));
@@ -211,7 +222,46 @@ function ensureRemoteMerged(): Promise<boolean> {
             changed = true;
           }
         }
-        for (const local of localVersions) {
+
+        if (accountId) {
+          // After the account's versions are in: one may already hold the text about to be replaced.
+          const unsentEdits = readSyncedIdBaseline(accountId, UNSENT_EDITS_COLLECTION);
+          for (const remote of remoteMaterials) {
+            const local = localById.get(remote.id);
+            if (!local) continue;
+            const before = localBefore.get(remote.id);
+            const pick = pickCoachMaterial(local, remote, {
+              synced: wasHeld(remote.id),
+              // The second half covers a browser's first merge, when there is no account to file the edit under yet.
+              edited: Boolean(unsentEdits?.has(remote.id) || (before && !hasSameContent(before, local))),
+            });
+            if (pick === "local") {
+              keepInHistory(remote, local);
+              unsaved.push(local);
+              changed = true;
+              continue;
+            }
+            if (pick === "account") {
+              // Changed since the account was asked: the answer may be the older copy. The next page load settles it.
+              if (!before || !isSameMaterial(before, local)) continue;
+              keepInHistory(local, remote);
+              adoptCoachMaterial(remote);
+              changed = true;
+            }
+            forgetSyncedId(UNSENT_EDITS_COLLECTION, remote.id);
+          }
+
+          // Leaves out a material whose copy here still differs and wasn't known
+          // to be in the account: it is a change that hasn't got there yet.
+          const held = remoteMaterials.filter((remote) => {
+            const local = getCoachMaterial(remote.id);
+            return !local || wasHeld(remote.id) || isSameMaterial(local, remote);
+          });
+          writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.map((material) => material.id));
+        }
+        // After the baseline is written, which they add to as they land.
+        for (const local of unsaved) sendMaterialSave(local);
+        for (const local of listAllCoachMaterialVersions()) {
           if (!remoteVersionIds.has(local.id)) {
             saveCoachMaterialVersionToAccount(local).catch(() => {
               // Best-effort, same as the materials loop above.
@@ -280,6 +330,7 @@ export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
     // Saved again (e.g. restored from a version open in another tab): it's no longer deleted.
     accountDeletes.cancel(material.id);
     forgetSyncedId(BASELINE_COLLECTION, material.id);
+    markUnsentEdit(material.id);
     if (remoteAvailable) {
       // Best-effort — the material is already saved locally above,
       // matching useRoundPairings's "local apply is never blocked by a
@@ -296,6 +347,7 @@ export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
   const deleteMaterial = useCallback((id: string) => {
     const removedVersionIds = deleteCoachMaterial(id);
     accountDeletes.request([id]);
+    forgetSyncedId(UNSENT_EDITS_COLLECTION, id);
     if (remoteAvailable) {
       for (const versionId of removedVersionIds) {
         deleteSavedCoachMaterialVersionFromAccount(versionId).catch(() => {
