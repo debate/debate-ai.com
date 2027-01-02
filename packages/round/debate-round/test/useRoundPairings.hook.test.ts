@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview `useRoundPairings`: the once-per-page account merge, account
- * writes, deletes the account hasn't confirmed, and pairings deleted on another
- * device. The account client is
+ * writes, deletes the account hasn't confirmed, and pairings deleted or edited
+ * on another device. The account client is
  * mocked, and each `open()` re-imports the hook, like a new page load.
  */
 
@@ -137,6 +137,7 @@ describe("useRoundPairings deletes the account hasn't confirmed", () => {
     const page = await failToDelete()
     await page.run(() => page.hook.result.current.savePairing(pairing("r1", undefined, "7")))
     expect(pendingIds()).toEqual([])
+    list.mockResolvedValue([save.mock.calls[0][0]])
     await (await open()).flush()
     expect(stored().map((record) => record.room)).toEqual(["7"])
     expect(remove).not.toHaveBeenCalled()
@@ -166,24 +167,24 @@ describe("useRoundPairings deletes the account hasn't confirmed", () => {
   })
 })
 
+/** An in-memory `/api/round-pairings`. */
+function mockAccount(...initial: RoundPairingRecord[]) {
+  const account = { rows: initial }
+  list.mockImplementation(async () => account.rows)
+  save.mockImplementation(async (record: RoundPairingRecord) => {
+    account.rows = [...account.rows.filter((row) => row.roundId !== record.roundId), record]
+  })
+  return account
+}
+
+async function visit() {
+  const page = await open()
+  await page.flush()
+  return page
+}
+
 describe("useRoundPairings pairings deleted on another device", () => {
   const savedIds = () => save.mock.calls.map((call) => call[0].roundId)
-
-  /** An in-memory `/api/round-pairings`. */
-  function mockAccount(...initial: RoundPairingRecord[]) {
-    const account = { rows: initial }
-    list.mockImplementation(async () => account.rows)
-    save.mockImplementation(async (record: RoundPairingRecord) => {
-      account.rows = [...account.rows.filter((row) => row.roundId !== record.roundId), record]
-    })
-    return account
-  }
-
-  async function visit() {
-    const page = await open()
-    await page.flush()
-    return page
-  }
 
   it("drops the pairing here instead of pushing it back up", async () => {
     const account = mockAccount(pairing("r1", 1), pairing("r2", 1))
@@ -231,8 +232,10 @@ describe("useRoundPairings pairings deleted on another device", () => {
     await page.run(() => page.hook.result.current.savePairing(pairing("r1", undefined, "7")))
     await page.flush()
 
-    // Still not remembered after a merge that finds the account's older copy.
+    // Still not remembered after a merge that finds the account's older copy and fails to send the edit again.
+    save.mockRejectedValueOnce(new Error("503"))
     await visit()
+    expect(account.rows.map((row) => row.room)).toEqual(["1"])
     account.rows = []
     await visit()
     expect(stored().map((record) => record.room)).toEqual(["7"])
@@ -307,5 +310,114 @@ describe("useRoundPairings pairings deleted on another device", () => {
     list.mockRejectedValueOnce(new Error("503"))
     await visit()
     expect(storedIds()).toEqual(["r1"])
+  })
+})
+
+describe("useRoundPairings pairings edited on two devices", () => {
+  const rooms = (records: RoundPairingRecord[]) => records.map((record) => record.room)
+  const LATER = Date.now() + 60_000
+
+  /** A browser whose copy of `r1` is known to be in the account. */
+  async function syncedBrowser() {
+    const account = mockAccount(pairing("r1", 1))
+    store(pairing("r1", 1))
+    await visit()
+    return account
+  }
+
+  /** Edits `r1` to room 7 on a page whose save to the account fails. */
+  async function failToSave() {
+    const page = await visit()
+    save.mockRejectedValueOnce(new Error("503"))
+    await page.run(() => page.hook.result.current.savePairing(pairing("r1", undefined, "7")))
+    await page.flush()
+    save.mockClear()
+  }
+
+  it("shows a room changed on another device, and sends nothing back", async () => {
+    const account = await syncedBrowser()
+    account.rows = [pairing("r1", 2, "204")]
+    const { hook } = await visit()
+    expect(rooms(hook.result.current.pairings ?? [])).toEqual(["204"])
+    expect(rooms(stored())).toEqual(["204"])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it("takes the other device's change even when that device's clock runs behind", async () => {
+    const account = mockAccount()
+    const page = await visit()
+    await page.run(() => page.hook.result.current.savePairing(pairing("r1")))
+    await page.flush()
+    account.rows = [pairing("r1", 1, "204")]
+    await visit()
+    expect(rooms(stored())).toEqual(["204"])
+  })
+
+  it("sends an edit whose save failed again on the next load", async () => {
+    const account = await syncedBrowser()
+    await failToSave()
+    await visit()
+    expect(rooms(account.rows)).toEqual(["7"])
+    expect(rooms(stored())).toEqual(["7"])
+
+    // It reached the account, so a later change elsewhere is taken again.
+    account.rows = [pairing("r1", 2, "204")]
+    await visit()
+    expect(rooms(stored())).toEqual(["204"])
+  })
+
+  it("keeps the later of an unsent edit and another device's change", async () => {
+    const account = await syncedBrowser()
+    await failToSave()
+    account.rows = [pairing("r1", LATER, "204")]
+    await visit()
+    expect(rooms(stored())).toEqual(["204"])
+    expect(rooms(account.rows)).toEqual(["204"])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it("sends an edit made while the account was answering", async () => {
+    const account = mockAccount(pairing("r1", 1))
+    store(pairing("r1", 1))
+    let answer!: (records: RoundPairingRecord[]) => void
+    list.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const page = await open()
+    await page.run(() => page.hook.result.current.savePairing(pairing("r1", undefined, "7")))
+    await page.run(() => answer(account.rows))
+    await page.flush()
+    expect(rooms(stored())).toEqual(["7"])
+    expect(rooms(account.rows)).toEqual(["7"])
+  })
+
+  it("keeps an edit another tab saved after the account had answered", async () => {
+    await syncedBrowser()
+    let answer!: (records: RoundPairingRecord[]) => void
+    list.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const page = await open()
+    store(pairing("r1", LATER, "7")) // The other tab's save landed, so the id is still in the baseline.
+    await page.run(() => answer([pairing("r1", 1)]))
+    await page.flush()
+    expect(rooms(stored())).toEqual(["7"])
+  })
+
+  it("doesn't overwrite the next person's pairing for the same round", async () => {
+    await syncedBrowser()
+    await failToSave()
+    accountId = "blair"
+    const account = mockAccount(pairing("r1", 1, "31"))
+    await visit()
+    await visit()
+    expect(rooms(account.rows)).toEqual(["31"])
+    expect(rooms(stored())).toEqual(["31"])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it("leaves both copies alone when the answer doesn't name the account", async () => {
+    const account = await syncedBrowser()
+    accountId = null
+    account.rows = [pairing("r1", 2, "204")]
+    await visit()
+    expect(rooms(stored())).toEqual(["1"])
+    expect(save).not.toHaveBeenCalled()
   })
 })
