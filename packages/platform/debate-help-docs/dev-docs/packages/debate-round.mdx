@@ -540,11 +540,26 @@ Three rules keep unsaved work from being dropped:
 - The baseline is read both before the request and after the answer, so neither
   another tab's new pairing nor an edit made meanwhile looks deleted.
 - The route leaves the header out when it can't read one of the account's rows.
-  With no header, no baseline yet, or another account's, the merge only fills
-  gaps, as before.
+  With no header, no baseline yet, or another account's, nothing counts as
+  deleted elsewhere.
 
-Tests: the "pairings deleted on another device" block in
-`test/useRoundPairings.hook.test.ts`.
+When this browser and the account both hold a pairing and the copies differ:
+
+- in the baseline, and unchanged here since the request: there is no unsent edit,
+  so the account's copy replaces it. No clock is compared.
+- otherwise it is an edit the account doesn't have. The newer `updatedAt` wins
+  (`preferNewerRecord`; a tie keeps the account's), and a winning edit is sent
+  again and joins the baseline once it lands.
+- no baseline for this account: the account's copy wins, unless the pairing was
+  edited here during the request. Round ids are typed freely, so the copy here
+  may be a pairing another person left on a shared computer.
+- no `X-Account-Id`: both copies are left alone.
+
+Before, neither copy ever replaced the other, so an edit never showed on a second
+device and a failed save was never sent again.
+
+Tests: the "pairings deleted on another device" and "pairings edited on two
+devices" blocks in `test/useRoundPairings.hook.test.ts`.
 
 When an account delete fails, `PreRoundBriefingsPanel` (above the pairing list)
 and `StrategyPanel` show `AccountDeleteFailuresNotice` with **Try again** and
@@ -557,8 +572,13 @@ Known gaps:
 - A delete made after a failed account load isn't reported in a browser that has
   never synced with an account, only sent on the next page load.
 - A pairing deleted elsewhere goes away here on the next page load, not live.
-  One deleted before this browser's first merge with a baseline, or whose copy
-  here differed from the account's at that merge, is still pushed back up.
+  One deleted before this browser's first merge with a baseline is still pushed
+  back up.
+- An edit made elsewhere also shows on the next page load, not live. Of two
+  competing edits the loser isn't kept, and the comparison trusts each device's
+  clock. An unsent edit to a pairing the account also holds is lost if another
+  account signs in on the browser first, as is one made before this browser's
+  first merge. A failed save shows no notice.
 - Account pairings saved before this change have no `updatedAt`, so a pending
   delete removes them whenever they were saved. The comparison also trusts each
   device's clock.

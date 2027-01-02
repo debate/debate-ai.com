@@ -12,10 +12,12 @@
  * `remoteMergePromise`) reconciles local and remote pairings — merged by
  * `roundId`: a remote pairing with no local counterpart is adopted locally
  * (`adoptRoundPairing`), and a local-only pairing (saved before this feature
- * existed, or saved offline) is best-effort pushed up. Neither direction
- * overwrites a `roundId` both sides already have — this hook doesn't resolve
- * edit conflicts, just fills gaps, mirroring `useWordCountRounds`'s exact
- * merge rule.
+ * existed, or saved offline) is best-effort pushed up. When both sides hold a
+ * `roundId` and the copies differ, a copy here with no unsent edit takes the
+ * account's, and an unsent edit is sent again if it is the newer one
+ * (`updatedAt`). On this browser's first merge with an account the account's
+ * copy wins: round ids are typed freely, so the one here may be a pairing
+ * another person left on a shared computer.
  *
  * A deleted pairing waits in `accountDeletes` (persisted in `localStorage`)
  * until the account confirms its `DELETE`: the merge doesn't adopt it back and
@@ -42,6 +44,7 @@ import {
   SYNCED_ID_BASELINE_KEY,
   writeSyncedIdBaseline,
 } from "@debate-ai/research-evidence/src/account-sync/synced-id-baseline";
+import { preferNewerRecord } from "@debate-ai/research-evidence/src/account-sync/prefer-newer-record";
 import {
   adoptRoundPairing,
   buildRoundPairingsPanelView,
@@ -122,6 +125,7 @@ function ensureRemoteMerged(): Promise<boolean> {
     // answering is in the later baseline but not in the answer, and would look
     // deleted elsewhere.
     const baselineBefore = snapshotBaseline();
+    const localBefore = new Map(buildRoundPairingsPanelView().map((record) => [record.roundId, record]));
     remoteMergePromise = loadSavedRoundPairings()
       .then((answer) => {
         if (answer === null) {
@@ -147,19 +151,38 @@ function ensureRemoteMerged(): Promise<boolean> {
           ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION, { getItem: () => baselineBefore })
           : null;
         const heldNow = accountId ? readSyncedIdBaseline(accountId, BASELINE_COLLECTION) : null;
-        const wasHeld = (id: string) => Boolean(heldBefore?.has(id) && heldNow?.has(id));
+        // An edit another tab made and saved meanwhile puts the id back, so the
+        // copy itself must be unchanged too: the answer may predate that edit.
+        const editedMeanwhile = (local: RoundPairingRecord) => {
+          const before = localBefore.get(local.roundId);
+          return !before || !samePairing(before, local);
+        };
+        const wasHeld = (local: RoundPairingRecord) =>
+          Boolean(heldBefore?.has(local.roundId) && heldNow?.has(local.roundId)) && !editedMeanwhile(local);
+        /** Whether the copy here is an edit to send, rather than one the account's copy replaces. */
+        const isNewerEdit = (local: RoundPairingRecord, remote: RoundPairingRecord) =>
+          !wasHeld(local) &&
+          // With no baseline, a copy that was already here may be another account's pairing for the same round id.
+          (heldBefore !== null || editedMeanwhile(local)) &&
+          preferNewerRecord(local, remote) === "local";
 
         let changed = false;
+        const unsaved: RoundPairingRecord[] = [];
         for (const remote of remoteRecords) {
-          if (!localById.has(remote.roundId)) {
+          const local = localById.get(remote.roundId);
+          if (local && samePairing(local, remote)) continue;
+          // An answer that doesn't name its account only fills gaps.
+          if (local && !accountId) continue;
+          if (local && isNewerEdit(local, remote)) {
+            unsaved.push(local);
+          } else {
             adoptRoundPairing(remote);
             changed = true;
           }
         }
-        const unsaved: RoundPairingRecord[] = [];
         for (const local of localRecords) {
           if (remoteIds.has(local.roundId)) continue;
-          if (wasHeld(local.roundId)) {
+          if (wasHeld(local)) {
             deleteRoundPairing(local.roundId);
             changed = true;
           } else {
@@ -167,12 +190,9 @@ function ensureRemoteMerged(): Promise<boolean> {
           }
         }
         if (accountId) {
-          // Leaves out a pairing whose copy here differs and wasn't known to be
-          // in the account: it may be an edit that never got there.
-          const held = remoteRecords.filter((remote) => {
-            const local = localById.get(remote.roundId);
-            return !local || wasHeld(remote.roundId) || samePairing(local, remote);
-          });
+          // Leaves out an edit still to be sent: it joins once it gets there.
+          const unsavedIds = new Set(unsaved.map((record) => record.roundId));
+          const held = remoteRecords.filter((remote) => !unsavedIds.has(remote.roundId));
           writeSyncedIdBaseline(accountId, BASELINE_COLLECTION, held.map((record) => record.roundId));
         }
         // After the baseline is written, which they add to as they land.
