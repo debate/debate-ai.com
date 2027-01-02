@@ -47,6 +47,38 @@ Known gaps:
   `debaterLevelPaidArticleReads`; totals live in the extension origin's
   `debaterLevel` until Options / DebateApp tool-record sync pushes them.
 
+## Best-card comment account sync
+
+`useDailyBestCardComments` joins this browser's comments with the account's
+`saved_daily_best_card_comments` once per page load. A comment is posted once and
+never edited, so comparing ids is enough:
+
+- **Deletes** wait in the shared `account-delete-queue`
+  (`dailyBestCardComments:pendingAccountDeletes`, device-local) until the account
+  confirms them, and a load never brings a waiting one back. The panel shows
+  `AccountDeleteFailuresNotice` for those that failed. Each is sent only to the
+  account it was made on.
+- **Deleted elsewhere:** a comment the account held at this browser's last load,
+  and lacks now, is dropped here (`synced-history-baseline`). One it never held is
+  uploaded.
+- **Deleted while still being saved:** the delete is sent again once the save
+  lands.
+- `GET /api/daily-best-card-comments` names its account in `X-Account-Id`, and
+  leaves it out when a stored row couldn't be read, so a gap isn't taken for a
+  delete. All three handlers answer `503 busy`, not 401, when the session lookup
+  fails: the queue reads 401 as signed out and would stop recording deletes.
+
+Known gaps:
+
+- A comment that couldn't be uploaded shows no notice. It is sent again on the
+  next page load.
+- A comment deleted while signed out comes back on sign-in if the account has it.
+- Comments left in a shared browser are uploaded to whoever signs in next.
+- A delete from another device shows here on the next page load, not live.
+
+Tests: `test/daily-best-card-comments-account.test.tsx` (the real panel against a
+fake account) and `test/useDailyBestCardComments.test.tsx`.
+
 ## Quest streak account sync
 
 `useQuestStreakSync` keeps the signed-in visitor's own row of the Quest Streaks

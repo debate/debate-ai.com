@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseSavedRows } from "@/lib/api/saved-rows"
+import { savedRecordsResponse } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedDailyBestCardComments } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
  * Account-linked Daily Best Card comment-thread sync — the "🕵️ Daily Best
@@ -21,11 +22,13 @@ import { getUserId } from "@/lib/auth/session"
  *   label-only summaries — a comment's payload is small enough that
  *   `useDailyBestCardComments`'s merge and `DailyBestCardPanel`'s threads
  *   can both use this one call directly without a per-comment follow-up
- *   fetch.
+ *   fetch. The `X-Account-Id` header (`savedRecordsResponse`) names the account
+ *   the list belongs to, so the merge can tell a comment deleted on another
+ *   device from one never uploaded.
  */
 
-export async function GET(req: NextRequest) {
-  const userId = await getUserId()
+export const GET = withRouteErrors("GET /api/daily-best-card-comments", async (_req: NextRequest) => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to view your synced comments." }, { status: 401 })
   }
@@ -37,5 +40,5 @@ export async function GET(req: NextRequest) {
     .where(eq(savedDailyBestCardComments.userId, userId))
     .orderBy(asc(savedDailyBestCardComments.createdAt))
 
-  return NextResponse.json(parseSavedRows(rows))
-}
+  return savedRecordsResponse(rows, userId)
+})

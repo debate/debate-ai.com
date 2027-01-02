@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedDailyBestCardComments } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { isValidDailyBestCardComment, MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } from "@debate-ai/community"
 
 /**
@@ -24,10 +25,10 @@ import { isValidDailyBestCardComment, MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } 
  * for a single-comment fetch.
  */
 
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ commentId: string }> }) {
+export const PUT = withRouteErrors("PUT /api/daily-best-card-comments/[commentId]", async (req: NextRequest, { params }: { params: Promise<{ commentId: string }> }) => {
   const { commentId } = await params
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to sync comments to your account." }, { status: 401 })
   }
@@ -64,12 +65,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ comm
     })
 
   return NextResponse.json({ commentId, updatedAt: now.toISOString() })
-}
+})
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ commentId: string }> }) {
+export const DELETE = withRouteErrors("DELETE /api/daily-best-card-comments/[commentId]", async (_req: NextRequest, { params }: { params: Promise<{ commentId: string }> }) => {
   const { commentId } = await params
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to manage your synced comments." }, { status: 401 })
   }
@@ -80,4 +81,4 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ c
     .where(and(eq(savedDailyBestCardComments.userId, userId), eq(savedDailyBestCardComments.clientId, commentId)))
 
   return NextResponse.json({ success: true })
-}
+})

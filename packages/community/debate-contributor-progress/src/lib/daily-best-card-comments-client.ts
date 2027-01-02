@@ -7,7 +7,7 @@
  * `debate-round`'s `round/judge-decisions-client.ts` split.
  *
  * Talks to `apps/debate-ai.com`'s `/api/daily-best-card-comments` routes,
- * which require an authenticated session — `listSavedDailyBestCardComments`
+ * which require an authenticated session — `loadSavedDailyBestCardComments`
  * resolves to `null` (rather than throwing) on a `401`, letting the caller
  * (`hooks/useDailyBestCardComments.ts`) fall back to local-storage-only
  * comments instead of showing an error. The write calls
@@ -29,16 +29,26 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Lists every Daily Best Card comment synced to the current user's account, across every day. Returns `null` when signed out (a `401` response). */
-export async function listSavedDailyBestCardComments(
+/** The account's comments, and whose account it is. */
+export interface SavedDailyBestCardCommentsAnswer {
+  comments: DailyBestCardComment[];
+  /** The account that answered, or `null` when the response didn't say (it leaves the id out of an incomplete list). */
+  accountId: string | null;
+}
+
+/** Loads every Daily Best Card comment synced to the current user's account, across every day, with that account's id. Returns `null` when signed out (a `401` response). */
+export async function loadSavedDailyBestCardComments(
   endpoint = "/api/daily-best-card-comments",
-): Promise<DailyBestCardComment[] | null> {
+): Promise<SavedDailyBestCardCommentsAnswer | null> {
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Failed to load your synced comments."));
   }
-  return (await res.json()) as DailyBestCardComment[];
+  return {
+    comments: (await res.json()) as DailyBestCardComment[],
+    accountId: res.headers.get("X-Account-Id"),
+  };
 }
 
 /** Saves (upserts, keyed by `comment.id`) a comment to the current user's account. Throws on failure, `401` included. */

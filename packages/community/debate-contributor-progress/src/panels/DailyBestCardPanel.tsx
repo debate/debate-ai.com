@@ -43,6 +43,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { CalendarRange, ChevronLeft, ChevronRight, MessageSquare, Sparkles, Trophy } from "lucide-react"
+import { AccountDeleteFailuresNotice } from "@debate-ai/research-evidence/src/account-sync/AccountDeleteFailuresNotice"
 import { Badge } from "@debate-ai/research-evidence/src/ui/primitives/badge"
 import { Button } from "@debate-ai/research-evidence/src/ui/primitives/button"
 import { Input } from "@debate-ai/research-evidence/src/ui/primitives/input"
@@ -366,7 +367,7 @@ export function DailyBestCardPanel({ signedInContributorId, linkedCommentId }: D
   const [calendarMonthKey, setCalendarMonthKey] = useState(() => getUtcMonthKey(Date.now()))
   const [selectedCalendarDayKey, setSelectedCalendarDayKey] = useState<string | undefined>(undefined)
   const [commentDrafts, setCommentDrafts] = useState<Record<string, CommentDraft>>({})
-  const { comments, postComment, deleteComment, refreshComments } = useDailyBestCardComments()
+  const { comments, postComment, deleteComment, refreshComments, deleteFailures } = useDailyBestCardComments()
 
   const refresh = () => {
     const now = Date.now()
@@ -449,6 +450,9 @@ export function DailyBestCardPanel({ signedInContributorId, linkedCommentId }: D
       title="Daily Best Card Challenge"
       description="Today's highest-helpfulness card among submitted evidence, and the history of previously announced daily winners."
     >
+      <div className="mb-4 empty:hidden">
+        <AccountDeleteFailuresNotice failures={deleteFailures} singular="comment" plural="comments" />
+      </div>
       {linkedMissing && (
         <p role="status" className="mb-4 rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">
           That comment isn't on this device, or its day has no announced winner here. It may have been deleted, or not
