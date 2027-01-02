@@ -520,6 +520,17 @@ load, not live, and one made before this browser's first merge with a baseline
 is still pushed back up. Tests: the "recommendations deleted on another device"
 block in `test/useStrategyRecommendations.hook.test.ts`.
 
+When both sides hold a recommendation, only its AI evaluation can differ.
+`setAiCaseChoice` stamps it with `aiCaseChoiceAt`, and the merge keeps one copy
+(`keepsLocalCaseChoice`): a copy with no evaluation never replaces one that has
+it; a copy here that is in the baseline takes the account's; otherwise the later
+evaluation wins, and the account's on a tie. If the one here wins it is sent
+again. Limits: evaluations made before the stamp was added (January 2027) count as
+oldest, so an unsent one loses to a differing account evaluation; "later"
+trusts each device's clock; the losing evaluation isn't kept; and a failed save
+shows no notice. Tests: the "AI evaluations made on another device" block in the
+same file.
+
 A pairing's `roundId` is typed by the user, so the same id can be saved again.
 `useRoundPairings` therefore also records when the delete was made and passes
 `updatedAt` to `applyToMerge`: an account copy saved after the delete is adopted

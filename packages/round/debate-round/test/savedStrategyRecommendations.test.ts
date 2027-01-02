@@ -161,6 +161,13 @@ describe("isValidStrategyRecommendationRecord", () => {
     ).toBe(false);
   });
 
+  it("accepts a numeric aiCaseChoiceAt and rejects any other", () => {
+    expect(isValidStrategyRecommendationRecord(makeRecord({ aiCaseChoiceAt: 5000 }))).toBe(true);
+    expect(isValidStrategyRecommendationRecord(makeRecord({ aiCaseChoiceAt: "today" as unknown as number }))).toBe(
+      false,
+    );
+  });
+
   it("rejects a record whose generatedAt isn't a number", () => {
     expect(isValidStrategyRecommendationRecord(makeRecord({ generatedAt: "yesterday" as unknown as number }))).toBe(
       false,

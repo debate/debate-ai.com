@@ -209,21 +209,22 @@ describe("adoptStrategyRecommendation", () => {
 });
 
 describe("updateStrategyRecommendationAiCaseChoice", () => {
-  it("sets aiCaseChoice on the stored record and returns it", () => {
+  it("sets aiCaseChoice and when it was set on the stored record, and returns it", () => {
     const record = append(INPUT_A);
-    const updated = updateStrategyRecommendationAiCaseChoice(record.id, AI_CASE_CHOICE);
+    const updated = updateStrategyRecommendationAiCaseChoice(record.id, AI_CASE_CHOICE, 5000);
 
-    expect(updated).toEqual({ ...record, aiCaseChoice: AI_CASE_CHOICE });
-    expect(getStrategyRecommendation(record.id)).toEqual({ ...record, aiCaseChoice: AI_CASE_CHOICE });
+    const expected = { ...record, aiCaseChoice: AI_CASE_CHOICE, aiCaseChoiceAt: 5000 };
+    expect(updated).toEqual(expected);
+    expect(getStrategyRecommendation(record.id)).toEqual(expected);
   });
 
   it("overwrites an existing evaluation for the same recommendation", () => {
     const record = append(INPUT_A);
-    updateStrategyRecommendationAiCaseChoice(record.id, AI_CASE_CHOICE);
+    updateStrategyRecommendationAiCaseChoice(record.id, AI_CASE_CHOICE, 5000);
     const regenerated: CaseChoiceAiResult = { ...AI_CASE_CHOICE, reasoning: "Regenerated reasoning." };
-    updateStrategyRecommendationAiCaseChoice(record.id, regenerated);
+    updateStrategyRecommendationAiCaseChoice(record.id, regenerated, 6000);
 
-    expect(getStrategyRecommendation(record.id)?.aiCaseChoice).toEqual(regenerated);
+    expect(getStrategyRecommendation(record.id)).toMatchObject({ aiCaseChoice: regenerated, aiCaseChoiceAt: 6000 });
   });
 
   it("leaves other recommendations for the same matchup untouched", () => {
